@@ -15,7 +15,7 @@ jobs:
       - name: Install pnpm
         uses: pnpm/action-setup@v3
         with:
-          # 与 engines（pnpm>=11）及 Dockerfile-base corepack 钉版对齐；钉 patch 防 CI 与
+          # 与 engines（pnpm>=11）及 Dockerfile-base 的 npm 钉版对齐；钉 patch 防 CI 与
           # 本地/容器口径漂移
           version: 11.25.0
 

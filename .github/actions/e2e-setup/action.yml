@@ -36,7 +36,7 @@ runs:
       # pnpm/action-setup 必须前置，否则报 "Unable to locate executable file: pnpm"
       uses: actions/setup-node@v4
       with:
-        node-version: 24
+        node-version: 26
         cache: pnpm
 
     - name: Set up Python (backend under test)
