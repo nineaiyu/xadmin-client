@@ -98,6 +98,9 @@ const panes = computed<settingsPane[]>(() => {
           :listColumnsFormat="listColumnsFormat"
           :operationButtonsProps="operationButtonsProps"
           :tableBarButtonsProps="tableBarButtonsProps"
+          :plus-search-props="{
+            colProps: { xs: 24, sm: 12, md: 12, lg: 8, xl: 8 }
+          }"
         />
       </template>
       <template #switch>
