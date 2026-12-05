@@ -5,7 +5,7 @@ name: E2E Tests
 #   full  —— 仅 PR / main / 夜间定时 / 手动触发：全部用例 × chromium+webkit（当前合计约 300 例）
 on:
   schedule:
-    - cron: '0 18 * * *'
+    - cron: "0 18 * * *"
   workflow_dispatch:
   push:
     branches: [main, dev]
@@ -57,6 +57,59 @@ jobs:
         name: Upload smoke report
         with:
           name: playwright-report-smoke
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
+  auth-cookie-mode:
+    name: Auth cookie mode (HttpOnly, chromium)
+    # 登录态 Cookie 双模式的 HttpOnly 档需要「开关就位的栈」（后端进程带
+    # AUTH_COOKIE_HTTPONLY=true）；默认全量批永远跑 header 档，覆盖不到该档的
+    # HttpOnly 全链路用例。开关默认关、变更频率低：夜间 / 手动 / main 推送执行，
+    # 不占用每次 dev push 的反馈时间
+    if: >-
+      github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        # 同 smoke：settings_e2e 真库化缺省连接参数（127.0.0.1:55433 / server / pgtest）
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: server
+          POSTGRES_PASSWORD: pgtest
+          POSTGRES_DB: postgres
+        ports:
+          - 55433:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      E2E_PYTHON: python3
+      E2E_SERVER_DIR: xadmin-server
+      CI: "1"
+      # 经 playwright webServer 继承到后端进程（tests.settings_e2e 读环境变量开关）
+      AUTH_COOKIE_HTTPONLY: "true"
+    steps:
+      - name: Checkout client repository
+        uses: actions/checkout@v4
+
+      - name: Setup E2E environment
+        uses: ./.github/actions/e2e-setup
+
+      - name: Run auth cookie-mode E2E
+        # 定向单 spec：路径与 playwright 选项平铺在 mode 后（不要走 pnpm test:e2e --）
+        run: node scripts/e2e-run.mjs run e2e/auth-cookie-mode.e2e.ts --project=chromium
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        name: Upload cookie-mode report
+        with:
+          name: playwright-report-auth-cookie-mode
           path: |
             playwright-report/
             test-results/
