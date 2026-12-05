@@ -98,9 +98,11 @@ const grantColumns = computed<ReadonlyColumn[]>(() => {
       <span class="text-sm text-(--el-text-color-regular)">{{
         t("permissionPreview.hitCount")
       }}</span>
-      <span class="font-semibold tabular-nums text-(--display-size-sm)">{{
-        props.result.count
-      }}</span>
+      <span
+        data-testid="trial-hit-count"
+        class="font-semibold tabular-nums text-(--display-size-sm)"
+        >{{ props.result.count }}</span
+      >
       <el-tag v-if="props.result.scope_mode" size="small" type="info">
         {{ scopeModeTexts[props.result.scope_mode] }}
       </el-tag>

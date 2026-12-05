@@ -91,6 +91,12 @@ async function createPat(page: Page, tokenName: string): Promise<string> {
     .locator("input")
     .first()
     .fill(tokenName);
+  // 空范围创建必须显式打开「不限范围」开关（提交体携带 unrestricted: true），
+  // 与 pat.e2e 同一口径：MCP 用例依赖全范围凭证
+  await createDialog
+    .locator(".el-form-item", { hasText: "不限范围" })
+    .locator(".el-switch")
+    .click();
   await createDialog.getByRole("button", { name: "保存" }).click();
   const tokenDialog = page
     .locator(".el-dialog", { hasText: "令牌创建成功" })
