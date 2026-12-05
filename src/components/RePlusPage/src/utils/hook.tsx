@@ -4,10 +4,9 @@ import { useRoute } from "vue-router";
 import type { RePlusPageProps } from "./types";
 import { useBaseColumns } from "./columns";
 import { usePlusPageColumns } from "./usePlusPageColumns";
-import { usePlusPageData } from "./usePlusPageData";
+import { usePlusPageQuery } from "./usePlusPageQuery";
 import { usePlusPageForm } from "./usePlusPageForm";
 import { usePlusPageButtons } from "./usePlusPageButtons";
-import { useTableSort } from "./useTableSort";
 import { usePlusPageState } from "./usePlusPageState";
 
 /** RePlusPage 视图组装入口（行为与返回契约不变）：六个子 hook 的接线 */
@@ -44,30 +43,24 @@ export function usePlusPage(
     getOperationButtons: () => buttons.operationButtons.value
   });
 
-  // 请求与分页（数据与分页态取自视图状态容器）
+  // 请求 / 分页 / 表头排序（数据与分页态取自视图状态容器）
   const {
     handleReset,
     handleSearch,
     handleSizeChange,
     handleCurrentChange,
     handleGetData,
-    getPageColumn
-  } = usePlusPageData({
+    getPageColumn,
+    handleSortChange
+  } = usePlusPageQuery({
     props,
     emit,
     t,
-    ...viewState,
-    routeParams,
-    getColumnData: baseCols.getColumnData,
-    searchDefaultValue: baseCols.searchDefaultValue,
-    columnsInitCallback: formatColumnsRender
-  });
-
-  // 表头排序：与搜索区 ordering 同源（未声明 sortable 的页面零变化）
-  const { handleSortChange } = useTableSort({
-    ...viewState,
     tableRef,
-    handleGetData
+    baseCols,
+    viewState,
+    routeParams,
+    columnsInitCallback: formatColumnsRender
   });
 
   // 表单与详情（pageTitle / selectedNum / onSelectionCancel / getSelectPks 取自视图状态）
