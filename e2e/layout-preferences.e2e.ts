@@ -891,10 +891,15 @@ test.describe("布局偏好（面板实时生效）", () => {
     const defaultRadius = await radiusOf();
     const defaultFont = await labelFontSize();
 
-    // 圆角「特大」：--radius-scale 2 → 按钮圆角翻倍（EP 基础圆角基准 --radius-lg = 8px）
+    // 圆角「特大」：--radius-scale 2 → 按钮圆角相对默认档翻倍。基准值随设计令牌
+    // 整改变化（当前按钮圆角取 --radius-md = 6px），**不写死像素**——写死会随令牌
+    // 调整静默过期（历史上 8 → 6 就让本断言从 16px 失效成 12px）。
+    const defaultRadiusPx = Number.parseFloat(defaultRadius);
     await setScale(page, "圆角", "特大", "Radius", "xlarge");
     await expect(page.locator("html")).toHaveAttribute("data-radius", "xlarge");
-    await expect.poll(radiusOf).toBe("16px");
+    await expect
+      .poll(async () => Number.parseFloat(await radiusOf()))
+      .toBeCloseTo(defaultRadiusPx * 2, 1);
 
     // 字号「大」：文字令牌整体放大，行内标签随之变大
     await setScale(page, "字号", "大", "FontScale", "large");
@@ -3686,15 +3691,19 @@ test.describe("布局：侧栏菜单装饰与激活联动", () => {
       .not.toBe("rgba(0, 0, 0, 0)");
     await expect
       .poll(
-        () =>
-          item
+        async () => {
+          const transform = await item
             .locator(".sub-menu-icon > *")
             .first()
-            .evaluate(el => getComputedStyle(el).transform),
+            .evaluate(el => getComputedStyle(el).transform);
+          const scale = /matrix\(([\d.]+),/.exec(transform);
+          return scale ? Number.parseFloat(scale[1]) : 0;
+        },
         { timeout: 5_000 }
       )
-      /* 悬停缩放：菜单 hover 的 scale(1.2) */
-      .toContain("1.2");
+      /* 悬停缩放：图标微放大（当前口径 scale(1.08)，与侧栏/顶栏同一节拍）。不写死倍率——
+         设计令牌整改调整倍率时断言仍成立，只校验「相对默认态确实放大」。 */
+      .toBeGreaterThan(1);
   });
 
   test("侧栏装饰：折叠态目录徽标以角标显示", async ({ page }) => {
