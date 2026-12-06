@@ -35,7 +35,8 @@ export function applyTablePrefs(
   }
   if (Array.isArray(saved.order) && saved.order.length) {
     const rank = new Map(saved.order.map((label, index) => [label, index]));
-    const sorted = [...columns].sort((left, right) => {
+    const sorted = columns.filter(column => labelOf(column));
+    sorted.sort((left, right) => {
       const leftRank = rank.get(labelOf(left));
       const rightRank = rank.get(labelOf(right));
       if (leftRank === undefined && rightRank === undefined) return 0;
@@ -43,7 +44,14 @@ export function applyTablePrefs(
       if (rightRank === undefined) return -1;
       return leftRank - rightRank;
     });
-    columns.splice(0, columns.length, ...sorted);
+    // 重排只回填到有 label 的列原有位置：无 label 的列（框架注入的选择列等，
+    // 不入已存列序）原位不动，否则会被当作未登记列甩到队尾
+    let cursor = 0;
+    columns.forEach((column, index) => {
+      if (!labelOf(column)) return;
+      columns[index] = sorted[cursor];
+      cursor += 1;
+    });
   }
   return { size: saved.size };
 }

@@ -55,9 +55,9 @@ const DVH = /\d+(?:\.\d+)?dvh/;
  * + 注释，见脚本头「先例」）；清零后从本表移除。
  */
 const BASELINE = {
-  // 上游移植组件（RePureTableBar 列设置弹层的候选列表）：属性 max-height="36vh"
-  // 无法在单属性内双写；收敛路径是改作用域类双写（上游同步成本 > 收益，暂缓）。
-  "src/components/RePureTableBar/src/bar.tsx": 1
+  // 表格列设置弹层的候选列表（RePureTableBar，自 bar.tsx 拆入弹层组件）：
+  // 属性 max-height="36vh" 无法在单属性内双写；收敛路径是改作用域类双写（暂缓）。
+  "src/components/RePureTableBar/src/ColumnSettingsPopover.tsx": 1
 };
 
 /** 剥离注释但保留行结构（dvh 伴随判定依赖行窗口） */

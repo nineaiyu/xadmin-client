@@ -7,7 +7,7 @@
   "src/components/RePermissionPreview/src/PreviewRuleGroupTable.vue": "权限预览规则组明细（弹窗内只读表）",
   "src/components/RePermissionPreview/src/PreviewUsersTable.vue": "权限预览用户清单（弹窗内只读表）",
   "src/components/RePlusPage/src/components/ChangeHistoryDialog.vue": "变更历史 diff 表（成对前/后值，非标准列模型）",
-  "src/components/RePlusPage/src/components/ImportData.vue": "导入向导预览（列由上传文件动态决定）",
+  "src/components/RePlusPage/src/components/ImportMappingPanel.vue": "导入向导预览（列由上传文件动态决定）",
   "src/components/RePlusPage/src/components/ImportValidateResult.vue": "导入校验结果（错误行明细）",
   "src/components/RePlusPage/src/components/ReRecycleBin.vue": "回收站（跨资源混合列）"
 }

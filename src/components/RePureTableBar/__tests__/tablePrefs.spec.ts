@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { computed, ref } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -90,9 +90,16 @@ describe("RePureTableBar 表格偏好持久化", () => {
  * 写入时机守护（静态）：列表页每次挂载都会改列并同步父组件，
  * 若把持久化挂在变化 watcher 上，打开任意列表页都会 PATCH 一次站点配置
  * （实测 5 页导航 4 次写入）——持久化必须只在用户交互路径触发。
+ *
+ * 扫描组件全部源码而非单个文件：实现会在模块内随职责迁移，守护口径不变。
+ * 运行期行为由挂载级用例守护（见 tableBar.spec.ts「持久化时机」）。
  */
 describe("RePureTableBar 偏好写入时机", () => {
-  const source = readFileSync(resolve(__dirname, "../src/bar.tsx"), "utf-8");
+  const sourceDir = resolve(__dirname, "../src");
+  const source = readdirSync(sourceDir)
+    .filter(file => /\.(ts|tsx)$/.test(file))
+    .map(file => readFileSync(resolve(sourceDir, file), "utf-8"))
+    .join("\n");
 
   it("handleChange（元数据装配/首帧同步共用）不写远端", () => {
     const start = source.indexOf("const handleChange = () => {");
@@ -137,6 +144,24 @@ describe("RePureTableBar 列显隐 / 列序应用", () => {
     ];
     applyTablePrefs({ order: ["备注", "名称"] }, columns);
     expect(columns.map(column => column.label)).toEqual([
+      "备注",
+      "名称",
+      "状态",
+      "操作"
+    ]);
+  });
+
+  it("order 重排只在有 label 的列之间进行：无 label 的列（选择列等）原位不动", () => {
+    const columns: TableColumnLike[] = [
+      { type: "selection" },
+      { label: "名称" },
+      { label: "状态" },
+      { label: "备注" },
+      { label: "操作" }
+    ];
+    applyTablePrefs({ order: ["备注", "名称"] }, columns);
+    expect(columns.map(column => column.label ?? column.type)).toEqual([
+      "selection",
       "备注",
       "名称",
       "状态",

@@ -6,7 +6,6 @@
     "src/components/ReCountTo/src/normal/index.tsx::setup": 179,
     "src/components/ReCropper/src/index.tsx::setup": 410,
     "src/components/RePlusSearch/src/hooks.ts::usePlusSearch": 153,
-    "src/components/RePureTableBar/src/bar.tsx::setup": 449,
     "src/components/ReSegmented/src/index.tsx::setup": 172,
     "src/components/ReSplitPane/index.tsx::setup": 185,
     "src/components/ReTableAction/src/index.tsx::setup": 108,

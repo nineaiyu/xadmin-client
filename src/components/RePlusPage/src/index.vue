@@ -4,12 +4,8 @@ import PureTable from "@pureadmin/table";
 import { usePlusPage } from "./utils/hook";
 import { RePlusPageProps } from "./utils/types";
 import { useSearchMetaReady } from "./utils/useSearchMetaReady";
-import ReRecycleBin from "./components/ReRecycleBin.vue";
 import PageState from "./components/PageState.vue";
-import { PureTableBar } from "@/components/RePureTableBar";
-import { useRenderIcon } from "@/components/ReIcon/src/hooks";
 import { cloneDeep, deviceDetection, getKeyList } from "@pureadmin/utils";
-import Delete from "~icons/ep/delete";
 import { PlusSearch, type RecordType } from "plus-pro-components";
 import type { ComponentSize } from "element-plus";
 import { TABLE_HEADER_CELL_STYLE } from "@/utils/tableHeader";
@@ -30,8 +26,7 @@ import { usePageState } from "./utils/pageState";
 import ButtonOperation, {
   ButtonsCallBackParams
 } from "./components/ButtonOperation";
-import SavedViews from "./components/SavedViews.vue";
-import AdvancedFilterEntry from "./components/AdvancedFilterEntry.vue";
+import ListToolbar from "./components/ListToolbar.vue";
 
 defineOptions({ name: "RePlusPage" });
 
@@ -324,104 +319,44 @@ defineExpose({
             @keyup.enter="handleSearch"
           />
         </div>
-        <el-scrollbar class="max-h-15!">
-          <PureTableBar
-            v-if="tableBar"
-            :columns="listColumns"
-            v-bind="pureTableBarProps"
-            :refresh-loading="loadingStatus"
-            @refresh="handleGetData"
-            @change="handleTableBarChange"
-            @fullscreen="handleFullscreen"
-          >
-            <template #title>
-              <el-space>
-                <!-- 页面头开启时标题已在页头呈现；工具栏标题仅在页面显式传
-                     title 或关闭页头时渲染，避免同文重复 -->
-                <p
-                  v-if="title || !pageHead"
-                  class="font-semibold text-base truncate mr-3"
-                >
-                  {{ title ?? pageTitle }}
-                </p>
-                <div
-                  v-if="selectedNum > 0"
-                  v-motion-fade
-                  class="bg-(--el-fill-color-light) h-10 m-2 pl-4 pr-2 flex items-center rounded-md max-w-60 shrink-0"
-                >
-                  <span class="text-fg-subtle text-base truncate min-w-0">
-                    {{ t("buttons.selected", { count: selectedNum }) }}
-                  </span>
-                  <el-button
-                    text
-                    type="primary"
-                    class="shrink-0"
-                    @click="onSelectionCancel"
-                  >
-                    {{ t("buttons.cancel") }}
-                  </el-button>
-                </div>
-              </el-space>
-            </template>
-            <template #buttons>
-              <div class="flex">
-                <div v-if="selectedNum > 0" v-motion-fade class="mr-3 flex">
-                  <el-popconfirm
-                    v-if="auth.batchDestroy"
-                    :title="
-                      t('buttons.batchDeleteConfirm', { count: selectedNum })
-                    "
-                    @confirm="handleManyDelete"
-                  >
-                    <template #reference>
-                      <el-button
-                        :icon="useRenderIcon(Delete)"
-                        :loading="batchDeleteLoading"
-                        plain
-                        type="danger"
-                      >
-                        {{ t("buttons.batchDestroy") }}
-                      </el-button>
-                    </template>
-                  </el-popconfirm>
-                </div>
-                <advanced-filter-entry
-                  v-if="advancedFilter && auth?.list"
-                  v-model="searchFields"
-                  :columns="tableBarData.dynamicColumns as never"
-                  @applied="handleSearch"
-                />
-                <saved-views
-                  v-if="savedViews && auth?.list"
-                  :conditions="searchFields"
-                  :ready="searchMetaReady"
-                  :columns="tableBarData.dynamicColumns as never"
-                  @apply="applySavedView"
-                />
-                <button-operation
-                  :show-number="99"
-                  v-bind="tableBarButtonsProps"
-                  :buttons="tableBarButtons"
-                  @clickAction="
-                    data => {
-                      emit('tableBarClickAction', data);
-                    }
-                  "
-                />
-                <re-recycle-bin
-                  v-if="recycleBinEnabled"
-                  :api="recycleBinApi"
-                  :locale-name="localeName"
-                  :columns="recycleBinColumns"
-                  :can-restore="canRecycleRestore"
-                  :can-purge="canRecyclePurge"
-                  @changed="handleGetData"
-                />
-                <slot name="barButtons" />
-              </div>
-            </template>
-          </PureTableBar>
-        </el-scrollbar>
+        <ListToolbar
+          v-if="tableBar"
+          v-model:search-fields="searchFields"
+          :title="title"
+          :page-title="pageTitle"
+          :page-head="pageHead"
+          :locale-name="localeName"
+          :list-columns="listColumns"
+          :pure-table-bar-props="pureTableBarProps"
+          :loading-status="loadingStatus"
+          :selected-num="selectedNum"
+          :batch-delete-loading="batchDeleteLoading"
+          :auth="auth"
+          :advanced-filter="advancedFilter"
+          :saved-views="savedViews"
+          :search-meta-ready="searchMetaReady"
+          :dynamic-columns="tableBarData.dynamicColumns"
+          :table-bar-buttons="tableBarButtons"
+          :table-bar-buttons-props="tableBarButtonsProps"
+          :recycle-bin-enabled="recycleBinEnabled"
+          :recycle-bin-api="recycleBinApi"
+          :recycle-bin-columns="recycleBinColumns"
+          :can-recycle-restore="canRecycleRestore"
+          :can-recycle-purge="canRecyclePurge"
+          @refresh="handleGetData"
+          @change="handleTableBarChange"
+          @fullscreen="handleFullscreen"
+          @cancel-selection="onSelectionCancel"
+          @batch-delete="handleManyDelete"
+          @search="handleSearch"
+          @apply-saved-view="applySavedView"
+          @click-action="data => emit('tableBarClickAction', data)"
+          @recycle-changed="handleGetData"
+        >
+          <template #barButtons>
+            <slot name="barButtons" />
+          </template>
+        </ListToolbar>
         <pure-table
           ref="tableRef"
           :class="{ 're-plus-table-layout-pending': tableLayoutPending }"
