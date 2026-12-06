@@ -7,6 +7,7 @@ import {
   headersResponse,
   mountImportData,
   resetImportDataEnv,
+  TEMPLATE_LIST_AUTH,
   unmountImportData,
   uploadFile
 } from "./importDataHarness";
@@ -224,7 +225,7 @@ describe("ImportData 表头解析", () => {
     });
   });
 
-  it("同时选中多个文件时只保留最后一个并解析它（现状：该文件会被解析两次）", async () => {
+  it("同时选中多个文件时只保留最后一个，且只解析它一次", async () => {
     const api = createImportApi();
     api.importHeaders.mockResolvedValue(headersResponse(["姓名"], [""]));
     const dialog = await mountImportData({ api });
@@ -233,14 +234,25 @@ describe("ImportData 表头解析", () => {
 
     await dialog.setFiles([first, last]);
 
-    // 裁掉多余文件发生在 watcher 回调内：首项 uid 随之变化会再触发一次回调，
-    // 而去重标记记的是回调入参（被裁掉那个文件的 uid），故最后一个文件被解析两次
-    expect(api.importHeaders).toHaveBeenCalledTimes(2);
-    expect(api.importHeaders.mock.calls.map(call => call[1])).toEqual([
-      last.raw,
-      last.raw
-    ]);
+    // 裁掉多余文件发生在 watcher 回调内，首项 uid 随之变化会再触发一次回调：
+    // 去重标记必须记「实际解析的那个文件」，不能记回调入参（被裁掉那个文件的 uid）
+    expect(api.importHeaders).toHaveBeenCalledTimes(1);
+    expect(api.importHeaders.mock.calls[0][1]).toBe(last.raw);
     expect(dialog.state().upload).toEqual([last]);
+  });
+
+  it("多选后模板列表也只拉取一次（随表头解析各一次，不重复请求）", async () => {
+    const api = createImportApi();
+    api.importHeaders.mockResolvedValue(headersResponse(["姓名"], [""]));
+    const dialog = await mountImportData({
+      api,
+      auth: [TEMPLATE_LIST_AUTH]
+    });
+
+    await dialog.setFiles([uploadFile("a.xlsx"), uploadFile("b.xlsx")]);
+
+    expect(api.importHeaders).toHaveBeenCalledTimes(1);
+    expect(api.importTemplates).toHaveBeenCalledTimes(1);
   });
 
   it("移除文件：映射面板收起；再次选中同一文件会重新解析", async () => {

@@ -110,20 +110,22 @@ const goDownloadTemplate = () => goDownloadXlsx(state.value.type ?? "xlsx");
 const parsedUid = ref<number | string>("");
 watch(
   () => state.value.upload?.[0]?.uid,
-  uid => {
+  () => {
     const files = state.value.upload ?? [];
     if (files.length > 1) {
       files.shift();
     }
-    const file = files?.[0]?.raw;
-    if (!file) {
+    // 去重标记记裁剪后保留的那个文件：裁剪会让首项 uid 再变一次并重入本回调，
+    // 若记的是回调入参（被裁掉那个文件的 uid），保留的文件会被解析两次
+    const current = files?.[0];
+    if (!current?.raw) {
       headersReady.value = false;
       parsedUid.value = "";
       return;
     }
-    if (uid !== parsedUid.value) {
-      parsedUid.value = uid ?? "";
-      parseHeaders(file, handleHeadersParsed);
+    if (current.uid !== parsedUid.value) {
+      parsedUid.value = current.uid ?? "";
+      parseHeaders(current.raw, handleHeadersParsed);
     }
   }
 );

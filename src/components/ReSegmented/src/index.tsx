@@ -1,20 +1,16 @@
 import "./index.css";
 import type { OptionsType } from "./type";
-import { useRenderIcon } from "@/components/ReIcon/src/hooks";
-import { Z_INDEX } from "@/utils/zIndex";
-import { isFunction, isNumber } from "@pureadmin/utils";
 import { useResizeObserver } from "@vueuse/core";
 import {
-  computed,
   defineComponent,
   getCurrentInstance,
-  h,
   nextTick,
   type PropType,
   ref,
-  toRef,
   watch
 } from "vue";
+import { renderSegmentedItems, renderSegmentedThumb } from "./rendItems";
+import { useSegmentedSelection } from "./useSegmentedSelection";
 
 const props = {
   options: {
@@ -64,57 +60,27 @@ export default defineComponent({
   emits: ["change", "update:modelValue"],
   setup(props, { emit }) {
     const rootRef = ref<HTMLElement>();
+    /** 选中滑块的宽度与偏移（量到选中项后显示） */
     const width = ref(0);
     const translateX = ref(0);
     const initStatus = ref(false);
-    const curMouseActive = ref(-1);
-    const segmentedItembg = ref("");
     const instance = getCurrentInstance()!;
     // 每个实例独立的 radio 组名：避免页面多个 ReSegmented 的选项互相串组
     const radioName = `pure-segmented-${instance.uid}`;
-    const curIndex = isNumber(props.modelValue)
-      ? toRef(props, "modelValue")
-      : isNumber(props.defaultValue)
-        ? ref(computed(() => props.defaultValue))
-        : ref(0);
 
-    function handleChange({
-      option,
-      index
-    }: {
-      option: { disabled?: boolean };
-      index: number;
-    }) {
-      if (props.disabled || option.disabled) return;
-      // 不再阻止默认行为：选中语义交由原生 radio 维护（键盘方向键/读屏可用），
-      // 组件视觉选中态仍由 curIndex 驱动
-      if (isNumber(props.modelValue)) {
-        emit("update:modelValue", index);
-      }
-      segmentedItembg.value = "";
-      emit("change", { index, option });
-    }
+    const {
+      curIndex,
+      curMouseActive,
+      segmentedItembg,
+      handleChange,
+      handleMouseenter,
+      handleMouseleave
+    } = useSegmentedSelection(props, {
+      onUpdate: index => emit("update:modelValue", index),
+      onChange: change => emit("change", change)
+    });
 
-    function handleMouseenter(
-      { option, index }: { option: { disabled?: boolean }; index: number },
-      event: Event
-    ) {
-      if (props.disabled) return;
-      event.preventDefault();
-      curMouseActive.value = index;
-      if (option.disabled || curIndex.value === index) {
-        segmentedItembg.value = "";
-      } else {
-        segmentedItembg.value = "hsl(var(--fg) / 6%)";
-      }
-    }
-
-    function handleMouseleave(_: unknown, event: Event) {
-      if (props.disabled) return;
-      event.preventDefault();
-      curMouseActive.value = -1;
-    }
-
+    /** 量取选中项的宽度与偏移，滑块随之定位 */
     function handleInit(index = curIndex.value) {
       nextTick(() => {
         const curLabelRef = instance?.proxy?.$refs[`labelRef${index}`] as ElRef;
@@ -142,74 +108,6 @@ export default defineComponent({
       }
     );
 
-    const rendLabel = () => {
-      return props.options.map((option, index) => {
-        return (
-          <label
-            ref={`labelRef${index}`}
-            class={[
-              "pure-segmented-item",
-              (props.disabled || option?.disabled) &&
-                "pure-segmented-item-disabled"
-            ]}
-            style={{
-              background:
-                curMouseActive.value === index ? segmentedItembg.value : "",
-              color: props.disabled
-                ? undefined
-                : !option.disabled &&
-                    (curIndex.value === index || curMouseActive.value === index)
-                  ? "hsl(var(--fg) / 88%)"
-                  : ""
-            }}
-            onMouseenter={event => handleMouseenter({ option, index }, event)}
-            onMouseleave={event => handleMouseleave({ option, index }, event)}
-          >
-            {/* 键盘/读屏可用：native radio 携带组名、选中态与禁用态，
-                由 change 事件统一处理（点击 label 会由浏览器转发到本 input） */}
-            <input
-              type="radio"
-              name={radioName}
-              value={String(index)}
-              checked={curIndex.value === index}
-              disabled={props.disabled || !!option?.disabled}
-              aria-label={
-                typeof option.label === "string" ? option.label : undefined
-              }
-              onChange={() => handleChange({ option, index })}
-            />
-            <div
-              class="pure-segmented-item-label"
-              v-tippy={{
-                content: option?.tip,
-                zIndex: Z_INDEX.tippy
-              }}
-            >
-              {option.icon && !isFunction(option.label) ? (
-                <span
-                  class="pure-segmented-item-icon"
-                  style={{ marginRight: option.label ? "6px" : 0 }}
-                >
-                  {h(
-                    useRenderIcon(option.icon, {
-                      ...option?.iconAttrs
-                    })
-                  )}
-                </span>
-              ) : null}
-              {option.label ? (
-                isFunction(option.label) ? (
-                  h(option.label)
-                ) : (
-                  <span>{option.label}</span>
-                )
-              ) : null}
-            </div>
-          </label>
-        );
-      });
-    };
-
     return () => (
       <div
         ref={rootRef}
@@ -221,15 +119,22 @@ export default defineComponent({
         }}
       >
         <div class="pure-segmented-group">
-          <div
-            class="pure-segmented-item-selected"
-            style={{
-              width: `${width.value}px`,
-              transform: `translateX(${translateX.value}px)`,
-              display: initStatus.value ? "block" : "none"
-            }}
-          ></div>
-          {rendLabel()}
+          {renderSegmentedThumb({
+            width: width.value,
+            translateX: translateX.value,
+            visible: initStatus.value
+          })}
+          {renderSegmentedItems({
+            options: props.options,
+            radioName,
+            disabled: props.disabled,
+            selectedIndex: curIndex.value,
+            hoveredIndex: curMouseActive.value,
+            hoverBackground: segmentedItembg.value,
+            onMouseenter: handleMouseenter,
+            onMouseleave: handleMouseleave,
+            onChange: handleChange
+          })}
         </div>
       </div>
     );

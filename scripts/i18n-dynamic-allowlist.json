@@ -110,7 +110,7 @@
     "src/views/system/codegen/utils/useCodegenPlans.ts": "键由数据驱动（labelKey / title / 枚举映射等字段传入），运行时缺键显示原文",
     "src/views/system/components/useActiveBatchUpdate.tsx": "键由数据驱动（labelKey / title / 枚举映射等字段传入），运行时缺键显示原文",
     "src/views/system/config/system/utils/configKeyHints.ts": "键由数据驱动（labelKey / title / 枚举映射等字段传入），运行时缺键显示原文",
-    "src/views/system/export/utils/recordCenter.ts": "键由数据驱动（labelKey / title / 枚举映射等字段传入），运行时缺键显示原文",
+    "src/views/system/export/utils/recordColumns.ts": "键由数据驱动（labelKey / title / 枚举映射等字段传入），运行时缺键显示原文",
     "src/views/system/file/components/AccessLogPanel.vue": "键由数据驱动（labelKey / title / 枚举映射等字段传入），运行时缺键显示原文",
     "src/views/system/logs/login/utils/loginLogColumns.tsx": "键由数据驱动（labelKey / title / 枚举映射等字段传入），运行时缺键显示原文",
     "src/views/system/monitor/components/HistoryChart.vue": "键由数据驱动（labelKey / title / 枚举映射等字段传入），运行时缺键显示原文",

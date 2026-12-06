@@ -199,7 +199,10 @@ try {
 - **零单测组件的已知名单**（展示型/重包装，行为由 E2E 与页面用例覆盖；新增纯逻辑组件
   必须补测）：`AuthorizedAppTable`、`RePictureUpload`。`ReCol` / `ReMotion` /
   `ReImageCaptcha` / `ReSplitPane` / `ReAnimateSelector` / `ReTaskCenterDrawer`
-  已补组件级用例；`ReCropper` 依赖 canvas，按 E2E 覆盖处理；
+  已补组件级用例；`ReCropper` 已补挂载级用例（裁剪引擎 / 右键菜单 / 画布用替身，
+  见 `__tests__/`），真实 cropperjs 交互另由 E2E `cropper` 守护；`ReSplitPane` 的
+  指针拖拽状态机与键盘调比例有挂载级用例（`__tests__/splitPane*.spec.ts`），
+  真实拖拽与持久化由 E2E `split-pane` 守护；
 - 依赖使用情况见 `docs/component-dependencies.md`（依赖 → 消费组件映射，用于后续裁剪与升级评估）。
 
 ## 七、组件 API 约定
