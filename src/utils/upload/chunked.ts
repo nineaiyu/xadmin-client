@@ -70,6 +70,194 @@ export function isChunkUploadAbortedError(
   return error instanceof ChunkUploadAbortedError;
 }
 
+/** 分片尺寸钳制在服务端口径 [1MB, 20MB]（服务端按钳制后的口径校验 total_chunks） */
+function clampChunkSize(chunkSize: number) {
+  return Math.min(Math.max(chunkSize, MIN_CHUNK_SIZE), MAX_CHUNK_SIZE);
+}
+
+/** 已就绪的上传会话：会话号、服务端口径的分片尺寸、已收分片与续传标记 */
+interface ChunkSession {
+  session: string;
+  serverChunkSize: number;
+  received: Set<number>;
+  resumed: boolean;
+}
+
+/**
+ * 创建（或命中）上传会话，并按服务端口径确定分片尺寸与续传起点。
+ * 业务码失败抛 ChunkUploadBusinessError；会话创建成功后由调用方回调 onSession。
+ */
+async function initChunkSession(
+  file: File | Blob,
+  plan: {
+    chunkSize: number;
+    totalChunks: number;
+    contentHash: string;
+    md5?: string;
+  }
+): Promise<ChunkSession> {
+  const initRes = await systemUploadFileApi.chunkInit({
+    filename: file instanceof File ? file.name : "blob",
+    filesize: file.size,
+    total_chunks: plan.totalChunks,
+    chunk_size: plan.chunkSize,
+    content_hash: plan.contentHash,
+    md5: plan.md5
+  });
+  if (!isSuccess(initRes) || !initRes.data) {
+    throw new ChunkUploadBusinessError(
+      initRes.code,
+      initRes.detail || "init upload session failed"
+    );
+  }
+  const session = initRes.data.session;
+  // 会话命中（created=false）即按服务端会话口径续传：已收分片直接跳过
+  const serverChunkSize = initRes.data.chunk_size || plan.chunkSize;
+  // 分片总数以服务端返回的 chunk_size 重算：init 里的 total_chunks
+  // 按客户端 plan 算，服务端钳制 chunk_size 后两者口径不一致——沿用 plan 总数会偏小
+  //（尾部不上传，合并产物截断）或偏大（空分片）。init 载荷仅作协商输入，此后一切以
+  // 服务端口径为准。
+  const received = new Set<number>(
+    initRes.data.created ? [] : initRes.data.received
+  );
+  return { session, serverChunkSize, received, resumed: received.size > 0 };
+}
+
+/** 整体进度汇报：已传字节 + 在传字节占整文件的比例（0-100，保留一位小数） */
+function createProgressReporter(
+  file: File | Blob,
+  onProgress?: (percent: number) => void
+) {
+  return (sentBytes: number, inflight = 0) => {
+    const total = file.size || 1;
+    const percent = Math.min(100, ((sentBytes + inflight) / total) * 100);
+    onProgress?.(Math.round(percent * 10) / 10);
+  };
+}
+
+/**
+ * 单片传输：失败重试（整体重传该片）；重试耗尽抛出，会话保留可续传。
+ * 片传完后的进度汇报（onUploaded）同样在重试范围内：汇报抛错按该片失败处理。
+ */
+async function uploadPartWithRetry({
+  session,
+  index,
+  part,
+  partRetries,
+  signal,
+  onUploadProgress,
+  onUploaded
+}: {
+  session: string;
+  index: number;
+  part: Blob;
+  partRetries: number;
+  signal?: { aborted: boolean };
+  onUploadProgress: (event: { loaded: number; total?: number }) => void;
+  onUploaded: () => void;
+}) {
+  let attempt = 0;
+  for (;;) {
+    try {
+      const res = await systemUploadFileApi.chunkPart(session, index, part, {
+        onUploadProgress
+      });
+      if (!isSuccess(res)) {
+        throw new ChunkUploadBusinessError(
+          res.code,
+          res.detail || "chunk part upload failed"
+        );
+      }
+      onUploaded();
+      return;
+    } catch (error) {
+      if (signal?.aborted) throw new ChunkUploadAbortedError(session);
+      // 业务码失败重试无意义（服务端确定性拒绝），直接抛出
+      if (error instanceof ChunkUploadBusinessError) throw error;
+      attempt += 1;
+      if (attempt > partRetries) throw error;
+      // 退避后重试（避免瞬时抖动即放弃）
+      await new Promise(resolve =>
+        setTimeout(resolve, Math.min(500 * attempt, 2000))
+      );
+    }
+  }
+}
+
+/** 顺序传输缺失分片：已收分片跳过但计入进度，每片开始前检查中止信号 */
+async function uploadMissingParts({
+  file,
+  session,
+  partRetries,
+  signal,
+  report
+}: {
+  file: File | Blob;
+  session: ChunkSession;
+  partRetries: number;
+  signal?: { aborted: boolean };
+  report: (sentBytes: number, inflight?: number) => void;
+}) {
+  const uploadChunkCount = Math.max(
+    1,
+    Math.ceil(file.size / session.serverChunkSize)
+  );
+  let completedBytes = 0;
+  for (let index = 0; index < uploadChunkCount; index++) {
+    if (signal?.aborted) throw new ChunkUploadAbortedError(session.session);
+    const start = index * session.serverChunkSize;
+    const end = Math.min(start + session.serverChunkSize, file.size);
+    const partSize = end - start;
+    const sentBefore = completedBytes;
+    if (session.received.has(index)) {
+      completedBytes += partSize;
+      report(completedBytes);
+      continue;
+    }
+    await uploadPartWithRetry({
+      session: session.session,
+      index,
+      part: file.slice(start, end),
+      partRetries,
+      signal,
+      onUploadProgress: event => {
+        if (event.total) {
+          report(sentBefore, (event.loaded / event.total) * partSize);
+        }
+      },
+      onUploaded: () => {
+        completedBytes = sentBefore + partSize;
+        report(completedBytes);
+      }
+    });
+  }
+}
+
+/** 合并落库：返回与单请求 upload 同构的文件记录（缺文件大小时用本地大小） */
+async function completeChunkSession(
+  file: File | Blob,
+  session: ChunkSession,
+  md5?: string
+): Promise<ChunkUploadResult> {
+  const completeRes = await systemUploadFileApi.chunkComplete(
+    session.session,
+    md5
+  );
+  if (!isSuccess(completeRes) || !completeRes.data) {
+    throw new ChunkUploadBusinessError(
+      completeRes.code,
+      completeRes.detail || "complete upload session failed"
+    );
+  }
+  return {
+    pk: completeRes.data.pk,
+    filename: completeRes.data.filename,
+    filesize: completeRes.data.filesize ?? file.size,
+    session: session.session,
+    resumed: session.resumed
+  };
+}
+
 /**
  * 分片上传一个 File/Blob：
  * 1. init（命中未完成会话即续传）→ 2. 顺序传缺失分片 → 3. complete 合并落库。
@@ -88,112 +276,26 @@ export async function uploadFileChunked(
     partRetries = 2
   } = options;
 
-  const planChunkSize = Math.min(
-    Math.max(chunkSize, MIN_CHUNK_SIZE),
-    MAX_CHUNK_SIZE
-  );
+  const planChunkSize = clampChunkSize(chunkSize);
   const totalChunks = Math.max(1, Math.ceil(file.size / planChunkSize));
   // 内容指纹是断点续传的会话键：同名同大小但内容不同不能复用会话（否则会拼出
   // 旧前半 + 新后半）。完整读一遍文件是这项保证的成本，按 1MB 分段摘要。
   const contentHash = await computeFileHash(file);
-  const initRes = await systemUploadFileApi.chunkInit({
-    filename: file instanceof File ? file.name : "blob",
-    filesize: file.size,
-    total_chunks: totalChunks,
-    chunk_size: planChunkSize,
-    content_hash: contentHash,
+  const session = await initChunkSession(file, {
+    chunkSize: planChunkSize,
+    totalChunks,
+    contentHash,
     md5
   });
-  if (!isSuccess(initRes) || !initRes.data) {
-    throw new ChunkUploadBusinessError(
-      initRes.code,
-      initRes.detail || "init upload session failed"
-    );
-  }
-  const session = initRes.data.session;
-  onSession?.(session);
-  // 会话命中（created=false）即按服务端会话口径续传：已收分片直接跳过
-  const serverChunkSize = initRes.data.chunk_size || planChunkSize;
-  // 分片总数以服务端返回的 chunk_size 重算：init 里的 total_chunks
-  // 按客户端 plan 算，服务端钳制 chunk_size 后两者口径不一致——沿用 plan 总数会偏小
-  //（尾部不上传，合并产物截断）或偏大（空分片）。init 载荷仅作协商输入，此后一切以
-  // 服务端口径为准。
-  const uploadChunkCount = Math.max(1, Math.ceil(file.size / serverChunkSize));
-  const received = new Set<number>(
-    initRes.data.created ? [] : initRes.data.received
-  );
-  const resumed = received.size > 0;
+  onSession?.(session.session);
 
-  const reportProgress = (sentBytes: number, inflight = 0) => {
-    const total = file.size || 1;
-    const percent = Math.min(100, ((sentBytes + inflight) / total) * 100);
-    onProgress?.(Math.round(percent * 10) / 10);
-  };
+  const report = createProgressReporter(file, onProgress);
+  await uploadMissingParts({ file, session, partRetries, signal, report });
+  if (signal?.aborted) throw new ChunkUploadAbortedError(session.session);
 
-  let completedBytes = 0;
-  for (let index = 0; index < uploadChunkCount; index++) {
-    if (signal?.aborted) throw new ChunkUploadAbortedError(session);
-    const start = index * serverChunkSize;
-    const end = Math.min(start + serverChunkSize, file.size);
-    const part = file.slice(start, end);
-    const sentBefore = completedBytes;
-    if (received.has(index)) {
-      completedBytes += end - start;
-      reportProgress(completedBytes);
-      continue;
-    }
-    let attempt = 0;
-    // 单片失败重试（整体重传该片）；重试耗尽抛出，会话保留可续传
-    for (;;) {
-      try {
-        const res = await systemUploadFileApi.chunkPart(session, index, part, {
-          onUploadProgress: event => {
-            if (event.total)
-              reportProgress(
-                sentBefore,
-                (event.loaded / event.total) * (end - start)
-              );
-          }
-        });
-        if (!isSuccess(res)) {
-          throw new ChunkUploadBusinessError(
-            res.code,
-            res.detail || "chunk part upload failed"
-          );
-        }
-        completedBytes = sentBefore + (end - start);
-        reportProgress(completedBytes);
-        break;
-      } catch (error) {
-        if (signal?.aborted) throw new ChunkUploadAbortedError(session);
-        // 业务码失败重试无意义（服务端确定性拒绝），直接抛出
-        if (error instanceof ChunkUploadBusinessError) throw error;
-        attempt += 1;
-        if (attempt > partRetries) throw error;
-        // 退避后重试（避免瞬时抖动即放弃）
-        await new Promise(resolve =>
-          setTimeout(resolve, Math.min(500 * attempt, 2000))
-        );
-      }
-    }
-  }
-
-  if (signal?.aborted) throw new ChunkUploadAbortedError(session);
-  const completeRes = await systemUploadFileApi.chunkComplete(session, md5);
-  if (!isSuccess(completeRes) || !completeRes.data) {
-    throw new ChunkUploadBusinessError(
-      completeRes.code,
-      completeRes.detail || "complete upload session failed"
-    );
-  }
-  reportProgress(file.size);
-  return {
-    pk: completeRes.data.pk,
-    filename: completeRes.data.filename,
-    filesize: completeRes.data.filesize ?? file.size,
-    session,
-    resumed
-  };
+  const result = await completeChunkSession(file, session, md5);
+  report(file.size);
+  return result;
 }
 
 /** 放弃会话（best-effort：清理失败不打扰用户，服务端过期任务兜底） */

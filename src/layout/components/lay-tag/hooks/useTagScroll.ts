@@ -1,6 +1,6 @@
 import { nextTick, onBeforeUnmount, ref } from "vue";
-import { isEqual, isAllEmpty } from "@pureadmin/utils";
 import { computeScrollTranslate, computeTagView } from "./tagScrollMath";
+import { createSmoothScroller, findActiveTagIndex } from "./tagScrollDriver";
 import type { useTags } from "../../../hooks/useTag";
 
 /** useTags 中滚动/视口所需的上下文切片 */
@@ -10,7 +10,8 @@ type TagScrollContext = Pick<
 >;
 
 /**
- * 标签页导航的滚动与可视区域定位逻辑：几何计算见 tagScrollMath.ts（纯函数）。
+ * 标签页导航的滚动与可视区域定位逻辑：几何计算见 tagScrollMath.ts，激活标签匹配与
+ * 按帧平滑滚动见 tagScrollDriver.ts（均为纯逻辑，便于单测）。
  */
 export function useTagScroll(ctx: TagScrollContext) {
   const { route, multiTags, instance, translateX, isScrolling } = ctx;
@@ -21,16 +22,7 @@ export function useTagScroll(ctx: TagScrollContext) {
 
   const dynamicTagView = async () => {
     await nextTick();
-    const index = multiTags.value.findIndex(item => {
-      if (!isAllEmpty(route.query)) {
-        return isEqual(route.query, item.query);
-      } else if (!isAllEmpty(route.params)) {
-        return isEqual(route.params, item.params);
-      } else {
-        return route.path === item.path;
-      }
-    });
-    moveToView(index);
+    moveToView(findActiveTagIndex(route, multiTags.value));
   };
 
   const moveToView = async (index: number): Promise<void> => {
@@ -69,6 +61,9 @@ export function useTagScroll(ctx: TagScrollContext) {
     isScrolling.value = false;
   };
 
+  const smoothScroll = createSmoothScroller(handleScroll);
+  onBeforeUnmount(smoothScroll.cancel);
+
   const handleWheel = (event: WheelEvent): void => {
     isScrolling.value = true;
     const scrollIntensity = Math.abs(event.deltaX) + Math.abs(event.deltaY);
@@ -79,33 +74,7 @@ export function useTagScroll(ctx: TagScrollContext) {
       offset = scrollIntensity > 0 ? -scrollIntensity : -100;
     }
 
-    smoothScroll(offset);
-  };
-
-  let scrollRaf: number | null = null; // 连续 wheel 会起新循环：必须取消上一个，避免帧率叠加
-  onBeforeUnmount(() => {
-    if (scrollRaf !== null) cancelAnimationFrame(scrollRaf);
-  });
-  const smoothScroll = (offset: number): void => {
-    if (scrollRaf !== null) cancelAnimationFrame(scrollRaf);
-    // 每帧滚动的距离
-    const scrollAmount = 20;
-    let remaining = Math.abs(offset);
-
-    const scrollStep = () => {
-      const scrollOffset =
-        Math.sign(offset) * Math.min(scrollAmount, remaining);
-      handleScroll(scrollOffset);
-      remaining -= Math.abs(scrollOffset);
-
-      if (remaining > 0) {
-        scrollRaf = requestAnimationFrame(scrollStep);
-      } else {
-        scrollRaf = null;
-      }
-    };
-
-    scrollRaf = requestAnimationFrame(scrollStep);
+    smoothScroll.start(offset);
   };
 
   return {

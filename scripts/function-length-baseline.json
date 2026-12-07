@@ -3,17 +3,6 @@
   "functions": {
     "scripts/check-module-cycles.mjs::main": 133,
     "src/App.vue::setup": 158,
-    "src/hooks/useHistoryPagination.ts::useHistoryPagination": 102,
-    "src/layout/components/lay-search/commandPaletteNav.ts::createNavController": 143,
-    "src/layout/components/lay-tag/hooks/tagDropActions.ts::createTagDropActions": 144,
-    "src/layout/components/lay-tag/hooks/useTagScroll.ts::useTagScroll": 106,
-    "src/layout/hooks/layoutPreferences.ts::buildConfigureDefaults": 101,
-    "src/layout/hooks/preferenceAttributes.ts::applyPreferenceAttributes": 122,
-    "src/layout/hooks/useHeaderAutoHide.ts::useHeaderAutoHide": 103,
-    "src/store/modules/notice.ts::messageHandler": 147,
-    "src/store/modules/notice.ts::onMessage": 131,
-    "src/utils/responsive.ts::injectResponsiveStorage": 132,
-    "src/utils/upload/chunked.ts::uploadFileChunked": 121,
     "src/views/account/utils/useAccountManage.ts::useAccountManage": 104,
     "src/views/account/utils/useUserProfileForm.ts::useUserProfileForm": 102,
     "src/views/approval/instance/utils/useInstanceNodeActions.tsx::useInstanceNodeActions": 101,
@@ -30,12 +19,9 @@
     "src/views/system/logs/operation/utils/operationLogColumns.tsx::useOperationLogColumns": 131,
     "src/views/system/menu/utils/menuActions.ts::buildNodeActions": 110,
     "src/views/system/menu/utils/menuMutationBatch.ts::setMenuRowsActive": 104,
-    "src/views/system/monitor/utils/monitorFetchers.ts::createMonitorFetchers": 127,
-    "src/views/system/notice/utils/noticeColumns.tsx::buildNoticeFormColumns": 149,
     "src/views/system/online/utils/onlineButtons.ts::createOnlineButtons": 122,
     "src/views/system/permission/utils/hook.tsx::useDataPermission": 104,
     "src/views/system/permission/utils/permissionFormColumns.ts::buildPermissionFormColumns": 105,
-    "src/views/system/user/utils/useUserRowHandlers.ts::useUserRowHandlers": 107,
-    "src/views/welcome/dashboardFetchers.ts::createDashboardFetchers": 166
+    "src/views/system/user/utils/useUserRowHandlers.ts::useUserRowHandlers": 107
   }
 }
