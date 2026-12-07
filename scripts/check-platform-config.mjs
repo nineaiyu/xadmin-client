@@ -23,6 +23,8 @@ import { fileURLToPath } from "node:url";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const CONFIG_PATH = join(ROOT, "public/platform-config.json");
 const RESPONSIVE_PATH = join(ROOT, "src/utils/responsive.ts");
+// 偏好缺省值表已收敛到 layoutPreferences.ts（注入链路 includeTitle 复用同一张表）
+const DEFAULTS_PATH = join(ROOT, "src/layout/hooks/layoutPreferences.ts");
 const SITE_CONFIG_PATH = join(ROOT, "src/store/modules/siteConfigFields.ts");
 
 /** 无运行时消费的键 → 原因（新增必须给出理由） */
@@ -108,7 +110,12 @@ function walk(dir) {
 const sources = walk(join(ROOT, "src")).map(file =>
   stripCode(readFileSync(file, "utf-8"))
 );
-const respSrc = stripCode(readFileSync(RESPONSIVE_PATH, "utf-8"));
+const respSrc = [
+  readFileSync(RESPONSIVE_PATH, "utf-8"),
+  readFileSync(DEFAULTS_PATH, "utf-8")
+]
+  .map(stripCode)
+  .join("\n");
 // 注册表本身就是「字面量行」，必须读原文（stripCode 会把键名清空）；
 // 行结构匹配只认 `["服务端键", "本地 key", 缺省值]` 形态，注释里不会出现该形态。
 const siteSrc = readFileSync(SITE_CONFIG_PATH, "utf-8");
@@ -122,8 +129,8 @@ for (const key of keys) {
   const patterns = [
     // getConfig()?.X / getConfig().X
     new RegExp(`getConfig\\(\\)\\??\\.${key}\\b`),
-    // config.X（模块内直接引用）
-    new RegExp(`\\bconfig\\.${key}\\b`),
+    // config.X / config?.X（模块内直接引用；缺省值表用可选链读取）
+    new RegExp(`\\bconfig\\??\\.${key}\\b`),
     // $config.X（组件内全局属性）
     new RegExp(`\\$config\\.${key}\\b`),
     // configure?.camelX（偏好存储消费）
@@ -137,7 +144,7 @@ for (const key of keys) {
 
 /** 2. 断链：注入偏好的键必须在 siteConfig 的 PATCH 清单里 */
 const injected = new Set(
-  [...respSrc.matchAll(/\bconfig\.([A-Z]\w+)/g)].map(m => m[1])
+  [...respSrc.matchAll(/\bconfig\??\.([A-Z]\w+)/g)].map(m => m[1])
 );
 const patched = new Set(
   // 偏好注册表行格式：[服务端键, 本地 key, 缺省值]（允许单/双引号与跨行）

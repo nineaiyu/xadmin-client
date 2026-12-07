@@ -161,10 +161,9 @@ const platformConfig = JSON.parse(
   read("public/platform-config.json")
 ) as Record<string, unknown>;
 const responsiveSource = read("src/utils/responsive.ts");
-// 缺省值构建在 layoutPreferences.ts（useLayout 初始化链路的一部分），两文件合并校验
-const useLayoutSource =
-  read("src/layout/hooks/useLayout.ts") +
-  read("src/layout/hooks/layoutPreferences.ts");
+// 缺省值表在 layoutPreferences.ts（注入与布局初始化共用同一张表），两处落点合并校验
+const defaultsSource = read("src/layout/hooks/layoutPreferences.ts");
+const useLayoutSource = read("src/layout/hooks/useLayout.ts") + defaultsSource;
 const siteConfigFieldsSource = read("src/store/modules/siteConfigFields.ts");
 const diffSource = read("src/utils/preferenceDiff.ts");
 
@@ -216,7 +215,9 @@ function checkField(pascal: string, namespace: "configure" | "layout") {
       ? responsiveKeys
       : layoutKeys
     ).has(key),
-    responsive: new RegExp(`\\b${key}\\b`).test(responsiveSource),
+    responsive: new RegExp(`\\b${key}\\b`).test(
+      responsiveSource + defaultsSource
+    ),
     useLayout: new RegExp(`\\b${key}\\b`).test(useLayoutSource),
     // 读写映射已收敛到 siteConfigFields 单一注册表
     read映射: new RegExp(`\\[\\s*"${pascal}",\\s*"${key}",`).test(

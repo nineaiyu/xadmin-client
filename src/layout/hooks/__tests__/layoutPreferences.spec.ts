@@ -170,13 +170,40 @@ describe("界面偏好缺省值表", () => {
       "utf-8"
     );
     const pairs = Array.from(
-      source.matchAll(/^\s+(\w+): config\??\.(\w+) \?\?/gm)
+      source.matchAll(/^\s+(\w+): config\??\.(\w+) \?\?/gm),
+      match => [match[1], match[2]] as const
     );
+    const registered = new Set(KEYS_IN_ORDER);
+    const configurePairs = pairs.filter(([key]) => registered.has(key));
+    const titlePair = pairs.find(([key]) => key === "title");
 
-    expect(pairs).toHaveLength(KEYS_IN_ORDER.length);
-    for (const [, key, sourceKey] of pairs) {
+    expect(configurePairs).toHaveLength(KEYS_IN_ORDER.length);
+    for (const [key, sourceKey] of configurePairs) {
       expect(sourceKey, key).toBe(pascal(key));
     }
+    // 站点标题只由注入链路取用（配置键同名）
+    expect(titlePair?.[1]).toBe("Title");
+  });
+
+  it("includeTitle 时在登记位置补上站点标题，其他键与顺序不变", () => {
+    const full: Record<string, unknown> = buildConfigureDefaults(
+      {},
+      { includeTitle: true }
+    );
+    const withoutTitle: Record<string, unknown> = buildConfigureDefaults({});
+
+    expect(Object.keys(full)).toEqual([
+      ...KEYS_IN_ORDER.slice(0, 7),
+      "title",
+      ...KEYS_IN_ORDER.slice(7)
+    ]);
+    expect(full.title).toBe("");
+    expect(withoutTitle).toEqual(
+      Object.fromEntries(
+        Object.entries(full).filter(([key]) => key !== "title")
+      )
+    );
+    expect("title" in withoutTitle).toBe(false);
   });
 
   it("平台配置里的空值（null / undefined）回落缺省", () => {

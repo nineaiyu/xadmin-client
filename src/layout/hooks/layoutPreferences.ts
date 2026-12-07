@@ -9,9 +9,6 @@
 
 type Configure = ResponsiveStorage["configure"];
 
-/** 缺省值表覆盖的字段（`title` 由品牌区自行回落 platform-config 的 Title，不在此构建） */
-type DefaultedConfigure = Required<Omit<Configure, "title">>;
-
 /** 整站观感与品牌：登录页布局 / 整站效果 / 页脚 / 品牌区 / 时区 */
 function siteDefaults(config: PlatformConfigs) {
   return {
@@ -23,6 +20,8 @@ function siteDefaults(config: PlatformConfigs) {
     hideFooter: config.HideFooter ?? false,
     footerFixed: config.FooterFixed ?? false,
     footerHeight: config.FooterHeight ?? 0,
+    // 站点标题：platform-config 的 Title 作为缺省；布局初始化链路按 includeTitle 剔除
+    title: config?.Title ?? "",
     showLogo: config?.ShowLogo ?? true,
     logoSource: config?.LogoSource ?? "",
     logoShowText: config?.LogoShowText ?? true,
@@ -146,11 +145,15 @@ function generalDefaults(config: PlatformConfigs) {
  * 按登记顺序分段构建后合并：键顺序与逐字段登记时一致。`configure` 的字段全部可选，
  * 仅凭返回类型查不出漏项——这里以「逐键必填」的局部类型做合并校验，任一分组漏掉
  * 字段即编译报错；各分组用 `satisfies` 约束键名，写错键同样报错。
+ *
+ * `includeTitle`：注入链路（`utils/responsive.ts` 的首屏缺省）包含站点标题；布局初始化
+ * 链路剔除（品牌区自行回落 platform-config 的 Title，不把空串写进本地存储）。
  */
 export function buildConfigureDefaults(
-  config: PlatformConfigs
+  config: PlatformConfigs,
+  options: { includeTitle?: boolean } = {}
 ): ResponsiveStorage["configure"] {
-  const defaults: DefaultedConfigure = {
+  const full: Required<Configure> = {
     ...siteDefaults(config),
     ...appearanceDefaults(config),
     ...frameDefaults(config),
@@ -158,5 +161,8 @@ export function buildConfigureDefaults(
     ...tagsDefaults(config),
     ...generalDefaults(config)
   };
-  return defaults;
+  if (options.includeTitle) return full;
+  // 剔除 title 且保持其余键顺序不变（布局初始化链路的既有口径）
+  const { title: _title, ...withoutTitle } = full;
+  return withoutTitle;
 }
