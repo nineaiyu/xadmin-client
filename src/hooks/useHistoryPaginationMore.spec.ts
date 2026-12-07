@@ -122,6 +122,49 @@ describe("历史分页：首屏加载态与失败态", () => {
     expect(fixture.scrollToBottom).toHaveBeenCalledTimes(1);
   });
 
+  it("首屏加载期间到达的消息保留在页尾（不被整表替换吞掉）", async () => {
+    const slow = deferred<Page>();
+    const fetchPage = vi.fn<FetchPage>().mockReturnValue(slow.promise);
+    const fixture = setup(fetchPage);
+
+    const run = fixture.loadHistory("room-1");
+    // 请求在途：乐观气泡 / WS 广播到达
+    fixture.messages.value = [{ id: 101 }, { id: 102 }];
+    slow.resolve(page([1, 2], true));
+    await run;
+
+    expect(ids(fixture)).toEqual([1, 2, 101, 102]);
+    expect(fixture.hasMore.value).toBe(true);
+    expect(fixture.loadFailed.value).toBe(false);
+  });
+
+  it("与首屏结果同 id 的到达消息不重复", async () => {
+    const slow = deferred<Page>();
+    const fetchPage = vi.fn<FetchPage>().mockReturnValue(slow.promise);
+    const fixture = setup(fetchPage);
+
+    const run = fixture.loadHistory("room-1");
+    fixture.messages.value = [{ id: 2 }, { id: 103 }];
+    slow.resolve(page([1, 2], false));
+    await run;
+
+    expect(ids(fixture)).toEqual([1, 2, 103]);
+  });
+
+  it("首屏业务失败时到达的消息保留，仅标记失败态", async () => {
+    const slow = deferred<Page | null>();
+    const fetchPage = vi.fn<FetchPage>().mockReturnValue(slow.promise);
+    const fixture = setup(fetchPage);
+
+    const run = fixture.loadHistory("room-1");
+    fixture.messages.value = [{ id: 55 }];
+    slow.resolve(null);
+    await run;
+
+    expect(ids(fixture)).toEqual([55]);
+    expect(fixture.loadFailed.value).toBe(true);
+  });
+
   it("失败不改写 hasMore：上次有更多时失败后仍为真，但消息已空、上翻不再请求", async () => {
     const fetchPage = vi
       .fn<FetchPage>()

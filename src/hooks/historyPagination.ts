@@ -52,6 +52,20 @@ export interface HistoryPaginationState<
  * 过期响应（令牌已变）直接丢弃：快速 A→B 切会话时，A 的慢响应不得把 A 的历史
  * 写进 B 的消息区（上翻有令牌守卫，首屏此前没有）。
  */
+/**
+ * 首屏结果与「加载期间已到达的消息」合并：首屏查询发起早于这些消息，返回页里没有它们，
+ * 直接整表替换会把刚上屏的乐观气泡 / 广播消息吞掉（聊天室实测竞态）。同 id 以首屏为准。
+ */
+function mergeFirstPage<T extends { id: number }>(
+  page: T[],
+  arrived: T[]
+): T[] {
+  if (arrived.length === 0) return page;
+  const seen = new Set(page.map(item => item.id));
+  const pending = arrived.filter(item => !seen.has(item.id));
+  return pending.length ? [...page, ...pending] : page;
+}
+
 export async function loadHistoryPage<T extends { id: number }, Scope>(
   state: HistoryPaginationState<T, Scope>,
   scope: Scope
@@ -66,7 +80,8 @@ export async function loadHistoryPage<T extends { id: number }, Scope>(
     const page = await fetchPage({ limit: PAGE_SIZE, initial: true }, scope);
     if (seq !== state.historySeq.value) return;
     if (page) {
-      messages.value = page.results;
+      // 首屏请求期间到达的消息（乐观上屏 / WS 广播）追加到页尾，不随整表替换丢失
+      messages.value = mergeFirstPage(page.results, messages.value);
       state.hasMore.value = page.hasMore;
     } else {
       state.loadFailed.value = true;

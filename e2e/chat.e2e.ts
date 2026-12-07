@@ -75,7 +75,11 @@ test("聊天室：图片与文件消息上传渲染（含刷新持久化）", as
     mimeType: "text/plain",
     buffer: Buffer.from("hello e2e")
   });
-  const fileBubble = page.locator('[data-testid="chat-file"]').last();
+  // 共享库连跑时同房间存在历史文件气泡：按本次唯一文件名收口，再取最后一个
+  const fileBubble = page
+    .locator('[data-testid="chat-file"]')
+    .filter({ hasText: fileName })
+    .last();
   await expect(fileBubble).toBeVisible({ timeout: 20_000 });
   await expect(fileBubble).toContainText(fileName);
   await expect(
