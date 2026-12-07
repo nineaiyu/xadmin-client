@@ -1,15 +1,16 @@
 import { useI18n } from "vue-i18n";
 import type { Ref } from "vue";
-import { message } from "@/utils/message";
 import { MessageAction } from "@/utils/websocket/protocol";
 import type { ChatMessageItem } from "@/api/chat";
 import type { WS } from "@/utils/websocket";
+import { createChatFrameSender, createMarkFailed } from "./chatSendFrames";
 
 /**
  * 聊天室发送域（自 useChat 抽出）：WS 上行收口、文本乐观上屏与失败重发。
  *
  * - 上行收口：仅判 socket 存在不够——连接未就绪/重连竞态下 send 可能抛错或报文
  *   无声丢失；断连或异常时把乐观行标记失败并复用断连提示，交给用户手动重发；
+ *   收口实现见 chatSendFrames.ts；
  * - 重发沿用原 client_msg_id（服务端幂等，不会重复落库）；附件消息沿用已上传
  *   的附件引用；AI 房间/消息走流式重发（惰性引用，见 deps.getSendAi）。
  */
@@ -26,36 +27,13 @@ export function useChatSend(deps: {
 }) {
   const { t } = useI18n();
 
-  function markFailed(clientMsgId: string, detail?: string) {
-    const target = deps.messages.value.find(
-      item => item.client_msg_id === clientMsgId
-    );
-    if (target) {
-      target.sending = false;
-      target.failed = true;
-    }
-    if (detail) message(detail, { type: "warning" });
-  }
-
-  function sendChatFrame(
-    payload: Record<string, unknown>,
-    clientMsgId?: string
-  ): boolean {
-    if (!deps.socket.value || !deps.connected.value) {
-      if (clientMsgId) markFailed(clientMsgId);
-      message(t("chat.disconnected"), { type: "warning" });
-      return false;
-    }
-    try {
-      deps.socket.value.send(JSON.stringify(payload));
-      return true;
-    } catch (error) {
-      if (clientMsgId) markFailed(clientMsgId);
-      message(t("chat.disconnected"), { type: "warning" });
-      console.warn("[chat] ws send failed:", error);
-      return false;
-    }
-  }
+  const markFailed = createMarkFailed(deps.messages);
+  const sendChatFrame = createChatFrameSender({
+    getSocket: () => deps.socket.value,
+    isConnected: () => deps.connected.value,
+    t,
+    markFailed
+  });
 
   function send(content: string) {
     const text = content.trim();

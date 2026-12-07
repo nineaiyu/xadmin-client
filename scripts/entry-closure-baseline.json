@@ -32,21 +32,17 @@
     "vue"
   ],
   "src/App.vue": [
+    "@/app/appPreferences",
+    "@/app/useForcePasswordPrompt",
+    "@/app/useSiteWatermark",
+    "@/app/useVersionCheck",
     "@/components/ReDialog",
     "@/components/ReDrawer",
     "@/hooks/useConfirm",
-    "@/plugins/i18n",
     "@/store/modules/user",
     "@/store/modules/watermark",
-    "@/utils/autoUpdate",
-    "@/utils/mitt",
-    "@/utils/watermark",
     "@pureadmin/utils",
     "element-plus/es/components/config-provider/index.mjs",
-    "element-plus/es/locale/lang/en",
-    "element-plus/es/locale/lang/zh-cn",
-    "plus-pro-components/es/locale/lang/en",
-    "plus-pro-components/es/locale/lang/zh-cn",
     "vue",
     "vue-router"
   ]

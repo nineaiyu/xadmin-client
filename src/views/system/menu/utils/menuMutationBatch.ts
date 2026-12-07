@@ -69,23 +69,8 @@ export async function removeMenuRows({
   return true;
 }
 
-/** 批量启停：确认后调 batch-update（白名单只有 is_active），成功后本地同步 */
-export async function setMenuRowsActive({
-  api,
-  t,
-  rows,
-  isActive,
-  patchRows
-}: {
-  api: MenuMutationApi;
-  t: TFunction;
-  rows: MenuRow[];
-  isActive: boolean;
-  patchRows: (patch: Map<string, Record<string, unknown>>) => void;
-}): Promise<boolean> {
-  if (!rows.length) return false;
-  // el-tree 非严格模式下全选父级会连同子树一起进 checkedNodes：先折叠成「顶层选中行」，
-  // 否则目录 + 页面 + 权限点永远混批（实际只有纯权限点选择可用）
+/** 顶层选中行：非严格模式全选父级会连同子树进入 checkedNodes，先折叠掉后代 */
+function topLevelActiveRows(rows: MenuRow[]): MenuRow[] {
   const selected = new Set(rows.map(row => String(row.pk)));
   const nested = new Set<string>();
   rows.forEach(row =>
@@ -93,14 +78,16 @@ export async function setMenuRowsActive({
       if (selected.has(pk)) nested.add(pk);
     })
   );
-  const roots = rows.filter(row => !nested.has(String(row.pk)));
-  // 批量启停限同 menu_type（菜单/目录/权限点的启停语义不同，跨类型混选不合法）
+  return rows.filter(row => !nested.has(String(row.pk)));
+}
+
+/** 启停合法性：限同 menu_type；权限点与菜单/目录的语义不同，混批会静默失效授权面 */
+function validateActiveRoots(roots: MenuRow[], t: TFunction): boolean {
   const types = new Set(roots.map(row => row.menuType));
   if (types.size > 1) {
     message(t("systemMenu.result.batchMixedTypes"), { type: "error" });
     return false;
   }
-  // 防御：权限点与菜单/目录的启停语义不同，混批会把权限点一并停用（授权面静默失效）
   const hasPermission = roots.some(
     row => row.menuType === MenuChoices.PERMISSION
   );
@@ -111,29 +98,30 @@ export async function setMenuRowsActive({
     message(t("systemMenu.result.batchPermissionMixed"), { type: "error" });
     return false;
   }
-  // 目录级联只带页面，权限点保持原状态（与后端拒绝跨类型混批同口径）
+  return true;
+}
+
+/** 提交序列：顶层行 + 目录级联页面（权限点保持原状态），返回去重 pks 与级联数 */
+function activePkSelection(roots: MenuRow[]): {
+  pks: string[];
+  cascadeCount: number;
+} {
   const pks = roots.flatMap(row => [
     String(row.pk),
     ...collectActiveCascadePks(row)
   ]);
   const unique = [...new Set(pks)];
-  if (
-    !(await confirmBatchActive(
-      roots,
-      isActive,
-      t,
-      unique.length - roots.length
-    ))
-  )
-    return false;
-  const res = await api
-    .batchUpdate(unique, { is_active: isActive })
-    .catch(normalizeError);
-  if (!isSuccess(res)) {
-    message(`${t("results.failed")}，${res.detail}`, { type: "error" });
-    return false;
-  }
-  // 部分成功语义：只回写成功的行，失败行给出明细（后端逐行校验/权限差异会产生 failures）
+  return { pks: unique, cascadeCount: unique.length - roots.length };
+}
+
+/** 批量结果回写：只回写成功行，部分成功给出警告；返回是否全部成功 */
+function applyActiveResult(
+  res: unknown,
+  isActive: boolean,
+  patchRows: (patch: Map<string, Record<string, unknown>>) => void,
+  t: TFunction
+): boolean {
+  // 部分成功语义：后端逐行校验/权限差异会产生 failures，失败行给出明细
   const payload = (
     res as {
       data?: {
@@ -172,4 +160,34 @@ export async function setMenuRowsActive({
     });
   }
   return failures.length === 0;
+}
+
+/** 批量启停：确认后调 batch-update（白名单只有 is_active），成功后本地同步 */
+export async function setMenuRowsActive({
+  api,
+  t,
+  rows,
+  isActive,
+  patchRows
+}: {
+  api: MenuMutationApi;
+  t: TFunction;
+  rows: MenuRow[];
+  isActive: boolean;
+  patchRows: (patch: Map<string, Record<string, unknown>>) => void;
+}): Promise<boolean> {
+  if (!rows.length) return false;
+  const roots = topLevelActiveRows(rows);
+  if (!validateActiveRoots(roots, t)) return false;
+  const { pks, cascadeCount } = activePkSelection(roots);
+  if (!(await confirmBatchActive(roots, isActive, t, cascadeCount)))
+    return false;
+  const res = await api
+    .batchUpdate(pks, { is_active: isActive })
+    .catch(normalizeError);
+  if (!isSuccess(res)) {
+    message(`${t("results.failed")}，${res.detail}`, { type: "error" });
+    return false;
+  }
+  return applyActiveResult(res, isActive, patchRows, t);
 }

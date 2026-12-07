@@ -107,7 +107,6 @@
     "src/views/system/account-risk/utils/statsGroups.ts": "键由数据驱动（labelKey / title / 枚举映射等字段传入），运行时缺键显示原文",
     "src/views/system/account-risk/utils/useRiskColumns.tsx": "键由数据驱动（labelKey / title / 枚举映射等字段传入），运行时缺键显示原文",
     "src/views/system/account-risk/utils/useRiskDetail.tsx": "键由数据驱动（labelKey / title / 枚举映射等字段传入），运行时缺键显示原文",
-    "src/views/system/codegen/utils/useCodegenPlans.ts": "键由数据驱动（labelKey / title / 枚举映射等字段传入），运行时缺键显示原文",
     "src/views/system/components/useActiveBatchUpdate.tsx": "键由数据驱动（labelKey / title / 枚举映射等字段传入），运行时缺键显示原文",
     "src/views/system/config/system/utils/configKeyHints.ts": "键由数据驱动（labelKey / title / 枚举映射等字段传入），运行时缺键显示原文",
     "src/views/system/export/utils/recordColumns.ts": "键由数据驱动（labelKey / title / 枚举映射等字段传入），运行时缺键显示原文",
@@ -117,6 +116,8 @@
     "src/views/system/monitor/components/MonitorAlertPanel.vue": "键由数据驱动（labelKey / title / 枚举映射等字段传入），运行时缺键显示原文",
     "src/views/system/monitor/utils/useMonitorView.ts": "键由数据驱动（labelKey / title / 枚举映射等字段传入），运行时缺键显示原文",
     "src/views/system/notice/components/markdown/MarkdownToolbar.vue": "键由数据驱动（labelKey / title / 枚举映射等字段传入），运行时缺键显示原文",
-    "src/views/system/notice/components/markdown/useMarkdownUpload.ts": "键由数据驱动（labelKey / title / 枚举映射等字段传入），运行时缺键显示原文"
+    "src/views/system/notice/components/markdown/useMarkdownUpload.ts": "键由数据驱动（labelKey / title / 枚举映射等字段传入），运行时缺键显示原文",
+    "src/views/system/codegen/utils/codegenPlanActions.ts": "键由数据驱动（动作包装器的提示词条由调用方传入），运行时缺键显示原文",
+    "src/views/form/my/utils/submissionConfirmedAction.ts": "键由数据驱动（成功提示词条按提交/撤回/重新提交动作由调用方传入），运行时缺键显示原文"
   }
 }

@@ -174,3 +174,159 @@ describe("setMenuRowsActive 嵌套勾选", () => {
     );
   });
 });
+
+describe("setMenuRowsActive 拒绝与失败分支", () => {
+  it("空选中直接返回 false，不确认也不发请求", async () => {
+    const menuApi = api();
+    const result = await setMenuRowsActive({
+      api: menuApi,
+      t,
+      rows: [],
+      isActive: true,
+      patchRows: vi.fn()
+    });
+
+    expect(result).toBe(false);
+    expect(confirmBatchActive).not.toHaveBeenCalled();
+    expect(menuApi.batchUpdate).not.toHaveBeenCalled();
+  });
+
+  it("取消确认时不发请求", async () => {
+    vi.mocked(confirmBatchActive).mockResolvedValue(false);
+    const menuApi = api();
+    const result = await setMenuRowsActive({
+      api: menuApi,
+      t,
+      rows: [row("m1", MenuChoices.MENU)],
+      isActive: true,
+      patchRows: vi.fn()
+    });
+
+    expect(result).toBe(false);
+    expect(menuApi.batchUpdate).not.toHaveBeenCalled();
+  });
+
+  it("目录与菜单混选按跨类型拒绝", async () => {
+    const menuApi = api();
+    const result = await setMenuRowsActive({
+      api: menuApi,
+      t,
+      rows: [row("d1", MenuChoices.DIRECTORY), row("m1", MenuChoices.MENU)],
+      isActive: true,
+      patchRows: vi.fn()
+    });
+
+    expect(result).toBe(false);
+    expect(menuApi.batchUpdate).not.toHaveBeenCalled();
+    expect(vi.mocked(message)).toHaveBeenCalledWith(
+      "systemMenu.result.batchMixedTypes",
+      { type: "error" }
+    );
+  });
+
+  it("接口业务失败：提示后可读错误且不写本地", async () => {
+    const menuApi = api();
+    vi.mocked(menuApi.batchUpdate).mockResolvedValue({
+      code: 0,
+      detail: "boom"
+    } as never);
+    const patchRows = vi.fn();
+    const result = await setMenuRowsActive({
+      api: menuApi,
+      t,
+      rows: [row("m1", MenuChoices.MENU)],
+      isActive: false,
+      patchRows
+    });
+
+    expect(result).toBe(false);
+    expect(patchRows).not.toHaveBeenCalled();
+    expect(vi.mocked(message)).toHaveBeenCalledWith("results.failed，boom", {
+      type: "error"
+    });
+  });
+
+  it("无任何成功行：提示失败计数且不写本地", async () => {
+    const menuApi = api();
+    vi.mocked(menuApi.batchUpdate).mockResolvedValue({
+      code: SUCCESS_CODE,
+      data: { success: [], failures: [{ pk: "m1", reason: "no" }] }
+    } as never);
+    const patchRows = vi.fn();
+    const result = await setMenuRowsActive({
+      api: menuApi,
+      t,
+      rows: [row("m1", MenuChoices.MENU)],
+      isActive: false,
+      patchRows
+    });
+
+    expect(result).toBe(false);
+    expect(patchRows).not.toHaveBeenCalled();
+    expect(vi.mocked(message)).toHaveBeenCalledWith(
+      'results.failed，systemMenu.result.batchFailed:{"count":1}',
+      { type: "error" }
+    );
+  });
+
+  it("部分成功：只回写成功行并给出警告", async () => {
+    const menuApi = api();
+    vi.mocked(menuApi.batchUpdate).mockResolvedValue({
+      code: SUCCESS_CODE,
+      data: {
+        success: ["m1"],
+        failures: [{ pk: "m2", reason: "denied" }]
+      }
+    } as never);
+    const patchRows = vi.fn();
+    const result = await setMenuRowsActive({
+      api: menuApi,
+      t,
+      rows: [row("m1", MenuChoices.MENU), row("m2", MenuChoices.MENU)],
+      isActive: true,
+      patchRows
+    });
+
+    expect(result).toBe(false);
+    const patch = patchRows.mock.calls[0][0] as Map<
+      string,
+      Record<string, unknown>
+    >;
+    expect([...patch.keys()]).toEqual(["m1"]);
+    expect(patch.get("m1")).toEqual({ is_active: true });
+    expect(vi.mocked(message)).toHaveBeenCalledWith(
+      'systemMenu.result.batchPartial:{"ok":1,"failed":1}',
+      { type: "warning" }
+    );
+  });
+
+  it("全部成功：回写全部成功行并返回 true", async () => {
+    const menuApi = api();
+    vi.mocked(menuApi.batchUpdate).mockResolvedValue({
+      code: SUCCESS_CODE,
+      data: { success: ["m1", "m2"], failures: [] }
+    } as never);
+    const patchRows = vi.fn();
+    const result = await setMenuRowsActive({
+      api: menuApi,
+      t,
+      rows: [row("m1", MenuChoices.MENU), row("m2", MenuChoices.MENU)],
+      isActive: true,
+      patchRows
+    });
+
+    expect(result).toBe(true);
+    const patch = patchRows.mock.calls[0][0] as Map<
+      string,
+      Record<string, unknown>
+    >;
+    expect([...patch.entries()]).toEqual([
+      ["m1", { is_active: true }],
+      ["m2", { is_active: true }]
+    ]);
+    expect(vi.mocked(message)).toHaveBeenCalledWith(
+      'systemMenu.result.batchActive:{"count":2}',
+      { type: "success" }
+    );
+  });
+});

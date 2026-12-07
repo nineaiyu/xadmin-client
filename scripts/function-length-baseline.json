@@ -1,27 +1,4 @@
 {
   "note": "单函数 ≤100 行的存量基线（键 = 文件::函数名，值 = 行数，只减不增）。超限函数应拆分；确需登记的新增必须在提交说明给出理由。",
-  "functions": {
-    "scripts/check-module-cycles.mjs::main": 133,
-    "src/App.vue::setup": 158,
-    "src/views/account/utils/useAccountManage.ts::useAccountManage": 104,
-    "src/views/account/utils/useUserProfileForm.ts::useUserProfileForm": 102,
-    "src/views/approval/instance/utils/useInstanceNodeActions.tsx::useInstanceNodeActions": 101,
-    "src/views/approval/rule/utils/ruleFormColumns.ts::buildRuleFormColumns": 109,
-    "src/views/approval/utils/dialogs.tsx::openApprovalProgressDialog": 144,
-    "src/views/chat/hooks/chatMessages.ts::createMessageStore": 134,
-    "src/views/chat/hooks/useChatSend.ts::useChatSend": 103,
-    "src/views/dashboard/components/ChartCard.vue::buildSeriesOptions": 102,
-    "src/views/dashboard/dataset/utils/datasetPreview.ts::useDatasetPreview": 158,
-    "src/views/dashboard/utils/useDashboardView.ts::useDashboardView": 102,
-    "src/views/form/my/utils/formMySubmissionActions.ts::createSubmissionActions": 104,
-    "src/views/system/codegen/utils/useCodegenPlans.ts::useCodegenPlans": 101,
-    "src/views/system/file/utils/fileColumns.tsx::buildFileColumns": 117,
-    "src/views/system/logs/operation/utils/operationLogColumns.tsx::useOperationLogColumns": 131,
-    "src/views/system/menu/utils/menuActions.ts::buildNodeActions": 110,
-    "src/views/system/menu/utils/menuMutationBatch.ts::setMenuRowsActive": 104,
-    "src/views/system/online/utils/onlineButtons.ts::createOnlineButtons": 122,
-    "src/views/system/permission/utils/hook.tsx::useDataPermission": 104,
-    "src/views/system/permission/utils/permissionFormColumns.ts::buildPermissionFormColumns": 105,
-    "src/views/system/user/utils/useUserRowHandlers.ts::useUserRowHandlers": 107
-  }
+  "functions": {}
 }

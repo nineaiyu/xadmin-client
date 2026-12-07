@@ -5,6 +5,7 @@ import { useI18n } from "vue-i18n";
 import ReSkeleton from "@/components/ReSkeleton";
 import { useDark, useECharts } from "@pureadmin/utils";
 import { useChartDrill } from "./useChartDrill";
+import { buildChartSeriesOption } from "./chartSeriesOptions";
 import type { UtilsEChartsOption } from "@pureadmin/utils";
 import { usePageLoading } from "@/hooks/usePageLoading";
 import {
@@ -17,8 +18,7 @@ import {
   CHART_ACCENT,
   chartColorScheme,
   chartLightColorScheme,
-  epColor,
-  withAlpha
+  epColor
 } from "@/utils/chartTheme";
 import { waitChartSized } from "@/utils/chart";
 import { normalizeError } from "@/utils/apiError";
@@ -113,108 +113,14 @@ const activeFilters = computed(() =>
     : undefined
 );
 
-const buildSeriesOptions = (result: AggregateResult): UtilsEChartsOption => {
-  const names = result.series.map(item => item.name);
-  const values = result.series.map(item => Number(item.value ?? 0));
-  // tooltip / 坐标轴 / 图例统一取配色方案：亮色跟随 EP 变量，暗色与恒深色大屏
-  // 用固定深色基线（站点亮色时 EP 变量仍是亮色，不能用于深色画布）
-  const scheme = schemeOf();
-  const tooltipStyle = {
-    backgroundColor: scheme.tooltipBg,
-    borderColor: scheme.tooltipBorder,
-    textStyle: { color: scheme.text },
-    axisPointer: { lineStyle: { color: scheme.textSecondary } }
-  };
-  const axisLabelStyle = { color: scheme.textSecondary };
-  const axisLineStyle = { lineStyle: { color: scheme.axisLine } };
-  if (props.card.chart_type === "pie") {
-    const colors = palette();
-    return {
-      aria: { enabled: true },
-      tooltip: { trigger: "item", ...tooltipStyle },
-      legend: {
-        bottom: 0,
-        icon: "circle",
-        textStyle: { color: scheme.textSecondary }
-      },
-      series: [
-        {
-          name: props.card.title,
-          type: "pie",
-          radius: ["38%", "62%"],
-          // 扇区间留白 + 圆角：默认相邻扇区紧贴，深底上层次感不足
-          itemStyle: {
-            borderColor: scheme.pieBorder,
-            borderWidth: 2,
-            borderRadius: 4
-          },
-          // 标签与引导线显式取配色方案：默认文本色在深色底上不可读
-          label: { color: scheme.textSecondary },
-          labelLine: { lineStyle: { color: scheme.axisLine } },
-          data: result.series.map((item, index) => ({
-            name: item.name || "-",
-            value: Number(item.value ?? 0),
-            itemStyle: { color: colors[index % colors.length] }
-          }))
-        }
-      ]
-    };
-  }
-  const isLine = props.card.chart_type === "line";
-  const primary = epColor("primary", colorScope.value);
-  return {
-    aria: { enabled: true },
-    tooltip: { trigger: "axis", ...tooltipStyle },
-    grid: { top: "24px", left: "48px", right: "24px", bottom: "36px" },
-    xAxis: {
-      type: "category",
-      boundaryGap: !isLine,
-      data: names,
-      axisLabel: axisLabelStyle,
-      axisLine: axisLineStyle,
-      axisTick: axisLineStyle
-    },
-    yAxis: {
-      type: "value",
-      axisLabel: axisLabelStyle,
-      splitLine: { lineStyle: { color: scheme.splitLine } }
-    },
-    series: [
-      {
-        name: props.card.title,
-        type: isLine ? "line" : "bar",
-        smooth: isLine,
-        showSymbol: isLine,
-        barMaxWidth: 36,
-        data: values,
-        itemStyle: {
-          color: primary,
-          // 柱状圆角（折线不适用，走线宽与面积表达）
-          ...(isLine ? {} : { borderRadius: [6, 6, 0, 0] })
-        },
-        lineStyle: { width: 2, color: primary },
-        // 折线配面积渐变（主色 24% → 透明），大屏与看板上更有层次
-        ...(isLine
-          ? {
-              areaStyle: {
-                color: {
-                  type: "linear",
-                  x: 0,
-                  y: 0,
-                  x2: 0,
-                  y2: 1,
-                  colorStops: [
-                    { offset: 0, color: withAlpha(primary, 0.24) },
-                    { offset: 1, color: withAlpha(primary, 0) }
-                  ]
-                }
-              }
-            }
-          : {})
-      }
-    ]
-  };
-};
+const buildSeriesOptions = (result: AggregateResult): UtilsEChartsOption =>
+  buildChartSeriesOption({
+    card: props.card,
+    result,
+    colors: palette(),
+    primary: epColor("primary", colorScope.value),
+    scheme: schemeOf()
+  });
 
 /**
  * 取数核心（不含 loading 包裹）：失败就地转骨架错误态（errorMsg），不外抛。
