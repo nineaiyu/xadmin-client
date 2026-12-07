@@ -130,12 +130,13 @@ const { t } = useI18n();
   flex-direction: column;
   gap: var(--space-2);
   max-height: 40vh;
+  max-height: 40dvh;
   overflow: auto;
 }
 
 .designer-hint {
   font-size: var(--el-font-size-extra-small);
-  line-height: 1.6;
+  line-height: var(--line-height-relaxed);
   color: var(--screen-fg-dim);
 }
 </style>

@@ -30,7 +30,9 @@
 
   /* ================ 组合值 ================ */
 
-  /* 卡片/面板描边（1px 实线 + 边框色）：随 --border-light 明暗自动反转 */
+  /* 卡片/面板描边（1px 实线 + 边框色）：取 --border-light（#e4e7ed），
+     在 #eef2f7 页底上保持肉眼可读的卡面轮廓；更浅的 --border-lighter
+     在浅色模式近乎隐形，会连带「一张工作纸」失去边界（4.2 口径回填） */
   --card-border: 1px solid hsl(var(--border-light));
 
   /* ================ 填充（区块底色 / hover 态） ================ */
@@ -60,6 +62,12 @@
   --shadow-float:
     0 16px 48px 16px #00000014, 0 12px 32px #0000001f, 0 8px 16px -8px #00000029;
 
+  /* 卡片贴地阴影：定向轻投影（替代 0 0 12px 雾化）——卡片「贴」在页底上，
+     层次靠页底/卡面/浮层三级明度差，不靠雾化投影悬浮；
+     双层结构（1px 接触 + 2~8px 定向扩散）保证在浅色页底上可感知 */
+  --shadow-card:
+    0 1px 2px hsl(220deg 30% 20% / 7%), 0 2px 8px hsl(220deg 30% 20% / 5%);
+
   /* 组件级投影：导航区（顶栏 / 页签条）下沿的分隔投影；
      设置面板等右侧浮层的向左投影 */
   --shadow-navbar: 0 1px 2px 0 rgb(0 21 41 / 8%);
@@ -67,6 +75,11 @@
 
   /* 轻遮罩：设置面板 / 移动端侧栏这类「抽屉型」浮层，比对话框遮罩更轻 */
   --overlay-soft: 0 0% 0% / 30%;
+
+  /* 吸附页脚的上缘层次（ReDialog 页脚 / 搜索弹窗页脚共用）：1px 描边 + 微投影，
+     明暗两侧同值（hsl(var()) 随主题反转） */
+  --shadow-footer-edge:
+    0 -1px 0 0 hsl(var(--border-strong)), 0 -3px 6px 0 hsl(var(--fg) / 12%);
 
   /* ================ 组件槽（完整色值，直接作为颜色/描边消费） ================ */
 
@@ -129,12 +142,13 @@ html.dark {
 
   /* ================ 阴影 ================
      暗色与亮色同值：EP 未覆盖阴影变量、EP 缺省（12% 黑）在暗色下同样生效，
-     卡片/浮层靠表面色差而非重投影分层。 */
+     卡片/浮层靠表面色差而非重投影分层。贴地档加深接触阴影。 */
   --shadow-sm: 0 0 6px #0000001f;
   --shadow-md: 0 0 12px #0000001f;
   --shadow-lg: 0 12px 32px 4px #0000000a, 0 8px 20px #00000014;
   --shadow-float:
     0 16px 48px 16px #00000014, 0 12px 32px #0000001f, 0 8px 16px -8px #00000029;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 40%);
 }
 
 /* ================ 数据大屏画布（深色缺省，浅色成对覆写） ================
@@ -164,6 +178,27 @@ html.dark {
   --screen-fg-subtle: rgb(255 255 255 / 62%); /* 副标题 / 空态说明 */
   --screen-fg-dim: rgb(255 255 255 / 55%); /* 提示文本 */
   --screen-fg-faint: rgb(255 255 255 / 45%); /* 画布空态 */
+}
+
+/* ================ 大屏主题下的 EP 控件映射 ================
+   设计器属性面板/工具条里的 EP 控件（input/select/number 等）只消费 --el-*；
+   在 data-screen-theme="dark" 作用域把 --el-* 映射到 --screen-* 语义槽，
+   组件零改动。此前 data-screen-theme 属性只写不读（死属性），本段即其消费方；
+   浅色档由 .screen-root--light 的令牌覆写 + 站点 EP 缺省承担，无需映射。 */
+[data-screen-theme="dark"] {
+  --el-bg-color: var(--screen-surface-raised);
+  --el-bg-color-overlay: var(--screen-surface-strong);
+  --el-fill-color: var(--screen-surface-strong);
+  --el-fill-color-light: var(--screen-surface-raised);
+  --el-fill-color-lighter: var(--screen-surface);
+  --el-fill-color-blank: var(--screen-surface-raised);
+  --el-border-color: var(--screen-border-strong);
+  --el-border-color-light: var(--screen-border);
+  --el-border-color-lighter: var(--screen-border-subtle);
+  --el-text-color-primary: var(--screen-fg-bold);
+  --el-text-color-regular: var(--screen-fg);
+  --el-text-color-secondary: var(--screen-fg-muted);
+  --el-text-color-placeholder: var(--screen-fg-dim);
 }
 
 /* 浅色档：大屏 theme=light（或 auto 且站点为浅色）时由 `.screen-root--light`
@@ -219,7 +254,9 @@ html.dark {
   --pure-theme-sidebar-border: transparent;
 }
 
-/* 亮白色（白底 + 主色浅底激活块的侧栏形态） */
+/* 亮白色（白底 + 主色实心激活块的侧栏形态）：
+   激活块回实心主色 + 白字（4.2 观感回归）——全站唯一高饱和锚点，
+   且 #006be6 底 + 白字对比 ≈4.9:1 达 WCAG AA（浅 tint + 主色字仅 ≈4.15:1） */
 html[data-theme="light"] {
   --pure-theme-sub-menu-active-text: hsl(var(--primary));
   --pure-theme-menu-bg: #fff;
@@ -229,11 +266,11 @@ html[data-theme="light"] {
   --pure-theme-sidebar-logo: #fff;
   --pure-theme-menu-title-hover: hsl(var(--fg));
   --pure-theme-menu-active-before: hsl(var(--primary));
-  --pure-theme-menu-active-bg: hsl(var(--primary) / 15%);
-  --pure-theme-menu-active-text: hsl(var(--primary));
+  --pure-theme-menu-active-bg: hsl(var(--primary));
+  --pure-theme-menu-active-text: #fff;
 }
 
-/* 道奇蓝（默认皮肤：白底浅色侧栏） */
+/* 道奇蓝（默认皮肤：白底浅色侧栏，激活态同 light 皮肤） */
 html[data-theme="default"] {
   --pure-theme-sub-menu-active-text: hsl(var(--primary));
   --pure-theme-menu-bg: #fff;
@@ -243,8 +280,8 @@ html[data-theme="default"] {
   --pure-theme-sidebar-logo: #fff;
   --pure-theme-menu-title-hover: hsl(var(--fg));
   --pure-theme-menu-active-before: hsl(var(--primary));
-  --pure-theme-menu-active-bg: hsl(var(--primary) / 15%);
-  --pure-theme-menu-active-text: hsl(var(--primary));
+  --pure-theme-menu-active-bg: hsl(var(--primary));
+  --pure-theme-menu-active-text: #fff;
 }
 
 /* 深色模式下的浅色皮肤（default / light）：侧栏与顶栏此时是深色面板，
@@ -412,4 +449,13 @@ html[data-theme="auroraGreen"] {
   --pure-theme-menu-active-bg: rgb(96 172 128 / 22%);
   --pure-theme-menu-active-text: #fff;
   --pure-theme-sidebar-border: hsl(var(--fg) / 8%);
+}
+
+/* 导航风格 = 朴素（plain）：整行铺满的「无装饰」形态下，实心激活块过于强烈，
+   回退为浅 tint + 主色文字（即默认导航风格的轻量替代）；
+   只覆写浅色皮肤系的激活槽——深色皮肤自带深色 tint 调色板，不受影响 */
+html[data-nav-style="plain"][data-theme="light"],
+html[data-nav-style="plain"][data-theme="default"] {
+  --pure-theme-menu-active-bg: hsl(var(--primary) / 15%);
+  --pure-theme-menu-active-text: hsl(var(--primary));
 }

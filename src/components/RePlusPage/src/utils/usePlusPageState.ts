@@ -8,11 +8,11 @@ import type { RouteLocationNormalizedLoaded } from "vue-router";
 
 type TFunction = ReturnType<typeof useI18n>["t"];
 
-/** 表格栏变更载荷（列集合 / 尺寸 / 渲染类名） */
+/** 表格栏变更载荷（列集合 / 尺寸 / 渲染类名；类名是工具栏发出的空格分隔串） */
 type TableBarData = {
   size: string;
   dynamicColumns: PageColumn[];
-  renderClass: string[];
+  renderClass: string;
 };
 
 /**
@@ -74,7 +74,7 @@ export function usePlusPageState({
   const tableBarData = ref<TableBarData>({
     size: "default",
     dynamicColumns: listColumns.value,
-    renderClass: []
+    renderClass: ""
   });
 
   const handleTableBarChange = ({

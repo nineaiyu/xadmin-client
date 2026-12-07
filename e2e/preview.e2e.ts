@@ -170,7 +170,7 @@ test.describe("用户权限预览（超管）", () => {
     const drawer = await openUserPreviewAsAdmin(page, "xadmin");
     const trial = await runTrial(page, drawer, "identity.userinfo");
     // 命中行数为正数大字展示
-    const hitCount = trial.locator("span.text-xl");
+    const hitCount = trial.locator('[data-testid="trial-hit-count"]');
     await expect(hitCount).toBeVisible();
     expect(Number(await hitCount.textContent())).toBeGreaterThan(0);
     // 超管旁路提示
@@ -202,7 +202,7 @@ test.describe("数据权限预览与试算（e2e_dp：仅本人规则真实生�
   test("试算仅命中本人（count = 1）", async ({ page }) => {
     const drawer = await openSelfPreviewAsDpUser(page);
     const trial = await runTrial(page, drawer, "identity.userinfo");
-    const hitCount = trial.locator("span.text-xl");
+    const hitCount = trial.locator('[data-testid="trial-hit-count"]');
     await expect(hitCount).toBeVisible();
     expect(Number(await hitCount.textContent())).toBe(1);
     // e2e_dp 无超管旁路 → 不出现全量提示

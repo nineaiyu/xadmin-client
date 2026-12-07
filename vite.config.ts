@@ -15,6 +15,7 @@ import {
   wrapperEnv,
   createProxyConfig
 } from "./build/utils.ts";
+import { E2E_INSECURE_HOST } from "./e2e/insecure-host.ts";
 
 export default async ({ mode }: ConfigEnv): Promise<UserConfigExport> => {
   const { VITE_CDN, VITE_PORT, VITE_COMPRESSION, VITE_PUBLIC_PATH } =
@@ -48,6 +49,11 @@ export default async ({ mode }: ConfigEnv): Promise<UserConfigExport> => {
       // 同一局域网主机借代理访问开发/E2E 后台。确需局域网访问时显式设置
       // VITE_DEV_HOST=0.0.0.0（E2E/CI 默认走回环即可）。
       host: process.env.VITE_DEV_HOST ?? "127.0.0.1",
+      // E2E 非安全上下文档（insecure-context-login.e2e.ts）：Chromium 把
+      // E2E_INSECURE_HOST 映射到回环地址后以该 Host 头访问 dev server，模拟
+      // 「局域网 IP + HTTP」部署；vite 默认只放行 localhost 与 IP，故仅在 E2E
+      // （已注入 E2E_API_PORT）时追加放行，常规开发不受影响
+      allowedHosts: process.env.E2E_API_PORT ? [E2E_INSECURE_HOST] : undefined,
       // 本地跨域代理 https://cn.vitejs.dev/config/server-options.html#server-proxy
       proxy: createProxyConfig({
         [`http://127.0.0.1:${apiPort}`]: ["/api", "/media", "/api-docs"],

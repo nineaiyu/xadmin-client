@@ -58,13 +58,13 @@ function copy(value: string) {
   if (value) void copyText(value);
 }
 
-/** 组装某个菜单节点的可用动作（无权限的动作不进入清单） */
-export function buildNodeActions(
+/** 基础动作：编辑 / 加子级 / 权限码入口 / 克隆 / 重命名（按权限与节点类型收敛） */
+function buildBasicActions(
   row: MenuRow,
-  ctx: MenuActionContext
+  ctx: MenuActionContext,
+  isPermission: boolean
 ): MenuNodeAction[] {
   const { t, auth } = ctx;
-  const isPermission = row.menuType === MenuChoices.PERMISSION;
   const actions: MenuNodeAction[] = [];
 
   if (auth.partialUpdate) {
@@ -107,15 +107,25 @@ export function buildNodeActions(
       run: () => ctx.openRename(row)
     });
   }
+  return actions;
+}
 
-  actions.push({
-    code: "copyPath",
-    label: isPermission
-      ? t("systemMenu.action.copyPermissionPath")
-      : t("systemMenu.action.copyPath"),
-    icon: CopyDocument,
-    run: () => copy(isPermission ? row.path : rowPathText(row))
-  });
+/** 复制动作：复制路径（权限点复制接口 path），权限点另提供复制权限标识 */
+function buildCopyActions(
+  row: MenuRow,
+  isPermission: boolean,
+  t: TFunction
+): MenuNodeAction[] {
+  const actions: MenuNodeAction[] = [
+    {
+      code: "copyPath",
+      label: isPermission
+        ? t("systemMenu.action.copyPermissionPath")
+        : t("systemMenu.action.copyPath"),
+      icon: CopyDocument,
+      run: () => copy(isPermission ? row.path : rowPathText(row))
+    }
+  ];
   if (isPermission) {
     actions.push({
       code: "copyCode",
@@ -124,28 +134,45 @@ export function buildNodeActions(
       run: () => copy(row.name)
     });
   }
+  return actions;
+}
 
-  if (auth.rank) {
-    actions.push({
+/** 同层排序动作：上移 / 下移 / 置顶 */
+function buildRankActions(
+  row: MenuRow,
+  ctx: MenuActionContext
+): MenuNodeAction[] {
+  const { t, auth } = ctx;
+  if (!auth.rank) return [];
+  return [
+    {
       code: "moveUp",
       label: t("systemMenu.action.moveUp"),
       icon: ArrowUp,
       run: () => ctx.move(row, "up")
-    });
-    actions.push({
+    },
+    {
       code: "moveDown",
       label: t("systemMenu.action.moveDown"),
       icon: ArrowDown,
       run: () => ctx.move(row, "down")
-    });
-    actions.push({
+    },
+    {
       code: "moveTop",
       label: t("systemMenu.action.moveTop"),
       icon: Top,
       run: () => ctx.move(row, "top")
-    });
-  }
+    }
+  ];
+}
 
+/** 状态动作：启停（与上方分组）+ 删除（危险动作） */
+function buildStateActions(
+  row: MenuRow,
+  ctx: MenuActionContext
+): MenuNodeAction[] {
+  const { t, auth } = ctx;
+  const actions: MenuNodeAction[] = [];
   if (auth.partialUpdate) {
     actions.push({
       code: "toggleActive",
@@ -167,6 +194,20 @@ export function buildNodeActions(
     });
   }
   return actions;
+}
+
+/** 组装某个菜单节点的可用动作（无权限的动作不进入清单） */
+export function buildNodeActions(
+  row: MenuRow,
+  ctx: MenuActionContext
+): MenuNodeAction[] {
+  const isPermission = row.menuType === MenuChoices.PERMISSION;
+  return [
+    ...buildBasicActions(row, ctx, isPermission),
+    ...buildCopyActions(row, isPermission, ctx.t),
+    ...buildRankActions(row, ctx),
+    ...buildStateActions(row, ctx)
+  ];
 }
 
 // ---------------------------------------------------------------- 危险动作确认

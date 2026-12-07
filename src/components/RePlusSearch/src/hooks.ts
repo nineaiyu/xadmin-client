@@ -1,13 +1,22 @@
 import { computed, nextTick, reactive, type Ref, ref, unref } from "vue";
 import type { PaginationProps } from "@pureadmin/table";
-import { getKeyList, isArray } from "@pureadmin/utils";
+import { isArray } from "@pureadmin/utils";
 import { useI18n } from "vue-i18n";
-import type { DetailResult } from "@/api/types";
+import {
+  createPagination,
+  formatValue,
+  mergeSelection,
+  selectedPkOf,
+  type SelectionRow
+} from "./selection";
+import { useTableSelectionSync } from "./useTableSelection";
 import type { PlusSearchProps } from "./types";
 
-/** 表格选择行：选中集合以 `pk` 为唯一键 */
-type SelectionRow = { pk?: number | string } & Record<string, unknown>;
-
+/**
+ * 实体搜索下拉的选中编排：把内嵌列表的勾选、取数完成、行点击接到 v-model 上。
+ * 选中集合的合并、单选高亮判定与分页缺省是纯函数，见 selection；
+ * 经列表实例驱动勾选的三个动作见 useTableSelection。
+ */
 export function usePlusSearch(
   selectRef: Ref,
   tableRef: Ref,
@@ -18,86 +27,38 @@ export function usePlusSearch(
   const dataList = ref<SelectionRow[]>([]);
   /** 展示字段名（valueProps.label 支持字符串/Ref，统一取值兜底 "label"） */
   const labelKey = computed(() => unref(valueProps?.label) ?? "label");
+  /** 已选集合的主键字段 */
+  const valueKey = () => valueProps?.value ?? "pk";
   const { t } = useI18n();
 
-  /** 分页配置 */
-  const defaultPagination = reactive<PaginationProps>({
-    total: 0,
-    pageSize: isTree ? 1000 : 10,
-    currentPage: 1,
-    pageSizes: [isTree ? 1000 : 10],
-    layout: isTree ? "total" : "prev, pager, next, jumper, total",
-    size: "small",
-    background: true,
-    ...pagination
-  });
+  const defaultPagination = reactive<PaginationProps>(
+    createPagination(pagination, isTree)
+  );
 
-  const formatValue = (
-    row: SelectionRow,
-    key: string | ((row: SelectionRow) => unknown)
-  ) => {
-    if (typeof key === "function") {
-      return key(row);
-    } else {
-      return row[key];
-    }
-  };
-  const getSelectPks = () => {
-    if (!isArray(selectValue.value)) {
-      return [];
-    }
-    return getKeyList(selectValue.value ?? [], valueProps?.value ?? "pk");
-  };
-
+  /** 多选形态（v-model 为数组）下把一轮勾选变化合并进已选集合 */
   const handleSelectionChange = (val: SelectionRow[]) => {
     nextTick(() => {
-      // add
-      val.forEach(row => {
-        if (getSelectPks().indexOf(row.pk) == -1) {
-          const item = {
-            pk: row.pk,
-            label: formatValue(row, labelKey.value)
-          };
-          if (isArray(selectValue.value)) {
-            // 不可变更新：v-model 数组只经 update:modelValue 换新引用，
-            // 父级按数组身份/浅监听时的更新才能被感知
-            selectValue.value = [...selectValue.value, item];
-          }
-        }
+      if (!isArray(selectValue.value)) return;
+      const merged = mergeSelection({
+        val,
+        dataList: dataList.value,
+        selected: selectValue.value,
+        labelKey: labelKey.value,
+        valueKey: valueKey()
       });
-      // del
-      const valPks = getKeyList(val, "pk");
-      dataList.value.forEach(row => {
-        if (
-          getSelectPks().indexOf(row.pk) > -1 &&
-          valPks.indexOf(row.pk) === -1
-        ) {
-          if (isArray(selectValue.value)) {
-            selectValue.value = selectValue.value.filter(
-              item => item.pk !== row.pk
-            );
-          }
-        }
-      });
+      if (merged !== selectValue.value) selectValue.value = merged;
     });
   };
 
-  const removeTag = (val?: unknown) => {
-    const selected = val as SelectionRow | undefined;
-    if (dataList.value?.length > 0) {
-      const { toggleRowSelection } = tableRef.value.getTableRef().getTableRef();
-      toggleRowSelection(
-        dataList.value.filter(v => v.pk === selected?.pk)[0],
-        false
-      );
+  const { searchComplete, removeTag, onClear } = useTableSelectionSync(
+    tableRef,
+    {
+      dataList,
+      selectValue,
+      valueKey,
+      multiple: () => Boolean(props.multiple)
     }
-  };
-
-  const onClear = () => {
-    const { clearSelection } = tableRef.value.getTableRef().getTableRef();
-    clearSelection();
-    selectValue.value = props.multiple ? [] : undefined;
-  };
+  );
 
   /**
    * 确定：关闭下拉并失焦。
@@ -110,32 +71,11 @@ export function usePlusSearch(
     selectRef.value?.blur();
   };
 
-  const searchComplete = ({ res: { data } }: { res: DetailResult }) => {
-    dataList.value = data?.results ?? [];
-    nextTick(() => {
-      const { toggleRowSelection } = tableRef.value.getTableRef().getTableRef();
-      if (props.multiple) {
-        const selectPks = getSelectPks();
-        dataList.value.forEach(item => {
-          if (selectPks.indexOf(item.pk) > -1) {
-            toggleRowSelection(item, true);
-          }
-        });
-      }
-    });
-  };
-
-  const rowStyle = ({ row: { pk } }: { row: SelectionRow }) => {
-    const selected = selectValue.value;
-    const selectedPk =
-      selected && typeof selected === "object" && "pk" in selected
-        ? selected.pk
-        : undefined;
-    return {
-      cursor: "pointer",
-      background: pk === selectedPk ? "var(--el-fill-color-light)" : ""
-    };
-  };
+  const rowStyle = ({ row: { pk } }: { row: SelectionRow }) => ({
+    cursor: "pointer",
+    background:
+      pk === selectedPkOf(selectValue.value) ? "var(--el-fill-color-light)" : ""
+  });
 
   const handleRowClick = (row: SelectionRow) => {
     if (props.multiple) {

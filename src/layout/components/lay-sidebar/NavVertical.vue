@@ -82,7 +82,8 @@ const defaultActive = computed(() =>
 );
 
 /** 侧栏语义模式 + 切割形态（口径见 useSplitSidebar，与外壳守卫同一来源） */
-const { sidebarMode, splitActive, splitMenus } = useSplitSidebar(defaultActive);
+const { sidebarMode, splitActive, splitMenus, narrowSubmenuMode } =
+  useSplitSidebar(defaultActive);
 /** 双列侧栏（一级窄列 + 二级展开列） */
 const twoColumn = computed(() => isTwoColumnSidebar(sidebarMode.value));
 
@@ -143,6 +144,7 @@ const {
   topMenuData
 } = useSidebarNarrow(
   sidebarMode,
+  narrowSubmenuMode,
   splitMenus,
   defaultActive,
   topLevelActive,
@@ -338,9 +340,9 @@ onMounted(() => {
 /* 钉住展开按钮：贴在底部折叠条上方（折叠态下仍居中可辨） */
 .sidebar-fixed-button {
   position: absolute;
-  right: 10px;
-  bottom: 46px;
-  z-index: 1002;
+  right: var(--space-2-5);
+  bottom: calc(var(--sidebar-collapse-bar-h) + var(--space-0-5));
+  z-index: var(--z-index-sidebar-ctrl);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -370,7 +372,7 @@ onMounted(() => {
   &::after {
     position: absolute;
     top: 0;
-    left: 3px;
+    left: var(--space-0-5);
     width: 1px;
     height: 100%;
     content: "";
@@ -451,7 +453,7 @@ onMounted(() => {
   height: var(--sidebar-logo-h);
   padding: 0 var(--space-4);
   font-size: var(--font-size-sm);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--pure-theme-menu-text);
 
   .sub-menu-icon {

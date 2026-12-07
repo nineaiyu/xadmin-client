@@ -26,6 +26,10 @@
 | `pnpm test:e2e -- e2e/system-task.e2e.ts`                    | 定时任务闭环（立即执行/批量执行 → 实时日志弹窗）+ 执行历史（记录状态与触发人 → 行删除 / 批量删除，入口为任务日志）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `npx playwright test e2e/role-permission.e2e.ts`             | 角色菜单权限配置树（渲染与统计 → 搜索过滤 → 全选/反选 → 三态标识 → 父子联动；闭环用例走「勾选 → 保存 → 重新打开回显」，临时角色自建自删保证幂等）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `pnpm test:e2e -- e2e/table-sort.e2e.ts`                     | 表头排序（排序 caret → `ordering=field` / `-field` 请求）+ 高级筛选（受控 lookup `field__lookup=value` 过滤与回显；字段 → 条件 → 取值联动：性别 → 等于 → 男）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `node scripts/e2e-run.mjs run e2e/table-bar.e2e.ts`          | 表格工具栏交互（真实 Element Plus 接线守护；单测对气泡 / 下拉用替身）：列设置弹层取消勾选 → 表头消失且刷新后保持 → 重新勾选恢复；固定到左侧 → 表头带左固定类 → 重置取消固定；密度下拉切紧凑 / 切回默认；全程断言无 Vue 接线类告警。表格偏好写入站点配置（`WEB_SITE_CONFIG.TablePrefs`），用例开头归一、结束及 `afterEach` 写回快照；拖拽排序不在此覆盖（由单测模拟拖拽结束事件）                                                                                                                                                                                                                                                                                                                                                                                |
+| `node scripts/e2e-run.mjs run e2e/cropper.e2e.ts`            | 头像裁剪器交互（真实 cropperjs / vue-tippy 接线守护；单测对引擎与右键菜单用替身）：个人信息页「更新头像」→ 裁剪框就位 → 右键弹出工具栏 → 点「顺时针旋转」落到引擎（画布内图片带 `rotate(45deg)`）→ 点击裁剪区收起菜单；上传新图后引擎在新图片元素上重建（画布内图片换成 data URL，旋转命令照常生效）。全程不点确定按钮，不写服务端。「上传」图标须按 `aria-label` 定位（真实 ElUpload 根节点同为 `role=button` 且可访问名恰为「上传」）；旋转 / 翻转挂在 `.cropper-canvas img` 上而非画布容器                                                                                                                                                                                                                                                                   |
+| `node scripts/e2e-run.mjs run e2e/qrcode.e2e.ts`             | 二维码组件真实渲染守护（真实 qrcode + canvas；单测对二维码库与画布用替身）：个人中心「MFA 安全」→「绑定 OTP」→ 二维码画布就位（容器为 160px 正方形）→ 读画布像素：深色模块与浅色底并存、深色占比在正常区间。只发起绑定不确认（候选密钥只进绑定缓存，有 TTL），不改账号状态                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `node scripts/e2e-run.mjs run e2e/table-action.e2e.ts`       | 通用操作列真实接线守护（单测对确认框交互用替身）：流程定义「版本历史」抽屉——当前版本行只有「当前」标签、历史版本行才出现操作列（居中，「回滚」为危险样式链接按钮）→ 点「回滚」先弹确认（带说明输入框）→ 取消后版本列表原样。流程与第二个版本经 API 预置，素材走审批隔离自清理，全程不真正回滚                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `pnpm test:e2e -- e2e/saved-view.e2e.ts`                     | 我的视图闭环（保存当前筛选 → 条件摘要 → 用当前筛选更新 → 一键套用 → 删除）；视图名带时间戳并在用例末尾自清理（双浏览器共享库幂等）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `pnpm test:e2e -- e2e/passkey.e2e.ts`                        | Passkey 注册闭环（**CDP 虚拟认证器**：`navigator.credentials.create` 真实仪式 → 服务端验签 → 列表回显 → 删除）。**仅 chromium**（虚拟认证器依赖 CDP，webkit 自动 skip）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `pnpm test:e2e -- e2e/data-permission.e2e.ts`                | 数据权限配置页（抽屉式新增/编辑）：行内规则编辑（过滤对象 `identity.userinfo.creator` → 取值方式「跟随当前用户」）→ 规则摘要 → 未保存草稿试算 → 保存 → 列表生效范围与组合模式标签 → 编辑回显。定位靠 `data-testid`（`rule-add` / `rule-table` / `rule-field` / `rule-type` / `rule-value` / `rule-save` / `rule-row` / `scope-trigger`），不依赖文案与下拉序号                                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -157,6 +161,18 @@ background #006be6, font size 14pt ...)`）。
 
 比读 aria 快照直观得多；探针用完移入工作区回收站（`_delete/`，勿直接删）。
 
+### a11y 豁免登记台账（`ALLOWED_VIOLATIONS` 跟踪项）
+
+| 日期       | 规则                          | 命中面                                                                                 | 登记理由与复核条件                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ---------- | ----------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-11-04 | `scrollable-region-focusable` | `div[data-testid="palette-results-scrollbar"] > .el-scrollbar__wrap`（命令面板结果区） | ARIA combobox 模式的规则误报：内容经输入框 `aria-activedescendant` + ↑↓ 全量键盘可达（scrollIntoView 跟随）；ARIA 规定 Tab 离开组合框，补 tabindex=0 会插入多余 Tab 停留点、tabindex=-1 规则不认（axe 实测）。**复核条件**：axe 规则支持 combobox 例外或 EP 滚动结构变化时重评摘除。同日补入「命令面板打开态」扫描用例（此前 12 项基线未覆盖打开态，role 接线缺陷即因此漏网——EP el-input 丢弃 role attr，角色经 `paletteA11y.applyPaletteComboboxRole` 补写原生 input）。 |
+
+另：**自定义浅主色（站点配置 EpThemeColor）下的对比度面**不在 a11y 门禁豁免内——
+平台默认主色（#006BE6）全量扫描零违规；用户自定义浅主色时 EP 组件面（primary 按钮白字、
+链接、`--el-color-primary-dark-2` 文字类）会跌破 4.5:1，属「是否约束取色范围」的产品决策
+（2026-11-04 浅主色复验记录见工作区 `docs/audit/2026-11-04-acceptance.md`）；自研选中态
+（命令面板结果项）已按亮度交点切字色（`colorContrast.ts`），实测金底深字通过。
+
 **判据**：多页面 × 多浏览器**同时**命中同一规则且**复扫不消失** → 先查**全局样式 / 令牌**
 （无层 vs `@layer` 的优先级最易被忽略），不要从组件内部找问题；单页偶发且隔离复跑通过才是瞬态。
 
@@ -205,6 +221,20 @@ visual --grep "视觉基线：system-" --update-snapshots`，基线文件为 git
 **纪律强化**：`visual.e2e.ts` 必须**单独** fresh 跑（或置于同批**最先**执行、其后无写入型用例），
 否则数据污染会被误读成「基线漂移 / UI 回归」；`e2e-run.mjs visual` 与 `pnpm test:e2e:visual` 已是
 单 spec 形态，**手工拼批**（把 visual 与其它 spec 写进同一条命令）会破坏该前提。
+
+**2026-11-04（终验：Linux 容器本机比对 + 「书籍名称」菜单行定量定性）**：用官方 Playwright 容器
+（`mcr.microsoft.com/playwright:v1.63.0-noble`，栈在宿主、浏览器在容器，`host.docker.internal` 接入）
+本机复刻 CI 环境跑全量视觉比对：**13/13 通过**。但 `system-user` 的通过是**容差边缘**——当前
+`e2e_seed` 的 demo 场景确定性产出「书籍名称」菜单（DB 行 rank=1 + 侧栏渲染实证），而该条 linux
+基线录入时无此行。**定量证据**：实际渲染图整体上移 42px（一行菜单）后与基线的平均像素差 **0.08**
+（即基线 = 当前渲染去掉一行菜单）；粗差 26,823 px / 2.91%，恰被 2% 容差 + YIQ 模糊匹配吸收。
+`system-role` 的 linux 基线本就含该行（真实通过）——**两条基线录制批次异源**（多轮
+visual-baseline workflow 混成，demo 场景在不同批次间是否产出菜单不稳定，10-11 webkit 条目同源）。
+定性：**种子数据漂移**（与前日干净 HEAD 对照逐位相同的结论互证），非渲染差异、非回归。**处置**：
+按定性纪律重录 `core-system-user-chromium-linux.png`（容器内干净种子强制全新写入，新基线与实际
+渲染差 0.18%）与 `core-system-user/role-chromium-darwin.png`（同日 darwin 复现 30,593 / 19,913 px
+超容差，同一菜单行 + 字体 AA 放大），复跑 **linux 13/13 + darwin 13/13**。注意：`--update-snapshots`
+**只在比对失败时写盘**——容差内的边缘通过不会刷新基线，确需重录时先移走旧基线强制「快照缺失」。
 
 ## ⚠️ 读接口「刚写入的数据查不到」：先分清「缓存/快照」与真回归（2026-10-11 观察）
 
@@ -368,19 +398,82 @@ expect(consoleNoise).toEqual([]);
 
 核心页（登录 / 首页 / 用户 / 菜单 / 仪表盘 / 大屏 / 聊天室）全页像素比对，为样式类与观感类改动提供安全网。页面选择口径=**结构稳定、数据稳定**（静态骨架 / 种子数据）；数据随运行时刻变化的页面不入基线，避免 flaky——2026-09-25 实测排除：**系统监控**（心跳/告警数据与图表时间轴随运行变化）、**AI 控制台**（对话历史服务端持久化，跑批累积消息）、**操作日志**（依赖其它用例产生的记录）。无 layout 的独立页（登录页、大屏）用自有根元素（`.login-box` / `.screen-root`）做可见性锚点：
 
-| 场景                    | 命令                                                                                                                   |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| 本地比对（darwin 基线） | `pnpm test:e2e:visual`（按需，不进常规全量；默认双浏览器）                                                             |
-| 本地更新基线            | `pnpm test:e2e:visual:update`                                                                                          |
-| 生成 ubuntu 基线        | 手动触发 **Visual Baseline** workflow → 下载 `visual-baseline` artifact → 解压到 `e2e/visual.e2e.ts-snapshots/` 并提交 |
+| 场景                    | 命令                                                                                                                                                                                         |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 本地比对（darwin 基线） | `pnpm test:e2e:visual`（按需，不进常规全量；默认双浏览器）                                                                                                                                   |
+| 本地更新基线            | `pnpm test:e2e:visual:update`                                                                                                                                                                |
+| 生成 ubuntu 基线        | ①（CI）手动触发 **Visual Baseline** workflow → 下载 `visual-baseline` artifact → 解压到 `e2e/visual.e2e.ts-snapshots/` 并提交；②（本地容器，2026-11-04 实测）见下方「本地容器跑 linux 基线」 |
 
 - 快照按平台后缀存放（`*-chromium-linux.png` / `*-chromium-darwin.png`），**跨平台像素必然差异**：ubuntu 基线只能在 CI 生成，本地 darwin 基线仅供本地比对；
 - 大屏有**深 / 浅两档**基线：`core-analysis-screen`（示例大屏缺省深色）与 `core-analysis-screen-light`（用例内 PATCH `theme=light` 截图后还原 `dark`）——改大屏主题 / `--screen-*` 令牌时必须两档一起重录；
 - 大屏主题相关断言锚点：根节点 `data-screen-theme="dark|light"`、浅色类 `.screen-root--light`、图表 `[data-chart-theme="dark|light"]`（`ChartCard` 的 `forceDark` / `forceLight` 结果），设计器侧为 `.designer-root` 与工具条 `data-testid="designer-theme*"`，投屏页为 `screen-theme-trigger` / `screen-theme-{dark,light,auto}` / `screen-theme-reset` / `screen-theme-save`（面板内容 teleport 到 body，用 testid 全局定位即可）；投屏页「返回」为 `screen-back`；
 - 投屏页是**展板态**（路由 `meta.kiosk`）：站点公告/聊天推送在该页不弹 `ElNotification`，写投屏相关用例时别指望用推送触达 UI；
 - `e2e.yml` 的 `Visual Regression` job 与 full 同档（PR / main / 夜间 / 手动）跑 chromium 单浏览器；**基线未入库时自动跳过**（notice 提示先生成基线），入库后自动启用常态比对；
-- 判定 `maxDiffPixelRatio 2%`（容忍字体渲染亚像素差）；stabilize 已禁 CSS 动画/光标闪烁并等 ECharts canvas 绘制结束（≥1.5s）；
+- 判定 `maxDiffPixelRatio 2%`（容忍字体渲染亚像素差）。**稳定性口径（2026-11-06 根因治理后，无盲等）**：
+  visual / design-screenshots 两个 spec 顶部 `test.use({ reducedMotion: "reduce" })`（**页面加载即生效**）+
+  stabilize（`helpers.stabilizeForScreenshot`）五步——
+  ① reduced-motion 加载即注入（context 级）：`chartTheme.ts` 的 animation:false 总闸在**模块加载时**读一次
+  偏好（注册主题时固化），加载后补注入等于总闸从未激活；且 zrender 动画时间轴读 `new Date().getTime()`
+  （zrender/lib/animation/Animation.js 的 getTime），**冻结时钟后 enter 动画永停第 0 帧**——2026-11-06
+  实测冻结+补注入下大屏三张图表全部空数据。加载即关动画后图表首帧即终帧，与冻结时钟解耦；
+  ② `clock.setFixedTime(E2E_CLOCK_FROZEN_AT)` 固定 Date（**在全部交互之后**：冻结的 Date 会让
+  Element Plus el-menu 目录点击展开失效——实测事件到达、Vue handler 在位但菜单状态不迁移，登录/
+  菜单导航必须在冻结前完成；不要用 `install()+pauseAt()`，会连 rAF 一起暂停、静默窗永久挂起）；
+  ③ 菜单装配稳定：Playwright 侧轮询计数连续两窗不变；
+  ④ MutationObserver 静默窗（600ms 无 DOM 变化即就绪，4s 兜底放行——在线推送类环境 mutation 不阻塞）。
+  冻结后 DOM 文本时钟（大屏顶栏）只会再变更一次文本，静默窗天然等到它落定；
+  ⑤ canvas 指纹稳定窗：图表数据装载/动画与点阵时钟重绘只发生在 canvas 上（无 DOM mutation，静默窗
+  探不到——2026-11-06 实测大屏截图拿到「只有坐标轴」的空数据中间态），对全部 canvas 取 toDataURL
+  滚动哈希、连续两轮 600ms 采样不变才放行；
+  ⑥ 侧栏滚动位置归一：深层路由「激活项滚入可视区」的滚动落点随触发时序漂移（system-role 曾三轮
+  中一轮双浏览器同时偏移 3%），截图前把 `.sidebar-container .el-scrollbar__wrap` 的 scrollTop 归零——
+  基线恒定以「侧栏顶部」为规范形态。
+  旧版 `waitForTimeout(2500)` 盲等与对应 wait-for-timeout 登记已**全部注销**（e2e-waits 例外 48→46）；
+  基线重录口径：时钟页（welcome / 大屏深浅两档）冻结后渲染为规范基线——`--update-snapshots` 只重写
+  失败项，容差内通过的时钟漂移不会被重写，需临时收紧 `maxDiffPixelRatio`（录完即恢复 0.02）强制固化；
+  时钟页基线变更的预期差异面 = 点阵时钟/顶栏时钟区域 + 既有数据漂移（welcome 操作日志时间戳、
+  大屏趋势图按月分桶），其余页面像素不变；`system-role-webkit`（侧栏滚动锚点）与
+  `system-user-add-dialog-invalid`（弹窗 845→848px）在 reduced-motion 加载注入下有**确定性**渲染位移
+  （repeat-each×3 实测恒定），同属重录预期面；
+- linux 字体渲染差异的边界认知：chromium headless 已默认 `--font-render-hinting=none`（亚像素抖动非
+  hinting 所致）；`login` / `system-menu` 两张在 linux 上更接近 2% 容差线（linux 字体栅格化与描边/圆角
+  微调叠加）——重录即当前渲染，连续多轮实测见 docs/design/ui-refinement-spec.md §六；
 - 失败产物见 `playwright-report-visual` artifact / `test-results/`（含 expected / actual / diff 三图）。
+
+### 本地容器跑 linux 基线（docker run --rm，2026-11-04 实测）
+
+linux 基线除 CI workflow 外，可在本地用 Playwright 官方镜像（本地已有，无需拉取）直接生成——
+服务链（seed / daphne / stub / vite）仍在**宿主**跑，容器内只跑 Playwright（浏览器与截图），
+经 `host.docker.internal` 回连宿主。三处配套基建：
+
+- `playwright.config.ts` 的 `E2E_HOST`（apiURL / stubLlmURL 的宿主地址，默认 127.0.0.1）；
+- `e2e/helpers.ts` 的 `E2E_API_URL`（BACKEND_URL 覆盖，既有能力）；
+- `xadmin-server/scripts/stub_llm.py` 的 `STUB_LLM_HOST`（默认 127.0.0.1，容器跑时置 0.0.0.0）。
+
+步骤（三个宿主服务须各自前台常驻，端口 18896/18897/8848）：
+
+```bash
+# 1) 宿主起服务链（三个终端 / 后台任务；daphne 与 stub 绑 0.0.0.0，vite 须带 E2E_API_PORT）
+cd xadmin-server && DJANGO_SETTINGS_MODULE=tests.settings_e2e XADMIN_ADMIN_PASSWORD='E2E-Admin-2026!' \
+  .venv/bin/python scripts/e2e_seed.py
+cd xadmin-server && DJANGO_SETTINGS_MODULE=tests.settings_e2e XADMIN_ADMIN_PASSWORD='E2E-Admin-2026!' \
+  .venv/bin/python -m daphne -b 0.0.0.0 -p 18896 server.asgi:application
+cd xadmin-server && STUB_LLM_HOST=0.0.0.0 .venv/bin/python scripts/stub_llm.py
+cd xadmin-client && E2E_API_PORT=18896 pnpm dev --port 8848 --strictPort --host 0.0.0.0
+# 2) 容器内跑（E2E_BASE_URL 走宿主 LAN IP：vite allowedHosts 拒绝 host.docker.internal 域名、放行 IP 字面量）
+docker run --rm -v "$PWD/..:/workspace" -w /workspace/xadmin-client \
+  -e E2E_VISUAL=1 -e E2E_API_PORT=18896 -e E2E_API_URL=http://host.docker.internal:18896 \
+  -e E2E_HOST=host.docker.internal -e E2E_BASE_URL=http://<宿主LAN-IP>:8848 \
+  -e E2E_REUSE_SERVER=1 -e E2E_SEED=0 -e E2E_SERVER_DIR=/workspace/xadmin-server \
+  mcr.microsoft.com/playwright:v1.63.0-noble \
+  node node_modules/.pnpm/playwright@1.63.0/node_modules/playwright/cli.js \
+  test e2e/visual.e2e.ts --project=chromium --project=webkit --update-snapshots
+```
+
+坑位：① vite 的 proxy target 读**启动时**的 `E2E_API_PORT`（漏注入会回落 8896 撞 docker nginx，页面登录 502）；
+② 容器内 `127.0.0.1` 是容器自身，API/前端地址必须显式换成宿主可达地址；
+③ 宿主服务必须常驻（一次性 `nohup &` 会被工具/终端收割）；
+④ `--update-snapshots` 去掉即为基线比对（26/26 验证方式）。
 
 ## 体验基线（`perf.e2e.ts`）与跑批时长预算
 
@@ -618,6 +711,10 @@ E2E_PARALLEL=4 E2E_PLAN_ONLY=1 node scripts/e2e-parallel.mjs  # 核对各片负�
 | **列表页操作列宽度按内容实测收敛（`useOperationContentWidth`）的实测时机**：数据到达的那次 flush 里 el-table 只有骨架——`<tr class="el-table__row">` 无子节点、表头 `tr` 亦为空（单元格由列组件注册后才渲染），此时量单元格内容恒得 0，表现为「功能写好了但列宽毫无变化」，极易误判为选择器写错 | 实测放到 **rAF**（与 EP `doLayout` 同帧）并做有限重试；给 E2E 探针量表格 DOM 时同理——先等 `waitFor` 出行与单元格再量（2026-10-14 操作列收敛实测） |
 | **页面模板根级注释 ⇒ 离开该页后整页白屏（永久，刷新才恢复）**：`<template>` 后紧跟 `<!-- -->` 时，组件在 dev 下会渲染成「多根」（带 `DEV_ROOT_FRAGMENT` 的 Fragment 根）；布局的 `<Transition mode="out-in">` 在离开时给该 vnode 挂 leave hooks，而 Vue 的 `remove()` 对 Fragment **提前 return**（不处理 transition）⇒ leave 永不完成 ⇒ BaseTransition 的 `state.isLeaving` 永不复位 ⇒ 此后每次渲染都返回空占位（`#main-content` 只剩 `<!---->`），切任何页面都白屏、只有刷新能恢复。静态读代码极难发现（页面源码看上去正常） | 约定：模板注释一律写在**根元素内部**。防复发：门禁 `pnpm check:template-root` + 守护用例 `system-pages.e2e.ts`「关于页：往返导航后内容区正常渲染」（同文件早有「系统设置」同类守护）。定位手法：浏览器注入 Vue dep 日志（`setTransitionHooks` / `remove`）并读组件实例 `subTree`（`Symbol(v-fgt)` + `patchFlag=2112` 即多根），再用 `mode: default` / `pageTransition: none` 两组对照排除过渡与配置因素 |
 | **顶栏角标跨多来源聚合**（未读站内信 + 待我审批 + 进行中任务），而弹层只列站内信 → 站内信为 0 时用户看到角标 4 却无从解释（实测：4 = 待审批 1 + 进行中任务 3，弹层一片空白） | 聚合入口必须让「打开处」能解释数字：弹层底栏「任务中心」入口挂角标（= 角标 − 站内信）+ 悬停展示拆分，打开弹层时同步刷新三路计数；`e2e/notice-badge.e2e.ts` 守护不变式「角标 = 弹层页签合计 + 任务中心角标」 |
+| **认证 Cookie 在非安全上下文被浏览器静默丢弃**（5.0.2 发布镜像在「局域网 IP + HTTP」部署下登录成功即掉线）：`cookieSecure` 恒为 `secure: true`，而既有 E2E 的页面起点全是 localhost（安全上下文，浏览器放行 Secure Cookie），**全量双浏览器 0 失败却测不出线上阻断** | 判定改为按 `window.isSecureContext` 自动判定；回归守护 `e2e/insecure-context-login.e2e.ts`——Chromium 以主机名解析规则把 `E2E_INSECURE_HOST` 映射到回环地址，页面起点成为「非可信来源 + HTTP」（vite 仅在 E2E 下放行该 Host）；用例先硬断言 `isSecureContext === false`，防止环境变化后空转通过，再断言登录后 `X-Token` 不带 Secure 且刷新后会话保持。教训：**只在某种部署形态下才出现的缺陷，要在跑批里造出那种形态**，默认环境全绿不等于线上没事 |
+| **设计令牌类断言写死像素 / 倍率会静默过期**（2026-11-04「精致化令牌整改」把按钮圆角基准 8px→6px、图标悬停倍率 1.2→1.08，两条 E2E 断言随后一直红：期望 16px 实得 12px、期望 1.2 实得 `matrix(1.08, …)`） | 令牌断言一律**相对基准**：圆角用「默认档实测值 × 档位倍率」（`toBeCloseTo`），缩放用「解析矩阵 scale > 1」，不写死像素或倍率；令牌整改窗口顺手对 E2E 里的 `toBe("*px")` / `toContain("1.x")` 做一次复核 |
+| **多 spec 并发的 fresh 首轮里 `notice-crud` Markdown 用例首次失败、重试通过**（2026-12-06 实测 6 个 spec 同批：chromium 卡在选「Markdown」下拉选项——选项节点被重建（`element was detached from the DOM`）；webkit 卡在点详情弹窗关闭按钮——`element is not stable`） | 先分诊再定性：①看失败步骤是否落在改动面的代码路径上（这两处都在分栏交互之外）；②隔离复跑——单 spec 冷（fresh）、热（run）各跑一次，8/8 首次通过即按负载抖动处理，不改用例；隔离复跑仍首次失败才按回归缩小范围。同批并发 + 冷启动时页面过渡动画未收敛（`not stable`）是该抖动的特征 |
+| **跑批起手即全量 0ms 失败：`browserType.launch: Executable doesn't exist at …/ms-playwright/<browser>-<rev>/…`**（2026-12-06 实测：后端、种子与前端 dev server 都正常起来，18 例全部 0ms 失败，重试同样 0ms） | 与被测代码无关：当前安装的 Playwright 版本对应的浏览器构建（revision 见 `node_modules/.pnpm/playwright-core@<版本>/…/browsers.json`）不在默认缓存 `~/Library/Caches/ms-playwright`——该目录的修改时间早于跑批日期即可佐证。代理沙箱环境的 HOME 与登录用户不同时，浏览器会装在沙箱 HOME 的缓存下（`mdfind -name webkit-<rev>` 可定位），跑批时显式 `PLAYWRIGHT_BROWSERS_PATH=<该目录>`；确实缺构建才跑 `pnpm exec playwright install`。分诊口径：0ms 失败 + 起手即挂 = 启动环境问题，不要去改用例 |
 
 ### 全量并行跑批（2026-10-31 复核）
 

@@ -27,7 +27,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 26
 
       # 配置写错直接红：无需任何令牌，纯静态校验
       - name: renovate-config-validator

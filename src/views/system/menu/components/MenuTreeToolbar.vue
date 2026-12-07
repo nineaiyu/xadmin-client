@@ -110,9 +110,18 @@ const levelOptions = computed(() => [
   { value: 3 as const, label: t("systemMenu.filter.levelAll") }
 ]);
 
-/** ⌘/Ctrl + K 聚焦搜索（列表页通用习惯） */
+/** ⌘/Ctrl + K 聚焦搜索（列表页通用习惯；输入控件内不劫持组合键，如输入框选中全部） */
 const onKeydown = (event: KeyboardEvent) => {
-  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+  const target = event.target as HTMLElement | null;
+  const inEditable =
+    !!target &&
+    (target.isContentEditable ||
+      /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+  if (
+    !inEditable &&
+    (event.metaKey || event.ctrlKey) &&
+    event.key.toLowerCase() === "k"
+  ) {
     event.preventDefault();
     searchRef.value?.focus?.();
   }
@@ -339,7 +348,6 @@ const onMoreCommand = (command: string) => {
     >
       {{ t("buttons.unSelectAll") }}
     </el-button>
-    <el-divider direction="vertical" />
     <!-- 批量启停走 batch-update（白名单只有 is_active）：只看 batchUpdate 权限点，
          旧条件把 partialUpdate 也算进来，只有单行编辑权的角色点开必 403 -->
     <el-button
@@ -382,17 +390,17 @@ const onMoreCommand = (command: string) => {
 .menu-toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   background: var(--el-bg-color);
   border-bottom: 1px solid var(--el-border-color-lighter);
 
   &__locate {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: var(--space-2);
     align-items: center;
   }
 
@@ -425,7 +433,7 @@ const onMoreCommand = (command: string) => {
 
   &__actions {
     display: flex;
-    gap: 8px;
+    gap: var(--space-2);
     align-items: center;
   }
 
@@ -436,9 +444,9 @@ const onMoreCommand = (command: string) => {
 
 .menu-batchbar {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   align-items: center;
-  padding: 6px 12px;
+  padding: var(--space-1-5) var(--space-3);
   background: var(--el-color-primary-light-9);
 
   &__count {

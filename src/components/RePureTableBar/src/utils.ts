@@ -120,6 +120,24 @@ export function rendTippyProps(content: string) {
   } as const;
 }
 
+/** 图标按钮的键盘激活（Enter / Space）：与点击同路径 */
+export function iconKeydown(handler: () => void) {
+  return (event: KeyboardEvent) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    handler();
+  };
+}
+
+/** 下拉 / 弹层触发图标：键盘激活时派发 click，交给 EP 的触发器处理 */
+export function triggerKeydown(event: KeyboardEvent) {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  event.preventDefault();
+  (event.currentTarget as HTMLElement).dispatchEvent(
+    new MouseEvent("click", { bubbles: true, cancelable: true })
+  );
+}
+
 /**
  * 刷新按钮 loading 状态。
  *

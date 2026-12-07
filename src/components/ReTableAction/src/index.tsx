@@ -6,23 +6,18 @@ import {
   type PropType,
   type VNode
 } from "vue";
-import {
-  ElButton,
-  ElDivider,
-  ElDropdown,
-  ElDropdownItem,
-  ElDropdownMenu
-} from "element-plus";
 import { useI18n } from "vue-i18n";
-import { useRenderIcon } from "@/components/ReIcon/src/hooks";
 import { hasAuth } from "@/router/utils";
-import More from "~icons/ep/more-filled";
-import OperationButton from "@/components/RePlusPage/src/components/ButtonOperation/src/OperationButton";
 import {
   checkActionVisible,
   toOperationRow,
   type PermissionResolver
 } from "./action-rows";
+import {
+  renderMoreDropdown,
+  renderPrimaryActions,
+  type ActionRenderContext
+} from "./renderParts";
 import type { ActionItem, TableActionAuth, TableActionProps } from "./types";
 import "./style.css";
 
@@ -33,7 +28,7 @@ import "./style.css";
  *
  * 单个按钮的渲染复用操作按钮渲染器（`OperationButton`），从而沿用 RePlusPage
  * 既有的图标与确认框约定（`useRenderIcon`、确认框在下拉内的交互兜底），
- * 不改变 RePlusPage 内部实现。
+ * 不改变 RePlusPage 内部实现。两段渲染（主操作 / 更多下拉）见 renderParts。
  */
 export default defineComponent({
   name: "ReTableAction",
@@ -101,65 +96,28 @@ export default defineComponent({
       );
 
     return (): VNode => {
-      const children: VNode[] = [];
-
-      visibleActions.value.forEach((item, index) => {
+      const ctx: ActionRenderContext = {
+        row: props.row,
+        size: props.size,
+        buildRow
+      };
+      const children = renderPrimaryActions(
+        visibleActions.value,
+        ctx,
+        props.divider
+      );
+      if (visibleDropdown.value.length > 0) {
         children.push(
-          h(OperationButton, {
-            row: props.row,
-            buttonRow: buildRow(item, index),
-            size: props.size
+          renderMoreDropdown({
+            actions: visibleDropdown.value,
+            ctx,
+            dropdownRef,
+            moreText: props.moreText,
+            fallbackLabel: t("layout.more"),
+            closeDropdown
           })
         );
-        if (props.divider && index < visibleActions.value.length - 1) {
-          children.push(h(ElDivider, { direction: "vertical" }));
-        }
-      });
-
-      if (visibleDropdown.value.length > 0) {
-        const label = props.moreText || t("layout.more");
-        children.push(
-          h(
-            ElDropdown,
-            {
-              ref: dropdownRef,
-              trigger: "click",
-              hideOnClick: false,
-              popperClass: "re-table-action-more",
-              class: "re-table-action__more"
-            },
-            {
-              default: () =>
-                h(
-                  ElButton,
-                  {
-                    icon: useRenderIcon(More),
-                    size: props.size,
-                    link: true,
-                    type: "primary",
-                    "aria-label": label
-                  },
-                  props.moreText ? () => props.moreText : undefined
-                ),
-              dropdown: () =>
-                h(ElDropdownMenu, {}, () =>
-                  visibleDropdown.value.map((item, index) =>
-                    h(ElDropdownItem, { key: item.key ?? index }, () =>
-                      h(OperationButton, {
-                        row: props.row,
-                        buttonRow: buildRow(item, index),
-                        size: props.size,
-                        isSubButton: true,
-                        closeDropdown
-                      })
-                    )
-                  )
-                )
-            }
-          )
-        );
       }
-
       return h(
         "div",
         {

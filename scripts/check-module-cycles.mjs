@@ -364,28 +364,20 @@ function exemptionFor(members, sig) {
 const REPORT = process.argv.includes("--report");
 const JSON_OUT = process.argv.includes("--json");
 
-function main() {
-  const { files, rel, adj } = buildGraph();
-  const { cycles, truncated, steps } = findElementaryCycles(files, adj);
-
-  // 1) 结构性策略
-  const edgeViolations = checkForbiddenEdges(files, adj, rel);
-
-  // 2) 初等环清单（豁免项仅作展示，不计入退出码）
+/** 环归类汇总：去重、豁免判定与批次分桶（展示与退出码同源） */
+function collectCycleResults(cycles, rel) {
   const seen = new Set();
   const results = [];
   const batchCounts = new Map();
   let offending = 0;
   let exemptCount = 0;
-
   for (const cycle of cycles) {
     const members = cycle.slice(0, -1).map(n => rel.get(n));
     const sig = cycleSignature(members);
     if (seen.has(sig)) continue;
     seen.add(sig);
     const exemption = exemptionFor(members, sig);
-    const ignored = exemption !== null;
-    if (ignored) {
+    if (exemption !== null) {
       exemptCount++;
       const batch = exemption.batch;
       batchCounts.set(batch, (batchCounts.get(batch) ?? 0) + 1);
@@ -394,19 +386,96 @@ function main() {
     }
     results.push({
       members: cycle.map(n => rel.get(n)),
-      exempt: ignored,
-      exemptBy: exemption
-        ? {
-            kind: exemption.kind,
-            batch: exemption.batch,
-            path: exemption.path,
-            members: exemption.members,
-            matched: exemption.matched
-          }
-        : null
+      exempt: exemption !== null,
+      exemptBy: exemption && {
+        kind: exemption.kind,
+        batch: exemption.batch,
+        path: exemption.path,
+        members: exemption.members,
+        matched: exemption.matched
+      }
     });
   }
+  return { seen, results, batchCounts, offending, exemptCount };
+}
 
+/** JSON 模式：键顺序与字段名是契约，命中违规以 1 退出 */
+function emitJson(summary, results) {
+  console.log(
+    JSON.stringify(
+      {
+        summary,
+        forbiddenEdgeViolations: summary.edgeViolations,
+        cycles: results
+      },
+      null,
+      2
+    )
+  );
+  if (summary.edgeViolations.length > 0 || summary.offending > 0)
+    process.exit(1);
+}
+
+/** 文本模式：分节打印策略、环清单、汇总与批次分布，按结果决定退出码 */
+function emitText(summary, results, batchCounts, cycleCount) {
+  console.log("== 结构性策略校验（禁止的静态边）==");
+  if (summary.edgeViolations.length === 0) {
+    console.log("通过：未发现禁止的顶层静态边。");
+  } else {
+    for (const v of summary.edgeViolations) console.log(`  违规：${v}`);
+  }
+  console.log(
+    `\n== 初等环清单 ==\n扫描 ${summary.scannedFiles} 个源码文件，发现 ${cycleCount} 个初等环` +
+      `${summary.truncated ? `（已达上限，仅展开 ${summary.steps} 步）` : ""}。`
+  );
+  for (const { members: cycle, exempt, exemptBy } of results) {
+    if (!REPORT && exempt) continue;
+    console.log(`\n[${exempt ? "已豁免" : "环"}] ${cycle.length - 1} 个模块：`);
+    console.log(`  ${cycle[0]}`);
+    for (let i = 1; i < cycle.length; i++) {
+      console.log(`  → ${cycle[i]}`);
+    }
+    if (exempt && exemptBy) {
+      const who =
+        exemptBy.kind === "cycle"
+          ? `精确环（${(exemptBy.members ?? []).join(", ")}）`
+          : `${exemptBy.kind === "prefix" ? "前缀" : "节点"} ${exemptBy.matched}`;
+      console.log(`  ← 豁免归属：${who} · 批次 ${exemptBy.batch}`);
+    }
+  }
+  console.log(
+    `\n合计：${summary.cycles} 个初等环（未豁免 ${summary.offending} 个，已豁免 ${summary.exempted} 个）。`
+  );
+  console.log("批次豁免分布：");
+  if (batchCounts.size === 0) {
+    console.log("  （无）");
+  } else {
+    for (const [batch, count] of [...batchCounts.entries()].sort(
+      (a, b) => b[1] - a[1]
+    )) {
+      console.log(`  ${batch}: ${count}`);
+    }
+  }
+  if (summary.truncated) {
+    console.error(
+      "注意：枚举达到上限（环数量过多），输出可能不完整——请优先破除已列出的环。"
+    );
+  }
+  if (summary.edgeViolations.length > 0 || summary.offending > 0) {
+    console.error(
+      "\n检测未通过：请破除上述环 / 静态边，或在脚本顶部登记豁免（附原因）。"
+    );
+    process.exit(1);
+  }
+  console.log("\n检测通过：结构性策略与环清单均无未豁免项。");
+}
+
+function main() {
+  const { files, rel, adj } = buildGraph();
+  const { cycles, truncated, steps } = findElementaryCycles(files, adj);
+  const edgeViolations = checkForbiddenEdges(files, adj, rel);
+  const { seen, results, batchCounts, offending, exemptCount } =
+    collectCycleResults(cycles, rel);
   const summary = {
     scannedFiles: files.length,
     cycles: seen.size,
@@ -419,82 +488,11 @@ function main() {
     ),
     edgeViolations
   };
-
   if (JSON_OUT) {
-    console.log(
-      JSON.stringify(
-        {
-          summary,
-          forbiddenEdgeViolations: edgeViolations,
-          cycles: results
-        },
-        null,
-        2
-      )
-    );
-    if (edgeViolations.length > 0 || offending > 0) process.exit(1);
+    emitJson(summary, results);
     return;
   }
-
-  console.log("== 结构性策略校验（禁止的静态边）==");
-  if (edgeViolations.length === 0) {
-    console.log("通过：未发现禁止的顶层静态边。");
-  } else {
-    for (const v of edgeViolations) console.log(`  违规：${v}`);
-  }
-
-  console.log(
-    `\n== 初等环清单 ==\n扫描 ${files.length} 个源码文件，发现 ${cycles.length} 个初等环` +
-      `${truncated ? `（已达上限，仅展开 ${steps} 步）` : ""}。`
-  );
-
-  for (const item of results) {
-    if (!REPORT && item.exempt) continue;
-    const cycle = item.members;
-    console.log(
-      `\n[${item.exempt ? "已豁免" : "环"}] ${cycle.length - 1} 个模块：`
-    );
-    console.log(`  ${cycle[0]}`);
-    for (let i = 1; i < cycle.length; i++) {
-      console.log(`  → ${cycle[i]}`);
-    }
-    if (item.exempt && item.exemptBy) {
-      const by = item.exemptBy;
-      const who =
-        by.kind === "cycle"
-          ? `精确环（${(by.members ?? []).join(", ")}）`
-          : `${by.kind === "prefix" ? "前缀" : "节点"} ${by.matched}`;
-      console.log(`  ← 豁免归属：${who} · 批次 ${by.batch}`);
-    }
-  }
-
-  console.log(
-    `\n合计：${seen.size} 个初等环（未豁免 ${offending} 个，已豁免 ${exemptCount} 个）。`
-  );
-  console.log("批次豁免分布：");
-  if (batchCounts.size === 0) {
-    console.log("  （无）");
-  } else {
-    for (const [batch, count] of [...batchCounts.entries()].sort(
-      (a, b) => b[1] - a[1]
-    )) {
-      console.log(`  ${batch}: ${count}`);
-    }
-  }
-
-  if (truncated) {
-    console.error(
-      "注意：枚举达到上限（环数量过多），输出可能不完整——请优先破除已列出的环。"
-    );
-  }
-
-  if (edgeViolations.length > 0 || offending > 0) {
-    console.error(
-      "\n检测未通过：请破除上述环 / 静态边，或在脚本顶部登记豁免（附原因）。"
-    );
-    process.exit(1);
-  }
-  console.log("\n检测通过：结构性策略与环清单均无未豁免项。");
+  emitText(summary, results, batchCounts, cycles.length);
 }
 
 main();

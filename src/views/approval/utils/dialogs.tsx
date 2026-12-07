@@ -12,10 +12,13 @@ import type { ApiResult, DetailResult } from "@/api/types";
 import { APPROVAL_STATUS_TAG_TYPE } from "./approvalHelpers";
 
 import { dialogSize } from "@/components/ReDialog/size";
+
+/** 与 useI18n 的 t 同宽松签名，便于直接透传 */
+type TFunction = (arg0: string, arg1?: object) => string;
+
 /** 驳回原因输入弹窗：单条驳回 / 批量驳回共用同构表单，原因必填在此显式收口 */
 export function openRejectReasonDialog(options: {
-  /** 与 useI18n 的 t 同宽松签名，便于直接透传 */
-  t: (arg0: string, arg1?: object) => string;
+  t: TFunction;
   /** 弹窗标题（单条带审批单号 / 批量带勾选数量，由调用方组装） */
   title: string;
   /** 以 trim 后的原因发起请求；成功/失败提示与 loading 收口由 useDialogForm 统一处理 */
@@ -89,9 +92,143 @@ export interface TargetSnapshot {
   }>;
 }
 
+type TargetChange = NonNullable<TargetSnapshot["changes"]>[number];
+
+/** 目标对象变更对照（敏感操作审批）：名称 + 逐字段「变更前 → 变更后」 */
+function TargetSnapshotBlock({
+  t,
+  snapshot,
+  changes
+}: {
+  t: TFunction;
+  snapshot: TargetSnapshot;
+  changes: TargetChange[];
+}) {
+  return (
+    <div
+      class="rounded border border-(--el-border-color-lighter) p-2 text-sm"
+      data-testid="approval-target-snapshot"
+    >
+      <div class="font-medium">
+        {`${t("approval.target")}: ${snapshot.name}`}
+      </div>
+      <div class="mt-1 text-xs text-(--el-text-color-regular)">
+        {changes.length
+          ? t("approval.targetChanges")
+          : t("approval.targetNoChanges")}
+      </div>
+      {changes.length ? (
+        <div class="mt-1 space-y-1 text-xs">
+          {changes.map(item => (
+            <div key={item.field} class="flex flex-wrap items-center gap-2">
+              <span class="text-(--el-text-color-regular)">
+                {item.label ?? item.field}
+              </span>
+              <span class="text-(--el-color-danger) line-through">
+                {item.old || "-"}
+              </span>
+              <span>→</span>
+              <span class="text-(--el-color-success)">{item.new || "-"}</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** 脱敏后的请求体快照：操作类审批在无 target_snapshot 时的内容依据 */
+function RequestParamsBlock({
+  t,
+  params
+}: {
+  t: TFunction;
+  params: Record<string, unknown>;
+}) {
+  return (
+    <details
+      class="rounded border border-(--el-border-color-lighter) p-2 text-sm"
+      data-testid="approval-request-params"
+    >
+      <summary class="cursor-pointer font-medium">
+        {t("approval.requestParams")}
+      </summary>
+      <div class="mt-1 text-xs text-(--el-text-color-regular)">
+        {t("approval.requestParamsTip")}
+      </div>
+      <pre class="mt-1 overflow-x-auto text-xs">
+        {JSON.stringify(params, null, 2)}
+      </pre>
+    </details>
+  );
+}
+
+/** 单级审批步骤：状态 / 审批模式 / 级别与名称 / 候选人 / 处理人 / 意见 / 时间 */
+function ApprovalStepCard({ t, step }: { t: TFunction; step: RecordType }) {
+  return (
+    <div class="rounded border border-(--el-border-color-lighter) p-2 text-sm">
+      <div class="flex items-center gap-2">
+        {h(
+          ElTag,
+          statusTagProps(step.status, APPROVAL_STATUS_TAG_TYPE),
+          () => step.status?.label ?? t(`approval.status${step.status}`)
+        )}
+        {h(ElTag, { size: "small", type: "info", effect: "plain" }, () =>
+          step.approve_type === "AND"
+            ? t("approval.modeAND")
+            : t("approval.modeOR")
+        )}
+        <span>
+          {`${t("approval.levelNo", { n: step.order })}${
+            step.name ? ` · ${step.name}` : ""
+          }`}
+        </span>
+        {step.approve_type === "AND" ? (
+          <span class="text-xs text-(--el-text-color-regular)">
+            {t("approval.andProgress", {
+              done: Number(step.approved_count ?? 0),
+              total: ((step.assignees ?? []) as Array<RecordType>).length
+            })}
+          </span>
+        ) : null}
+      </div>
+      <div class="mt-1 text-xs text-(--el-text-color-regular)">
+        {`${t("approval.approver")}: ${
+          ((step.assignees ?? []) as Array<RecordType>)
+            .map(item => item?.username ?? item?.pk)
+            .filter(Boolean)
+            .join("、") || "-"
+        }`}
+        {step.approver?.username
+          ? ` · ${t("approval.handler")}: ${step.approver.username}`
+          : ""}
+        {step.acted_at ? ` · ${formatDateTime(step.acted_at)}` : ""}
+      </div>
+      {(step.actions ?? []).length ? (
+        <div class="mt-1 text-xs text-(--el-text-color-regular)">
+          {`${t("approval.actedUsers")}: `}
+          {((step.actions ?? []) as Array<RecordType>)
+            .map(
+              item =>
+                `${item.approver?.username ?? "-"}${
+                  item.comment ? `（${item.comment}）` : ""
+                }`
+            )
+            .join("、")}
+        </div>
+      ) : null}
+      {step.comment ? (
+        <div class="mt-1 text-xs">{`${t("approval.stepComment")}: ${
+          step.comment
+        }`}</div>
+      ) : null}
+    </div>
+  );
+}
+
 /** 逐级审批进度弹窗：目标对象变更对照 + 逐级候选人 / 处理人 / 意见 / 时间 */
 export function openApprovalProgressDialog(options: {
-  t: (arg0: string, arg1?: object) => string;
+  t: TFunction;
   /** 审批单号（截断展示） */
   no: string;
   steps: Array<RecordType>;
@@ -116,118 +253,16 @@ export function openApprovalProgressDialog(options: {
           {t("approval.progressTip")}
         </p>
         {snapshot?.name ? (
-          <div
-            class="rounded border border-(--el-border-color-lighter) p-2 text-sm"
-            data-testid="approval-target-snapshot"
-          >
-            <div class="font-medium">
-              {`${t("approval.target")}: ${snapshot.name}`}
-            </div>
-            <div class="mt-1 text-xs text-(--el-text-color-regular)">
-              {changes.length
-                ? t("approval.targetChanges")
-                : t("approval.targetNoChanges")}
-            </div>
-            {changes.length ? (
-              <div class="mt-1 space-y-1 text-xs">
-                {changes.map(item => (
-                  <div
-                    key={item.field}
-                    class="flex flex-wrap items-center gap-2"
-                  >
-                    <span class="text-(--el-text-color-regular)">
-                      {item.label ?? item.field}
-                    </span>
-                    <span class="text-(--el-color-danger) line-through">
-                      {item.old || "-"}
-                    </span>
-                    <span>→</span>
-                    <span class="text-(--el-color-success)">
-                      {item.new || "-"}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : null}
-          </div>
+          <TargetSnapshotBlock t={t} snapshot={snapshot} changes={changes} />
         ) : null}
         {hasParams ? (
-          <details
-            class="rounded border border-(--el-border-color-lighter) p-2 text-sm"
-            data-testid="approval-request-params"
-          >
-            <summary class="cursor-pointer font-medium">
-              {t("approval.requestParams")}
-            </summary>
-            <div class="mt-1 text-xs text-(--el-text-color-regular)">
-              {t("approval.requestParamsTip")}
-            </div>
-            <pre class="mt-1 overflow-x-auto text-xs">
-              {JSON.stringify(params, null, 2)}
-            </pre>
-          </details>
+          <RequestParamsBlock
+            t={t}
+            params={params as Record<string, unknown>}
+          />
         ) : null}
         {steps.map((step: RecordType) => (
-          <div
-            key={step.order}
-            class="rounded border border-(--el-border-color-lighter) p-2 text-sm"
-          >
-            <div class="flex items-center gap-2">
-              {h(
-                ElTag,
-                statusTagProps(step.status, APPROVAL_STATUS_TAG_TYPE),
-                () => step.status?.label ?? t(`approval.status${step.status}`)
-              )}
-              {h(ElTag, { size: "small", type: "info", effect: "plain" }, () =>
-                step.approve_type === "AND"
-                  ? t("approval.modeAND")
-                  : t("approval.modeOR")
-              )}
-              <span>
-                {`${t("approval.levelNo", { n: step.order })}${
-                  step.name ? ` · ${step.name}` : ""
-                }`}
-              </span>
-              {step.approve_type === "AND" ? (
-                <span class="text-xs text-(--el-text-color-regular)">
-                  {t("approval.andProgress", {
-                    done: Number(step.approved_count ?? 0),
-                    total: ((step.assignees ?? []) as Array<RecordType>).length
-                  })}
-                </span>
-              ) : null}
-            </div>
-            <div class="mt-1 text-xs text-(--el-text-color-regular)">
-              {`${t("approval.approver")}: ${
-                ((step.assignees ?? []) as Array<RecordType>)
-                  .map(item => item?.username ?? item?.pk)
-                  .filter(Boolean)
-                  .join("、") || "-"
-              }`}
-              {step.approver?.username
-                ? ` · ${t("approval.handler")}: ${step.approver.username}`
-                : ""}
-              {step.acted_at ? ` · ${formatDateTime(step.acted_at)}` : ""}
-            </div>
-            {(step.actions ?? []).length ? (
-              <div class="mt-1 text-xs text-(--el-text-color-regular)">
-                {`${t("approval.actedUsers")}: `}
-                {((step.actions ?? []) as Array<RecordType>)
-                  .map(
-                    item =>
-                      `${item.approver?.username ?? "-"}${
-                        item.comment ? `（${item.comment}）` : ""
-                      }`
-                  )
-                  .join("、")}
-              </div>
-            ) : null}
-            {step.comment ? (
-              <div class="mt-1 text-xs">{`${t("approval.stepComment")}: ${
-                step.comment
-              }`}</div>
-            ) : null}
-          </div>
+          <ApprovalStepCard key={step.order} t={t} step={step} />
         ))}
       </div>
     )

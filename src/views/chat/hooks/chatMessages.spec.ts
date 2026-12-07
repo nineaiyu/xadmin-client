@@ -264,3 +264,97 @@ describe("createMessageStore 本地撤回窗口", () => {
     });
   });
 });
+
+describe("createMessageStore 契约面", () => {
+  it("返回面键集与顺序稳定（装配方按名解构）", () => {
+    const { messages, ...store } = buildStore();
+    expect(Array.isArray(messages.value)).toBe(true);
+    expect(Object.keys(store)).toEqual([
+      "upsert",
+      "applyRecall",
+      "applyReactions",
+      "pushText",
+      "pushAttachment",
+      "dispose"
+    ]);
+  });
+
+  it("pushText 乐观气泡字段顺序与取值稳定（负 id + 本地撤回置位）", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-07T08:00:00Z"));
+    const { messages, pushText } = buildStore();
+
+    pushText("hi", "c-1");
+
+    const entry = messages.value[0];
+    expect(Object.keys(entry)).toEqual([
+      "id",
+      "room_id",
+      "room_type",
+      "sender_pk",
+      "sender_name",
+      "sender_avatar",
+      "created_time",
+      "client_msg_id",
+      "sending",
+      "can_recall",
+      "message_type",
+      "content",
+      "extra"
+    ]);
+    expect(entry).toEqual({
+      id: -Date.now(),
+      room_id: 1,
+      room_type: "public",
+      sender_pk: 1,
+      sender_name: "bob",
+      sender_avatar: "",
+      created_time: new Date().toISOString(),
+      client_msg_id: "c-1",
+      sending: true,
+      can_recall: true,
+      message_type: "text",
+      content: "hi",
+      extra: {}
+    });
+    vi.useRealTimers();
+  });
+
+  it("upsert 优先按 id 命中：同 id 但 client_msg_id 不同仍覆盖而非追加", () => {
+    const { messages, upsert, pushText } = buildStore();
+    pushText("draft", "c-1");
+    // 乐观气泡 id 为负数，服务端正式载荷 id 不同；先按 id 命中既有正式消息
+    upsert(serverMessage({ id: 7, client_msg_id: "other" }));
+    const overwritten = upsert(serverMessage({ id: 7, content: "第二次覆盖" }));
+
+    expect(overwritten).toBe(false);
+    expect(messages.value).toHaveLength(2);
+    expect(messages.value[1]).toMatchObject({ id: 7, content: "第二次覆盖" });
+  });
+
+  it("dispose 释放巡检定时器：之后推进时间不再复位窗口标记", () => {
+    vi.useFakeTimers();
+    const { messages, upsert, dispose } = buildStore();
+    upsert(
+      serverMessage({
+        id: 7,
+        sender_pk: 1,
+        created_time: new Date().toISOString()
+      })
+    );
+    expect(messages.value[0].can_recall).toBe(true);
+
+    dispose();
+    vi.advanceTimersByTime(RECALL_WINDOW_MS + 60_000);
+    expect(messages.value[0].can_recall).toBe(true);
+    vi.useRealTimers();
+  });
+
+  it("applyRecall / applyReactions 未命中消息时静默忽略（不抛错）", () => {
+    const { applyRecall, applyReactions } = buildStore();
+    expect(() => applyRecall({ message_id: 404, room_id: 1 })).not.toThrow();
+    expect(() =>
+      applyReactions({ room: 1, message: 404, reactions: {}, ts: 1 })
+    ).not.toThrow();
+  });
+});

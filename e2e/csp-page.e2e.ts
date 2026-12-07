@@ -20,7 +20,8 @@ import { ADMIN, openMenuPath } from "./helpers";
  * - 当前测试服不可达时无法靠真实流量累计「连续 7 天零违规」，本验证以
  *   「全量归因 + 隔离验证」替代观察窗口（与 2026-09-16 CSP 服务端切换同口径）；
  * - 双浏览器：生产构建的认证 Cookie 带 Secure（src/utils/auth.ts 的
- *   `import.meta.env.PROD` 分支），http 下 WebKit 拒收 Secure Cookie 无法登录——
+ *   `cookieSecure()` 按安全上下文自动判定，CSP 验证服务的 127.0.0.1 属安全上下文），
+ *   http 下 WebKit 拒收 Secure Cookie 无法登录——
  *   因此跑批默认 `E2E_CSP_TLS=1`（验证服务以 HTTPS 提供，openssl 自签 +
  *   ignoreHTTPSErrors 放行），复现 HTTPS 部署形态后 chromium 与 webkit 都可登录；
  *   http 兜底形态（E2E_CSP_TLS 未设）仅 chromium 可登录，此时双浏览器跑批中

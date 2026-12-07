@@ -12,14 +12,17 @@ import { buildPermissionFormColumns } from "./permissionFormColumns";
  * dept_count）在后端是只读列，框架按 `read_only` 过滤后不会把它们装进表单列集合，
  * 解析器因此拿不到 `column`——必须按「本列不参与表单」返回空值，不能直接改 undefined。
  */
-function build() {
+type BuildParams = Parameters<typeof buildPermissionFormColumns>[0];
+
+function build(overrides: Partial<BuildParams> = {}) {
   return buildPermissionFormColumns({
     fieldLookupsData: ref<TreeResult<RecordType>[]>([]),
     fieldLookupsRole: ref<TreeResult<RecordType>[]>([]),
     valuesData: ref<FieldLookupItem[]>([]),
     matchTexts: ref<Record<string, string>>({}),
     menuRows: ref<MenuScopeRow[]>([]),
-    menuContextOptions: ref<{ value: string; label: string }[]>([])
+    menuContextOptions: ref<{ value: string; label: string }[]>([]),
+    ...overrides
   });
 }
 
@@ -120,5 +123,100 @@ describe("数据权限表单列装配", () => {
       })(valueOf(key), () => undefined);
       expect(vnode.props?.disabled).toBe(false);
     });
+  });
+});
+
+describe("数据权限表单列装配契约", () => {
+  it("返回面键集与顺序固定", () => {
+    const { columns, row } = build();
+    expect(Object.keys(columns)).toEqual([
+      "pk",
+      "rule_count",
+      "menu_count",
+      "user_count",
+      "dept_count",
+      "menu",
+      "mode_type",
+      "rules"
+    ]);
+    expect(Object.keys(row)).toEqual(["menu", "rules"]);
+  });
+
+  it("生效范围列：接管渲染，数组值直传、非数组归一为空数组", () => {
+    const menuRows = ref<MenuScopeRow[]>([]);
+    const { columns } = build({ menuRows });
+    const column: Record<string, unknown> = {
+      prop: "menu",
+      renderField: () => "metadata",
+      fieldProps: { multiple: true }
+    };
+    const onChange = (): void => undefined;
+
+    columns.menu({ column, formValue: ref<RecordType>({}) });
+
+    expect(column["fieldProps"]).toEqual({});
+    expect(column["hasLabel"]).toBe(true);
+    const render = column["renderField"] as (
+      value: unknown,
+      onChange: (value: unknown) => void
+    ) => { props: Record<string, unknown> };
+    const filled = render(["1", "2"], onChange);
+    expect(filled.props.rows).toBe(menuRows);
+    expect(filled.props.modelValue).toEqual(["1", "2"]);
+    expect(filled.props["onUpdate:modelValue"]).toBe(onChange);
+    const empty = render("not-array", onChange);
+    expect(empty.props.modelValue).toEqual([]);
+  });
+
+  it("且或模式列：规则条数为响应式计数", () => {
+    const formValue = ref<RecordType>({ rules: [{}, {}] });
+    const { columns } = build();
+    const column: Record<string, unknown> = { prop: "mode_type" };
+    columns.mode_type({ column, formValue });
+
+    const render = column["renderField"] as (
+      value: unknown,
+      onChange: (value: unknown) => void
+    ) => { props: { ruleCount: { value: number } } };
+    const vnode = render(1, () => undefined);
+    expect(vnode.props.ruleCount.value).toBe(2);
+
+    formValue.value.rules.push({});
+    expect(vnode.props.ruleCount.value).toBe(3);
+
+    formValue.value.rules = undefined as never;
+    expect(vnode.props.ruleCount.value).toBe(0);
+  });
+
+  it("规则编辑器列：隐藏标签并注入字段/菜单/匹配符上下文", () => {
+    const valuesData = ref<FieldLookupItem[]>([]);
+    const matchTexts = ref<Record<string, string>>({ eq: "等于" });
+    const menuContextOptions = ref([{ value: "m1", label: "菜单1" }]);
+    const { columns } = build({ valuesData, matchTexts, menuContextOptions });
+    const column: Record<string, unknown> = { prop: "rules" };
+    const formValue = ref<RecordType>({ rules: [] });
+    columns.rules({ column, formValue });
+
+    expect(column["hasLabel"]).toBe(false);
+    const onChange = (): void => undefined;
+    const render = column["renderField"] as (
+      value: unknown,
+      onChange: (value: unknown) => void,
+      props?: { fieldProps?: unknown }
+    ) => { props: Record<string, unknown> };
+    const vnode = render(undefined, onChange, {
+      fieldProps: { disabled: true }
+    });
+    expect(vnode.props.class).toBe("w-full");
+    expect(vnode.props.dataList).toEqual([]);
+    expect(vnode.props.valuesData).toBe(valuesData.value);
+    expect(vnode.props.matchTexts).toBe(matchTexts.value);
+    expect(vnode.props.menus).toBe(menuContextOptions.value);
+    expect(vnode.props.formValue).toBe(formValue);
+    expect(vnode.props.onChange).toBe(onChange);
+    expect(vnode.props.disabled).toBe(true);
+
+    const withRows = render([{ field: "a" }], onChange);
+    expect(withRows.props.dataList).toEqual([{ field: "a" }]);
   });
 });

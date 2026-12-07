@@ -7,15 +7,13 @@ import { uniqueArrayObj } from "./index";
 import type { ExposedFormInstance } from "./types";
 import { deviceDetection } from "@pureadmin/utils";
 import { cloneDeep } from "lodash-es";
-import { message } from "@/utils/message";
-import { h, nextTick, ref, type Component, type Ref } from "vue";
-import { scrollToFirstError } from "@/hooks/useFormScrollToError";
-import { stripHiddenFormFields } from "./hiddenFormFields";
+import { h, ref, type Component, type Ref } from "vue";
 import type { PlusFormProps, RecordType } from "plus-pro-components";
 import type { SearchColumnsResult, SearchFieldsResult } from "@/api/types";
 import AddOrEdit from "../components/AddOrEdit.vue";
 import { addDrawer, type DrawerOptions } from "@/components/ReDrawer/index";
 import { dialogSize } from "@/components/ReDialog/size";
+import { createBeforeSure } from "./handle-dialog-save";
 
 const modeFuncMap = {
   drawer: addDrawer,
@@ -118,7 +116,7 @@ type ColumnBase = {
   [key: string]: unknown;
 };
 
-type RawColumn = ColumnBase;
+export type RawColumn = ColumnBase;
 
 /**
  * 解析器上下文中的列：在公共结构之上保证 `fieldProps` 可就地增量配置
@@ -238,24 +236,26 @@ function resolveSpec(
   return result;
 }
 
-export const openDialogDrawer = (formOptions: formDialogDrawerOptions) => {
-  const formRef = ref<DialogFormInstance>();
-  const rowResult = resolveSpec(formOptions.row, formOptions);
-
-  const formInline = {
-    ...(cloneDeep(formOptions?.rawRow) ?? {}),
-    ...rowResult
-  };
-
-  formOptions.formValue = formOptions.formValue ?? ref(cloneDeep(formInline));
-
-  const propsResult = resolveSpec(formOptions.props, formOptions);
-
+/** 原始表单列按 `_column.key ?? prop` 建索引（深拷贝，避免解析器就地改写页面列对象） */
+function buildRawColumnsMap(
+  rawColumns: RawColumn[] | undefined
+): Record<string, RawColumn> {
   const rawColumnsMap: Record<string, RawColumn> = {};
-  cloneDeep(formOptions?.rawColumns ?? []).forEach(column => {
+  cloneDeep(rawColumns ?? []).forEach(column => {
     const rawKey = column._column?.key ?? column.prop;
     if (rawKey) rawColumnsMap[rawKey] = column;
   });
+  return rawColumnsMap;
+}
+
+/**
+ * 表单列解析：键值可为静态列对象，也可以是以表单上下文求值的解析器
+ * （上下文附带当前列 `column` 与同一个 `formValue` 引用）。
+ */
+function buildEditColumns(
+  formOptions: formDialogDrawerOptions,
+  rawColumnsMap: Record<string, RawColumn>
+): Record<string, RawColumn> {
   const editColumns: Record<string, RawColumn> = {};
   Object.keys(formOptions?.columns ?? {}).forEach(key => {
     const getValue = formOptions.columns?.[key];
@@ -278,10 +278,11 @@ export const openDialogDrawer = (formOptions: formDialogDrawerOptions) => {
       editColumns[key] = getValue;
     }
   });
+  return editColumns;
+}
 
-  const formPropsResult = resolveSpec(formOptions.formProps, formOptions);
-  const tabsPropsResult = resolveSpec(formOptions.tabsProps, formOptions);
-
+/** 弹层最终宽度：页面档位换算（支持 px / % / vw），窄屏回退 90vw 且不低于 320px */
+function computeDialogWidth(formOptions: formDialogDrawerOptions): number {
   const clientWidth = document.documentElement.clientWidth;
   const minWidth = Number((formOptions.minWidth ?? "600px").replace("px", ""));
   const width = resolveFormDialogWidth(formOptions?.dialogDrawerOptions);
@@ -295,9 +296,32 @@ export const openDialogDrawer = (formOptions: formDialogDrawerOptions) => {
   // 小屏回退：视口不足 minWidth（含两侧留白）时按 90vw 展示，避免弹窗横向溢出、
   // 关闭按钮不可点；移动端仍由 fullscreen 覆盖（见下方 fullscreen 配置）
   const isNarrowScreen = clientWidth < minWidth + 32;
-  const finalWidth = isNarrowScreen
+  return isNarrowScreen
     ? Math.max(Math.round(clientWidth * 0.9), 320)
     : Math.max(minWidth, numberWidth);
+}
+
+export const openDialogDrawer = (formOptions: formDialogDrawerOptions) => {
+  const formRef = ref<DialogFormInstance>();
+  const rowResult = resolveSpec(formOptions.row, formOptions);
+
+  const formInline = {
+    ...(cloneDeep(formOptions?.rawRow) ?? {}),
+    ...rowResult
+  };
+
+  formOptions.formValue = formOptions.formValue ?? ref(cloneDeep(formInline));
+
+  const propsResult = resolveSpec(formOptions.props, formOptions);
+  const editColumns = buildEditColumns(
+    formOptions,
+    buildRawColumnsMap(formOptions?.rawColumns)
+  );
+
+  const formPropsResult = resolveSpec(formOptions.formProps, formOptions);
+  const tabsPropsResult = resolveSpec(formOptions.tabsProps, formOptions);
+
+  const finalWidth = computeDialogWidth(formOptions);
   // dialog/drawer 打开器是两个重载函数，联合后会失去可调用性（各自参数类型不兼容）；
   // 此处不启用载荷通道，按二者共有的选项签名收口调用
   const func = (modeFuncMap[formOptions.mode ?? "dialog"] ?? addDialog) as (
@@ -325,79 +349,7 @@ export const openDialogDrawer = (formOptions: formDialogDrawerOptions) => {
     fullscreenIcon: true,
     closeOnClickModal: false,
     contentRenderer: () => h(formOptions?.form ?? AddOrEdit, { ref: formRef }),
-    beforeSure: async (done, { options, closeLoading }) => {
-      const FormRef = formRef.value?.getRef();
-      if (!FormRef) {
-        // 内容组件尚未就绪（极端时序）：收口 loading 直接返回，避免保存按钮卡死
-        closeLoading();
-        return;
-      }
-      const allFormInstances = FormRef?._allInstances ?? [FormRef]; // 获取所有 PlusForm 实例
-      const formInlineData = cloneDeep(options.props?.formInline ?? {});
-
-      const success = (detail?: string, close: boolean = true) => {
-        message(detail ?? formOptions?.t("results.success"), {
-          type: "success"
-        });
-        closeLoading();
-        if (close) {
-          done();
-        }
-      };
-
-      const failed = (detail: string, close = false) => {
-        message(`${formOptions?.t("results.failed")}，${detail}`, {
-          type: "error"
-        });
-        closeLoading();
-        if (close) {
-          done();
-        }
-      };
-
-      for (let i = 0; i < allFormInstances.length; i++) {
-        const instance = allFormInstances[i];
-        const valid = await instance?.validate(valid => {
-          if (!valid) {
-            formRef.value?.setActiveName?.(i);
-            closeLoading();
-          }
-        });
-        if (!valid) {
-          // 错误定位：先等页签切换渲染（上方回调）再滚动到首个错误字段并聚焦；
-          // EP 内置 scrollToError 发生在切页签之前，对未激活页签的滚动不可见
-          await nextTick();
-          scrollToFirstError(instance);
-          return;
-        }
-      }
-      const submitted = formOptions?.beforeSubmit
-        ? await formOptions.beforeSubmit({
-            formData: formInlineData,
-            formRef: formRef,
-            formOptions
-          })
-        : undefined;
-      // 隐藏列（含联动 computed）在提交前剔除：后端 PATCH 语义是「未提交键保留」，
-      // 否则用户把字段隐藏后旧值仍会被写回，表现为「字段消失但值没清」
-      const formData = stripHiddenFormFields(
-        (submitted as RecordType | undefined) || formInlineData,
-        // 必须传解析后的列对象：formOptions.columns 是「列解析器函数表」，
-        // 函数表没有 hideInForm，联动隐藏列会被整批放过（创建态提交旧值）
-        Object.values(editColumns)
-      );
-      formOptions?.saveCallback?.({
-        formData,
-        formRef: FormRef,
-        closeLoading,
-        formOptions,
-        success,
-        failed,
-        done,
-        // 服务端校验错误定位：分页签表单需切到错误所在页签
-        setActiveName: (index: number) => formRef.value?.setActiveName?.(index)
-      });
-    },
+    beforeSure: createBeforeSure({ formOptions, formRef, editColumns }),
     ...formOptions?.dialogDrawerOptions,
     width: `${finalWidth}px`,
     size: `${finalWidth}`,

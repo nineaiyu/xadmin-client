@@ -25,7 +25,7 @@
 ## 二、常用命令
 
 ```bash
-# 需 Node ≥ 24 / pnpm ≥ 11（package.json engines；npm/yarn 会被 preinstall 拒绝）
+# 需 Node ≥ 26 / pnpm ≥ 11（package.json engines；npm/yarn 会被 preinstall 拒绝；Node 25+ 不自带 corepack，pnpm 用 npm i -g pnpm@11.25.0 安装）
 pnpm install
 pnpm dev                     # :8848，代理 /api /media /api-docs（http）与 /ws（ws）→ :8896（后端）
 pnpm build                   # 生产构建（含图标/动画子集预生成 + 版本文件）
@@ -81,7 +81,11 @@ pnpm gen:module              # 模块脚手架
 - 样式用 Tailwind CSS v4 原子类（`src/style/tailwind.css` 的 `@theme` 桥接语义令牌；
   UnoCSS 已全量移除，不存在 `uno.config.*`）+ 设计令牌（`src/style/tokens/`）；
   **不要写死字号与颜色字面量，也不要用 Tailwind 调色板类（`text-gray-500` / `bg-white` 等）**
-  （`pnpm check:font-size-literals` / `check:color-literals` 会拦），用语义令牌。
+  （`pnpm check:font-size-literals` / `check:color-literals` 会拦），用语义令牌；
+  **间距 / 字重 / 行高 / 阴影 / z-index 同样只走令牌**（刻度表见 tokens 注释，
+  `pnpm check:spacing-literals` 会拦刻度外 px 与裸字重/行高/阴影/层级）；
+  **width/height 等定尺寸**走「登记只减不增」（`pnpm check:size-literals`）——
+  新增定尺寸优先复用布局令牌或 Tailwind 数值类，元件私有固定尺寸登记并注释语义。
 - 暗色适配走令牌（`html.dark` 分支），别用 `!important` 堆叠。
 - 新用 Element Plus 组件要同时登记组件与 `element-plus/es/components/xxx/style/css`
   （登记处：`src/plugins/elementPlus.ts`）。
@@ -100,10 +104,10 @@ pnpm gen:module              # 模块脚手架
 ```bash
 pnpm test:run                                  # vitest（含契约 / 词条 / 格式函数等纯逻辑用例）
 pnpm typecheck && pnpm lint
-for g in api-routes as-unknown bundle-size color-literals contract contract-usage docs-components \
+for g in api-routes as-unknown bundle-size candidate-lists color-literals contract contract-usage docs-components \
          entry-closure font-size-literals forms function-length hook-length i18n ledger-ids menu-components \
-         menu-permissions module-cycles openapi-types overlays platform-config quarantine success-code \
-         tables template-root version e2e-waits; do pnpm check:$g || break; done
+         menu-permissions module-cycles openapi-types overlays platform-config quarantine request-races \
+         size-literals spacing-literals success-code tables template-root version viewport-heights e2e-waits; do pnpm check:$g || break; done
 node scripts/check-file-length.mjs        # 行数门禁（≤500；ReIcon/data.ts 与 api/types/openapi.d.ts
                                           # 在脚本内 EXEMPT 豁免，其余基线只减不增）
                                           # 单函数 ≤100 行由 check:function-length 守护（基线只减不增）
@@ -114,6 +118,12 @@ node scripts/check-file-length.mjs        # 行数门禁（≤500；ReIcon/data.
 防菜单种子里的组件片段静默断路由；`docs-components` 对账 xadmin-docs 组件示例的 props；
 `check:version` 需要同工作区的 `xadmin-server`（或 `XADMIN_SERVER_DIR`）才能核对版本。
 `check:menu-permissions` 同样跨仓读取 server 种子（`XADMIN_SERVER_DIR` 可覆盖）。
+`viewport-heights` 拦视口高度魔数（`calc(100vh - 字面量px)` 一律改走 `--layout-chrome-h` /
+`useFullHeightPanel` / 列内 flex 流式分配，覆盖层单值 dvh + 注释）并要求 vh 高度声明带
+dvh 伴随（基线只减不增）；`request-races` 拦「remote-method / 防抖 + API」搜索链路缺序号
+守卫（范式：单槽位 `createRequestSeqGuard` / 多字段 `createKeyedRequestSeqGuard`，均见
+`src/utils/requestSeq.ts`）；`candidate-lists` 拦候选列表（v-for + 悬停跟随 + 点击）缺
+combobox/listbox/option 语义。
 首屏闭包预算为「代码 / i18n 两个账本各 15 KB 增长」，超预算需在 PR 说明后 `--update`。
 CI（`lint-code.yml`）会全量跑这些门禁 + coverage 覆盖率门禁，PR / 推送自动把关。
 

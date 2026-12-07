@@ -9,7 +9,7 @@ import ReEmpty from "@/components/ReEmpty";
 import { ChartBar, ChartClock, ChartLine, ChartRound } from "./components";
 import { AiDailyReportCard } from "./components";
 import Segmented from "@/components/ReSegmented";
-import { epColor, epColorLight, type EpColorName } from "@/utils/chartTheme";
+import { epColor } from "@/utils/chartTheme";
 import { useDashboard } from "@/views/welcome/hook";
 import dayjs from "dayjs";
 
@@ -39,22 +39,28 @@ const {
 } = useDashboard();
 let curWeek = ref(1);
 
-/** 操作日志时间线节点色：按 EP 语义色循环（原为随机渐变，刷新观感不一致且不跟主题）；
+/** 操作日志时间线节点色：首条主色标记「最新」，其余禁用灰——五色循环无信息含义；
     组件实例一次性创建——渲染期重复创建会让节点在每次重渲染时闪动 */
-const timelineTones: EpColorName[] = [
-  "primary",
-  "success",
-  "warning",
-  "danger",
-  "info"
-];
-const timelineIcons = timelineTones.map(tone =>
-  markRaw(useRenderFlicker({ background: `var(--el-color-${tone})` }))
+const timelineIconLatest = markRaw(
+  useRenderFlicker({ background: "var(--el-color-primary)" })
 );
+const timelineIconRest = markRaw(
+  useRenderFlicker({ background: "var(--el-text-color-disabled)" })
+);
+const timelineIconOf = (index: number) =>
+  index === 0 ? timelineIconLatest : timelineIconRest;
+
+/** 环比百分比着色：按符号取语义色（负向 danger / 正向 success），字符串形如 +9% / -62.5% */
+const trendClass = (percent: string) =>
+  percent.startsWith("-") ? "text-(--danger-text)" : "text-(--success-text)";
 </script>
 
 <template>
   <div>
+    <div class="page-head">
+      <h2 class="page-head__title">{{ t("welcome.title") }}</h2>
+      <p class="page-head__subtitle">{{ t("welcome.subtitle") }}</p>
+    </div>
     <el-alert
       v-if="loadFailed"
       type="error"
@@ -78,7 +84,7 @@ const timelineIcons = timelineTones.map(tone =>
     <!-- 首屏不使用入场动画：内容首帧可见（LCP），位移动画也不计入布局位移（CLS） -->
     <el-row :gutter="24" justify="space-around">
       <!-- AI 日报卡：开关关闭 / 未授权 / 未配置时 dailyReport 为 null，整卡不渲染（视觉零变更） -->
-      <re-col v-if="dailyReport" :xs="24" class="mb-4.5">
+      <re-col v-if="dailyReport" :xs="24" class="mb-6">
         <AiDailyReportCard :report="dailyReport" />
       </re-col>
       <re-col
@@ -88,24 +94,18 @@ const timelineIcons = timelineTones.map(tone =>
         :sm="12"
         :value="6"
         :xs="24"
-        class="mb-4.5"
+        class="mb-6"
       >
         <el-card class="app-card line-card group" shadow="never">
           <div class="flex justify-between">
-            <span class="text-md font-medium">
-              {{ item.name }}
-            </span>
-            <div
-              :style="{ backgroundColor: epColorLight(item.tone) }"
-              class="size-8 flex-c rounded-md group-hover:[&>svg]:animate-scale-bounce"
-            >
-              <IconifyIconOffline
-                :color="epColor(item.tone)"
-                :icon="item.icon"
-                width="18"
-                height="18"
-              />
-            </div>
+            <span class="text-sm text-fg-muted">{{ item.name }}</span>
+            <IconifyIconOffline
+              :color="epColor(item.tone)"
+              :icon="item.icon"
+              width="20"
+              height="20"
+              class="group-hover:animate-scale-bounce"
+            />
           </div>
           <div class="flex justify-between items-start mt-3">
             <div class="w-1/2">
@@ -113,11 +113,11 @@ const timelineIcons = timelineTones.map(tone =>
                 v-if="!loading"
                 :duration="item.duration"
                 :endVal="item.value"
-                :fontSize="'1.6em'"
+                :fontSize="'var(--display-size-stat)'"
                 :startVal="0"
               />
               <ReSkeleton v-else variant="fill" class="h-8! w-1/2!" />
-              <p class="font-medium text-(--success-text)">
+              <p class="text-xs font-medium" :class="trendClass(item.percent)">
                 {{ item.percent }}
               </p>
             </div>
@@ -133,7 +133,7 @@ const timelineIcons = timelineTones.map(tone =>
           </div>
         </el-card>
       </re-col>
-      <re-col :md="12" :sm="12" :value="6" :xs="24" class="mb-4.5">
+      <re-col :md="12" :sm="12" :value="6" :xs="24" class="mb-6">
         <el-card
           :body-style="{ padding: '0' }"
           class="app-card line-card"
@@ -149,11 +149,11 @@ const timelineIcons = timelineTones.map(tone =>
         :sm="12"
         :value="6"
         :xs="24"
-        class="mb-4.5"
+        class="mb-6"
       >
         <el-card class="app-card line-card" shadow="never">
           <div class="flex justify-between">
-            <span class="text-md font-medium"> {{ item.name }}</span>
+            <span class="text-sm text-fg-muted">{{ item.name }}</span>
           </div>
           <div class="flex justify-between items-start mt-3">
             <div class="w-1/2">
@@ -161,11 +161,11 @@ const timelineIcons = timelineTones.map(tone =>
                 v-if="!loading"
                 :duration="item.duration"
                 :endVal="item.value[1]"
-                :fontSize="'1.6em'"
+                :fontSize="'var(--display-size-stat)'"
                 :startVal="0"
               />
               <ReSkeleton v-else variant="fill" class="h-8! w-1/2!" />
-              <p class="text-sm font-medium text-(--success-text)">
+              <p class="text-xs font-medium text-(--success-text)">
                 {{ t("welcome.registerUser") }}
               </p>
             </div>
@@ -174,7 +174,7 @@ const timelineIcons = timelineTones.map(tone =>
                 v-if="!loading"
                 :duration="item.duration"
                 :endVal="item.value[2]"
-                :fontSize="'1.6em'"
+                :fontSize="'var(--display-size-stat)'"
                 :startVal="0"
               />
               <ReSkeleton v-else variant="fill" class="h-8! w-1/2!" />
@@ -186,10 +186,10 @@ const timelineIcons = timelineTones.map(tone =>
         </el-card>
       </re-col>
 
-      <re-col :value="16" :xs="24" class="mb-4.5">
+      <re-col :value="16" :xs="24" class="mb-6">
         <el-card class="app-card bar-card" shadow="never">
           <div class="flex justify-between">
-            <span class="text-md font-medium">{{
+            <span class="text-base font-semibold">{{
               t("welcome.userAnalysis")
             }}</span>
             <Segmented v-model="curWeek" :options="optionsBasis" />
@@ -206,10 +206,10 @@ const timelineIcons = timelineTones.map(tone =>
         </el-card>
       </re-col>
 
-      <re-col :value="8" :xs="24" class="mb-4.5">
+      <re-col :value="8" :xs="24" class="mb-6">
         <el-card class="app-card" shadow="never">
           <div class="flex justify-between">
-            <span class="text-md font-medium">{{
+            <span class="text-base font-semibold">{{
               t("welcome.operateLog")
             }}</span>
           </div>
@@ -223,7 +223,7 @@ const timelineIcons = timelineTones.map(tone =>
               <el-timeline-item
                 v-for="(item, index) in operateLogList"
                 :key="item.pk ?? item.id ?? index"
-                :icon="timelineIcons[index % timelineIcons.length]"
+                :icon="timelineIconOf(index)"
                 :timestamp="
                   dayjs(item.created_time).format('YYYY-MM-DD HH:mm:ss')
                 "
@@ -249,14 +249,12 @@ const timelineIcons = timelineTones.map(tone =>
 
 <style lang="scss" scoped>
 :deep(.el-card) {
-  /* 隐藏 el-scrollbar 滚动条 */
-  .el-scrollbar__bar {
-    display: none;
-  }
+  /* 操作日志滚动区保留 EP 默认滚动条（悬停显现）：键盘/触屏用户需要
+     「此处可滚」的视觉提示，此前 display:none 把提示一并隐藏 */
 
   /* el-timeline 每一项上下、左右边距 */
   .el-timeline-item {
-    margin: 0 6px;
+    margin: 0 var(--space-1-5);
   }
 
   /* 时间线时间戳：EP 缺省 secondary 灰在白底对比度不足 4.5:1

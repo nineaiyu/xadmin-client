@@ -1,8 +1,6 @@
 import { h } from "vue";
-import { isSuccess } from "@/api/types";
 import { addDrawer } from "@/components/ReDrawer";
 import { message } from "@/utils/message";
-import { normalizeError } from "@/utils/apiError";
 import { submissionApi } from "@/api/dataset/dform";
 import { approvalInstanceApi } from "@/api/approval/approvalFlow";
 import SubmissionDetail from "../../components/SubmissionDetail.vue";
@@ -11,11 +9,12 @@ import type { SubmissionItem } from "@/api/dataset/dform";
 import type { useI18n } from "vue-i18n";
 
 import { drawerSize } from "@/components/ReDialog/size";
+import { runConfirmedSubmissionAction } from "./submissionConfirmedAction";
 type TFunction = ReturnType<typeof useI18n>["t"];
 
 /**
  * 填报行级动作（自 useFormMyActions.ts 抽出）：详情抽屉、删除、提交草稿、
- * 驳回后重新提交。
+ * 驳回后重新提交。确认/请求/提示收口见 submissionConfirmedAction.ts。
  */
 export function createSubmissionActions({
   t,
@@ -26,6 +25,13 @@ export function createSubmissionActions({
   refresh: () => void;
   confirm: ReturnType<typeof useConfirm>;
 }) {
+  const run = (
+    options: Omit<
+      Parameters<typeof runConfirmedSubmissionAction>[0],
+      "t" | "confirm" | "refresh"
+    >
+  ) => runConfirmedSubmissionAction({ t, confirm, refresh, ...options });
+
   /** 提交详情抽屉：字段明细 + 审批轨迹（只读） */
   const openDetail = (row: SubmissionItem) => {
     addDrawer({
@@ -39,42 +45,21 @@ export function createSubmissionActions({
     });
   };
 
-  const remove = async (row: SubmissionItem) => {
-    if (
-      !(await confirm(t("dform.removeConfirm", { name: row.form_name }), {
-        danger: true,
-        draggable: true
-      }))
-    ) {
-      return;
-    }
-    // 异常归一为可读失败结果：请求异常不再产生 unhandled rejection
-    const res = await submissionApi.destroy(row.pk).catch(normalizeError);
-    if (isSuccess(res)) {
-      refresh();
-      return;
-    }
-    // 200 + 业务码非 1000：全局拦截器只处理 HTTP 层错误，业务失败必须显式提示
-    message(String(res.detail || t("results.failed")), { type: "warning" });
-  };
+  const remove = (row: SubmissionItem) =>
+    run({
+      confirmText: t("dform.removeConfirm", { name: row.form_name }),
+      confirmOptions: { danger: true, draggable: true },
+      request: () => submissionApi.destroy(row.pk)
+    });
 
   /** 提交草稿（仅草稿态）：服务端按 schema 严格校验后进入审批/直接生效 */
-  const submitDraft = async (row: SubmissionItem) => {
-    if (
-      !(await confirm(t("dform.submitConfirm", { name: row.form_name }), {
-        type: "warning"
-      }))
-    ) {
-      return;
-    }
-    const res = await submissionApi.submit(row.pk).catch(normalizeError);
-    if (isSuccess(res)) {
-      message(t("dform.submitDraftOk"), { type: "success" });
-      refresh();
-      return;
-    }
-    message(String(res.detail || t("results.failed")), { type: "warning" });
-  };
+  const submitDraft = (row: SubmissionItem) =>
+    run({
+      confirmText: t("dform.submitConfirm", { name: row.form_name }),
+      confirmOptions: { type: "warning" },
+      request: () => submissionApi.submit(row.pk),
+      successText: "dform.submitDraftOk"
+    });
 
   /** 撤回审批中的填报：走流程实例 cancel（申请人本人），状态经信号回写 */
   const cancel = async (row: SubmissionItem) => {
@@ -82,41 +67,22 @@ export function createSubmissionActions({
       message(t("dform.withdrawNoInstance"), { type: "warning" });
       return;
     }
-    if (
-      !(await confirm(t("dform.withdrawConfirm", { name: row.form_name }), {
-        type: "warning"
-      }))
-    ) {
-      return;
-    }
-    const res = await approvalInstanceApi
-      .cancel(row.instance)
-      .catch(normalizeError);
-    if (isSuccess(res)) {
-      message(t("dform.withdrawOk"), { type: "success" });
-      refresh();
-      return;
-    }
-    message(String(res.detail || t("results.failed")), { type: "warning" });
+    await run({
+      confirmText: t("dform.withdrawConfirm", { name: row.form_name }),
+      confirmOptions: { type: "warning" },
+      request: () => approvalInstanceApi.cancel(row.instance!),
+      successText: "dform.withdrawOk"
+    });
   };
 
   /** 重新提交被驳回的填报（仅申请人、仅驳回态：按当前数据重新发起流程实例） */
-  const resubmit = async (row: SubmissionItem) => {
-    if (
-      !(await confirm(t("dform.resubmitConfirm", { name: row.form_name }), {
-        type: "warning"
-      }))
-    ) {
-      return;
-    }
-    const res = await submissionApi.resubmit(row.pk).catch(normalizeError);
-    if (isSuccess(res)) {
-      message(t("dform.resubmitOk"), { type: "success" });
-      refresh();
-      return;
-    }
-    message(String(res.detail || t("results.failed")), { type: "warning" });
-  };
+  const resubmit = (row: SubmissionItem) =>
+    run({
+      confirmText: t("dform.resubmitConfirm", { name: row.form_name }),
+      confirmOptions: { type: "warning" },
+      request: () => submissionApi.resubmit(row.pk),
+      successText: "dform.resubmitOk"
+    });
 
   return { openDetail, remove, submitDraft, resubmit, cancel };
 }

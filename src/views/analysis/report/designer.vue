@@ -373,19 +373,24 @@ const back = () => {
 
 .designer-title {
   font-size: var(--font-size-lg);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .designer-subtitle {
   font-size: var(--el-font-size-base);
-  font-weight: 400;
+  font-weight: var(--font-weight-normal);
   color: var(--el-text-color-secondary);
 }
 
 .designer-body {
   display: flex;
   align-items: stretch;
-  min-height: calc(100vh - 120px);
+
+  /* 最低高度按布局 chrome 令牌推导（120px 魔数 → chrome + 内容留白）：
+     跟随「隐藏页签 / 隐藏顶栏 / 紧凑模式 / 模拟横幅」偏好自适应；
+     vh/dvh 双写兼顾移动端动态工具栏（全站惯例） */
+  min-height: calc(100vh - var(--layout-chrome-h) - var(--content-gap));
+  min-height: calc(100dvh - var(--layout-chrome-h) - var(--content-gap));
 }
 
 .designer-inspector {
@@ -399,7 +404,7 @@ const back = () => {
 
 .designer-inspector__hint {
   font-size: var(--el-font-size-extra-small);
-  line-height: 1.6;
+  line-height: var(--line-height-relaxed);
   color: var(--el-text-color-secondary);
 }
 
@@ -441,7 +446,7 @@ const back = () => {
   align-items: center;
   margin-bottom: var(--space-2);
   font-size: var(--el-font-size-small);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .designer-component__body {

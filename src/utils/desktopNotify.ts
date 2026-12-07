@@ -5,7 +5,7 @@ import { responsiveStorageNameSpace } from "@/config";
 /**
  * 桌面通知（Notification API，二期）。
  *
- * 覆盖两类来源，均来自全局通道 push_message 帧（store/modules/user.ts::messageHandler）：
+ * 覆盖两类来源，均来自全局通道 push_message 帧（store/modules/noticePush.ts::dispatchPushMessage）：
  * - 聊天室实时消息（@提及 / 私聊提醒）：页面在前台也弹（微信式高信号）；
  * - 站内信推送（审批/公告等）：仅页面不可见时弹（前台有应用内通知，避免重复打扰）。
  *

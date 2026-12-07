@@ -1,11 +1,13 @@
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { useEventListener } from "@vueuse/core";
 import { useGlobal } from "@pureadmin/utils";
+import { isMainScroller, readScroll } from "./headerScrollSource";
 
 /**
  * 顶栏滚动自动隐藏：向下滚动超过阈值隐藏固定头部，向上滚动恢复；回到顶部始终显示。
  * 滚动源用捕获型 scroll 监听（固定头布局滚动发生在 el-scrollbar 内部）。
  * 内容区让位由 lay-content 依据 hidden 直接计算 padding，不改根令牌。
+ * 滚动源口径（哪些容器算主内容滚动、如何读取位置与高度）见 headerScrollSource.ts。
  */
 
 /** 下滚隐藏阈值（px）：越过一段距离才隐藏，避免顶部轻微滚动引起抖动 */
@@ -36,19 +38,6 @@ export function useHeaderAutoHide(
   /** 各滚动容器的上次内容高度（识别「容器高度变化引起的 scrollTop 钳制」） */
   const lastHeights = new WeakMap<EventTarget, number>();
 
-  /** 只响应主内容容器与窗口：面板 / 下拉等局部滚动与顶栏无关 */
-  function isMainScroller(target: EventTarget | null): boolean {
-    if (!target || target === document || target === window) return true;
-    if (!(target instanceof HTMLElement)) return false;
-    if (target === document.documentElement || target === document.body) {
-      return true;
-    }
-    return (
-      target.classList.contains("el-scrollbar__wrap") &&
-      Boolean(target.closest(".app-main"))
-    );
-  }
-
   useEventListener(
     document,
     "scroll",
@@ -56,8 +45,7 @@ export function useHeaderAutoHide(
       const target = event.target;
       if (!isMainScroller(target)) return;
       const key = target as EventTarget;
-      const top =
-        target instanceof HTMLElement ? target.scrollTop : window.scrollY;
+      const { top, height } = readScroll(key);
       scrollTop.value = top;
 
       /**
@@ -65,10 +53,6 @@ export function useHeaderAutoHide(
        * scrollTop，产生「看似上滚/下滚」的伪事件 —— 只更新基准，不作方向判定，
        * 否则会出现「隐藏 → 高度收缩 → 钳制 → 判定为上滚 → 立刻恢复」的反馈环。
        */
-      const height =
-        target instanceof HTMLElement
-          ? target.scrollHeight
-          : document.body.scrollHeight;
       const lastHeight = lastHeights.get(key) ?? height;
       lastHeights.set(key, height);
 

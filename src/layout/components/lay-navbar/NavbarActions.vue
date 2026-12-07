@@ -3,7 +3,11 @@ import { computed, shallowRef, watch } from "vue";
 import { useGlobal } from "@pureadmin/utils";
 import { useNav } from "@/layout/hooks/useNav";
 import LayImpersonationDropdownItem from "../lay-impersonation/ImpersonationDropdownItem.vue";
-import { NAVBAR_FIXED_ORDER, resolveNavbarLayout } from "./widgets/catalog";
+import {
+  applyMobileNavbarLayout,
+  NAVBAR_FIXED_ORDER,
+  resolveNavbarLayout
+} from "./widgets/catalog";
 import { isFullContent } from "@/layout/hooks/layoutModes";
 import { resolvePreferencesEntry } from "@/layout/hooks/preferencesEntry";
 import AccountSettingsIcon from "~icons/ri/user-settings-line";
@@ -20,6 +24,8 @@ import MoreIcon from "~icons/ri/more-line";
  */
 const {
   t,
+  layout,
+  device,
   logout,
   onPanel,
   username,
@@ -34,20 +40,31 @@ const configure = computed(
   () => $storage?.configure as Record<string, unknown> | undefined
 );
 
+/** 移动端顶栏收敛（390/360 级视口）：search/notice 保留、动作类收「更多」、弹层类隐藏 */
+const isMobile = computed(() => device.value === "mobile");
+
 /**
  * 用「深度监听整包 configure → 写入本地快照」而非 computed：编排同时依赖对象型偏好
  * （widgetPositions）与各组件开关，逐字段依赖在响应式存储的实现下会漏更新。
  */
-const widgetLayout = shallowRef(resolveNavbarLayout(configure.value));
+const resolveLayout = (value: Record<string, unknown> | undefined) => {
+  const resolved = resolveNavbarLayout(value);
+  return isMobile.value ? applyMobileNavbarLayout(resolved) : resolved;
+};
+const widgetLayout = shallowRef(resolveLayout(configure.value));
 watch(
   () => $storage?.configure,
   value => {
-    widgetLayout.value = resolveNavbarLayout(
+    widgetLayout.value = resolveLayout(
       value as Record<string, unknown> | undefined
     );
   },
   { deep: true }
 );
+// device 判定翻转（宽窄窗互切）时收敛策略随之重算——编排快照不监听 device 本身
+watch(isMobile, () => {
+  widgetLayout.value = resolveLayout(configure.value);
+});
 
 /**
  * 设置入口形态：位置五态 + 总开关的判定收敛在 `resolvePreferencesEntry`
@@ -58,8 +75,8 @@ const preferencesEntry = computed(() =>
   resolvePreferencesEntry({
     enablePreferences: $storage?.configure?.enablePreferences,
     preferencesPosition: $storage?.configure?.preferencesPosition,
-    horizontal: String($storage?.layout?.layout ?? "vertical") === "horizontal",
-    fullContent: isFullContent($storage?.layout?.layout),
+    horizontal: layout.value === "horizontal",
+    fullContent: isFullContent(layout.value),
     headerHidden: $storage?.configure?.headerHidden === true
   })
 );
@@ -132,17 +149,15 @@ const preferencesInDropdown = computed(() => preferencesEntry.value.dropdown);
         :aria-label="t('buttons.userMenu')"
       >
         <img :src="userAvatar" :alt="username" :style="avatarsStyle" />
-        <p v-if="username" class="dark:text-(--el-color-white)">
+        <!-- 移动端不渲染用户名文字：390/360 下它是最宽的挤压源，头像+可访问名已足够 -->
+        <p v-if="username && !isMobile" class="dark:text-(--el-color-white)">
           {{ username }}
         </p>
       </span>
       <template #dropdown>
         <el-dropdown-menu class="logout">
           <el-dropdown-item @click="toAccountSettings">
-            <IconifyIconOffline
-              :icon="AccountSettingsIcon"
-              style="margin: 5px"
-            />
+            <IconifyIconOffline :icon="AccountSettingsIcon" class="m-1" />
             {{ t("menus.accountSettings") }}
           </el-dropdown-item>
           <!-- 模拟态专属：退出模拟（恢复原身份），与退出登录语义不同 -->
@@ -155,11 +170,11 @@ const preferencesInDropdown = computed(() => preferencesEntry.value.dropdown);
             <span class="widget-menu__label">{{ t(entry.item.labelKey) }}</span>
           </el-dropdown-item>
           <el-dropdown-item v-if="preferencesInDropdown" @click="onPanel">
-            <IconifyIconOffline :icon="Setting" style="margin: 5px" />
+            <IconifyIconOffline :icon="Setting" class="m-1" />
             {{ t("buttons.systemSet") }}
           </el-dropdown-item>
           <el-dropdown-item @click="logout">
-            <IconifyIconOffline :icon="LogoutCircleRLine" style="margin: 5px" />
+            <IconifyIconOffline :icon="LogoutCircleRLine" class="m-1" />
             {{ t("buttons.loginOut") }}
           </el-dropdown-item>
         </el-dropdown-menu>
@@ -183,11 +198,11 @@ const preferencesInDropdown = computed(() => preferencesEntry.value.dropdown);
 
 .el-dropdown-link {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   align-items: center;
   justify-content: center;
   height: var(--navbar-action-size);
-  padding: 0 10px;
+  padding: 0 var(--space-2-5);
   color: hsl(var(--fg));
   cursor: pointer;
   border-radius: var(--navbar-action-radius);

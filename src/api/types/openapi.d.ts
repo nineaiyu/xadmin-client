@@ -2913,6 +2913,8 @@ export interface paths {
          *
          *     口径与选人控件同源（identity/utils/user_options.py）；权限与该视图 list 权限
          *     同口径（packages/xadmin-common/common/core/permission.py 的 user-options 特例），无需新增权限点。
+         *     跨域功能选人：不套数据权限（显式豁免，理由与约束见 user_options 模块
+         *     docstring——建群/加成员须可搜到全公司用户）。
          */
         get: operations["api_chat_contacts_user_options_retrieve"];
         put?: never;
@@ -3501,7 +3503,7 @@ export interface paths {
          *
          *     ``filters``：请求级行过滤（卡片联动），与数据集定义 filters 叠加，
          *     校验口径同 ``execute``（``validate_filters``：字段白名单 + op 白名单 + 类型
-         *     + 浏览者字段权限收敛）。
+         *     + 浏览者字段权限收敛）。语句超时同样由执行入口统一设置。
          */
         post: operations["api_dataset_datasets_aggregate_create"];
         delete?: never;
@@ -3530,6 +3532,9 @@ export interface paths {
          *     ``filters``：请求级行过滤（卡片下钻），与数据集定义 filters 叠加，
          *     校验口径同保存侧（``validate_filters``：字段白名单 + op 白名单 + 类型），
          *     并按浏览者字段权限收敛（无该列权限即 1001，防隐藏列布尔预言机）。
+         *
+         *     语句超时由执行入口 ``execute_dataset`` 统一设置（DATASET_QUERY_TIMEOUT_MS，
+         *     与 WS 推送 / Celery 报表同口径），视图层不再单独设置。
          */
         post: operations["api_dataset_datasets_execute_create"];
         delete?: never;
@@ -3701,6 +3706,8 @@ export interface paths {
          *     可带 pks 批量回显已选用户（同样字段收敛，仅主键命中）。
          *     权限与对应 list 权限同口径（见 packages/xadmin-common/common/core/permission.py 的 user-options
          *     特例），存量角色无需为控件单独授权。
+         *     跨域功能选人：不套数据权限（显式豁免，理由与约束见 user_options 模块
+         *     docstring——填报选人/过滤目标须可搜到全公司用户）。
          */
         get: operations["api_dataset_dynamic_form_submissions_user_options_retrieve"];
         put?: never;
@@ -4060,6 +4067,8 @@ export interface paths {
          *
          *     与「我的填报」的 user-options 同源（common 轻量数据源），供管理端列表把
          *     选人字段的 pk 展示为用户名；权限与对应 list 权限同口径。
+         *     跨域功能选人：不套数据权限（显式豁免，理由与约束见 user_options 模块
+         *     docstring——过滤目标须可搜到全公司用户）。
          */
         get: operations["api_dataset_form_data_user_options_retrieve"];
         put?: never;
@@ -4195,6 +4204,8 @@ export interface paths {
          *
          *     口径与选人控件同源（identity/utils/user_options.py）；权限与该视图 list
          *     权限同口径（packages/xadmin-common/common/core/permission.py 的 user-options 特例）。
+         *     跨域功能选人：不套数据权限（显式豁免，理由与约束见 user_options 模块
+         *     docstring——功能作者选择目标收件人须可搜到全公司用户）。
          */
         get: operations["api_dataset_reports_user_options_retrieve"];
         put?: never;
@@ -7389,7 +7400,9 @@ export interface paths {
          *     按关键字搜索在用用户（≤20 条，仅 pk/用户名/昵称）
          *
          *     与选人控件同源（identity/utils/user_options.py）；权限与 list 同口径
-         *     （框架 shared_list 注册表，无需新增权限点）。
+         *     （框架 shared_list 注册表，无需新增权限点）。套数据权限与部门管理页
+         *     （dept.py 的 user-options）同口径：不传 user 会让仅持本 action 权限的
+         *     部门管理员跨部门探测/枚举用户。
          */
         get: operations["api_identity_posts_user_options_retrieve"];
         put?: never;
@@ -7494,7 +7507,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description 刷新Token */
+        /**
+         * @description 刷新Token
+         *
+         *     匿名可达（simplejwt TokenViewBase 自带空认证/权限链，过期 access 不会阻断
+         *     刷新）；refresh 凭证支持**双读**：请求体优先，缺失时回落 ``X-Refresh-Token``
+         *     Cookie（HttpOnly Cookie 模式下前端读不到 token，只能走 Cookie）。Cookie 凭证
+         *     是浏览器自动携带的环境凭证，回落时按登录态 API 同一口径执行 Origin/Referer
+         *     的 CSRF 兜底（跨站源拒绝），body 凭证不受影响。
+         */
         post: operations["api_identity_refresh_create"];
         delete?: never;
         options?: never;
@@ -8658,6 +8679,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/identity/userinfo/password-challenge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description 修改{cls}密码加密挑战
+         *
+         *     下发改密口令加密挑战（v4 密钥材料：随机、5 分钟有效、重复调用轮换）：
+         *     改密前端以挑战为密钥加密新旧口令，替代历史 username 可预测密钥协议
+         *     （存量客户端密文继续兼容解密，见 decrypt_submitted_password）
+         */
+        get: operations["api_identity_userinfo_password_challenge_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/identity/userinfo/reset-password": {
         parameters: {
             query?: never;
@@ -8804,6 +8848,8 @@ export interface paths {
          *
          *     绑定的落库动作同样要求密码二次确认：仅持有会话不足以接管登录因子。
          *     绑定成功同时生成一批恢复码（``data.recovery_codes``，明文仅此一次展示）。
+         *     候选密钥未入库（check_code 依赖入库密钥），此处直接 verify_code；
+         *     同码重放绑定确认会被「已绑定」前置拦截，无重放收益。
          */
         post: operations["api_mfa_otp_confirm_create"];
         delete?: never;
@@ -8847,7 +8893,9 @@ export interface paths {
         /**
          * @description 重新开启登录二次验证
          *
-         *     密钥保留时校验一次动态码证明持有，无需重新扫码
+         *     密钥保留时校验一次动态码证明持有，无需重新扫码。
+         *     走 ``check_code``（UsedOtpCodeCache 原子占位防同码重放，验码失败
+         *     自动释放不占位、不影响重试）。
          */
         post: operations["api_mfa_otp_open_create"];
         delete?: never;
@@ -8935,6 +8983,8 @@ export interface paths {
          *
          *     供关闭登录二次验证后自检密钥可用性（换设备 / 手机时间漂移场景），
          *     避免重新开启时才发现码不对而连续失败触发锁定。
+         *     刻意不走 ``check_code`` 的防重放占位：自检的产品语义就是「先试一个码、
+         *     确认可用后马上拿同一个码去 open」——占位会把这个引导流程打断。
          */
         post: operations["api_mfa_otp_test_create"];
         delete?: never;
@@ -9689,10 +9739,22 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GET /Users（filter=userName eq "x" + 分页）/ POST /Users（开通）。 */
+        /**
+         * @description GET /Users（filter=userName eq "x" + 分页）/ POST /Users（开通）。
+         *
+         *     列表只返回未软删用户（软删是站内生命周期终点，目录同步不应继续见到）；
+         *     单查（UserDetailView）保留 ``all_objects``——对端按 id 回查撤销 / 审计
+         *     场景仍可定位已软删行，``active`` 如实反映其状态。
+         */
         get: operations["api_scim_v2_Users_retrieve"];
         put?: never;
-        /** @description GET /Users（filter=userName eq "x" + 分页）/ POST /Users（开通）。 */
+        /**
+         * @description GET /Users（filter=userName eq "x" + 分页）/ POST /Users（开通）。
+         *
+         *     列表只返回未软删用户（软删是站内生命周期终点，目录同步不应继续见到）；
+         *     单查（UserDetailView）保留 ``all_objects``——对端按 id 回查撤销 / 审计
+         *     场景仍可定位已软删行，``active`` 如实反映其状态。
+         */
         post: operations["api_scim_v2_Users_create"];
         delete?: never;
         options?: never;
@@ -21437,13 +21499,18 @@ export interface components {
             readonly pk?: number;
             /**
              * 接口范围
-             * @description 允许调用的路径前缀/正则清单；留空表示不限
+             * @description 允许调用的路径前缀/正则清单；留空须显式确认不限范围
              */
             scopes?: unknown;
             /** 令牌 */
             readonly token?: unknown;
             /** 令牌前缀 */
             readonly token_prefix?: string;
+            /**
+             * 不限范围
+             * @description 确认允许该令牌访问属主权限内的全部接口
+             */
+            unrestricted?: boolean;
             /**
              * 更新时间
              * Format: date-time
@@ -23220,13 +23287,18 @@ export interface components {
             readonly pk: number;
             /**
              * 接口范围
-             * @description 允许调用的路径前缀/正则清单；留空表示不限
+             * @description 允许调用的路径前缀/正则清单；留空须显式确认不限范围
              */
             scopes?: unknown;
             /** 令牌 */
             readonly token: unknown;
             /** 令牌前缀 */
             readonly token_prefix: string;
+            /**
+             * 不限范围
+             * @description 确认允许该令牌访问属主权限内的全部接口
+             */
+            unrestricted?: boolean;
             /**
              * 更新时间
              * Format: date-time
@@ -37959,6 +38031,7 @@ export interface operations {
                         code?: number;
                         data?: {
                             access?: boolean;
+                            auth_transport?: string;
                             basic?: {
                                 captcha?: boolean;
                                 captcha_flow?: string;
@@ -44330,6 +44403,34 @@ export interface operations {
                             }[];
                         };
                         code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_identity_userinfo_password_challenge_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        data?: {
+                            challenge?: string;
+                            expires_in?: number;
+                        };
                         detail?: string;
                         requestId?: string;
                         timestamp?: string;

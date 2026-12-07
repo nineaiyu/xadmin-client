@@ -80,15 +80,19 @@ html.dark {
 :root {
   --el-border-radius-small: var(--radius-xs);
 
-  /* EP 基础圆角取 8px 档（--radius = 0.5rem），
-     按钮 / 输入 / 下拉等基础控件的圆角随之外观一致；
+  /* EP 基础圆角取 6px 档（--radius-md）：按钮 / 输入 / 下拉 / 弹窗等控件
+     小于容器一档（卡片与面板 8px，见 appearance.scss 的 --el-card-border-radius
+     与 .app-pane），保持「外大内小」的嵌套同心关系；
      small（2px）与 round 与 EP 缺省同值，保持像素中性。 */
-  --el-border-radius-base: var(--radius-lg);
+  --el-border-radius-base: var(--radius-md);
   --el-border-radius-round: var(--radius-full);
   --el-box-shadow-lighter: var(--shadow-sm);
   --el-box-shadow-light: var(--shadow-md);
   --el-box-shadow: var(--shadow-lg);
   --el-box-shadow-dark: var(--shadow-float);
+
+  /* 卡片内边距：EP 缺省 20px → 24px（页 32 / 区 24 / 卡内 24 三档节奏） */
+  --el-card-padding: var(--space-6);
 }
 
 /* ================ 主色与色阶 ================
@@ -119,10 +123,11 @@ html.dark {
   /* 遮罩：EP 弹层遮罩统一走 --overlay 语义槽（带透明度） */
   --el-overlay-color-lighter: hsl(var(--overlay));
 
-  /* 成功文本（正文可读档）：success / dark-2 档做数字与徽标装饰色，但白底上
-     对比度不足 4.5:1（WCAG AA，axe color-contrast 拦截）；正文级绿字（增长
+  /* 成功/危险文本（正文可读档）：success / dark-2 档做数字与徽标装饰色，但白底上
+     对比度不足 4.5:1（WCAG AA，axe color-contrast 拦截）；正文级语义色文字（增长
      百分比等）用本档——亮色向黑再压暗，暗色深底本色已可读保持原值。 */
   --success-text: var(--el-color-success-dark-2);
+  --danger-text: var(--el-color-danger-dark-2);
 }
 
 @supports (color: color-mix(in srgb, red, blue)) {
@@ -143,10 +148,12 @@ html.dark {
 
   :root {
     --success-text: color-mix(in srgb, hsl(var(--success)) 55%, black);
+    --danger-text: color-mix(in srgb, hsl(var(--danger)) 55%, black);
   }
 
   html.dark {
     --success-text: hsl(var(--success));
+    --danger-text: hsl(var(--danger));
   }
 
   :root,

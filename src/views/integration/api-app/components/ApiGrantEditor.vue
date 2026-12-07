@@ -68,6 +68,34 @@ const matchOptions = computed(() =>
   }))
 );
 
+/**
+ * regex / ip_in 行过滤值的前端形态校验（行内提示，不阻断保存——后端对
+ * 非法 regex 按 fail-closed 恒假处理，此处只为提前暴露笔误）。
+ */
+const matchValueError = (rule: RowFilterRule): string | undefined => {
+  const value = String(ruleValueText(rule) ?? "").trim();
+  if (!value) return undefined;
+  if (rule.match === "regex") {
+    try {
+      new RegExp(value);
+    } catch {
+      return t("apiApp.grant.invalidRegex");
+    }
+  }
+  if (rule.match === "ip_in") {
+    const items = value
+      .split(",")
+      .map(item => item.trim())
+      .filter(Boolean);
+    // IPv4 / IPv6 / CIDR 的轻量形态校验（后端为准）
+    const shape = /^(\d{1,3}(\.\d{1,3}){3}|[0-9a-fA-F:]+)(\/\d{1,3})?$/;
+    if (items.some(item => !shape.test(item))) {
+      return t("apiApp.grant.invalidIpList");
+    }
+  }
+  return undefined;
+};
+
 onMounted(async () => {
   loading.value = true;
   try {
@@ -271,14 +299,18 @@ defineExpose({ normalize });
               :value="option.value"
             />
           </el-select>
-          <el-input
-            :model-value="ruleValueText(rule)"
-            class="rule-value"
-            :placeholder="t('apiApp.grant.rowValue')"
-            @update:model-value="
-              (value: string) => onRuleValueChange(rule, value)
-            "
-          />
+          <div class="rule-value-cell">
+            <el-input
+              :model-value="ruleValueText(rule)"
+              :placeholder="t('apiApp.grant.rowValue')"
+              @update:model-value="
+                (value: string) => onRuleValueChange(rule, value)
+              "
+            />
+            <div v-if="matchValueError(rule)" class="rule-value-error">
+              {{ matchValueError(rule) }}
+            </div>
+          </div>
           <el-button
             type="danger"
             link
@@ -302,8 +334,8 @@ defineExpose({ normalize });
 }
 
 .grant-item {
-  padding: 10px 12px;
-  margin-bottom: 8px;
+  padding: var(--space-2-5) var(--space-3);
+  margin-bottom: var(--space-2);
   border: 1px solid var(--el-border-color-lighter);
   border-radius: var(--radius-md);
 }
@@ -311,9 +343,9 @@ defineExpose({ normalize });
 .grant-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
   align-items: center;
-  margin-bottom: 6px;
+  margin-bottom: var(--space-1-5);
 }
 
 .grant-model {
@@ -329,7 +361,7 @@ defineExpose({ normalize });
 }
 
 .row-filter {
-  padding: 6px 8px;
+  padding: var(--space-1-5) var(--space-2);
   background: var(--el-fill-color-lighter);
   border-radius: var(--el-border-radius-base);
 }
@@ -347,9 +379,9 @@ defineExpose({ normalize });
 
 .row-filter-line {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   align-items: center;
-  margin-top: 6px;
+  margin-top: var(--space-1-5);
 }
 
 .rule-field {
@@ -360,7 +392,13 @@ defineExpose({ normalize });
   width: 170px;
 }
 
-.rule-value {
+.rule-value-cell {
   flex: 1;
+}
+
+.rule-value-error {
+  margin-top: var(--space-0-5);
+  font-size: var(--el-font-size-extra-small);
+  color: var(--el-color-danger);
 }
 </style>

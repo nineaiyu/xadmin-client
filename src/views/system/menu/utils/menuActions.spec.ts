@@ -16,6 +16,9 @@ vi.mock("@/plugins/i18n", () => ({
 
 vi.mock("@/utils/message", () => ({ message: vi.fn() }));
 vi.mock("@/router/utils", () => ({ hasAuth: () => true }));
+vi.mock("@/utils/clipboard", () => ({ copyText: vi.fn() }));
+
+import { copyText } from "@/utils/clipboard";
 
 // 确认框内容以 vnode 传给 useConfirm，单测捕获后断言其文本
 vi.mock("@/hooks/useConfirm", () => ({ useConfirm: vi.fn() }));
@@ -125,6 +128,60 @@ describe("buildNodeActions", () => {
     expect(ctx.move).toHaveBeenCalledWith(target, "up");
     actions.find(item => item.code === "delete")?.run();
     expect(ctx.remove).toHaveBeenCalledWith(target);
+  });
+
+  it("目录节点：不提供权限码动作，动作顺序保持稳定", () => {
+    expect(codes(fullAuth, MenuChoices.DIRECTORY)).toEqual([
+      "edit",
+      "addChild",
+      "clone",
+      "rename",
+      "copyPath",
+      "moveUp",
+      "moveDown",
+      "moveTop",
+      "toggleActive",
+      "delete"
+    ]);
+  });
+
+  it("仅有 create 权限时保留加子级/克隆，编辑与重命名缺席", () => {
+    expect(codes({ create: true }, MenuChoices.MENU)).toEqual([
+      "addChild",
+      "clone",
+      "copyPath"
+    ]);
+  });
+
+  it("复制动作按节点类型取载荷：权限点复制 path 与 code", () => {
+    vi.mocked(copyText).mockClear();
+    const menuTarget = row(MenuChoices.MENU);
+    buildNodeActions(menuTarget, context(fullAuth))
+      .find(item => item.code === "copyPath")
+      ?.run();
+    expect(copyText).toHaveBeenCalledWith(menuTarget.path);
+
+    const permission = {
+      ...row(MenuChoices.PERMISSION),
+      method: "post",
+      path: "/api/system/user"
+    } as MenuRow;
+    const actions = buildNodeActions(permission, context(fullAuth));
+    actions.find(item => item.code === "copyPath")?.run();
+    // 权限点的复制路径只取 path，不拼 method（与行展示的 rowPathText 口径不同）
+    expect(copyText).toHaveBeenLastCalledWith("/api/system/user");
+    actions.find(item => item.code === "copyCode")?.run();
+    expect(copyText).toHaveBeenLastCalledWith(permission.name);
+  });
+
+  it("启用中的节点给出「停用」动作", () => {
+    const actions = buildNodeActions(
+      row(MenuChoices.MENU, true),
+      context(fullAuth)
+    );
+    expect(actions.find(item => item.code === "toggleActive")?.label).toBe(
+      "systemMenu.action.disable"
+    );
   });
 });
 

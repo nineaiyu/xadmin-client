@@ -108,22 +108,24 @@ export function normalizeFontBasePx(value: unknown): number {
   return Math.min(FONT_SIZE_RANGE.max, Math.max(FONT_SIZE_RANGE.min, size));
 }
 
-/** 应用档位属性（纯函数，可在任意时机调用） */
-export function applyPreferenceAttributes(
-  configure: ResponsiveStorage["configure"] | undefined
-) {
-  if (typeof document === "undefined") return;
-  const root = document.documentElement;
-  const isCustomFont = configure?.fontScale === "custom";
+/** 界面偏好（`$storage.configure`） */
+type Configure = ResponsiveStorage["configure"];
 
+/** 偏好落点：`<html>` 根元素 + 待应用的界面偏好 */
+type PrefTarget = { root: HTMLElement; configure: Configure | undefined };
+
+/** 档位属性（data-radius / data-font）：缺省档不写属性（DOM 与迁移前一致） */
+function applyTierAttrs({ root, configure }: PrefTarget) {
   ATTRS.forEach(({ attr, key, fallback }) => {
     const value = configure?.[key] ?? fallback;
     if (!value || value === fallback) root.removeAttribute(attr);
     else root.setAttribute(attr, value);
   });
+}
 
-  // 自定义字号：内联倍率覆写（data-font="custom" 无对应样式规则，取内联值）
-  if (isCustomFont) {
+/** 自定义字号：内联倍率覆写（data-font="custom" 无对应样式规则，取内联值）；其余档撤除 */
+function applyFontScale({ root, configure }: PrefTarget) {
+  if (configure?.fontScale === "custom") {
     const scale =
       normalizeFontBasePx(configure?.fontScaleCustom ?? FONT_BASE_PX) /
       FONT_BASE_PX;
@@ -131,8 +133,10 @@ export function applyPreferenceAttributes(
   } else {
     root.style.removeProperty("--font-scale");
   }
+}
 
-  // 侧栏宽度：默认档撤除内联覆写，回到设计令牌基准值
+/** 侧栏宽度：默认档撤除内联覆写，回到设计令牌基准值 */
+function applySidebarWidth({ root, configure }: PrefTarget) {
   const width = configure?.sidebarWidth;
   if (width === undefined || width === DEFAULT_SIDEBAR_WIDTH) {
     root.style.removeProperty("--sidebar-width");
@@ -142,17 +146,21 @@ export function applyPreferenceAttributes(
       `${normalizeSidebarWidth(width)}px`
     );
   }
+}
 
-  // 主题预设：只落属性，表面令牌取值见 tokens/presets.scss（主色由面板选择时经
-  // themePresets 写入内联 --primary，见 themeColorScheme）
+/** 主题预设：只落属性，表面令牌取值见 tokens/presets.scss（主色由面板选择时经
+ * themePresets 写入内联 --primary，见 themeColorScheme） */
+function applyThemePreset({ root, configure }: PrefTarget) {
   const themePreset = configure?.themePreset ?? DEFAULT_THEME_PRESET;
   if (THEME_PRESET_SKIP.includes(String(themePreset))) {
     root.removeAttribute(THEME_PRESET_ATTR);
   } else {
     root.setAttribute(THEME_PRESET_ATTR, String(themePreset));
   }
+}
 
-  // 导航风格：朴素档去掉菜单激活块圆角与内缩（取值见 tokens/primitives.scss）
+/** 导航风格：朴素档去掉菜单激活块圆角与内缩（取值见 tokens/primitives.scss） */
+function applyNavigationStyle({ root, configure }: PrefTarget) {
   const navigationStyle =
     configure?.navigationStyle ?? DEFAULT_NAVIGATION_STYLE;
   if (navigationStyle === DEFAULT_NAVIGATION_STYLE) {
@@ -160,16 +168,20 @@ export function applyPreferenceAttributes(
   } else {
     root.setAttribute(NAVIGATION_STYLE_ATTR, String(navigationStyle));
   }
+}
 
-  // 顶栏菜单对齐（水平 / 混合布局）：默认档（start）不写属性
+/** 顶栏菜单对齐（水平 / 混合布局）：默认档（start）不写属性 */
+function applyHeaderMenuAlign({ root, configure }: PrefTarget) {
   const menuAlign = configure?.headerMenuAlign ?? DEFAULT_HEADER_MENU_ALIGN;
   if (menuAlign === DEFAULT_HEADER_MENU_ALIGN) {
     root.removeAttribute(MENU_ALIGN_ATTR);
   } else {
     root.setAttribute(MENU_ALIGN_ATTR, String(menuAlign));
   }
+}
 
-  // 侧栏折叠宽度：默认档撤除内联覆写，回到设计令牌取值
+/** 侧栏折叠宽度：默认档撤除内联覆写，回到设计令牌取值 */
+function applySidebarCollapseWidth({ root, configure }: PrefTarget) {
   const collapseWidth = configure?.sidebarCollapseWidth;
   if (
     collapseWidth === undefined ||
@@ -183,17 +195,21 @@ export function applyPreferenceAttributes(
       `${normalizeSidebarCollapseWidth(collapseWidth)}px`
     );
   }
+}
 
-  // 双列侧栏一级窄列宽度：默认档撤除内联覆写，回到设计令牌基准值
+/** 双列侧栏一级窄列宽度：默认档撤除内联覆写，回到设计令牌基准值 */
+function applySidebarMixedWidth({ root, configure }: PrefTarget) {
   const mixedWidth = normalizeSidebarMixedWidth(configure?.sidebarMixedWidth);
   if (mixedWidth === 0) {
     root.style.removeProperty("--sidebar-mixed-narrow-width");
   } else {
     root.style.setProperty("--sidebar-mixed-narrow-width", `${mixedWidth}px`);
   }
+}
 
-  // 页签项高度：默认档撤除内联覆写，回到设计令牌基准值
-  // （顶栏 + 页签条的固定头部总高由令牌 calc 派生，见 tokens/primitives.scss）
+/** 页签项高度：默认档撤除内联覆写，回到设计令牌基准值
+ * （顶栏 + 页签条的固定头部总高由令牌 calc 派生，见 tokens/primitives.scss） */
+function applyTagsHeight({ root, configure }: PrefTarget) {
   const tagsHeight = configure?.tagsHeight;
   if (
     tagsHeight === undefined ||
@@ -206,9 +222,11 @@ export function applyPreferenceAttributes(
       `${normalizeTagsHeight(tagsHeight)}px`
     );
   }
+}
 
-  // 语义色（成功 / 警告 / 危险）：自定义时覆写基础令牌三元组，
-  // 空串撤除内联覆写、回到 primitives.scss 的内置取值（EP 色阶由 ep-bridge 派生）
+/** 语义色（成功 / 警告 / 危险）：自定义时覆写基础令牌三元组，
+ * 空串撤除内联覆写、回到 primitives.scss 的内置取值（EP 色阶由 ep-bridge 派生） */
+function applySemanticColors({ root, configure }: PrefTarget) {
   SEMANTIC_COLOR_FIELDS.forEach(({ key, cssVar }) => {
     const value = configure?.[key];
     const triplet =
@@ -216,8 +234,10 @@ export function applyPreferenceAttributes(
     if (triplet) root.style.setProperty(cssVar, triplet);
     else root.style.removeProperty(cssVar);
   });
+}
 
-  // 整站效果类：面板未挂载（懒加载）时同样需要生效
+/** 整站效果类：面板未挂载（懒加载）时同样需要生效 */
+function applyEffectClasses({ root, configure }: PrefTarget) {
   root.classList.toggle("html-grey", Boolean(configure?.grey));
   root.classList.toggle("html-weakness", Boolean(configure?.weak));
   root.classList.toggle(
@@ -229,4 +249,24 @@ export function applyPreferenceAttributes(
     "semi-dark-sidebar-sub",
     Boolean(configure?.semiDarkSidebarSub)
   );
+}
+
+/**
+ * 应用界面偏好到 `<html>`（纯函数，可在任意时机调用）：各落点的写入与撤除口径见
+ * 上方逐项函数，这里只按固定顺序逐项应用。
+ */
+export function applyPreferenceAttributes(configure: Configure | undefined) {
+  if (typeof document === "undefined") return;
+  const target = { root: document.documentElement, configure };
+  applyTierAttrs(target);
+  applyFontScale(target);
+  applySidebarWidth(target);
+  applyThemePreset(target);
+  applyNavigationStyle(target);
+  applyHeaderMenuAlign(target);
+  applySidebarCollapseWidth(target);
+  applySidebarMixedWidth(target);
+  applyTagsHeight(target);
+  applySemanticColors(target);
+  applyEffectClasses(target);
 }

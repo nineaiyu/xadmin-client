@@ -49,10 +49,18 @@
   --radius-xl: calc(12px * var(--radius-scale));
   --radius-full: 9999px;
 
-  /* ================ 间距尺度（4px 基准） ================ */
+  /* ================ 间距尺度（4px 基准） ================
+     合法刻度仅此一组（与 Tailwind 0.5 步进对齐：p-1.5 / gap-2.5 等数值工具类
+     由 --spacing 派生、天然合规）；0-5 / 1-5 / 2-5 / 3-5 四个半档是「微距」，
+     用于图标-文字、紧凑型行内间距，块级间距优先整档。3/5/7/9/15/18px 等
+     奇数值禁止（门禁 check:spacing-literals 守护）。 */
+  --space-0-5: 2px;
   --space-1: 4px;
+  --space-1-5: 6px;
   --space-2: 8px;
+  --space-2-5: 10px;
   --space-3: 12px;
+  --space-3-5: 14px;
   --space-4: 16px;
   --space-5: 20px;
   --space-6: 24px;
@@ -73,16 +81,16 @@
   ); /* 顶栏 + 灵动/卡片风格页签的固定头部总高 */
 
   /* 导航风格（圆角 / 朴素）：菜单激活块的圆角与左右内缩，`data-nav-style="plain"` 收平 */
-  --nav-item-radius: 8px;
+  --nav-item-radius: 6px;
   --nav-item-inset: 8px;
   --nav-item-inset-mix: 8px;
 
   /* 菜单项尺度：项高、层级缩进步长、图标尺寸与图标-文字间距（侧栏与弹层共用）。
-     项高与纵距取紧凑档（实测项盒 42px、无额外外边距）：项高 42px、
-     纵距 0（见下方 --nav-item-margin-y），行步进 42px；
+     项高取 46px（4.2 为 50px、vben 对标期为 42px，46 为呼吸感与信息密度的
+     折中档）；纵距 0（见下方 --nav-item-margin-y），行步进 46px；
      一级缩进保留 16px 起（刻意不对齐 8px 贴边形态，
      见 sidebar/_common.scss 的层级缩进段）。 */
-  --nav-item-height: 42px;
+  --nav-item-height: 46px;
   --nav-item-indent: 16px;
   --nav-item-icon-size: 18px;
   --nav-item-icon-gap: 10px;
@@ -110,6 +118,10 @@
   --navbar-action-gap: 4px;
   --navbar-action-pad-right: 12px;
 
+  /* 表格工具栏动作项：与顶栏动作同口径（圆形热区 + hover 底色），
+     28px 档位适配 54px 工具栏高度 */
+  --tablebar-action-size: 28px;
+
   /* 侧栏结构高度：品牌区与顶栏等高，底部折叠条固定高 */
   --sidebar-logo-h: var(--layout-header-h);
   --sidebar-collapse-bar-h: 44px;
@@ -129,33 +141,57 @@
   --sidebar-mixed-narrow-width: 80px;
 
   /* 内容区留白（密度令牌）：在 lay-content 一处应用，页面不再各自覆写外边距；
-     窄屏收紧值见 style/index.scss 的媒体查询；贴边页面用 content-flush 类 */
-  --content-gap: 24px;
+     桌面 32px（页 > 区 > 内 = 32/24/24 三档节奏），窄屏收紧值见
+     style/index.scss 的媒体查询；贴边页面用 content-flush 类 */
+  --content-gap: 32px;
 
   /* 内容面板留白（系统设置 / 账户设置两模块共用）：面板 = 承载表单或列表的「内容纸」 */
   --panel-pad-y: var(--space-5);
   --panel-pad-x: var(--space-6);
 
+  /* 设置面板表单项控件宽度（仅两档，禁止内联 style 写宽度）：
+     sm = 短输入（下拉选择 / 短文本），md = 长输入（地址 / 路径类） */
+  --setting-field-width-sm: 120px;
+  --setting-field-width-md: 180px;
+
+  /* 头像尺寸只此两档：md = 会话行 / 消息气泡（36px），sm = 联系人 / 成员 / 通知行（32px）；
+     el-avatar 不要传 :size 数字，挂 .avatar-md / .avatar-sm 全局类（覆写 --el-avatar-size） */
+  --avatar-size-md: 36px;
+  --avatar-size-sm: 32px;
+
   /* ================ 栈层级（z-index 阶梯） ================
      集中定义避免魔法数字互斗；JS 侧同值常量见 src/utils/zIndex.ts。
-     - layout 1000：侧栏/头部等布局固定层（sidebar/common 内 998/1001/1002 属该层内部细分）
+     - fixedHeader 998 / layout 1000 / sidebar 1001 / sidebarCtrl 1002：
+       布局固定层及其内部细分（头部 < 通用层 < 侧栏 < 侧栏钉住/折叠按钮）
      - settingMask 1005 / settingPanel 1010：设置面板——必须低于 Element Plus
        弹层起点 2000，否则打开的面板会遮挡 dialog/confirm
+     - appMask 2001：移动端侧栏打开时的内容遮罩，需压过 EP 弹层起点 2000
      - Element Plus 弹层：2000 起动态递增（dialog/message-box/popper，不干预）
-     - tippy 9999：v-tippy 是独立于 EP 的 popper 引擎，必须高于 EP 弹层 */
+     - contextMenu 2100：树行右键菜单——需盖过 EP popper 系弹层，
+       但必须低于锁屏（锁屏应盖住一切交互面）
+     - lockScreen 2500：锁屏遮罩——必须盖住 EP 弹层，否则被遮挡界面仍可交互
+     - tippy 9999：v-tippy 是独立于 EP 的 popper 引擎，必须高于 EP 弹层
+     组件内部局部叠放（0~10）属私有上下文，不进阶梯。 */
+  --z-index-fixed-header: 998;
   --z-index-layout: 1000;
+  --z-index-sidebar: 1001;
+  --z-index-sidebar-ctrl: 1002;
   --z-index-setting-mask: 1005;
   --z-index-setting-panel: 1010;
+  --z-index-app-mask: 2001;
+  --z-index-context-menu: 2100;
+  --z-index-lock-screen: 2500;
   --z-index-tippy: 9999;
 
   /* ================ 动效尺度 ================
      时长分档覆盖项目既有取值（0.1~0.5s）；缓动曲线与 Element Plus 同源：
      standard = 官方 ease-in-out-bezier（匀速段主用），
      emphasized = 官方 fast-bezier（入场/收尾的减速感）。
-     hover / slide 两档与 slide / out-expo 两条曲线：
-     菜单悬停 0.15s、slide 预设 0.25s / (0.25,0.8,0.5,1)、弹层 (0.16,1,0.3,1)。 */
+     hover 与 fast 合并为单一 hover 节拍（0.2s）：全站悬停反馈只有一个
+     时长口径，菜单 / 表签 / 图标缩放同拍，不再 0.15/0.4 两档并存；
+     slide 预设 0.25s / (0.25,0.8,0.5,1)、弹层 (0.16,1,0.3,1)。 */
   --duration-instant: 0.1s;
-  --duration-hover: 0.15s;
+  --duration-hover: 0.2s;
   --duration-fast: 0.2s;
   --duration-slide: 0.25s;
   --duration-base: 0.3s;
@@ -190,6 +226,9 @@
      但同随字号缩放设置同比放大。正文/标签/标题一律用上方 --font-size-* 阶梯。 */
   --display-size-sm: calc(21px * var(--font-scale));
   --display-size-md: calc(26px * var(--font-scale));
+
+  /* 看板统计大数字（数字是看板主角）：28px/700 + tabular-nums */
+  --display-size-stat: calc(28px * var(--font-scale));
   --display-size-lg: calc(32px * var(--font-scale));
   --display-size-xl: calc(34px * var(--font-scale));
   --display-size-2xl: calc(48px * var(--font-scale));
@@ -200,10 +239,15 @@
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
 
-  /* ================ 行高 ================ */
+  /* ================ 行高 ================
+     五档（命名与 Tailwind 对齐）：none 单行/图标、snug 紧凑说明、
+     relaxed 为存量舒适档（1.625，说明文字/表单辅助文本的事实标准）。 */
+  --line-height-none: 1;
   --line-height-tight: 1.25;
+  --line-height-snug: 1.375;
   --line-height-normal: 1.5;
-  --line-height-relaxed: 1.75;
+  --line-height-relaxed: 1.625;
+  --line-height-loose: 1.75;
 
   /* ================ 字体族 ================
      完整值（含逗号，非三元组）：西文系统字体优先、其后是 CJK 回退栈，

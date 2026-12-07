@@ -1,13 +1,20 @@
 import type { AxiosResponseHeaders, RawAxiosResponseHeaders } from "axios";
 import { message } from "@/utils/message";
 import { announce } from "@/utils/announcer";
-import { remoteAccessToken, removeToken } from "@/utils/auth";
+import {
+  hasSession,
+  isCookieAuthSession,
+  remoteAccessToken,
+  removeToken
+} from "@/utils/auth";
+import { refreshAccessToken } from "./refreshToken";
 import {
   approvalKey,
   deletePendingApproval,
   setPendingApproval
 } from "./pendingApproval";
 import { redirectToLogin, redirectToModuleDisabled } from "./redirect";
+import { sanitizeDetail } from "./detailGuard";
 import type { PureHttpRequestConfig } from "./types.d";
 import { clearRouteSnapshot } from "@/utils/routeSnapshot";
 
@@ -53,19 +60,45 @@ interface SendErrorStrategy {
   handle: (ctx: SendErrorContext) => boolean;
 }
 
-/** 401 + 业务码 40001：access 过期，静默换新 access 后重发一次（`_tokenRetried` 防死循环） */
+/** 401 + 业务码 40001（或 Cookie 会话的缺凭证形态）：access 过期，静默换新后重发一次（`_tokenRetried` 防死循环） */
 const tokenExpiredStrategy: SendErrorStrategy = {
-  match: ({ status, data }) => status === 401 && data?.code === 40001,
+  match: ({ status, data }) =>
+    status === 401 &&
+    (data?.code === 40001 ||
+      // Cookie 会话特有形态：HttpOnly 的 X-Token Cookie 到期即消失，服务端按
+      // 「缺凭证」返回业务码 401（区别于凭证存在但被拒的 40001）——此时 refresh
+      // Cookie（15 天）可能仍在有效期内。与 header 模式「本地无 token 先经单飞
+      // 刷新再排队」等价，先尝试无感轮换；无会话标记（multiple-tabs 缺失）属
+      // 真实未登录，不在此匹配，交 unauthorizedStrategy 处理。
+      (data?.code === 401 && isCookieAuthSession() && hasSession())),
   handle: ({ config, data, reissue, resolve, reject }) => {
     if (config._tokenRetried) {
       // 重试后仍 40001（如刷新失败），跳登录防止死循环
-      message(String(data?.detail ?? ""), { type: "error" });
+      message(sanitizeDetail(String(data?.detail ?? "")), { type: "error" });
       removeToken();
       redirectToLogin();
       reject(data);
       return true;
     }
     config._tokenRetried = true;
+    if (isCookieAuthSession()) {
+      // Cookie 会话：本地无可删/可读的 access（HttpOnly），不能走 header 模式的
+      // 「删 Cookie → 拦截器触发刷新」链路——这里直接经单飞刷新（服务端按
+      // X-Refresh-Token Cookie 轮换并重下 Cookie），成功后重发一次；
+      // 失败对齐拦截器口径：可读 detail 提示 + 清本地标记 + 跳登录
+      resolve(
+        refreshAccessToken().then(outcome => {
+          if (outcome.ok) return reissue();
+          if (!outcome.error && outcome.detail) {
+            message(outcome.detail, { type: "warning" });
+          }
+          removeToken();
+          redirectToLogin();
+          return Promise.reject(data);
+        })
+      );
+      return true;
+    }
     remoteAccessToken();
     resolve(reissue());
     return true;
@@ -76,7 +109,7 @@ const tokenExpiredStrategy: SendErrorStrategy = {
 const unauthorizedStrategy: SendErrorStrategy = {
   match: ({ status }) => status === 401,
   handle: ({ data, reject }) => {
-    message(String(data?.detail ?? ""), { type: "error" });
+    message(sanitizeDetail(String(data?.detail ?? "")), { type: "error" });
     removeToken();
     // 跳转登录页并携带回跳地址，替代整页 reload（保留路由上下文）
     redirectToLogin();
@@ -92,7 +125,7 @@ const mfaConfirmStrategy: SendErrorStrategy = {
   handle: ({ config, data, resend, resolve, reject }) => {
     if (config._mfaRetried) {
       // 重发后仍未通过（如确认过期），不再递归弹窗
-      message(String(data?.detail ?? ""), { type: "error" });
+      message(sanitizeDetail(String(data?.detail ?? "")), { type: "error" });
       reject(data);
       return true;
     }
@@ -123,7 +156,7 @@ const approvalPendingStrategy: SendErrorStrategy = {
         approvalId
       );
     }
-    message(String(data?.detail ?? ""), { type: "warning" });
+    message(sanitizeDetail(String(data?.detail ?? "")), { type: "warning" });
     reject(data);
     return true;
   }
@@ -138,7 +171,7 @@ const approvalRejectedStrategy: SendErrorStrategy = {
     deletePendingApproval(
       rejectedKey ?? approvalKey(config.method, config.url, config.data)
     );
-    message(String(data?.detail ?? ""), { type: "error" });
+    message(sanitizeDetail(String(data?.detail ?? "")), { type: "error" });
     reject(data);
     return true;
   }
@@ -172,9 +205,12 @@ const moduleDisabledStrategy: SendErrorStrategy = {
   handle: ({ config, data, reject }) => {
     // detail 由后端按请求语言翻译（zh: 功能未启用 / en: Feature not enabled）；module 指明命中的模块 id
     const moduleId = typeof data?.module === "string" ? data.module : "";
-    message(`${data?.detail ?? ""}${moduleId ? ` (${moduleId})` : ""}`, {
-      type: "warning"
-    });
+    message(
+      `${sanitizeDetail(String(data?.detail ?? ""))}${moduleId ? ` (${moduleId})` : ""}`,
+      {
+        type: "warning"
+      }
+    );
     // 页面取数（GET）失败 → 整页化：跳「模块已停用」页（带返回入口），替代停留在必然
     // 空数据的页面上；变更类请求失败只提示，避免打断用户正在进行的操作。
     // 已在该页时不再跳转（页面自身的轮询/刷新会再次命中网关）。
@@ -210,7 +246,8 @@ export function notifyRateLimited(detail: string): void {
   // 仅「窗口内且时间未倒流」去重：系统时钟回拨不应吞掉真实提示
   if (elapsed >= 0 && elapsed < RATE_LIMIT_DEDUP_WINDOW_MS) return;
   lastRateLimitToastAt.set(detail, now);
-  message(detail || "Too many requests", { type: "error" });
+  // 去重键用原文（不同原文收敛为同文案时不误去重），展示过统一防线
+  message(sanitizeDetail(detail) || "Too many requests", { type: "error" });
 }
 
 /** 解析 Retry-After（仅支持秒数形态；非法/缺失返回默认值，并钳制到上限内） */
@@ -252,7 +289,7 @@ const rateLimitStrategy: SendErrorStrategy = {
 const badRequestStrategy: SendErrorStrategy = {
   match: ({ status }) => status === 400,
   handle: ({ data, reject }) => {
-    const detail = String(data?.detail ?? "");
+    const detail = sanitizeDetail(String(data?.detail ?? ""));
     message(detail, { type: "error" });
     announce(detail);
     reject(data);

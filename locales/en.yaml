@@ -831,6 +831,8 @@ error:
   copied: Diagnostics copied
   copyFailed: Copy failed, please select manually
   copyDiagnostics: Copy diagnostics
+  diagDetailLabel: Detail
+  diagRequestIdLabel: Request ID
 
 password:
   veryWeak: Very weak
@@ -1207,6 +1209,8 @@ buttons:
   unpinTab: Unpin Tab
   openInNewWindow: Open in new window
   fullScreenToggle: Toggle full screen
+  fullscreen: Fullscreen
+  exitFullscreen: Exit fullscreen
   language: Switch language
   splitPaneReset: Reset pane width
   userMenu: User menu
@@ -1368,6 +1372,8 @@ credential:
   noMatch: No matching credentials
 
 approval:
+  pageTitle: Approval Center
+  pageSubtitle: Handle pending approvals and track my requests
   pendingTab: Pending My Approval
   mineTab: Submitted By Me
   candidateTruncated: The approver candidate list was truncated (too many users); local search may be incomplete, please refine by keyword
@@ -2740,6 +2746,7 @@ login:
   verifyCodeRequired: Please request a verification code first
   configLoadFailed: Failed to load login configuration, please retry
   privacyPrefix: By signing in you agree to
+  copyright: Copyright © {year}-present
   logoutSuccess: Logged out
   thirdPartyLogin: Third-party login
   serverForbidden: Login is not allowed on this server
@@ -2788,6 +2795,8 @@ login:
   smsVerify: SMS Auth
 
 welcome:
+  title: Operations overview
+  subtitle: Key metrics and recent activity at a glance
   noOperateLog: No operation logs yet
   aiDailyTitle: AI Daily Report
   aiDailyPending: Pending approvals
@@ -2890,6 +2899,8 @@ apiApp:
     rowMatch: Match
     rowValue: "Value (comma-separated for in)"
     removeRow: Remove rule
+    invalidRegex: "Invalid regex (rule never matches once saved)"
+    invalidIpList: "Invalid IP format (IPv4 / IPv6 / CIDR, comma-separated)"
     catalogFailed: Failed to load grant catalog, please refresh
     loadFailed: "Resource grants were not loaded: this save skips grant rules (existing rules are kept)"
     saveFailed: Failed to save resource grants
@@ -3252,7 +3263,9 @@ accessToken:
   revoke: Revoke
   scope: Scopes
   scopeCount: "Scopes: {n}"
-  scopeUnrestricted: Unrestricted
+  unrestricted: Unrestricted
+  unrestrictedTip: When enabled, this token can call every API your account can access, including future ones. Use only in trusted environments.
+  unrestrictedRequired: Select at least one scope; to allow all APIs, turn on the "Unrestricted" switch first
   revokeConfirm: Revoking "{name}" takes effect immediately — every call with it returns 401 and this cannot be undone. Continue?
   ipAllowlist: IP allowlist
   ipCount: "IP allowlist: {n}"
@@ -3648,6 +3661,15 @@ dashboard:
   share: Share
   shareCopied: Dashboard link copied
 dataDataset:
+  opExact: equals
+  opIn: in
+  opGte: ">="
+  opGt: ">"
+  opLte: "<="
+  opLt: "<"
+  opContains: contains
+  opStartswith: starts with
+  opIsnull: is null
   previewNetworkFailed: Preview request failed (network or service error), please retry
   inValuesPlaceholder: Type a value and press Enter; commas are allowed
   metaLoadFailed: Failed to load dataset metadata; editing and field options are unavailable
@@ -3898,6 +3920,7 @@ dataScreen:
   inspector: Pane properties
   noSelection: Select a pane on the canvas to edit its properties
   emptyCanvas: Add panes from the left (text / clock / dashboard)
+  emptyCanvasHint: Drop to place, edit props in the right panel, Ctrl+S to save
   canvasFull: Not enough free space for this component; adjust or remove panes first
   panesFull: Pane limit reached ({max})
   overlapRejected: This position overlaps another pane
@@ -4404,6 +4427,11 @@ aiConfig:
   capabilities: Capabilities
   probed_at: Probed at
 dform:
+  colTypeInput: Input
+  colTypeTextarea: Textarea
+  colTypeNumber: Number
+  colTypeDate: Date
+  colTypeSelect: Select
   removeFieldConfirm: Delete field "{name}"? Fields referenced by formulas/linkages are validated or dropped on save; reconfigure after deletion.
   editOptions: "Edit options"
   optionsEditorTitle: "Edit complex options"
@@ -4824,7 +4852,7 @@ aiKnowledge:
 oauthAuthorize:
   title: Authorization request
   appRequest: "{app} requests access to your xadmin account"
-  user: Current user
+  user: "Current user: {name}"
   scopesTitle: Requested scopes
   scopesEmpty: This application has no API scope restriction (limited by your own authorization)
   hint: After approval, the application acts on your behalf within the approved scopes (still bounded by app grants and your permissions)

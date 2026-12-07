@@ -58,7 +58,7 @@ const BASELINE = {
   "src/layout/hooks/themePresets.ts": 14,
   "src/utils/chartTheme.ts": 33,
   "src/utils/themeConstants.ts": 4,
-  "src/views/account/components/ReQrcode/src/index.tsx": 2,
+  "src/views/account/components/ReQrcode/src/qrcodeLogo.ts": 1,
   "src/views/account/components/ReQrcode/src/index.scss": 1,
   "src/components/RePlusPage/src/utils/renderers-form.tsx": 9,
   "src/style/sidebar/_index.scss": 8,

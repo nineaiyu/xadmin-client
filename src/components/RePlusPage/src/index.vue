@@ -4,12 +4,8 @@ import PureTable from "@pureadmin/table";
 import { usePlusPage } from "./utils/hook";
 import { RePlusPageProps } from "./utils/types";
 import { useSearchMetaReady } from "./utils/useSearchMetaReady";
-import ReRecycleBin from "./components/ReRecycleBin.vue";
 import PageState from "./components/PageState.vue";
-import { PureTableBar } from "@/components/RePureTableBar";
-import { useRenderIcon } from "@/components/ReIcon/src/hooks";
 import { cloneDeep, deviceDetection, getKeyList } from "@pureadmin/utils";
-import Delete from "~icons/ep/delete";
 import { PlusSearch, type RecordType } from "plus-pro-components";
 import type { ComponentSize } from "element-plus";
 import { TABLE_HEADER_CELL_STYLE } from "@/utils/tableHeader";
@@ -30,14 +26,17 @@ import { usePageState } from "./utils/pageState";
 import ButtonOperation, {
   ButtonsCallBackParams
 } from "./components/ButtonOperation";
-import SavedViews from "./components/SavedViews.vue";
-import AdvancedFilterEntry from "./components/AdvancedFilterEntry.vue";
+import ListToolbar from "./components/ListToolbar.vue";
 
 defineOptions({ name: "RePlusPage" });
 
 const props = withDefaults(defineProps<RePlusPageProps>(), {
   api: undefined,
   title: undefined,
+  // 页面头默认关：列表页标题统一由表格卡内工具栏标题承载（全站同构）；
+  // 需要「页面级头 + 副标题」形态的页面显式传 pageHead/pageSubtitle 开启
+  pageHead: false,
+  pageSubtitle: "",
   isTree: false,
   tableBar: true,
   localeName: "",
@@ -275,132 +274,89 @@ defineExpose({
       @reset="handleReset"
     />
     <template v-if="frameworkState === 'ready'">
-      <div
-        v-if="api?.fields"
-        ref="searchCardRef"
-        :class="[
-          're-plus-search-card bg-bg-card w-99/100 px-6 py-3',
-          { 're-plus-search-card--pending': !searchMetaReady }
-        ]"
-      >
-        <PlusSearch
-          v-model="searchFields"
-          :col-props="{
-            xs: 24,
-            sm: 12,
-            md: 6,
-            lg: 6,
-            xl: 6
-          }"
-          :columns="searchColumns as never"
-          :default-values="cloneDeep(defaultValue)"
-          :row-props="{
-            gutter: 24
-          }"
-          :search-loading="loadingStatus"
-          :show-number="deviceDetection() ? 1 : 3"
-          :needValidate="true"
-          label-width="100px"
-          v-bind="plusSearchProps"
-          @change="onSearchColumnChange"
-          @reset="handleReset"
-          @search="handleSearch"
-          @collapse="onSearchCollapse"
-          @keyup.enter="handleSearch"
-        />
+      <div v-if="pageHead" class="page-head">
+        <h2 class="page-head__title truncate" :title="title ?? pageTitle">
+          {{ title ?? pageTitle }}
+        </h2>
+        <p v-if="pageSubtitle" class="page-head__subtitle">
+          {{ pageSubtitle }}
+        </p>
       </div>
       <div class="re-plus-table-card" :class="tableBarData.renderClass">
-        <el-scrollbar class="max-h-15!">
-          <PureTableBar
-            v-if="tableBar"
-            :columns="listColumns"
-            v-bind="pureTableBarProps"
-            :refresh-loading="loadingStatus"
-            @refresh="handleGetData"
-            @change="handleTableBarChange"
-            @fullscreen="handleFullscreen"
-          >
-            <template #title>
-              <el-space>
-                <p class="font-bold truncate mr-3">
-                  {{ title ?? pageTitle }}
-                </p>
-                <div
-                  v-if="selectedNum > 0"
-                  v-motion-fade
-                  class="bg-(--el-fill-color-light) w-40 h-10 m-2 pl-4 flex items-center rounded-md"
-                >
-                  <span
-                    class="text-fg-subtle"
-                    style="font-size: var(--font-size-base)"
-                  >
-                    {{ t("buttons.selected", { count: selectedNum }) }}
-                  </span>
-                  <el-button text type="primary" @click="onSelectionCancel">
-                    {{ t("buttons.cancel") }}
-                  </el-button>
-                </div>
-              </el-space>
-            </template>
-            <template #buttons>
-              <div class="flex">
-                <div v-if="selectedNum > 0" v-motion-fade class="mr-3 flex">
-                  <el-popconfirm
-                    v-if="auth.batchDestroy"
-                    :title="
-                      t('buttons.batchDeleteConfirm', { count: selectedNum })
-                    "
-                    @confirm="handleManyDelete"
-                  >
-                    <template #reference>
-                      <el-button
-                        :icon="useRenderIcon(Delete)"
-                        :loading="batchDeleteLoading"
-                        plain
-                        type="danger"
-                      >
-                        {{ t("buttons.batchDestroy") }}
-                      </el-button>
-                    </template>
-                  </el-popconfirm>
-                </div>
-                <advanced-filter-entry
-                  v-if="advancedFilter && auth?.list"
-                  v-model="searchFields"
-                  :columns="tableBarData.dynamicColumns as never"
-                  @applied="handleSearch"
-                />
-                <saved-views
-                  v-if="savedViews && auth?.list"
-                  :conditions="searchFields"
-                  :ready="searchMetaReady"
-                  :columns="tableBarData.dynamicColumns as never"
-                  @apply="applySavedView"
-                />
-                <button-operation
-                  :show-number="99"
-                  v-bind="tableBarButtonsProps"
-                  :buttons="tableBarButtons"
-                  @clickAction="
-                    data => {
-                      emit('tableBarClickAction', data);
-                    }
-                  "
-                />
-                <re-recycle-bin
-                  v-if="recycleBinEnabled"
-                  :api="recycleBinApi"
-                  :locale-name="localeName"
-                  :columns="recycleBinColumns"
-                  :can-restore="canRecycleRestore"
-                  :can-purge="canRecyclePurge"
-                  @changed="handleGetData"
-                />
-                <slot name="barButtons" />
-              </div>
-            </template>
-          </PureTableBar>
-        </el-scrollbar>
+        <!-- 搜索区并入表格卡顶部（「一张工作纸」）：去独立卡壳，与工具栏之间走
+             hairline 分隔；搜索是表格的前置条件，本属同一工作面 -->
+        <div
+          v-if="api?.fields"
+          ref="searchCardRef"
+          :class="[
+            're-plus-search-card px-6 py-5',
+            { 're-plus-search-card--pending': !searchMetaReady }
+          ]"
+        >
+          <PlusSearch
+            v-model="searchFields"
+            :col-props="{
+              xs: 24,
+              sm: 12,
+              md: 6,
+              lg: 6,
+              xl: 6
+            }"
+            :columns="searchColumns as never"
+            :default-values="cloneDeep(defaultValue)"
+            :row-props="{
+              gutter: 24
+            }"
+            :search-loading="loadingStatus"
+            :show-number="deviceDetection() ? 1 : 3"
+            :needValidate="true"
+            label-width="100px"
+            v-bind="plusSearchProps"
+            @change="onSearchColumnChange"
+            @reset="handleReset"
+            @search="handleSearch"
+            @collapse="onSearchCollapse"
+            @keyup.enter="handleSearch"
+          />
+        </div>
+        <ListToolbar
+          v-if="tableBar"
+          v-model:search-fields="searchFields"
+          :title="title"
+          :page-title="pageTitle"
+          :page-head="pageHead"
+          :locale-name="localeName"
+          :list-columns="listColumns"
+          :pure-table-bar-props="pureTableBarProps"
+          :loading-status="loadingStatus"
+          :selected-num="selectedNum"
+          :batch-delete-loading="batchDeleteLoading"
+          :auth="auth"
+          :advanced-filter="advancedFilter"
+          :saved-views="savedViews"
+          :search-meta-ready="searchMetaReady"
+          :dynamic-columns="tableBarData.dynamicColumns"
+          :table-bar-buttons="tableBarButtons"
+          :table-bar-buttons-props="tableBarButtonsProps"
+          :recycle-bin-enabled="recycleBinEnabled"
+          :recycle-bin-api="recycleBinApi"
+          :recycle-bin-columns="recycleBinColumns"
+          :can-recycle-restore="canRecycleRestore"
+          :can-recycle-purge="canRecyclePurge"
+          @refresh="handleGetData"
+          @change="handleTableBarChange"
+          @fullscreen="handleFullscreen"
+          @cancel-selection="onSelectionCancel"
+          @batch-delete="handleManyDelete"
+          @search="handleSearch"
+          @apply-saved-view="applySavedView"
+          @click-action="data => emit('tableBarClickAction', data)"
+          @recycle-changed="handleGetData"
+        >
+          <template #barButtons>
+            <slot name="barButtons" />
+          </template>
+        </ListToolbar>
         <pure-table
           ref="tableRef"
           :class="{ 're-plus-table-layout-pending': tableLayoutPending }"
@@ -460,39 +416,4 @@ defineExpose({
   </div>
 </template>
 
-<style scoped lang="scss">
-/* 搜索卡片高度占位（CLS 主因修复）：**仅在列元数据到达前生效**。
-   搜索列元数据随列表首包（with_meta=1）到达，此前卡片只渲染按钮行（56px），到达后
-   叠加一行字段（+50px），同帧还伴随 el-table 列宽首绘与自适应高度重算，中间帧会被
-   真实绘制（表头换行 155px → 41px 的瞬态位移）。数值 = py-3(24) + 按钮行(32) + 行间距
-   与字段行(50) = 106px，作为下限；元数据到达后必须撤掉占位改由内容自适应——字段与按钮
-   同行的页面实际约 74px，固定 106px 会在卡片底部留出可见空白（2026-09-18 回归修复）。 */
-.re-plus-search-card--pending {
-  min-height: 106px;
-}
-
-/* 列表页卡片化：搜索卡与表格区统一应用外观层卡片体系（圆角 / 描边 / 静态阴影，
-   取值同源设计令牌）；全屏态铺满视口时撤除描边与圆角，避免四边露出边框线。 */
-.re-plus-search-card,
-.re-plus-table-card {
-  border: var(--card-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
-}
-
-.re-plus-table-card {
-  overflow: hidden;
-}
-
-.re-plus-table-card--fullscreen {
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-}
-
-/* 列首帧隐藏（同上）：el-table 列宽在 rAF 内才落位，隐藏这一两帧即可消除
-   「表头换行 → 回弹」的瞬态位移；visibility 保留占位、不影响自适应高度测量 */
-.re-plus-table-layout-pending {
-  visibility: hidden;
-}
-</style>
+<style scoped lang="scss" src="./page-shell.scss"></style>
