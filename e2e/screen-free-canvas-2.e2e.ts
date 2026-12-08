@@ -218,11 +218,14 @@ test("自由画布二期：缩放 → 框选对齐 → 组拖动 → 复制粘�
 
   // ---- 组拖动：拖动其中一个窗格，整组同幅位移 ----
   const before = await boxes();
+  expect(before.length).toBe(3);
   const first = before[0];
   await page.mouse.move(first.x + 30, first.y + 10);
   await page.mouse.down();
   await page.mouse.move(first.x + 130, first.y + 70, { steps: 10 });
   await page.mouse.up();
+  // dragstop 后可能残留一次瞬时的窗格数量变化，等回到拖动前数量再取位移
+  await expect.poll(async () => (await boxes()).length).toBe(before.length);
   const after = await boxes();
   const deltas = after.map((box, index) => ({
     dx: Math.round(box.x - before[index].x),

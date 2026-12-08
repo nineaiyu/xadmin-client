@@ -3488,15 +3488,15 @@ test.describe("布局：内容区回顶", () => {
     const start = await wrap.evaluate(el => (el as HTMLElement).scrollTop);
     expect(start).toBeGreaterThan(200);
 
-    // 平滑回顶守护：采样 scroll 事件，必须出现中间位置（瞬跳只有一次 scroll 且直接落 0）
+    // 平滑回顶守护：按帧采样滚动位置，必须出现中间位置（瞬跳直接落 0 不经过中间值）。
+    // 用定时采样而非 scroll 事件：并行高负载下事件可能被合并，位置采样仍能捕捉中间帧
     const samples = await wrap.evaluate(async el => {
       const node = el as HTMLElement;
       const seen: number[] = [];
-      const onScroll = () => seen.push(node.scrollTop);
-      node.addEventListener("scroll", onScroll);
+      const timer = setInterval(() => seen.push(node.scrollTop), 16);
       document.querySelector<HTMLElement>(".re-backtop")?.click();
-      await new Promise(resolve => setTimeout(resolve, 1200));
-      node.removeEventListener("scroll", onScroll);
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      clearInterval(timer);
       return { seen, top: node.scrollTop };
     });
     expect(samples.top).toBeLessThan(10);

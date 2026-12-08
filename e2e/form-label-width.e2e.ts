@@ -84,6 +84,16 @@ test("表单标签宽度：长标签不折行（书籍弹窗）", async ({ page 
   });
   await waitForAdaptiveLabelWidth(dialog);
 
+  // 自适应宽度在 web 字体就绪后会二次实测校正，轮询等待「全部不折行」稳态
+  await expect
+    .poll(
+      async () => {
+        const items = await collectLabelWidths(dialog);
+        return items.length > 0 && items.every(item => item.need <= item.width);
+      },
+      { timeout: PANEL_ACTION_TIMEOUT }
+    )
+    .toBe(true);
   const items = await collectLabelWidths(dialog);
   expectNoWrap(items);
   // 自适应生效：长标签把统一宽度推到固定值 100px 以上
