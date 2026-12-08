@@ -2,6 +2,7 @@
 
 > 继承工作区根 `../AGENTS.md`（环境、E2E 铁律、安全禁区、验证口径都在那里）；
 > 本文件只写**前端仓库特有的约定**。规则优先级：用户当前指令 > 本文件 > 工作区根。
+> 通用施工流程（任务类型 → 步骤 / 样例 / 门禁 / 完成判据）见 [../xadmin-server/docs/ai-dev-playbook.md](../xadmin-server/docs/ai-dev-playbook.md)。
 
 ## 一、仓库地图
 

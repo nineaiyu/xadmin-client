@@ -6,7 +6,7 @@ import { getTopMenu, initRouter } from "@/router/utils";
 import { setToken } from "@/utils/auth";
 import type { TokenInfo } from "@/api/auth";
 import type { LoginMfaRequired } from "@/api/mfa";
-import { safeRedirectTarget } from "./utils/safeRedirect";
+import { safeRedirectTarget } from "@/router/utils/safe-redirect";
 
 export {
   backToBasicPage,
