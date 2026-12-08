@@ -173,16 +173,23 @@ const formColumns = computed<PlusColumn[]>(() => {
 const labelWidth = ref("112px");
 const formRef = ref<{ formEl?: HTMLElement } | null>(null);
 
+const measureLabelWidth = async () => {
+  await nextTick();
+  const host = formRef.value?.formEl;
+  if (!host) return;
+  const measured = measureRenderedLabelWidth(host);
+  if (measured) labelWidth.value = measured;
+};
+
 watch(
   formColumns,
   columns => {
     labelWidth.value = resolveAdaptiveLabelWidth(columns);
-    nextTick(async () => {
-      const host = formRef.value?.formEl;
-      if (!host) return;
-      const measured = measureRenderedLabelWidth(host);
-      if (measured) labelWidth.value = measured;
-    });
+    measureLabelWidth();
+    // 字体未就绪时首测偏小（CI webkit 中文标签实测少 6px），就绪后补测一次
+    if (document.fonts?.status !== "loaded") {
+      document.fonts.ready.then(measureLabelWidth).catch(() => undefined);
+    }
   },
   { immediate: true }
 );

@@ -167,7 +167,7 @@ const columns = computed<ReadonlyColumn[]>(() => [
         </el-button>
       </template>
     </ReReadonlyTable>
-    <div class="mt-1 text-xs text-(--el-text-color-secondary)">
+    <div class="mt-1 text-xs text-(--el-text-color-regular)">
       {{ t("dform.linkageHint") }}
     </div>
   </div>
