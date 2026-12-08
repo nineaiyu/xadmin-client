@@ -17,6 +17,7 @@ import { useRouteLoading } from "@/utils/routeLoading";
 import { pushVisitHistory } from "@/utils/visitHistory";
 import { useMultiFrame } from "@/layout/hooks/useMultiFrame";
 import { resolveMatchedTitle } from "./utils/documentTitle";
+import { safeRedirectTarget } from "./utils/safe-redirect";
 import { closeAllDialog } from "@/components/ReDialog";
 import { closeAllDrawer } from "@/components/ReDrawer";
 import {
@@ -142,7 +143,9 @@ router.beforeEach((to: ToRouteType, _from) => {
   /** 如果已经登录并存在登录信息后不能跳转到路由白名单，而是继续保持在当前页面 */
   function toCorrectRoute() {
     if (to.path === "/login" && hasSession()) {
-      return (to?.query?.redirect as string) ?? "/";
+      // redirect 指向登录页自身（并发 401 叠加出来的 /login?redirect=/login…）
+      // 一律回退首页，否则登录页会在守卫里自循环
+      return safeRedirectTarget(to?.query?.redirect, "/");
     }
     // 按 path 判断（白名单页面可能带 query，如邀请激活 token）
     return isGuestOnlyRoutePath(to.path) ? _from.fullPath : undefined;

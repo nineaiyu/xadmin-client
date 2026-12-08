@@ -25,10 +25,15 @@ export function redirectToLogin() {
       // 登录态失效：同步重置动态路由与权限缓存（含 localStorage 的 async-routes），
       // 避免下一个账号登录后复用上一个账号的菜单
       resetRouter();
-      router.push({
-        name: "Login",
-        query: { redirect: router.currentRoute.value.fullPath }
-      });
+      const current = router.currentRoute.value;
+      // 已在登录页：并发 401 不再叠加回跳参数（否则会套成
+      // /login?redirect=/login… 的自循环，登录成功后也被守卫送回登录页）
+      if (current.path === "/login") {
+        return router.replace({ name: "Login" }).catch(() => undefined);
+      }
+      return router
+        .push({ name: "Login", query: { redirect: current.fullPath } })
+        .catch(() => undefined);
     })
     .catch(() => {
       window.location.href = loginFallbackUrl();
