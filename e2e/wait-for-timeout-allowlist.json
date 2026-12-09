@@ -1,15 +1,11 @@
 {
-  "e2e/a11y.e2e.ts": {
-    "max": 1,
-    "reason": "复扫前等待无障碍树更新（axe 注入后的 DOM 稳定窗口）"
-  },
   "e2e/ai.e2e.ts": {
     "max": 2,
     "reason": "站点级 AI 开关切换后的界面稳定窗口（跨请求状态刷新）"
   },
   "e2e/captcha-interactive.e2e.ts": {
-    "max": 5,
-    "reason": "拖拽轨迹按时间采样（pointermove 节奏本身是被测对象）"
+    "max": 6,
+    "reason": "拖拽轨迹与点选节奏按时间采样（pointermove/点击间隔本身是被测对象）"
   },
   "e2e/captcha-risk.e2e.ts": {
     "max": 1,
@@ -54,5 +50,9 @@
   "e2e/theme-contrast.e2e.ts": {
     "max": 4,
     "reason": "CSS 主题过渡动画窗口（颜色切换需等过渡完成）"
+  },
+  "e2e/a11y-dark.e2e.ts": {
+    "max": 1,
+    "reason": "暗色主题令牌与组件重绘的绘制稳定窗口（axe 色彩对比扫描前）"
   }
 }

@@ -47,6 +47,31 @@ const syncTreePaneHeight = () => {
   if (Math.abs((Number.parseFloat(box.style.marginTop) || 0) - marginTop) > 1) {
     box.style.marginTop = `${marginTop}px`;
   }
+  // 中央分隔条同步收进卡片范围：它默认拉伸到分栏容器全高，会高出卡片上缘
+  // 一截（表格卡上外边距外吸形成的 8px 落差）
+  const resizerEl = paneEl.parentElement?.querySelector<HTMLElement>(
+    ".splitter-pane-resizer"
+  );
+  if (resizerEl) {
+    const marginBottom = Math.max(
+      0,
+      Math.round(paneRect.bottom - pageRect.bottom)
+    );
+    if (
+      Math.abs(
+        (Number.parseFloat(resizerEl.style.marginTop) || 0) - marginTop
+      ) > 1
+    ) {
+      resizerEl.style.marginTop = `${marginTop}px`;
+    }
+    if (
+      Math.abs(
+        (Number.parseFloat(resizerEl.style.marginBottom) || 0) - marginBottom
+      ) > 1
+    ) {
+      resizerEl.style.marginBottom = `${marginBottom}px`;
+    }
+  }
   if (treeSyncVerifyPasses < 3) {
     treeSyncVerifyPasses += 1;
     requestAnimationFrame(() => {

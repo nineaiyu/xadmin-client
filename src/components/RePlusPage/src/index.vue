@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, nextTick, ref, watch, type Ref } from "vue";
+import { computed, nextTick, ref, toRef, watch, type Ref } from "vue";
 import PureTable from "@pureadmin/table";
 import { usePlusPage } from "./utils/hook";
 import { RePlusPageProps } from "./utils/types";
@@ -242,13 +242,18 @@ const searchInlineActions = ref(!deviceDetection());
 const searchShowNumber = computed(() =>
   deviceDetection() ? 1 : searchInlineActions.value ? 2 : 3
 );
-useResizeObserver(searchCardRef as unknown as Ref<HTMLDivElement>, entries => {
-  const width = entries[0]?.contentRect?.width ?? 0;
-  // 隐藏容器（下拉弹层收起时）宽度为 0，不判档：沿用上次稳定档位，
-  // 否则弹层每次展开都会从三列闪跳成一行
-  if (width <= 0) return;
-  searchInlineActions.value = width >= 660;
-});
+// useResizeObserver 的签名要求 ElementRef<HTMLDivElement>（库内对空值直接跳过），
+// 模板 ref 语法上必可空：用 getter 收窄元素类型，运行时语义不变
+useResizeObserver(
+  toRef(() => searchCardRef.value as HTMLDivElement),
+  entries => {
+    const width = entries[0]?.contentRect?.width ?? 0;
+    // 隐藏容器（下拉弹层收起时）宽度为 0，不判档：沿用上次稳定档位，
+    // 否则弹层每次展开都会从三列闪跳成一行
+    if (width <= 0) return;
+    searchInlineActions.value = width >= 660;
+  }
+);
 
 const getTreeProps = () => resolveTreeProps(treeProps);
 
