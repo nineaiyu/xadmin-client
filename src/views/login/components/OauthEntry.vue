@@ -48,10 +48,14 @@ const goAuthorize = (key: string) => {
 <template>
   <div v-if="providers.length > 0" class="oauth-entry">
     <el-divider>{{ t("login.thirdPartyLogin") }}</el-divider>
-    <div class="flex flex-wrap justify-center gap-2">
+    <!-- 与下方「验证码登录 / 注册」行同构：整行等分（单个 provider 占满整行、
+         多个均分），避免单个 provider 渲染成居中孤块的小按钮；相邻按钮间距
+         沿用 EP 默认 sibling margin，与底部入口行一致 -->
+    <div class="flex w-full">
       <el-button
         v-for="item in providers"
         :key="item.key"
+        class="flex-1"
         plain
         @click="goAuthorize(item.key)"
       >

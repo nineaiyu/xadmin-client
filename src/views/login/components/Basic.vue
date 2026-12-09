@@ -310,14 +310,15 @@ onMounted(() => {
            服务整体禁用时全部隐藏(目标页同样是「服务已禁止」,保留即成死循环点击面) -->
       <Motion v-if="accessEnabled && visibleOperates.length" :delay="300">
         <!-- 普通容器而非 el-form-item：本块在 el-form 之外（无表单上下文，
-             label 关联与校验挂载语义均失效，EP 不保证该用法的前向兼容）；
-             mb-4 承接原 el-form-item 的下间距（18px → 刻度内 16px） -->
-        <div class="w-full mb-4">
-          <div class="w-full h-5 flex-bc">
+             label 关联与校验挂载语义均失效，EP 不保证该用法的前向兼容）。
+             行距走上/下外边距（mt-4/mb-4，16px 刻度）：此前由 h-5 定高容器 +
+             按钮 mt-4 拼出的行距会让按钮上溢压住上方第三方登录按钮（实测重叠 2px） -->
+        <div class="w-full my-4">
+          <div class="w-full flex-bc">
             <el-button
               v-for="item in visibleOperates"
               :key="item.page"
-              class="w-full mt-4!"
+              class="w-full"
               size="default"
               @click="loginPageStore.SET_CURRENT_PAGE(item.page)"
             >
