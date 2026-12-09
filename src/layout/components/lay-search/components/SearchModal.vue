@@ -23,6 +23,7 @@ import { usePermissionStoreHook } from "@/store/modules/permission";
 import { cloneDeep, isAllEmpty, storageLocal } from "@pureadmin/utils";
 import { hasAuth } from "@/router/utils";
 import { searchGlobal, type GlobalSearchGroup } from "@/api/system/search";
+import SearchGlobalResults from "./SearchGlobalResults.vue";
 import { useRenderIcon } from "@/components/ReIcon/src/hooks";
 import SearchIcon from "~icons/ri/search-line";
 import AskAiIcon from "~icons/ri/robot-2-line";
@@ -430,35 +431,12 @@ function handleDrag(item: dragItem) {
           :options="resultOptions"
           @click="handleEnter"
         />
-        <div v-if="globalSearchAuth && keyword && globalGroups.length">
-          <div class="px-5 py-1.5 text-xs text-fg-muted">
-            {{ t("search.globalResult") }}
-          </div>
-          <div v-for="group in globalGroups" :key="group.key">
-            <div class="flex-bc px-5 py-1 text-xs text-fg-muted">
-              <span>{{ group.label }}</span>
-              <span>{{ group.total }}</span>
-            </div>
-            <div
-              v-for="item in group.items"
-              :id="paletteOptionId(`global:${group.key}:${item.pk}`)"
-              :key="item.pk"
-              class="mx-2.5 my-0.5 flex cursor-pointer items-center gap-2 rounded px-2.5 py-1.5 text-sm hover:bg-fill-muted"
-              :class="{
-                'bg-fill-muted':
-                  globalActive === `global:${group.key}:${item.pk}`
-              }"
-              role="option"
-              :aria-selected="globalActive === `global:${group.key}:${item.pk}`"
-              :data-testid="`global-search-item-${group.key}`"
-              @click="goGlobalResult(group)"
-            >
-              <span class="truncate text-fg">
-                {{ item.text }}
-              </span>
-            </div>
-          </div>
-        </div>
+        <SearchGlobalResults
+          v-if="globalSearchAuth && keyword && globalGroups.length"
+          :groups="globalGroups"
+          :active-key="globalActive"
+          @select="goGlobalResult"
+        />
         <!-- 问 AI：搜索词不是菜单/实体命中时的自然语言出口（权限同问答入口） -->
         <div
           v-if="askAiAuth && keyword"

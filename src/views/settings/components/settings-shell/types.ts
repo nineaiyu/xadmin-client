@@ -42,6 +42,12 @@ export interface settingItemProps {
   /** 表单字段白名单（按后端字段名精确匹配）：设置页按渠道拆分页签时各页签只渲染自己的字段；缺省渲染全部 */
   fields?: string[];
   autoSubmit?: boolean;
+  /**
+   * 表单容器最大宽度（px）：缺省沿用内置 760px 窄栏（设置项以长标签 + 单列表单
+   * 为主）。字段少且为短控件的面板（如基本设置）可放宽到 1000px 级，并配合
+   * `columnDecorator` 给短控件分配半宽列，避免宽屏下大片留白。
+   */
+  formMaxWidth?: number;
   /** 是否允许读取配置（缺省沿用 auth.retrieve；用于 list 权限即代表可读的配置接口） */
   canRead?: boolean;
   formProps?: object;

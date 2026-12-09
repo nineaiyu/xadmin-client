@@ -2965,6 +2965,7 @@ setting:
 
 settingBasic:
   title: 基本设置
+  desc: 站点访问地址、字段/数据权限开关与数据导出上限；保存后即时生效
 
 settingWatermark:
   title: 水印设置

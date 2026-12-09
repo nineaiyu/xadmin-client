@@ -2965,6 +2965,7 @@ setting:
 
 settingBasic:
   title: Basic Settings
+  desc: Site URL, field/data permission switches and the data export cap; changes take effect immediately after saving
 
 settingWatermark:
   title: Watermark Settings

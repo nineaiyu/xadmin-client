@@ -7,6 +7,8 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import type { FieldValues } from "plus-pro-components";
 import { useWatermarkStoreHook } from "@/store/modules/watermark";
+import type { PageColumn } from "@/components/RePlusPage";
+import { type FormFieldSpan } from "@/utils/formSpan";
 import Setting from "@/views/settings/components/settings-shell/index.vue";
 import {
   settingItemProps,
@@ -73,15 +75,41 @@ const monitorItem: settingItemProps = {
 /** 水印页签按独立权限位显隐：两个权限位都没有时不渲染（避免进入只读拒绝页签） */
 const canReadWatermark = watermarkAuth.retrieve || watermarkAuth.partialUpdate;
 
+/**
+ * 基本面板的窄字段并排（中屏起两列，宽屏同样两列）：面板只有 4 项、其中三项是
+ * 开关 / 数值短控件，单列 760px 窄栏在宽屏下右半屏留白明显。开关与导出上限给
+ * 半宽列（标签 260px + 控件仍有余量），站点地址保持整行。
+ */
+const SPAN_HALF: FormFieldSpan = {
+  xs: 24,
+  sm: 24,
+  md: 12,
+  lg: 12,
+  xl: 12
+};
+const HALF_WIDTH_FIELDS = new Set([
+  "PERMISSION_FIELD_ENABLED",
+  "PERMISSION_DATA_ENABLED",
+  "EXPORT_MAX_LIMIT"
+]);
+const decorateBasicColumn = (column: PageColumn) => {
+  if (HALF_WIDTH_FIELDS.has(String(column.prop))) {
+    column["colProps"] = SPAN_HALF;
+  }
+};
+
 const panes = computed<settingsPane[]>(() => [
   {
     key: "basic",
     label: t("settingBasic.title"),
+    desc: t("settingBasic.desc"),
     item: {
       auth: basicAuth,
       api: settingsBasicApi,
       localeName: "settingBasic",
-      fields: basicFields
+      fields: basicFields,
+      formMaxWidth: 1040,
+      columnDecorator: decorateBasicColumn
     }
   },
   ...(canReadWatermark

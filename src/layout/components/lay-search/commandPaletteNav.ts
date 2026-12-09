@@ -1,8 +1,25 @@
 import { ref, watch, type ComputedRef, type Ref, type ShallowRef } from "vue";
 import type { Router } from "vue-router";
-import type { GlobalSearchGroup } from "@/api/system/search";
+import type { GlobalSearchGroup, GlobalSearchItem } from "@/api/system/search";
 import type { NavTarget } from "./commandPaletteRegistry";
 import type { optionsItem } from "./types";
+
+/**
+ * 全局命中条目的次要信息（meta 各值以「 · 」拼接后展示在主文本右侧）：
+ * 用户组的 meta 是昵称（`demo_0001` 后跟「张三」才可辨认），岗位是编码，
+ * 审批/日志是模块与状态——均为分组声明辅证字段，空值不占位。
+ */
+export function globalItemMeta(
+  item: Pick<GlobalSearchItem, "meta"> | null | undefined
+): string {
+  const meta = item?.meta;
+  if (!meta) return "";
+  return Object.values(meta)
+    .filter(value => value !== null && value !== undefined)
+    .map(value => String(value).trim())
+    .filter(Boolean)
+    .join(" · ");
+}
 
 /** 导航目标的来源快照（纯函数入参，便于单测直测） */
 type NavSources = {

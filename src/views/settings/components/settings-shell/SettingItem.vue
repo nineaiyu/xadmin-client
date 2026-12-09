@@ -44,6 +44,7 @@ const props = withDefaults(defineProps<settingItemProps>(), {
   localeName: "",
   autoSubmit: true,
   canRead: undefined,
+  formMaxWidth: undefined,
   formProps: () => ({}),
   queryParams: () => ({}),
   refreshKey: 0,
@@ -318,6 +319,7 @@ const handleTest = () => {
       :default-values="cloneDeep(addOrEditData.defaultData)"
       :row-props="{ gutter: 24 }"
       class="setting-form"
+      :style="formMaxWidth ? { maxWidth: `${formMaxWidth}px` } : undefined"
       :label-position="isNarrow ? 'top' : 'right'"
       :label-width="isNarrow ? 'auto' : LABEL_WIDTH"
       :has-footer="auth.partialUpdate"

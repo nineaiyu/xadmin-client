@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { computed, defineComponent, nextTick, ref, shallowRef } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 import type { GlobalSearchGroup } from "@/api/system/search";
-import { createNavController } from "../commandPaletteNav";
+import { createNavController, globalItemMeta } from "../commandPaletteNav";
 import type { optionsItem } from "../types";
 
 const Blank = defineComponent({ render: () => null });
@@ -284,5 +284,25 @@ describe("命令面板导航：边界", () => {
     expect(fixture.push).not.toHaveBeenCalled();
     expect(fixture.saveHistory).not.toHaveBeenCalled();
     expect(fixture.handleClose).not.toHaveBeenCalled();
+  });
+});
+
+describe("globalItemMeta 全局命中次要信息", () => {
+  it("meta 各值以「 · 」拼接（用户组展示昵称，审批组展示模块与状态）", () => {
+    expect(globalItemMeta({ meta: { nickname: "张三" } })).toBe("张三");
+    expect(
+      globalItemMeta({ meta: { module: "入职审批", status: "已完成" } })
+    ).toBe("入职审批 · 已完成");
+  });
+
+  it("空值 / 空白值不占位，缺失 meta 返回空串", () => {
+    expect(globalItemMeta({ meta: { nickname: null } })).toBe("");
+    expect(globalItemMeta({ meta: { a: "", b: "  " } })).toBe("");
+    expect(globalItemMeta({ meta: {} })).toBe("");
+    expect(globalItemMeta(null)).toBe("");
+  });
+
+  it("数字值转字符串保留", () => {
+    expect(globalItemMeta({ meta: { status_code: 500 } })).toBe("500");
   });
 });

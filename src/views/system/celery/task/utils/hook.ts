@@ -10,6 +10,7 @@ import {
 import { useTaskFormColumns } from "./useTaskFormColumns";
 import { useTaskRowActions } from "./useTaskRowActions";
 import { useTaskToolbar } from "./useTaskToolbar";
+import { applyTaskColumnWidths } from "./taskColumnWidths";
 
 export function useTask() {
   const switchLoadMap = ref({});
@@ -28,7 +29,7 @@ export function useTask() {
       "enable"
     ],
     columns: ({ t, api, auth, tableRef, columns }) =>
-      formatPageColumns(columns, {
+      formatPageColumns(applyTaskColumnWidths(columns), {
         /**
          * 启用状态列：覆盖框架通用布尔开关（partialUpdate），统一走 enable 动作，
          * 保证启停只由 enable:SystemTask 授权，并触发 django_celery_beat 的保存信号。
