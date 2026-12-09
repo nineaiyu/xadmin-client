@@ -31,6 +31,19 @@ async function openPage(page: Page) {
   await expect(page.getByText("系统管理").first()).toBeVisible({
     timeout: 15_000
   });
+  // 整页不留外层滚动条：树高度让位必须覆盖页脚实际高度（曾恒定溢出 2px）
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const wrap = document
+            .querySelector("#main-content")
+            ?.closest<HTMLElement>(".el-scrollbar__wrap");
+          return wrap ? wrap.scrollHeight - wrap.clientHeight : 0;
+        }),
+      { timeout: 10_000 }
+    )
+    .toBeLessThanOrEqual(1);
 }
 
 /** 工具栏「更多 → 重新加载」：局部 upsert 被迟到的全量拉取覆盖时重新拉取 */
