@@ -152,7 +152,8 @@ const BASELINE = {
   "src/components/RePlusPage/src/components/PhoneInput.vue": 1,
   "src/components/RePlusPage/src/components/SavedViewMenu.vue": 1,
   "src/components/RePlusPage/src/index.vue": 1,
-  "src/components/RePlusPage/src/page-shell.scss": 1,
+  // page-shell.scss：搜索区高度占位 122；操作列同行/图标档断点 660/740（内容盒）
+  "src/components/RePlusPage/src/page-shell.scss": 3,
   "src/components/ReScrollbar/src/index.vue": 1,
   "src/components/ReSliderCaptcha/src/index.vue": 1,
   "src/layout/components/lay-content/index.vue": 1,

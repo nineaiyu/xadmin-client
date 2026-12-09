@@ -252,7 +252,7 @@ function onKeydown(event: KeyboardEvent, key: string) {
 
   &.is-active {
     font-weight: var(--font-weight-medium);
-    color: var(--el-color-primary);
+    color: var(--primary-text);
     background-color: var(--el-fill-color-light);
   }
 }

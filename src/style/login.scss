@@ -87,12 +87,21 @@
 .login-form {
   width: 360px;
 
+  /* 视觉方向规范 · 登录页：输入与主按钮统一大号控件高度（EP 缺省 32px） */
+  .el-input__wrapper {
+    min-height: var(--el-component-size-large);
+  }
+
+  .el-button {
+    height: var(--el-component-size-large);
+  }
+
   h2 {
     margin: var(--space-4) 0;
 
     // 站点标题的等宽展示字体走令牌（原为硬编码 Consolas/Monaco 栈）
     font: bold 200% var(--font-family-mono);
-    color: hsl(var(--fg-subtle));
+    color: hsl(var(--fg));
     text-transform: uppercase;
   }
 }

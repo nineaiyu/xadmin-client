@@ -40,7 +40,7 @@ function createRerunButton(deps: RecordButtonsDeps): OperationButtonsRow {
   return {
     text: t("taskCenter.rerun"),
     code: "rerun",
-    props: { type: "warning", link: true },
+    props: { type: "primary", link: true },
     show: row => canRerun && isRerunnable(row),
     onClick: async ({ row }) => {
       const res = await taskCenterApi

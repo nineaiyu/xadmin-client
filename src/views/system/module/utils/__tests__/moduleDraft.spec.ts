@@ -53,7 +53,7 @@ describe("模块等级渲染映射", () => {
     expect(moduleLevelKey("core")).toBe("levelCore");
     expect(moduleLevelKey("standard")).toBe("levelStandard");
     expect(moduleLevelKey("optional")).toBe("levelOptional");
-    expect(moduleLevelTagType("optional")).toBe("warning");
+    expect(moduleLevelTagType("optional")).toBe("info");
   });
 
   it("等级缺省 / 未知时回退，不产出 systemModule.undefined 词条", () => {

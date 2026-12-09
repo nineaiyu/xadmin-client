@@ -14,15 +14,6 @@ export type ExecutionRow = {
   time_cost?: number | null;
 };
 
-/** 产物类型标签语义色（非产物任务为「任务」默认色） */
-export const PRODUCT_TAG_TYPE: Record<
-  string,
-  "primary" | "success" | "warning"
-> = {
-  export: "success",
-  import: "warning"
-};
-
 /** 取消/重跑权限点：挂执行历史菜单下，不能靠组件名推导 */
 export const PERM_CANCEL = "cancel:SystemTaskExecution";
 export const PERM_RERUN = "rerun:SystemTaskExecution";

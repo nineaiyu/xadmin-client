@@ -69,14 +69,14 @@ export function useKnowledgeButtons({
       {
         text: t("aiKnowledge.batchEnable"),
         code: "batchEnable",
-        props: { type: "success", plain: true, icon: useRenderIcon(Check) },
+        props: { plain: true, icon: useRenderIcon(Check) },
         onClick: batchToggle(true),
         show: () => canBatchToggle && hasSelection.value
       },
       {
         text: t("aiKnowledge.batchDisable"),
         code: "batchDisable",
-        props: { type: "warning", plain: true, icon: useRenderIcon(Close) },
+        props: { plain: true, icon: useRenderIcon(Close) },
         onClick: batchToggle(false),
         show: () => canBatchToggle && hasSelection.value
       }

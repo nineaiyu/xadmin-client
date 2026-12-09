@@ -60,7 +60,7 @@ const filterText = computed(() => {
     </div>
     <div v-if="runnable" class="mt-2">
       <el-button
-        type="success"
+        type="primary"
         size="small"
         data-testid="ai-nl-run"
         :loading="running"

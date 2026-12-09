@@ -159,6 +159,7 @@ function notifyEmpty() {
     <el-select
       v-model="selected"
       data-testid="codegen-plan-select"
+      :aria-label="t('codegen.planPick')"
       size="small"
       clearable
       filterable

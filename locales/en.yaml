@@ -2811,6 +2811,7 @@ welcome:
   dataScopeLimited: Some statistics show 0 because you lack data permissions. Contact an administrator to configure data scope.
   operateLog: Log of operations
   userAnalysis: Overview of user analysis
+  periodOverview: User overview by period
   registerUser: Number of Registered Users
   activeUser: Number of Active Users
   today: Today

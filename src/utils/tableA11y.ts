@@ -28,7 +28,6 @@ export function syncTableA11y(
   const tables = root.querySelectorAll<HTMLTableElement>(
     "table.el-table__header, table.el-table__body"
   );
-  if (tables.length === 0) return 0;
 
   const desc = root.matches(`[${TABLE_A11Y_DESC_ATTR}]`)
     ? root
@@ -48,6 +47,33 @@ export function syncTableA11y(
       table.removeAttribute("aria-describedby");
     }
   });
+
+  // 表体滚动区可聚焦（axe scrollable-region-focusable）：内容溢出时键盘用户需要
+  // 能聚焦后用方向键滚动；不溢出时移除，避免给每张表凭空插入 Tab 停留点。
+  root
+    .querySelectorAll<HTMLElement>(
+      ".el-table__body-wrapper .el-scrollbar__wrap"
+    )
+    .forEach(wrap => {
+      const scrollable =
+        wrap.scrollHeight > wrap.clientHeight + 1 ||
+        wrap.scrollWidth > wrap.clientWidth + 1;
+      if (scrollable) {
+        if (wrap.getAttribute("tabindex") !== "0") {
+          wrap.setAttribute("tabindex", "0");
+        }
+        if (wrap.getAttribute("role") !== "group") {
+          wrap.setAttribute("role", "group");
+        }
+        if (label && wrap.getAttribute("aria-label") !== label) {
+          wrap.setAttribute("aria-label", label);
+        }
+      } else {
+        wrap.removeAttribute("tabindex");
+        wrap.removeAttribute("role");
+        wrap.removeAttribute("aria-label");
+      }
+    });
 
   return tables.length;
 }

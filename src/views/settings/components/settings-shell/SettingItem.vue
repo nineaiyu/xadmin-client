@@ -336,11 +336,7 @@ const handleTest = () => {
           @click="handleSubmit"
           >{{ t("buttons.save") }}
         </el-button>
-        <el-button
-          v-if="auth.test"
-          type="success"
-          :loading="testLoading"
-          @click="handleTest"
+        <el-button v-if="auth.test" :loading="testLoading" @click="handleTest"
           >{{ t("buttons.test") }}
         </el-button>
       </template>

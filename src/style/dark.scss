@@ -8,6 +8,30 @@
  * 组件覆写，且取值一律引用语义令牌，不写颜色字面量。
  */
 html.dark {
+  /* 画布底色：暗色由 UA color-scheme 绘制，DOM 背景为透明链——axe 对比度审计
+     会按白色估算透明背景（暗色文字误判）；显式给出根背景，与视觉一致且可审计 */
+  background-color: hsl(var(--bg-page));
+
+  /* 主色作为文字色：EP 链接与文字按钮仍取 --el-color-primary（深色表面 ~2.9:1），
+     统一改用提亮后的语义槽 --primary-text（跟随自定义主色） */
+  .el-link--primary {
+    --el-link-text-color: var(--primary-text);
+  }
+
+  .el-button--primary.is-link,
+  .el-button--primary.is-text {
+    --el-button-text-color: var(--primary-text);
+  }
+
+  /* 浅底主色按钮（plain）：浅主色底上主色文字在暗色下同样不足，文字走提亮槽 */
+  .el-button--primary.is-plain {
+    --el-button-text-color: var(--primary-text);
+  }
+
+  .el-checkbox.is-checked .el-checkbox__label {
+    color: var(--primary-text);
+  }
+
   .navbar,
   .tags-view,
   .contextmenu,

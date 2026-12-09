@@ -196,7 +196,7 @@ watch(
         </div>
       </div>
     </div>
-    <div class="w-full flex-c absolute bottom-3 text-sm text-fg-muted">
+    <div class="w-full flex-c absolute bottom-3 text-xs text-fg-muted">
       {{ t("login.copyright", { year: new Date().getFullYear() }) }}
       <a
         class="hover:text-primary!"

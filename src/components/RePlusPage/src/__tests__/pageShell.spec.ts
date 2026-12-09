@@ -228,8 +228,8 @@ describe("RePlusPage 页面壳：搜索卡片", () => {
     expect(search.props("colProps")).toEqual({
       xs: 24,
       sm: 12,
-      md: 6,
-      lg: 6,
+      md: 8,
+      lg: 8,
       xl: 6
     });
     expect(search.props("rowProps")).toEqual({ gutter: 24 });

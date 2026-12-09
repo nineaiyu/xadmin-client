@@ -2811,6 +2811,7 @@ welcome:
   dataScopeLimited: 部分统计因缺少数据权限显示为 0，请联系管理员配置数据范围
   operateLog: 操作日志
   userAnalysis: 用户分析概览
+  periodOverview: 用户周期概览
   registerUser: 注册人数
   activeUser: 活跃人数
   today: 当天

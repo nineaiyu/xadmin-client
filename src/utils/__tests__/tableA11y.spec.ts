@@ -72,6 +72,48 @@ describe("syncTableA11y", () => {
   });
 });
 
+describe("syncTableA11y · 表体滚动区可聚焦", () => {
+  it("内容溢出时补 tabindex/role/名称，不溢出时移除（幂等）", () => {
+    const root = mount(`
+      <div class="el-table__body-wrapper">
+        <div class="el-scrollbar__wrap"></div>
+      </div>
+    `);
+    const wrap = root.querySelector<HTMLElement>(".el-scrollbar__wrap")!;
+    const setSize = (sh: number, ch: number, sw = 0, cw = 0) => {
+      Object.defineProperty(wrap, "scrollHeight", {
+        value: sh,
+        configurable: true
+      });
+      Object.defineProperty(wrap, "clientHeight", {
+        value: ch,
+        configurable: true
+      });
+      Object.defineProperty(wrap, "scrollWidth", {
+        value: sw,
+        configurable: true
+      });
+      Object.defineProperty(wrap, "clientWidth", {
+        value: cw,
+        configurable: true
+      });
+    };
+
+    setSize(600, 300);
+    syncTableA11y(root, "用户管理");
+    syncTableA11y(root, "用户管理");
+    expect(wrap.getAttribute("tabindex")).toBe("0");
+    expect(wrap.getAttribute("role")).toBe("group");
+    expect(wrap.getAttribute("aria-label")).toBe("用户管理");
+
+    setSize(300, 300);
+    syncTableA11y(root, "用户管理");
+    expect(wrap.hasAttribute("tabindex")).toBe(false);
+    expect(wrap.hasAttribute("role")).toBe(false);
+    expect(wrap.hasAttribute("aria-label")).toBe(false);
+  });
+});
+
 describe("syncPaginationA11y", () => {
   it("空根节点或空标签直接返回 0", () => {
     expect(syncPaginationA11y(null, "每页条数")).toBe(0);

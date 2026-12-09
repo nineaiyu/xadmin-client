@@ -81,7 +81,7 @@ function detailOf(row: RecordType): string {
           <el-tag
             v-if="row.online === true || row.online === false"
             size="small"
-            :type="row.online ? 'primary' : 'info'"
+            :type="row.online ? 'success' : 'info'"
           >
             {{ row.online ? t("labels.online") : t("labels.offline") }}
           </el-tag>

@@ -297,6 +297,10 @@ export async function loginWithForm(page: Page, creds: Credentials = ADMIN) {
   await page.context().clearCookies();
   const accountInput = page.getByPlaceholder("账号");
   await page.goto("/#/login");
+  // hash 导航不会重建 SPA：clearCookies 后旧页面的内存用户态 / 竞价中的 WS 与旧请
+  // 求会与新登录流程竞争（并行高负载下 webkit 实测「登录已成功但路由卡在登录页」）。
+  // 强制一次硬刷新，保证登录页从干净的应用实例开始。
+  await page.reload();
   // 登录表单依赖站点配置：配置请求失败/被拖慢时登录页会落到「当前服务器不允许登录」
   // 分支（等价于 config 为空），此时重载一次重新拉取即可恢复——属已知瞬态，
   // 不在用例里硬等或多点一次（全量跑 + 一个页面内二次登录时概率升高）
@@ -318,21 +322,40 @@ export async function loginWithForm(page: Page, creds: Credentials = ADMIN) {
   };
 
   await fillAndSubmit();
-  // hash 路由：登录成功后离开 #/login。上限给足 30s：并行分片（e2e-parallel）
+  // hash 路由：登录成功后离开 #/login。上限给足 45s：并行分片（e2e-parallel）
   // 高负载下登录 POST + 路由拉取可能超过 15s（auto-retry 断言的上界，非盲等）。
   //
   // 登录页可能在「填表」与「提交」之间被整页重载（站点配置/路由快照版本校验、
   // 并行高负载下的慢请求），表现为输入被清空、提交后只剩「请输入账号/密码」。
-  // 检测到表单校验错误就重新填表提交；真实口令错误会再次失败并由最终断言暴露。
-  await expect(async () => {
+  // 输入被清空或出现校验错误都重新填表提交；真实口令错误会再次失败并由最终断言暴露。
+  const loginSettled = await expect(async () => {
+    const accountValue = await accountInput.inputValue().catch(() => "");
+    const passwordValue = await passwordInput.inputValue().catch(() => "");
     const formReset = await page
       .locator(".el-form-item__error")
       .first()
       .isVisible()
       .catch(() => false);
-    if (formReset) await fillAndSubmit();
+    if (!accountValue || !passwordValue || formReset) await fillAndSubmit();
     await expect(page).not.toHaveURL(/#\/login/, { timeout: 3_000 });
-  }).toPass({ timeout: 30_000 });
+  })
+    .toPass({ timeout: 45_000 })
+    .then(
+      () => true,
+      () => false
+    );
+
+  if (!loginSettled) {
+    // 会话已建立但路由仍卡在登录页（webkit 并行高负载下的路由挂起）：
+    // 硬跳应用壳兜底一次；无会话（登录请求失败）则保留原失败由用例暴露
+    const cookies = await page.context().cookies();
+    const hasSession = cookies.some(
+      cookie => cookie.name === "X-Token" || cookie.name === "multiple-tabs"
+    );
+    if (!hasSession) throw new Error("登录失败：表单提交后未建立会话");
+    await page.goto("/");
+    await expect(page).not.toHaveURL(/#\/login/, { timeout: 15_000 });
+  }
   await healSharedLocale(page);
 }
 

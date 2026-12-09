@@ -27,7 +27,7 @@ export function useScreenButtons(deps: {
       {
         text: t("dataScreen.display"),
         code: "display",
-        props: { type: "success", link: true },
+        props: { type: "primary", link: true },
         onClick: ({ row }) => deps.display(row as ScreenItem),
         index: 10,
         show: true
@@ -44,7 +44,7 @@ export function useScreenButtons(deps: {
       {
         text: t("dataScreen.remoteControl"),
         code: "command",
-        props: { type: "warning", link: true },
+        props: { type: "primary", link: true },
         onClick: ({ row }) => deps.openControl(row as ScreenItem),
         index: 15,
         show: deps.canCommand

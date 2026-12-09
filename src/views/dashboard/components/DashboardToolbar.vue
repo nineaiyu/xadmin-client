@@ -86,7 +86,7 @@ const { t } = useI18n();
       </el-button>
       <el-button
         v-if="editing"
-        type="success"
+        type="primary"
         :loading="saving"
         @click="emit('save')"
       >
