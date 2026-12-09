@@ -67,7 +67,6 @@ export function useFlow(tableRef: Ref) {
         text: t("systemApprovalFlow.versionsTitle"),
         code: "versions",
         props: {
-          type: "info",
           icon: useRenderIcon(Clock),
           link: true
         },

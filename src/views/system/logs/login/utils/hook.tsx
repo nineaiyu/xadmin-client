@@ -74,6 +74,7 @@ export function useLoginLog() {
           {
             text: t("logsLogin.sessionManage"),
             code: "sessionManage",
+            props: { link: true },
             show: row => showSessionManage(canViewOnline, row),
             onClick: ({ row }) =>
               router.push({

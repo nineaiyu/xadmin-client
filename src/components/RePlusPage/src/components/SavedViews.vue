@@ -309,7 +309,6 @@ defineExpose({ reload: load });
         :loading="loading"
         :type="activeName ? 'primary' : ''"
         :plain="!!activeName"
-        class="mr-3"
         data-testid="saved-view-trigger"
       >
         <span class="inline-block max-w-40 truncate align-middle">{{

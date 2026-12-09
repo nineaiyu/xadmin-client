@@ -30,7 +30,7 @@
   .el-menu--inline
   .el-sub-menu__title,
 .sidebar-container.is-two-column .sidebar-main .el-sub-menu .el-menu-item {
-  min-width: var(--sidebar-width);
+  min-width: var(--sidebar-secondary-width);
 }
 
 /* 窄列菜单项：竖排布局（覆盖公共菜单的横向项高与缩进） */

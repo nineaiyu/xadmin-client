@@ -136,8 +136,8 @@ const forwardChange = (payload: TableBarChangePayload) =>
         </el-space>
       </template>
       <template #buttons>
-        <div class="flex">
-          <div v-if="selectedNum > 0" v-motion-fade class="mr-3 flex">
+        <div class="plus-toolbar-actions">
+          <div v-if="selectedNum > 0" v-motion-fade class="flex">
             <el-popconfirm
               v-if="auth.batchDestroy"
               :title="t('buttons.batchDeleteConfirm', { count: selectedNum })"
@@ -189,3 +189,18 @@ const forwardChange = (payload: TableBarChangePayload) =>
     </PureTableBar>
   </el-scrollbar>
 </template>
+
+<style lang="scss" scoped>
+/* 工具栏动作区统一间距：直接子元素（按钮组件 / 回收站包裹层 / 页面插槽）一律
+   用容器 gap 间隔；清掉 EP「相邻按钮左右边距」与组件根的历史 mr-3 零散边距，
+   避免「跨组件包裹层（如回收站 span）相邻按钮丢间距」与「双份边距」并存。 */
+.plus-toolbar-actions {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+
+  :deep(.el-button + .el-button) {
+    margin-left: 0;
+  }
+}
+</style>

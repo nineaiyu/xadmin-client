@@ -48,7 +48,7 @@ export function useFileButtons({
         code: "upload",
         text: t("systemUploadFile.upload"),
         props: {
-          type: "success",
+          type: "primary",
           icon: useRenderIcon(Upload)
         },
         onClick: () => {
@@ -82,7 +82,6 @@ export function useFileButtons({
         text: t("tag.batchAssignTitle"),
         code: "batchTags",
         props: {
-          type: "primary",
           icon: useRenderIcon(Tag),
           plain: true
         },

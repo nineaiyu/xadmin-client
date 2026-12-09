@@ -170,7 +170,7 @@ describe("useDataPermission 列装配", () => {
 
     const scoped = cell("menu_count", { menu_count: 2 }) as VNodeLike;
     expect(textOf(scoped)).toBe('systemPermission.list.scopeApis:{"count":2}');
-    expect(scoped.props?.type).toBe("success");
+    expect(scoped.props?.type).toBe("info");
   });
 
   it("统计列按列 key 取行值，缺失回落 0", () => {

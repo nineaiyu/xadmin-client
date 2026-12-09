@@ -50,7 +50,7 @@ export function useAiProfileButtons({
       {
         text: t("aiConfig.deactivate"),
         code: "deactivate",
-        props: { type: "info", link: true },
+        props: { type: "warning", link: true },
         onClick: ({ row }) => deactivate(row as AiProfileItem),
         index: -40,
         show: row => Boolean(canDeactivate && (row as AiProfileItem).is_active)
@@ -58,7 +58,7 @@ export function useAiProfileButtons({
       {
         text: t("aiConfig.test"),
         code: "test",
-        props: { type: "success", link: true },
+        props: { link: true },
         onClick: ({ row }) => testProfile(row as AiProfileItem),
         index: -30,
         show: canTest
@@ -66,7 +66,7 @@ export function useAiProfileButtons({
       {
         text: t("aiConfig.manage"),
         code: "manage",
-        props: { type: "primary", link: true },
+        props: { link: true },
         onClick: ({ row }) => openProfilePanel(row as AiProfileItem),
         index: -15,
         // 只读角色（仅 list）打开抽屉无任何可用动作，隐藏入口避免死交互

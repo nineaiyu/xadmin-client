@@ -56,7 +56,6 @@ export function useUserButtons({
         text: t("systemUser.manage"),
         code: "manage",
         props: {
-          type: "primary",
           icon: useRenderIcon(Setting),
           link: true
         },

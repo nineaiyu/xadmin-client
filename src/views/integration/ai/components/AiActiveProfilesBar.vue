@@ -9,7 +9,7 @@ import {
   type AiProfileItem
 } from "@/api/ai/ai";
 import { capabilityTagItems } from "../utils/capabilities";
-import { purposeLabelKey, purposeTagType } from "../utils/purpose";
+import { purposeLabelKey } from "../utils/purpose";
 
 /**
  * 当前生效链路头条：档案表格上方的「全局状态卡」。
@@ -104,7 +104,11 @@ const activePurposes = computed(() => {
   >
     <!-- 全局总开关：只有拿到真实配置才渲染启用/停用，403/失败显示未知 -->
     <template v-if="settingsState === 'ready'">
-      <el-tag :type="assistantEnabled ? 'success' : 'info'" effect="light">
+      <el-tag
+        size="small"
+        :type="assistantEnabled ? 'success' : 'info'"
+        effect="light"
+      >
         {{ t("aiConfig.assistantEnabled") }}：
         {{
           assistantEnabled ? t("aiConfig.profileOn") : t("aiConfig.profileOff")
@@ -144,7 +148,7 @@ const activePurposes = computed(() => {
     <!-- 按用途展示生效档案 -->
     <template v-for="item in activePurposes" :key="item.purpose">
       <template v-if="item.row">
-        <el-tag :type="purposeTagType(item.purpose)" effect="dark" size="small">
+        <el-tag type="info" effect="dark" size="small">
           {{ t(purposeLabelKey(item.purpose)) }}
         </el-tag>
         <span class="text-sm font-medium">{{ item.row.name }}</span>

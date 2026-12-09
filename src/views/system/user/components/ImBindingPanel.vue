@@ -144,7 +144,7 @@ onMounted(load);
           :key="item.pk"
           class="flex items-center gap-2 mb-1"
         >
-          <el-tag>{{ item.provider }}</el-tag>
+          <el-tag size="small">{{ item.provider }}</el-tag>
           <span>{{ item.subject }}</span>
           <el-button
             v-if="canUnbind"

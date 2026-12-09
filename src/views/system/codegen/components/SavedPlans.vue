@@ -178,7 +178,7 @@ function notifyEmpty() {
           <el-tag
             v-if="plan.isShared"
             size="small"
-            type="success"
+            type="info"
             class="shrink-0"
           >
             {{ t("codegen.planShared") }}

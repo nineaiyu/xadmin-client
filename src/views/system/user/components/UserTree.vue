@@ -8,7 +8,6 @@ import { computed, getCurrentInstance, ref, watch } from "vue";
 import type { TreeInstance, TreeNodeData } from "element-plus";
 import {
   COMPACT_SCROLL_HEIGHT,
-  DESKTOP_CONTAINER_MIN_HEIGHT,
   DESKTOP_SCROLL_HEIGHT
 } from "../utils/userTreeHeight";
 
@@ -121,7 +120,6 @@ watch(
 <template>
   <div
     v-loading="props.treeLoading"
-    :style="props.compact ? undefined : DESKTOP_CONTAINER_MIN_HEIGHT"
     class="user-tree-panel overflow-hidden relative"
     :class="props.compact ? '' : 'app-pane'"
   >

@@ -34,7 +34,6 @@ export function useUserNoticeButtons({
         text: t("userNotice.batchRead"),
         code: "batchRead",
         props: {
-          type: "success",
           icon: useRenderIcon(Success),
           plain: true
         },

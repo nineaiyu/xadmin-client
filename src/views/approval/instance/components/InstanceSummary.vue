@@ -61,6 +61,7 @@ const statusOf = (value?: DictValue) =>
         :key="
           String(statusOf(props.detail.status)?.value ?? props.detail.status)
         "
+        size="small"
       >
         {{
           statusOf(props.detail.status)?.label ??

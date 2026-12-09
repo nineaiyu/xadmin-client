@@ -133,6 +133,12 @@
      会以内联 --sidebar-width 覆写；折叠宽度（60px）不参与缩放 */
   --sidebar-width: 224px;
 
+  /* 双列侧栏次级列宽：二级列只承载短菜单标题（一级与 Logo 已在窄列），
+     整列 224px 在双列形态下过宽——收敛上限 200px；设置面板「侧栏宽度」
+     仍生效（160~200 区间按设置值，超过 200 按上限）。
+     --sidebar-width 在 :root 声明、html 内联覆写，min() 按消费处实值惰性求值 */
+  --sidebar-secondary-width: min(var(--sidebar-width), 200px);
+
   /* 侧栏折叠态宽度（设置面板 →「折叠宽度」运行期以内联变量覆写） */
   --sidebar-collapse-width: 60px;
 

@@ -38,7 +38,7 @@ export function usePostButtons({
       {
         text: t("post.members"),
         code: "members",
-        props: { type: "primary", link: true },
+        props: { link: true },
         onClick: ({ row }) => openMembers(row as PostItem, !flags.canAssign),
         show: flags.canAssign || flags.canViewMembers,
         index: 9
@@ -46,7 +46,7 @@ export function usePostButtons({
       {
         text: t("post.preview"),
         code: "preview",
-        props: { type: "primary", link: true },
+        props: { link: true },
         onClick: ({ row }) => openPreview(row as PostItem),
         show: flags.canPreview,
         index: 8

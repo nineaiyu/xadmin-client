@@ -41,7 +41,6 @@ const emit = defineEmits<{
       <div class="mt-1">
         <el-button
           link
-          type="info"
           size="small"
           :data-testid="stopTestid"
           @click="emit('stop')"

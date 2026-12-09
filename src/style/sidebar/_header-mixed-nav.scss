@@ -4,7 +4,7 @@
    顶栏在侧栏右侧、承载一级菜单 */
 body[layout="header-mixed-nav"] {
   $narrow: var(--sidebar-mixed-narrow-width);
-  $sideBarWidth: calc(#{$narrow} + var(--sidebar-width));
+  $sideBarWidth: calc(#{$narrow} + var(--sidebar-secondary-width));
   $sideBarCollapsed: calc(#{$narrow} + var(--sidebar-collapse-width));
 
   @include merge-style($sideBarWidth, calc(-1 * #{$sideBarWidth}));

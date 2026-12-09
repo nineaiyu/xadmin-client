@@ -60,10 +60,6 @@ const trendArrow = (percent: string) =>
 
 <template>
   <div>
-    <div class="page-head">
-      <h2 class="page-head__title">{{ t("welcome.title") }}</h2>
-      <p class="page-head__subtitle">{{ t("welcome.subtitle") }}</p>
-    </div>
     <el-alert
       v-if="loadFailed"
       type="error"

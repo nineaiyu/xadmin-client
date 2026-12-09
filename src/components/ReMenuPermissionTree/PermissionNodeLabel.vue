@@ -50,13 +50,13 @@ const nodeIcon = computed(() =>
   useRenderIcon(String(props.node?.meta?.icon ?? ""))
 );
 
-/** 类型标签：目录/菜单/权限点/字段权限 */
+/** 类型标签：目录/菜单/权限点/字段权限（品类枚举，统一中性色） */
 const kindMeta = computed<{ text: string; type: TagType }>(() => {
   const map: Record<string, { text: string; type: TagType }> = {
     directory: { text: t("rolePermission.typeDirectory"), type: "info" },
-    menu: { text: t("rolePermission.typeMenu"), type: "primary" },
-    permission: { text: t("rolePermission.typePermission"), type: "success" },
-    fieldGroup: { text: t("rolePermission.typeFieldGroup"), type: "warning" },
+    menu: { text: t("rolePermission.typeMenu"), type: "info" },
+    permission: { text: t("rolePermission.typePermission"), type: "info" },
+    fieldGroup: { text: t("rolePermission.typeFieldGroup"), type: "info" },
     field: { text: t("rolePermission.typeField"), type: "info" }
   };
   return map[kind.value];
@@ -145,20 +145,10 @@ const showRootActions = computed(
       v-if="kind === 'fieldGroup' || showRootActions"
       class="permission-node__actions"
     >
-      <el-button
-        link
-        type="success"
-        size="small"
-        @click.stop="emit('selectSubtree')"
-      >
+      <el-button link size="small" @click.stop="emit('selectSubtree')">
         {{ t("buttons.selectAll") }}
       </el-button>
-      <el-button
-        link
-        type="warning"
-        size="small"
-        @click.stop="emit('clearSubtree')"
-      >
+      <el-button link size="small" @click.stop="emit('clearSubtree')">
         {{ t("buttons.unSelectAll") }}
       </el-button>
     </span>

@@ -41,17 +41,6 @@ const { loading, data: preview } = usePermissionPreview<UserPreviewResult>(
 );
 const keyword = ref("");
 
-const METHOD_TAG_TYPES: Record<
-  string,
-  "primary" | "success" | "warning" | "danger" | "info"
-> = {
-  GET: "primary",
-  POST: "success",
-  PUT: "warning",
-  DELETE: "danger",
-  PATCH: "info"
-};
-
 /** API 码按关键字过滤（code/path/title） */
 const filteredApiPermissions = computed(() =>
   filterByKeyword(preview.value?.api_permissions ?? [], keyword.value, item => [
@@ -164,7 +153,7 @@ const apiColumns = computed<ReadonlyColumn[]>(() => [
           :empty-text="t('permissionPreview.emptyApis')"
         >
           <template #method="{ row }">
-            <el-tag :type="METHOD_TAG_TYPES[row.method] ?? 'info'" size="small">
+            <el-tag type="info" size="small">
               {{ row.method || "-" }}
             </el-tag>
           </template>

@@ -1431,7 +1431,58 @@ test.describe("布局偏好（面板实时生效）", () => {
       )
       .toBe("1.4286");
 
-    // 复位：切回默认档后内联倍率撤除
+    // 回归：大字档下搜索表单 label 必须跟随字号令牌缩放
+    // （EP 表单标签字号按尺寸档写死字面量，曾漏接令牌导致 label 保持 14px）
+    await page.goto("/#/system/user/index");
+    const searchLabel = page
+      .locator(".re-plus-search-card .el-form-item__label")
+      .first();
+    await expect(searchLabel).toBeVisible({ timeout: 15_000 });
+    await expect
+      .poll(
+        () =>
+          searchLabel.evaluate(el => parseFloat(getComputedStyle(el).fontSize)),
+        { timeout: 10_000 }
+      )
+      .toBeGreaterThan(17);
+
+    // 回归：大字档下操作按钮与字段仍同行
+    // （曾因操作列固定 232px 宽度预留被放大后的按钮组挤出换行）
+    const sameRowDelta = await page.evaluate(() => {
+      const rowEl = document.querySelector(
+        ".re-plus-search-card .plus-form__row"
+      );
+      const wrapEl = document.querySelector(
+        ".re-plus-search-card .plus-search__button__wrapper"
+      );
+      if (!rowEl || !wrapEl) return null;
+      return Math.abs(
+        rowEl.getBoundingClientRect().top - wrapEl.getBoundingClientRect().top
+      );
+    });
+    expect(sameRowDelta, "搜索区字段与按钮组应同行").not.toBeNull();
+    expect(sameRowDelta!).toBeLessThan(20);
+
+    // 回归：小尺寸档组件（通讯录「按部门/按岗位」分段）字号同样跟随档位
+    // （EP 尺寸档字号为写死字面量，曾漏接令牌导致小档文字不缩放）
+    await page.goto("/#/system/directory/index");
+    const smallControl = page
+      .locator(".directory-mode .el-radio-button__inner")
+      .first();
+    await expect(smallControl).toBeVisible({ timeout: 15_000 });
+    await expect
+      .poll(
+        () =>
+          smallControl.evaluate(el =>
+            parseFloat(getComputedStyle(el).fontSize)
+          ),
+        { timeout: 10_000 }
+      )
+      .toBeGreaterThan(15);
+
+    // 复位：回到设置面板切回默认档后内联倍率撤除
+    await openSettingPanel(page);
+    await switchSettingTab(page, "外观");
     await setScale(page, "字号", "默认", "FontScale", "default");
     await expect
       .poll(() =>

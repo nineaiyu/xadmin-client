@@ -37,7 +37,7 @@ export const mediaDetailRenderers: PlusColumnRegistry = {
       return h(
         ElLink,
         {
-          type: "success",
+          type: "primary",
           href: filepath,
           target: "_blank",
           rel: "noopener noreferrer"
@@ -53,7 +53,7 @@ export const mediaDetailRenderers: PlusColumnRegistry = {
       h(
         ElLink,
         {
-          type: "success",
+          type: "primary",
           href: row[column.key]?.filepath,
           target: "_blank",
           rel: "noopener noreferrer"
@@ -78,7 +78,7 @@ export const mediaDetailRenderers: PlusColumnRegistry = {
                   return h(
                     ElLink,
                     {
-                      type: "success",
+                      type: "primary",
                       href: item.filepath,
                       target: "_blank",
                       rel: "noopener noreferrer"
@@ -105,7 +105,7 @@ export const mediaDetailRenderers: PlusColumnRegistry = {
               return h(
                 ElLink,
                 {
-                  type: "success",
+                  type: "primary",
                   href: item.filepath,
                   target: "_blank",
                   rel: "noopener noreferrer"
@@ -184,7 +184,7 @@ export const mediaDetailRenderers: PlusColumnRegistry = {
       return h(
         ElLink,
         {
-          type: "success",
+          type: "primary",
           href: value,
           target: "_blank",
           rel: "noopener noreferrer"
@@ -200,7 +200,7 @@ export const mediaDetailRenderers: PlusColumnRegistry = {
       h(
         ElLink,
         {
-          type: "success",
+          type: "primary",
           href: row[column.key],
           target: "_blank",
           rel: "noopener noreferrer"

@@ -41,7 +41,6 @@ export function buildTaskRowButtons({
         title: row => t("systemTask.runConfirm", { name: row.name })
       },
       props: {
-        type: "success",
         icon: useRenderIcon(VideoPlay),
         link: true
       },
@@ -70,7 +69,6 @@ export function buildTaskRowButtons({
       text: t("systemTask.latestLog"),
       code: "log",
       props: {
-        type: "primary",
         icon: useRenderIcon(FileList),
         link: true
       },
@@ -87,7 +85,6 @@ export function buildTaskRowButtons({
         title: row => t("systemTask.cloneConfirm", { name: row.name })
       },
       props: {
-        type: "warning",
         icon: useRenderIcon(FileCopy),
         link: true
       },

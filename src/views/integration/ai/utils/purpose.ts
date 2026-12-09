@@ -12,12 +12,3 @@ export const purposeLabelKey = (purpose?: string): string => {
       return "aiConfig.purposeChat";
   }
 };
-
-/** 用途标签配色：结构化=warning、向量化=success、对话=primary */
-export const purposeTagType = (
-  purpose?: string
-): "warning" | "success" | "primary" => {
-  if (purpose === "structured") return "warning";
-  if (purpose === "embedding") return "success";
-  return "primary";
-};

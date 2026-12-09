@@ -92,7 +92,7 @@ export function useKnowledgeButtons({
       {
         text: t("aiKnowledge.preview"),
         code: "preview",
-        props: { type: "primary", link: true },
+        props: { link: true },
         onClick: ({ row }) => openKnowledgePanel(row as KnowledgeRow),
         index: 10,
         // 抽屉读文档详情（retrieve）：无权限时隐藏入口而不是点开报 403

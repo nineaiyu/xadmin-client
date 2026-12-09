@@ -33,7 +33,7 @@ export function useSubscriptionButtons({
       {
         text: t("webhook.test"),
         code: "test",
-        props: { type: "success", link: true },
+        props: { link: true },
         onClick: ({ row }) => testSubscription(row as WebhookSubscriptionItem),
         index: 10,
         show: canTest

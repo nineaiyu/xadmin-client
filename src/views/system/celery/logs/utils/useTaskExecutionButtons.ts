@@ -83,7 +83,7 @@ export function useTaskExecutionButtons({
         text: t("systemTaskExecution.log"),
         code: "log",
         props: {
-          type: "primary",
+          type: "info",
           icon: useRenderIcon(FileList),
           link: true
         },

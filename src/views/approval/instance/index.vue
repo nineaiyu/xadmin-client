@@ -6,7 +6,6 @@ import { hasAuth } from "@/router/utils";
 import RePage from "@/components/RePage";
 import { refreshApprovalBadge, useApprovalBadge } from "@/utils/approvalBadge";
 import InstancePanel from "./components/InstancePanel.vue";
-import ApprovalResourceTabs from "../components/ApprovalResourceTabs.vue";
 import ApprovalStats from "../components/ApprovalStats.vue";
 
 defineOptions({
@@ -73,11 +72,8 @@ function handleStarted() {
 </script>
 <template>
   <RePage>
-    <!-- 页面边距由 layout 的 main-content 统一提供；资源页签 / 统计条 / 列表页签
-         分别落在骨架的 toolbar / stats / 内容区，不再手写 pr-[1%] 模拟宽度 -->
-    <template #toolbar>
-      <ApprovalResourceTabs />
-    </template>
+    <!-- 页面边距由 layout 的 main-content 统一提供；统计条 / 列表页签
+         分别落在骨架的 stats / 内容区，不再手写 pr-[1%] 模拟宽度 -->
     <!-- 近 30 天统计（复用轻量审批的统计卡组件，实例口径无「平均审批时长」指标） -->
     <template #stats>
       <ApprovalStats

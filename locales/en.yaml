@@ -858,6 +858,7 @@ labels:
   enable: Enable
   disable: Disable
   sure: Sure
+  selectedCount: "{count} selected"
   cancel: Cancel
   descending: Descending
   ascending: Ascending
@@ -1372,8 +1373,6 @@ credential:
   noMatch: No matching credentials
 
 approval:
-  pageTitle: Approval Center
-  pageSubtitle: Handle pending approvals and track my requests
   pendingTab: Pending My Approval
   mineTab: Submitted By Me
   candidateTruncated: The approver candidate list was truncated (too many users); local search may be incomplete, please refine by keyword

@@ -21,6 +21,83 @@
   --el-font-weight-primary: var(--font-weight-medium);
 }
 
+/* EP 表单标签字号按尺寸档写死字面量（.el-form-item--default{--font-size:14px}，
+   不经过 --el-font-size-*），字号档位无法缩放到表单标签；按 EP 缺省值接回
+   项目字体令牌（default/large = 14px → --font-size-base，small = 12px → --font-size-xs）。
+   加载顺序在 EP 样式之后，同特异性声明后者胜。 */
+.el-form-item--large,
+.el-form-item--default {
+  --font-size: var(--font-size-base);
+}
+
+.el-form-item--small {
+  --font-size: var(--font-size-xs);
+}
+
+/* 尺寸档组件字号同样按档写死字面量（small = 12px、large = 14/16px，散落在各
+   组件规则中），字号档位无法缩放到组件内文字。以下逐条接回令牌：令牌在默认
+   档与 EP 缺省逐像素一致（12/14/16px），仅字号档位下等比缩放；控件高度/间距
+   不变。选择器与 EP 原规则同形同特异性，靠加载顺序取胜。 */
+.el-button--small,
+.el-cascader--small,
+.el-checkbox-button--small .el-checkbox-button__inner,
+.el-checkbox.el-checkbox--small .el-checkbox__label,
+.el-range-editor--small .el-range-separator,
+.el-range-editor--small .el-range-input,
+.el-descriptions--small,
+.el-descriptions--small
+  .el-descriptions__body
+  .el-descriptions__table
+  .el-descriptions__cell,
+.el-dropdown-menu--small .el-dropdown-menu__item,
+.el-input--small,
+.el-input-number--small .el-input-number__increase,
+.el-input-number--small .el-input-number__decrease,
+.el-input-tag--small,
+.el-input-otp--small,
+.el-radio-button--small .el-radio-button__inner,
+.el-radio.el-radio--small .el-radio__label,
+.el-rate--small .el-rate__icon,
+.el-select--small .el-select__wrapper,
+.el-switch--small,
+.el-switch--small .el-switch__label,
+.el-switch--small .el-switch__label * {
+  font-size: var(--font-size-xs);
+}
+
+.el-cascader--large,
+.el-checkbox.el-checkbox--large .el-checkbox__label,
+.el-range-editor--large .el-range-separator,
+.el-range-editor--large .el-range-input,
+.el-descriptions--large,
+.el-descriptions--large
+  .el-descriptions__body
+  .el-descriptions__table
+  .el-descriptions__cell,
+.el-dropdown-menu--large .el-dropdown-menu__item,
+.el-input--large,
+.el-input-number--large .el-input-number__increase,
+.el-input-number--large .el-input-number__decrease,
+.el-input-tag--large,
+.el-input-otp--large,
+.el-radio.el-radio--large .el-radio__label,
+.el-select--large .el-select__wrapper,
+.el-switch--large,
+.el-switch--large .el-switch__label,
+.el-switch--large .el-switch__label * {
+  font-size: var(--font-size-base);
+}
+
+/* EP 分段器/描述标题的大档为 16px（其余大档为 14px），小档分段器为 14px */
+.el-segmented--large,
+.el-descriptions--large .el-descriptions__header .el-descriptions__title {
+  font-size: var(--font-size-md);
+}
+
+.el-segmented--small {
+  font-size: var(--font-size-base);
+}
+
 /* ================ 动效 ================
    EP 组件（菜单项 / 弹层 / 折叠等）的过渡时长与缓动统一由令牌驱动，
    取值与 EP 缺省一致（0.3s / 0.2s + 官方贝塞尔曲线），属像素中性桥接。 */

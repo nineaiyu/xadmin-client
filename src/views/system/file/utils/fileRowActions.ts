@@ -60,7 +60,7 @@ export function buildFileRowButtons({
     {
       text: t("fileAccess.download"),
       code: "download",
-      props: { type: "success", icon: useRenderIcon(Download), link: true },
+      props: { icon: useRenderIcon(Download), link: true },
       onClick: async ({ row, loading }) => {
         // 下载走受鉴权端点（服务端记访问审计），不再使用 /media/ 直链
         loading.value = true;
@@ -77,7 +77,7 @@ export function buildFileRowButtons({
     {
       text: t("fileAccess.accessLogs"),
       code: "accessLogs",
-      props: { type: "info", icon: useRenderIcon(History), link: true },
+      props: { icon: useRenderIcon(History), link: true },
       onClick: ({ row }) => openAccessLogsDrawer({ t, row: row as RecordType }),
       show: hasAuth("accessLogs:SystemUploadFile")
     },
@@ -85,7 +85,7 @@ export function buildFileRowButtons({
       // 行内打标：单对象全量替换语义（弹窗内可选标签/就地新建）
       text: t("tag.assignTitle"),
       code: "assignTags",
-      props: { type: "warning", icon: useRenderIcon(Tag), link: true },
+      props: { icon: useRenderIcon(Tag), link: true },
       onClick: ({ row }) =>
         openTagDialog({
           resource: TAGGABLE_RESOURCE.file,

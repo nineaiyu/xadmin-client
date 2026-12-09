@@ -16,7 +16,11 @@ import type { BaseApi } from "@/api/base";
 const i18n = createI18n({
   legacy: false,
   locale: "zh-CN",
-  messages: { "zh-CN": { labels: { sure: "确定" } } }
+  messages: {
+    "zh-CN": {
+      labels: { sure: "确定", selectedCount: "已选 {count} 项" }
+    }
+  }
 });
 
 const RePlusPageStub = {

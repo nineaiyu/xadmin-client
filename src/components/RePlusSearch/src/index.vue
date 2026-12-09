@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { usePlusSearch } from "./hooks";
 import type { PlusSearchProps } from "./types";
 import { deviceDetection } from "@pureadmin/utils";
@@ -24,6 +24,12 @@ const props = withDefaults(defineProps<PlusSearchProps>(), {
 });
 
 const selectValue = defineModel<object | object[] | string>();
+
+/** 已选数量：多选为数组长度，单选 0/1（底栏提示用） */
+const selectedCount = computed(() => {
+  const v = selectValue.value;
+  return Array.isArray(v) ? v.length : v ? 1 : 0;
+});
 
 const emit = defineEmits<{
   /** 选中值变化：透传 defineModel 的当前值 */
@@ -60,6 +66,7 @@ watch(
   <el-select
     ref="selectRef"
     v-model="selectValue"
+    popper-class="search-picker-popper"
     :max-collapse-tags="10"
     :value-key="props.valueProps.value"
     clearable
@@ -90,7 +97,8 @@ watch(
           :operation="false"
           :pagination="defaultPagination"
           :pureTableProps="{
-            adaptiveConfig: { offsetBottom: 550 },
+            adaptive: false,
+            height: 'clamp(260px, 44vh, 460px)',
             rowStyle: rowStyle
           }"
           :tableBar="false"
@@ -105,12 +113,13 @@ watch(
         />
       </div>
 
-      <div class="absolute bottom-6.25 left-6.25">
-        <el-space>
-          <el-button bg size="small" text type="primary" @click="onSure">
-            {{ t("labels.sure") }}
-          </el-button>
-        </el-space>
+      <div class="search-picker__footer">
+        <span class="text-xs text-(--el-text-color-secondary)">
+          {{ t("labels.selectedCount", { count: selectedCount }) }}
+        </span>
+        <el-button type="primary" size="small" @click="onSure">
+          {{ t("labels.sure") }}
+        </el-button>
       </div>
     </template>
   </el-select>
@@ -122,5 +131,28 @@ watch(
 
 :deep(.m-4) {
   margin: 0;
+}
+
+/* 底栏：已选数量 + 确定（替换旧版绝对定位浮钮，不再压住表格/分页） */
+.search-picker__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  border-top: 1px solid var(--divider);
+}
+</style>
+
+<style lang="scss">
+/* 实体选择器弹层（省略 scoped：popper 传送到 body，scoped 选择器作用不到）。
+   大尺寸浮层内嵌搜索 + 表格，与页面卡片同底色时默认轻雾化投影几乎不可见，
+   改用浮层级投影（--shadow-float，明暗成对）+ 描边 + 大圆角，形成清晰层级。
+   双类选择器与 EP 的 .el-popper.is-light 同特异性，靠加载顺序（组件样式在
+   EP 主题之后）取胜，避免 !important。 */
+.el-popper.search-picker-popper {
+  overflow: hidden;
+  border: 1px solid var(--el-border-color-light);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-float);
 }
 </style>

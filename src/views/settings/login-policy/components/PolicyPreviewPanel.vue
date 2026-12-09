@@ -250,7 +250,11 @@ const echoLine = (data: LoginPolicyPreview) =>
         </el-table-column>
         <el-table-column :label="t('loginPolicy.previewMatched')" width="90">
           <template #default="{ row }">
-            <el-tag :type="row.matched ? 'success' : 'info'" effect="light">
+            <el-tag
+              size="small"
+              :type="row.matched ? 'success' : 'info'"
+              effect="light"
+            >
               {{ row.matched ? t("labels.yes") : t("labels.no") }}
             </el-tag>
           </template>
@@ -273,6 +277,7 @@ const echoLine = (data: LoginPolicyPreview) =>
           <template #default="{ row }">
             <el-tag
               v-if="row.effective"
+              size="small"
               :type="actionTagType(row.action)"
               effect="dark"
             >

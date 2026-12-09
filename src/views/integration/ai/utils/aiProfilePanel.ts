@@ -7,7 +7,7 @@ import type {
 } from "@/components/ReActionPanel";
 import type { AiProfileItem } from "@/api/ai/ai";
 import { capabilityTagItems } from "./capabilities";
-import { purposeLabelKey, purposeTagType } from "./purpose";
+import { purposeLabelKey } from "./purpose";
 
 type TFunction = ReturnType<typeof useI18n>["t"];
 
@@ -43,7 +43,7 @@ export function buildAiProfileData(
           {
             key: "purpose",
             name: t(purposeLabelKey(row.purpose)),
-            type: purposeTagType(row.purpose),
+            type: "info" as const,
             plain: true
           }
         ]

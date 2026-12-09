@@ -45,6 +45,7 @@ function copy(text: string) {
             v-for="item in row.posts"
             :key="item.pk"
             size="small"
+            type="info"
             effect="plain"
           >
             {{ item.name }}

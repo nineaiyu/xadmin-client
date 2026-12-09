@@ -40,7 +40,7 @@ export function buildDictRowButtons({
     {
       text: t("dataDict.moveUp"),
       code: "moveUp",
-      props: { type: "info", icon: useRenderIcon(ArrowUp), link: true },
+      props: { icon: useRenderIcon(ArrowUp), link: true },
       onClick: ({ row, loading }) => onMove(row, "up", loading),
       show: auth.move,
       index: 2
@@ -48,7 +48,7 @@ export function buildDictRowButtons({
     {
       text: t("dataDict.moveDown"),
       code: "moveDown",
-      props: { type: "info", icon: useRenderIcon(ArrowDown), link: true },
+      props: { icon: useRenderIcon(ArrowDown), link: true },
       onClick: ({ row, loading }) => onMove(row, "down", loading),
       show: auth.move,
       index: 3
@@ -56,7 +56,7 @@ export function buildDictRowButtons({
     {
       text: t("dataDict.refreshTypeCache"),
       code: "refreshTypeCache",
-      props: { type: "info", icon: useRenderIcon(Refresh), link: true },
+      props: { icon: useRenderIcon(Refresh), link: true },
       onClick: ({ row }) => onRefreshCache(row),
       show: row => Boolean(auth.refreshCache && isDictTypeRow(row)),
       index: 4

@@ -238,13 +238,16 @@ const { searchCardRef, onSearchCollapse } = useSearchCardCollapse();
  * 660-740 按钮组收为图标保证字段可读，≥740 维持文字按钮。
  * 660 以下按「输入框可读优先」回退 2 列网格、展示 3 项。
  */
-const searchInlineActions = ref(false);
+const searchInlineActions = ref(!deviceDetection());
 const searchShowNumber = computed(() =>
   deviceDetection() ? 1 : searchInlineActions.value ? 2 : 3
 );
 useResizeObserver(searchCardRef as unknown as Ref<HTMLDivElement>, entries => {
   const width = entries[0]?.contentRect?.width ?? 0;
-  searchInlineActions.value = width > 0 && width >= 660;
+  // 隐藏容器（下拉弹层收起时）宽度为 0，不判档：沿用上次稳定档位，
+  // 否则弹层每次展开都会从三列闪跳成一行
+  if (width <= 0) return;
+  searchInlineActions.value = width >= 660;
 });
 
 const getTreeProps = () => resolveTreeProps(treeProps);
@@ -391,7 +394,9 @@ defineExpose({
           :loading="loadingStatus"
           :pagination="tablePagination"
           :size="tableBarData.size as ComponentSize"
-          adaptive
+          :adaptive="
+            (pureTableProps as { adaptive?: boolean })?.adaptive !== false
+          "
           align-whole="center"
           default-expand-all
           row-key="pk"

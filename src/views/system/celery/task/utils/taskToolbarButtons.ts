@@ -65,7 +65,6 @@ export function buildTaskToolbarButtons({
         title: t("systemTask.batchRunConfirm")
       },
       props: {
-        type: "success",
         icon: useRenderIcon(PlayList),
         plain: true
       },
@@ -82,7 +81,7 @@ export function buildTaskToolbarButtons({
         title: t("systemTask.batchEnableConfirm")
       },
       props: {
-        type: "primary",
+        type: "default",
         icon: useRenderIcon(CircleCheck),
         plain: true
       },
@@ -99,7 +98,6 @@ export function buildTaskToolbarButtons({
         title: t("systemTask.batchDisableConfirm")
       },
       props: {
-        type: "warning",
         icon: useRenderIcon(VideoPause),
         plain: true
       },

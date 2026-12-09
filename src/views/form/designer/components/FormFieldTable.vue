@@ -173,7 +173,7 @@ const move = (index: number, offset: -1 | 1) => {
         <el-tag
           v-if="(row as FormField).dict"
           size="small"
-          type="success"
+          type="info"
           data-testid="field-dict-tag"
         >
           {{ t("dform.fieldDictBound", { code: (row as FormField).dict }) }}

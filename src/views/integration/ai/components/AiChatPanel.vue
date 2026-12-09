@@ -207,7 +207,6 @@ defineExpose({ scrollEl });
         </div>
         <el-button
           v-if="streaming"
-          type="danger"
           plain
           data-testid="ai-stop"
           @click="emit('stop')"

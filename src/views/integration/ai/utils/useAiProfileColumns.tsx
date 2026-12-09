@@ -3,7 +3,7 @@ import type { useI18n } from "vue-i18n";
 import { ElLink, ElTag } from "element-plus";
 import type { PageTableColumn } from "@/components/RePlusPage";
 import type { AiProfileItem } from "@/api/ai/ai";
-import { purposeLabelKey, purposeTagType } from "./purpose";
+import { purposeLabelKey } from "./purpose";
 import { capabilityTagItems } from "./capabilities";
 
 type TFunction = ReturnType<typeof useI18n>["t"];
@@ -64,10 +64,8 @@ export function useAiProfileColumns({
         case "purpose":
           column["cellRenderer"] = ({ row }) => {
             const purpose = (row as AiProfileItem).purpose;
-            return h(
-              ElTag,
-              { size: "small", type: purposeTagType(purpose) },
-              () => t(purposeLabelKey(purpose))
+            return h(ElTag, { size: "small", type: "info" }, () =>
+              t(purposeLabelKey(purpose))
             );
           };
           break;

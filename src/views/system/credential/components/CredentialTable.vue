@@ -112,13 +112,13 @@ async function handleRotate(row: CredentialRowLike) {
       </span>
     </template>
     <template #status="{ row }">
-      <el-tag :type="statusMeta(row).type" effect="light">
+      <el-tag size="small" :type="statusMeta(row).type" effect="light">
         {{ statusMeta(row).text }}
       </el-tag>
     </template>
     <template #rotated="{ row }">
       <span v-if="row.rotate_overdue" class="flex items-center gap-1">
-        <el-tag type="warning" effect="light">
+        <el-tag size="small" type="warning" effect="light">
           {{ t("credential.rotateOverdue") }}
         </el-tag>
         <span class="text-(--el-text-color-secondary)">
