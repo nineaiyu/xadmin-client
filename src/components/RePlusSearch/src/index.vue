@@ -145,6 +145,7 @@ watch(
   display: flex;
   flex-direction: column;
   max-height: min(42vh, 360px);
+  max-height: min(42dvh, 360px);
   overflow: hidden;
 }
 
