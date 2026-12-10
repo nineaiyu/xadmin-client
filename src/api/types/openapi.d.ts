@@ -95,9 +95,8 @@ export interface paths {
          *     无法再改状态码）。事件载荷：reasoning/delta 为 `{"delta": "..."}`，
          *     done 为 `{"answer", "sources"}`。
          *
-         *     **异步事件源**：LLM 增量经 ``AsyncChatCompletionsClient`` 在
-         *     事件循环内 await（帧组装零线程占用，数百并发流不再受线程池上限约束）；
-         *     流内 DB 写（审计/落库）经 ``sync_to_async`` 保持线程本地连接语义。
+         *     **异步事件源**：LLM 增量经 ``AsyncChatCompletionsClient`` 在事件循环内 await（帧组装零线程占用，
+         *     数百并发流不再受线程池上限约束）；流内 DB 写（审计/落库）经 ``sync_to_async`` 保持线程本地连接语义。
          */
         post: operations["api_ai_assistant_ask_stream_create"];
         delete?: never;
@@ -2994,6 +2993,8 @@ export interface paths {
          *     清空当前用户 AI 助手房间的全部消息
          *
          *     多轮上下文取自房间历史（``history_messages``），清空即隔离；返回删除条数。
+         *     房间冗余列（last_message / last_message_time）同步重置——否则侧栏预览
+         *     仍显示已清空的旧消息（与撤回清理同口径）。
          */
         post: operations["api_chat_ai_clear_create"];
         delete?: never;
@@ -15217,8 +15218,11 @@ export interface components {
             AI_TOP_P?: number | null;
         };
         AiKnowledgeDocument: {
-            /** 类别 */
-            readonly category: string;
+            /**
+             * 类别
+             * @default
+             */
+            category: string;
             /** 分块数 */
             readonly chunk_count: number;
             /**
@@ -19615,8 +19619,11 @@ export interface components {
             AI_TOP_P?: number | null;
         };
         PatchedAiKnowledgeDocument: {
-            /** 类别 */
-            readonly category?: string;
+            /**
+             * 类别
+             * @default
+             */
+            category: string;
             /** 分块数 */
             readonly chunk_count?: number;
             /**
