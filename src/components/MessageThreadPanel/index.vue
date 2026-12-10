@@ -85,6 +85,10 @@ defineExpose({ scrollEl });
       @ready="onListReady"
     >
       <slot />
+      <!-- 条件透传：消费方未提供 empty 时不给该插槽，保留列表内置空态 -->
+      <template v-if="$slots.empty" #empty>
+        <slot name="empty" />
+      </template>
     </ChatMessageList>
 
     <!-- 新消息悬浮条锚定 composer 顶边（bottom-full）：composer 随输入行数

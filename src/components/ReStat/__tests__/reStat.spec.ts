@@ -17,11 +17,6 @@ const stubs = {
     name: "ElTag",
     props: ["type"],
     template: '<span class="stub-tag"><slot /></span>'
-  },
-  "el-statistic": {
-    name: "ElStatistic",
-    props: ["title"],
-    template: '<div class="stub-stat"><slot /></div>'
   }
 };
 
@@ -86,15 +81,16 @@ describe("ReStatBar 统计条", () => {
 });
 
 describe("ReStatGrid 统计网格", () => {
-  it("text 分支与纯数值分支各自渲染", () => {
+  it("text 分支与纯数值分支各自渲染（真实值可见，非空卡）", () => {
     const wrapper = mountWithI18n(StatGrid, {
       items: [
         { key: "calls", label: "调用数", value: 8 },
         { key: "rate", label: "成功率", text: "—" }
       ]
     });
-    expect(wrapper.findAll(".stub-stat")).toHaveLength(2);
-    expect(wrapper.text()).toContain("8");
+    expect(wrapper.findAll(".re-stat-grid__item")).toHaveLength(2);
+    // 数据必须真正渲染到卡片里（曾因 el-statistic 插槽丢弃导致恒为 0/空）
+    expect(wrapper.get('[data-testid="stat-calls"]').text()).toContain("8");
     expect(wrapper.text()).toContain("—");
   });
 

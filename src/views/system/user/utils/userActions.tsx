@@ -28,6 +28,8 @@ export interface UserActionItem {
   icon: Component;
   type?: UserActionType;
   disabled?: (row: RecordType) => boolean;
+  /** 执行中判定（即时写动作的加载环） */
+  loading?: () => boolean;
   run: (row: RecordType) => void;
 }
 
@@ -78,6 +80,12 @@ const collect = (
 ): UserActionItem[] =>
   items.filter((item): item is UserActionItem => Boolean(item));
 
+/** busy 时禁用（与既有行级判据合并） */
+const withBusy =
+  (busy: (() => boolean) | undefined, base?: (row: RecordType) => boolean) =>
+  (row: RecordType) =>
+    Boolean(busy?.()) || Boolean(base?.(row));
+
 /** 分组构建上下文（权限、跨模块开关、处理器与行级判据） */
 type ActionContext = {
   t: TFunction;
@@ -87,11 +95,14 @@ type ActionContext = {
   /** 非超管不得操作超管账号（后端同口径拒绝） */
   superuserTargetBlocked: (row: RecordType) => boolean;
   currentUsername?: string;
+  /** 抽屉内即时写动作执行中（重置 MFA / 强制下线）：行内动作转圈并禁用同组 */
+  busy?: () => boolean;
 };
 
 /** 账号类动作：重置密码/二次验证/头像/下线/模拟 */
 function accountActions(ctx: ActionContext): UserActionItem[] {
-  const { t, auth, handlers, superuserTargetBlocked, currentUsername } = ctx;
+  const { t, auth, handlers, superuserTargetBlocked, currentUsername, busy } =
+    ctx;
   return collect(
     auth.resetPassword && {
       code: "resetPassword",
@@ -107,7 +118,8 @@ function accountActions(ctx: ActionContext): UserActionItem[] {
       description: t("systemUser.resetMfaTip"),
       icon: ShieldKeyhole,
       type: "warning",
-      disabled: superuserTargetBlocked,
+      disabled: withBusy(busy, superuserTargetBlocked),
+      loading: busy,
       run: handlers.resetMfa
     },
     auth.upload && {
@@ -125,8 +137,12 @@ function accountActions(ctx: ActionContext): UserActionItem[] {
       icon: Logout,
       type: "danger",
       // 无在线会话时不可用（与行内按钮同一口径）
-      disabled: (row: RecordType) =>
-        superuserTargetBlocked(row) || Number(row?.online_count ?? 0) === 0,
+      disabled: withBusy(
+        busy,
+        (row: RecordType) =>
+          superuserTargetBlocked(row) || Number(row?.online_count ?? 0) === 0
+      ),
+      loading: busy,
       run: handlers.logout
     },
     auth.impersonate && {
@@ -136,10 +152,13 @@ function accountActions(ctx: ActionContext): UserActionItem[] {
       icon: Impersonate,
       type: "warning",
       // 超管不可模拟（防提权）、停用账号无法使用、模拟自己无意义（后端同口径拒绝）
-      disabled: (row: RecordType) =>
-        Boolean(row?.is_superuser) ||
-        row?.is_active === false ||
-        (Boolean(currentUsername) && row?.username === currentUsername),
+      disabled: withBusy(
+        busy,
+        (row: RecordType) =>
+          Boolean(row?.is_superuser) ||
+          row?.is_active === false ||
+          (Boolean(currentUsername) && row?.username === currentUsername)
+      ),
       run: handlers.impersonate
     }
   );
@@ -236,7 +255,8 @@ export function buildUserActionGroups({
   flags,
   currentUsername,
   currentUserIsSuperuser,
-  handlers
+  handlers,
+  busy
 }: {
   t: TFunction;
   auth: UserActionAuth;
@@ -246,6 +266,8 @@ export function buildUserActionGroups({
   /** 当前登录人是否超管：非超管不得操作超管账号（后端同口径拒绝） */
   currentUserIsSuperuser?: boolean;
   handlers: UserActionHandlers;
+  /** 即时写动作执行中（重置 MFA / 强制下线）：动作行转圈并禁用同组即时写 */
+  busy?: () => boolean;
 }): UserActionGroup[] {
   const superuserTargetBlocked = (row: RecordType) =>
     Boolean(row?.is_superuser) && !currentUserIsSuperuser;
@@ -253,6 +275,7 @@ export function buildUserActionGroups({
     t,
     auth,
     flags,
+    busy,
     handlers,
     superuserTargetBlocked,
     currentUsername

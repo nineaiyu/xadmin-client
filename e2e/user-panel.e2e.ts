@@ -84,6 +84,34 @@ test("用户抽屉：点击用户名打开同一抽屉", async ({ page }) => {
   await expect(drawer).toContainText("@xadmin");
 });
 
+test("用户抽屉：重置 MFA 保持抽屉并回落加载态", async ({ page }) => {
+  await login(page);
+  await startResourceIsolation(page);
+  await openList(page, "/system/user/index", {
+    placeholder: "请输入用户名",
+    value: "xadmin"
+  });
+  const row = page
+    .locator(".el-table__row")
+    .filter({ hasText: "xadmin" })
+    .first();
+  await expect(row).toBeVisible({ timeout: 10_000 });
+
+  const panel = await openUserPanel(page, row);
+  const resetMfa = panel.locator('[data-action-code="resetMfa"]');
+  await expect(resetMfa).toBeVisible();
+  await resetMfa.click();
+
+  // 即时写动作不收起抽屉（与弹窗类动作相反），且无二级弹窗叠加
+  await expect(panel).toBeVisible({ timeout: 5_000 });
+  await expect(page.locator(".el-dialog")).toHaveCount(0);
+  // 请求结束后加载态回落，动作恢复可点
+  await expect(resetMfa).toHaveAttribute("aria-busy", "false", {
+    timeout: 15_000
+  });
+  await expect(resetMfa).toBeEnabled();
+});
+
 test("用户抽屉：无在线会话时强制下线不可用", async ({ page }) => {
   await login(page);
   await startResourceIsolation(page);

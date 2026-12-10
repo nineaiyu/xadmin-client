@@ -39,11 +39,14 @@ const collect = (
 export function buildAiProfileActionGroups({
   t,
   flags,
-  handlers
+  handlers,
+  busy
 }: {
   t: TFunction;
   flags: AiProfileActionFlags;
   handlers: AiProfileActionHandlers;
+  /** 探测等异步动作的执行中判定（抽屉内按钮转圈） */
+  busy?: () => boolean;
 }): PanelActionGroup[] {
   const groups: PanelActionGroup[] = [
     {
@@ -55,6 +58,7 @@ export function buildAiProfileActionGroups({
           label: t("aiConfig.probe"),
           description: t("aiConfig.probeHint"),
           icon: Flashlight,
+          loading: busy,
           run: handlers.probe
         },
         flags.canProbe && {
@@ -62,6 +66,7 @@ export function buildAiProfileActionGroups({
           label: t("aiConfig.probeVision"),
           description: t("aiConfig.probeVisionDesc"),
           icon: Eye,
+          loading: busy,
           run: handlers.probeVision
         }
       )

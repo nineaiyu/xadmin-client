@@ -3,22 +3,45 @@
   position: relative;
   z-index: 1;
   flex: 0 0 6px;
-  background: var(--divider);
+  background: transparent;
   border-radius: 3px;
-  background-clip: padding-box;
-  transition:
-    background-color var(--duration-fast) var(--ease-standard),
-    box-shadow var(--duration-fast) var(--ease-standard);
 }
 
-/* 常态可见的拖拽纹理：中央竖向三点（横向分栏为横向三点），提示可拖拽 */
+/* 常驻 1px 细线：分栏之间的"纸面"分隔（替代整条灰条）；hover / 键盘聚焦 /
+   拖拽中加粗为主色，与侧栏拖拽把手（主色细线）保持同一套交互语言 */
+.splitter-pane-resizer::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-50%);
+  background: var(--divider);
+  border-radius: var(--radius-full);
+  transition:
+    width var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+}
+
+.splitter-pane-resizer.horizontal::before {
+  top: 50%;
+  bottom: auto;
+  left: 0;
+  right: 0;
+  width: auto;
+  height: 1px;
+  transform: translateY(-50%);
+}
+
+/* 中央三点握把：常态即可见，提示可拖拽（横分栏时转为横向三点） */
 .splitter-pane-resizer::after {
   content: "";
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 14px;
+  width: 16px;
   height: 4px;
   background-image: radial-gradient(
     circle,
@@ -34,20 +57,33 @@
 
 .splitter-pane-resizer.vertical::after {
   width: 4px;
-  height: 26px;
+  height: 16px;
   background-size: 4px 6px;
   background-repeat: repeat-y;
 }
 
-.splitter-pane-resizer:hover {
+/* 点亮态：细线加粗为主色，握把点同色。拖拽中鼠标可能已离开分隔条，
+   由 body 级类保持点亮，避免拖到一半"灯灭了" */
+.splitter-pane-resizer:hover::before,
+.splitter-pane-resizer:focus-visible::before,
+body.splitter-dragging .splitter-pane-resizer::before {
+  width: 2px;
   background: var(--el-color-primary);
-  box-shadow: 0 0 0 3px hsl(var(--primary) / 15%);
 }
 
-.splitter-pane-resizer:hover::after {
+.splitter-pane-resizer.horizontal:hover::before,
+.splitter-pane-resizer.horizontal:focus-visible::before,
+body.splitter-dragging .splitter-pane-resizer.horizontal::before {
+  width: auto;
+  height: 2px;
+}
+
+.splitter-pane-resizer:hover::after,
+.splitter-pane-resizer:focus-visible::after,
+body.splitter-dragging .splitter-pane-resizer::after {
   background-image: radial-gradient(
     circle,
-    var(--el-color-white) 1.5px,
+    var(--primary-text) 1.5px,
     transparent 2px
   );
 }
@@ -91,6 +127,7 @@
 }
 
 .splitter-pane-resizer:hover .splitter-reset-btn,
+.splitter-pane-resizer:focus-visible .splitter-reset-btn,
 .splitter-reset-btn:focus-visible {
   opacity: 1;
 }

@@ -31,7 +31,10 @@ export function buildTaskRowButtons({
   auth: TaskAuth;
   tableRef: Ref;
   openLog: (pk: string | number, name: string) => void;
-  openLatestLog: (row: { pk?: string | number; id?: string | number }) => void;
+  openLatestLog: (row: {
+    pk?: string | number;
+    id?: string | number;
+  }) => Promise<void>;
 }): OperationButtonsRow[] {
   return [
     {
@@ -72,8 +75,11 @@ export function buildTaskRowButtons({
         icon: useRenderIcon(FileList),
         link: true
       },
-      onClick: ({ row }) => {
-        void openLatestLog(row);
+      onClick: ({ row, loading }) => {
+        loading.value = true;
+        return openLatestLog(row).finally(() => {
+          loading.value = false;
+        });
       },
       index: 5,
       show: auth.log

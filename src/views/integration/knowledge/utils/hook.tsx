@@ -3,6 +3,7 @@ import { useI18n } from "vue-i18n";
 import { hasAuth, usePageAuth } from "@/router/utils";
 import { knowledgeApi } from "@/api/ai/knowledge";
 import { useKnowledgeActions } from "./useKnowledgeActions";
+import { useKnowledgeRetrieveTest } from "./useKnowledgeRetrieveTest";
 import { useKnowledgeBuild } from "./useKnowledgeBuild";
 import { useKnowledgeColumns } from "./useKnowledgeColumns";
 import { useKnowledgeButtons } from "./useKnowledgeButtons";
@@ -40,6 +41,7 @@ export function useKnowledge(
   const canBatchToggle = hasAuth("batchToggle:AiKnowledge");
   const canRetrieve = hasAuth("retrieve:AiKnowledge");
   const canBuildEmbeddings = hasAuth("buildEmbeddings:AiKnowledge");
+  const canRetrieveTest = hasAuth("testRetrieve:AiKnowledge");
   // 批量删除走框架内建入口（勾选行后工具栏出现），由 auth.batchDestroy 控制显示，
   // 后端 batch-destroy 只删上传文档并清理分块
   const api = reactive(knowledgeApi);
@@ -52,6 +54,7 @@ export function useKnowledge(
 
   const { openUpload, openKnowledgePanel, syncRepo, batchToggle } =
     useKnowledgeActions({ t, tableRef, afterUpload: ingestPoll.start });
+  const { openRetrieveTest } = useKnowledgeRetrieveTest({ t });
 
   const { buildEmbeddings } = useKnowledgeBuild({ t, refresh });
 
@@ -69,7 +72,9 @@ export function useKnowledge(
     syncRepo,
     buildEmbeddings,
     batchToggle,
-    openKnowledgePanel
+    openKnowledgePanel,
+    openRetrieveTest,
+    canRetrieveTest
   });
 
   return {

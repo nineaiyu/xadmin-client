@@ -46,6 +46,8 @@ const props = defineProps<{
   initialDraft?: { seq: number; text: string } | null;
   /** 发送失败回填的草稿（输入框为空时恢复，避免覆盖用户新输入） */
   failedDraft?: { seq: number; text: string } | null;
+  /** 删除/截断操作进行中（消息行操作防并发） */
+  managing?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -58,6 +60,10 @@ const emit = defineEmits<{
   toggleNav: [];
   runNl: [dsl: object];
   retry: [text: string];
+  deleteMessage: [number];
+  regenerate: [number];
+  editResend: [number, string];
+  feedback: [number, "" | "up" | "down"];
 }>();
 
 const { t } = useI18n();
@@ -162,6 +168,11 @@ defineExpose({ scrollEl });
       <slot name="actions" />
     </template>
 
+    <!-- 空态引导（示例问题等）由宿主提供；未提供时保留内置空态 -->
+    <template v-if="$slots.empty" #empty>
+      <slot name="empty" />
+    </template>
+
     <template v-for="row in groups" :key="row.key">
       <MessageTimeDivider v-if="row.type === 'divider'" :label="row.label" />
       <AiMessageRow
@@ -173,8 +184,13 @@ defineExpose({ scrollEl });
         :action-executor="actionExecutor"
         :fresh="isFresh(row.key)"
         :retry-disabled="streaming"
+        :managing="managing"
         @run-nl="dsl => emit('runNl', dsl)"
         @retry="retryMessage(row.item)"
+        @remove="emit('deleteMessage', row.item.id)"
+        @regenerate="emit('regenerate', row.item.id)"
+        @edit-resend="text => emit('editResend', row.item.id, text)"
+        @feedback="value => emit('feedback', row.item.id, value)"
       />
     </template>
 

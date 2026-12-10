@@ -18,6 +18,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("vue-i18n", () => ({ useI18n: () => ({ t: (key: string) => key }) }));
+// AiMessageBlock 引入剪贴板/引用溯源模块（内部耦合 plugins/i18n），组件测试不触真实实现
+vi.mock("@/utils/clipboard", () => ({ copyText: vi.fn() }));
 vi.mock("@/router/utils", () => ({ hasAuth: mocks.hasAuth }));
 vi.mock("@/api/ai/ai", () => ({
   aiAssistantApi: { actionExecute: mocks.actionExecute }

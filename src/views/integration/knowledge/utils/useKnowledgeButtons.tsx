@@ -1,7 +1,10 @@
 import { shallowRef, type Ref } from "vue";
 import type { useI18n } from "vue-i18n";
 import { hasAuth } from "@/router/utils";
-import type { OperationProps } from "@/components/RePlusPage";
+import {
+  withButtonLoading,
+  type OperationProps
+} from "@/components/RePlusPage";
 import { useRenderIcon } from "@/components/ReIcon/src/hooks";
 import Plus from "~icons/ep/plus";
 import Refresh from "~icons/ep/refresh";
@@ -23,7 +26,9 @@ export function useKnowledgeButtons({
   syncRepo,
   buildEmbeddings,
   batchToggle,
-  openKnowledgePanel
+  openKnowledgePanel,
+  openRetrieveTest,
+  canRetrieveTest
 }: {
   t: TFunction;
   flags: {
@@ -39,6 +44,8 @@ export function useKnowledgeButtons({
   buildEmbeddings: () => Promise<void>;
   batchToggle: (isActive: boolean) => () => Promise<void>;
   openKnowledgePanel: (row: KnowledgeRow) => void;
+  openRetrieveTest: () => void;
+  canRetrieveTest: boolean;
 }) {
   const tableBarButtonsProps = shallowRef<OperationProps>({
     buttons: [
@@ -56,28 +63,35 @@ export function useKnowledgeButtons({
         text: t("aiKnowledge.syncRepo"),
         code: "syncRepo",
         props: { icon: useRenderIcon(Refresh) },
-        onClick: syncRepo,
+        onClick: withButtonLoading(syncRepo),
         show: canSync
       },
       {
         text: t("aiKnowledge.buildEmbeddings"),
         code: "buildEmbeddings",
         props: { icon: useRenderIcon("ep/magic-stick") },
-        onClick: buildEmbeddings,
+        onClick: withButtonLoading(buildEmbeddings),
         show: canBuildEmbeddings
+      },
+      {
+        text: t("aiKnowledge.retrieveTest"),
+        code: "retrieveTest",
+        props: { plain: true, icon: useRenderIcon("ep/search") },
+        onClick: openRetrieveTest,
+        show: canRetrieveTest
       },
       {
         text: t("aiKnowledge.batchEnable"),
         code: "batchEnable",
         props: { plain: true, icon: useRenderIcon(Check) },
-        onClick: batchToggle(true),
+        onClick: withButtonLoading(batchToggle(true)),
         show: () => canBatchToggle && hasSelection.value
       },
       {
         text: t("aiKnowledge.batchDisable"),
         code: "batchDisable",
         props: { plain: true, icon: useRenderIcon(Close) },
-        onClick: batchToggle(false),
+        onClick: withButtonLoading(batchToggle(false)),
         show: () => canBatchToggle && hasSelection.value
       }
     ]

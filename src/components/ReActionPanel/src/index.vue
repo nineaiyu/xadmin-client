@@ -47,12 +47,22 @@ withDefaults(defineProps<Props>(), {
         type="button"
         class="action-item"
         :class="`action-item--${action.type ?? 'primary'}`"
-        :disabled="action.disabled ? action.disabled() : false"
+        :disabled="
+          (action.loading ? action.loading() : false) ||
+          (action.disabled ? action.disabled() : false)
+        "
+        :aria-busy="action.loading ? action.loading() : false"
         :data-action-code="action.code"
         @click="action.run()"
       >
         <span class="action-icon">
-          <el-icon><component :is="action.icon" /></el-icon>
+          <!-- 执行中：图标位替换为旋转加载环（同尺寸占位，避免文字跳动） -->
+          <span
+            v-if="action.loading && action.loading()"
+            class="action-spinner"
+            aria-hidden="true"
+          />
+          <el-icon v-else><component :is="action.icon" /></el-icon>
         </span>
         <span class="min-w-0 flex-1">
           <span class="action-label">{{ action.label }}</span>
@@ -120,6 +130,23 @@ withDefaults(defineProps<Props>(), {
   font-size: var(--el-font-size-extra-small);
   line-height: 16px;
   color: var(--el-text-color-secondary);
+}
+
+/* 动作执行中的加载环：18px 圆环 + 顶边高亮旋转（与按钮图标同尺寸占位） */
+.action-spinner {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  border: 0.125em solid var(--el-color-primary-light-7);
+  border-top-color: var(--el-color-primary);
+  border-radius: 50%;
+  animation: action-spin 0.8s linear infinite;
+}
+
+@keyframes action-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .action-item {

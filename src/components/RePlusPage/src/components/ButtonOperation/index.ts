@@ -13,3 +13,5 @@ export const OperationButton = operationButton;
 export * from "./src/types";
 
 export default ButtonOperation;
+
+export { withButtonLoading } from "./src/withLoading";

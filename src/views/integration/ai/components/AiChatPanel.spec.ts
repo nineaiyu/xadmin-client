@@ -21,6 +21,8 @@ import type {
 } from "@/api/ai/ai";
 
 vi.mock("vue-i18n", () => ({ useI18n: () => ({ t: (key: string) => key }) }));
+// 消息行引入剪贴板（plugins/i18n 顶层耦合）：组件测试不触真实实现
+vi.mock("@/utils/clipboard", () => ({ copyText: vi.fn() }));
 
 import AiChatPanel from "./AiChatPanel.vue";
 import AiMessageRow from "./AiMessageRow.vue";

@@ -7,6 +7,7 @@ import Setting from "@/views/settings/components/settings-shell/index.vue";
 import { settingsPane } from "@/views/settings/components/settings-shell/types";
 import AiGlobalSettingsCard from "./components/AiGlobalSettingsCard.vue";
 import AiActiveProfilesBar from "./components/AiActiveProfilesBar.vue";
+import AiQuickStartCard from "./components/AiQuickStartCard.vue";
 import AiObservabilityPanel from "./components/AiObservabilityPanel.vue";
 import { useAiProfiles } from "./utils/useAiProfiles";
 
@@ -32,6 +33,7 @@ const { t } = useI18n();
 
 /* ---------------- 配置档案（RePlusPage） ---------------- */
 const profilesTableRef = ref();
+const profilesBarRef = ref();
 const {
   api,
   auth,
@@ -39,6 +41,12 @@ const {
   operationButtonsProps,
   tableBarButtonsProps
 } = useAiProfiles(profilesTableRef);
+
+/** 快速开始卡创建成功：刷新档案表与顶部状态条（否则仍显示「未配置模型」） */
+const onProfileCreated = () => {
+  profilesBarRef.value?.reload?.();
+  profilesTableRef.value?.handleGetData?.();
+};
 
 /* ---------------- 面板权限（三个正交维度各自过滤） ---------------- */
 const canReadConfig = hasAuth("list:AiAssistantConfig");
@@ -88,7 +96,9 @@ const panes = computed<settingsPane[]>(() => {
     <Setting v-if="panes.length" :panes="panes">
       <template #profiles>
         <!-- 当前生效链路头条：全局开关 + 按用途的激活档案一眼可见 -->
-        <AiActiveProfilesBar class="mb-3" />
+        <AiActiveProfilesBar ref="profilesBarRef" class="mb-3" />
+        <!-- 首次配置向导：无任何档案时给出三项即启用的快捷入口 -->
+        <AiQuickStartCard @created="onProfileCreated" />
         <RePlusPage
           ref="profilesTableRef"
           :api="api"

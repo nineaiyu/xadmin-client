@@ -205,6 +205,11 @@ html.dark {
      百分比等）用本档——亮色向黑再压暗，暗色深底本色已可读保持原值。 */
   --success-text: var(--el-color-success-dark-2);
   --danger-text: var(--el-color-danger-dark-2);
+
+  /* 白字徽标底色兜底：EP 色阶只到 dark-2（dark-2 配白字仍不足 4.5:1），
+     补一档 dark-3（见下方 color-mix 派生）。不支持 color-mix 时回退 danger
+     本色——至少保证徽标有实心底，不会因缺变量退化成透明 */
+  --el-color-danger-dark-3: var(--el-color-danger);
 }
 
 @supports (color: color-mix(in srgb, red, blue)) {
@@ -238,6 +243,15 @@ html.dark {
     @each $name, $token in $derived-colors {
       /* dark-2：hover / active 的加深档（亮色向黑压暗，暗色向白提亮，同 EP 缺省语义） */
       --el-color-#{$name}-dark-2: color-mix(
+        in srgb,
+        hsl(var(--#{$token})) 80%,
+        black
+      );
+
+      /* dark-3：白字实心徽标底色（EP 无此档）。不做"再压一档"——取与亮色
+         dark-2 同档的 80% 本色 + 黑，亮暗同值（暗色下不提亮反转，保持白字
+         ≥4.5:1）；继续压暗会变成发闷的深枣红 */
+      --el-color-#{$name}-dark-3: color-mix(
         in srgb,
         hsl(var(--#{$token})) 80%,
         black

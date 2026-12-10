@@ -73,6 +73,19 @@ watch(
   { deep: true, immediate: true }
 );
 
+/**
+ * 外部导航切换面板：页面内程序化跳转（如 AI 配置「功能开关 → 前往配置档案」）
+ * 走 router.replace 更新 `?tab=`，骨架须跟随——面板内 select() 走 replaceState
+ * 不触发 route 更新，不会与本 watch 形成回环。
+ */
+watch(
+  () => route.query.tab,
+  tab => {
+    const wanted = resolveInitialPane(paneList.value, tab, "");
+    if (wanted) active.value = wanted;
+  }
+);
+
 /** 已挂载面板集合（首次激活才挂载；切换仅显隐，不销毁） */
 const visited = ref<Set<string>>(new Set());
 watch(

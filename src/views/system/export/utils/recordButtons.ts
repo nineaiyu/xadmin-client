@@ -42,15 +42,20 @@ function createRerunButton(deps: RecordButtonsDeps): OperationButtonsRow {
     code: "rerun",
     props: { type: "primary", link: true },
     show: row => canRerun && isRerunnable(row),
-    onClick: async ({ row }) => {
-      const res = await taskCenterApi
-        .rerun(taskKind, String(row?.pk ?? row?.id ?? ""))
-        .catch(normalizeError);
-      if (isSuccess(res)) {
-        message(t("taskCenter.rerunDone"), { type: "success" });
-        tableRef?.value?.handleGetData?.();
-      } else {
-        message(String(res.detail || t("results.failed")), { type: "error" });
+    onClick: async ({ row, loading }) => {
+      loading.value = true;
+      try {
+        const res = await taskCenterApi
+          .rerun(taskKind, String(row?.pk ?? row?.id ?? ""))
+          .catch(normalizeError);
+        if (isSuccess(res)) {
+          message(t("taskCenter.rerunDone"), { type: "success" });
+          tableRef?.value?.handleGetData?.();
+        } else {
+          message(String(res.detail || t("results.failed")), { type: "error" });
+        }
+      } finally {
+        loading.value = false;
       }
     },
     index: 3
@@ -68,12 +73,15 @@ function createDownloadButton(deps: RecordButtonsDeps): OperationButtonsRow {
       icon: useRenderIcon(ArrowDown),
       link: true
     },
-    onClick: async ({ row }) => {
-      // autoDownload 在业务失败/无文件时会 reject（拦截器已 toast）
+    onClick: async ({ row, loading }) => {
+      // 大文件流下载可能持续数十秒：按钮转圈到下载结束（失败由拦截器 toast）
+      loading.value = true;
       try {
         await api.download(row?.pk ?? row?.id);
       } catch {
         // 失败提示由 http 拦截器统一处理
+      } finally {
+        loading.value = false;
       }
     },
     show: auth.download,

@@ -57,6 +57,8 @@ export interface RowBoundActionItem<R> {
   icon: Component;
   type?: PanelActionType;
   disabled?: (row: R) => boolean;
+  /** 执行中判定（由 ReActionPanel 渲染旋转环；判定通常闭包了当前行/全局忙态） */
+  loading?: () => boolean;
   run: (row: R) => void;
 }
 
@@ -87,6 +89,7 @@ export function bindRowGroups<R>(
       disabled: action.disabled
         ? () => Boolean(action.disabled?.(row))
         : undefined,
+      loading: action.loading,
       run: () => action.run(row)
     }))
   }));

@@ -138,6 +138,21 @@ class KnowledgeApi extends BaseApi {
     );
   };
 
+  /** 检索测试：按问题跑真实检索（词频 + 可用时的向量混合），返回命中块与分数 */
+  testRetrieve = (question: string) => {
+    return this.request<
+      DetailResult<{
+        results: {
+          title: string;
+          path: string;
+          chunk_index: number;
+          score: number;
+          preview: string;
+        }[];
+      }>
+    >("post", {}, { question }, `${this.baseApi}/test-retrieve`);
+  };
+
   /**
    * 提交向量构建后台任务（异步；幂等补缺失与陈旧块）：
    * 需已配置「用途=文本向量化」的激活档案，未配置/已有构建在跑时返回 1001。

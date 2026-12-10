@@ -49,7 +49,7 @@ export function useApiApplication(tableRef: Ref) {
     openCredential
   });
 
-  const { toggleActive, confirmRegenerate, runCallbackProbe } =
+  const { toggleActive, confirmRegenerate, runCallbackProbe, regeneratingPk } =
     useApiAppActions({ refresh, openCredential });
 
   const {
@@ -77,6 +77,7 @@ export function useApiApplication(tableRef: Ref) {
     runCallbackProbe,
     openDialog,
     openGrants,
+    regeneratingPk,
     flags: {
       canStats,
       canRegenerate,

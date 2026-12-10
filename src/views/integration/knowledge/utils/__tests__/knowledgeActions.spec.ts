@@ -11,13 +11,14 @@ const t = ((key: string) => key) as Params["t"];
 
 const handlers: KnowledgeActionHandlers = {
   toggle: () => undefined,
-  remove: () => undefined
+  remove: () => undefined,
+  editCategory: () => undefined
 };
 
 const fullFlags: Params["flags"] = { canUpdate: true, canDestroy: true };
 
 describe("buildKnowledgeActionGroups", () => {
-  it("启用态的上传文档：启停 + 删除两组（动作文案为「停用」）", () => {
+  it("启用态的上传文档：启停 + 分类 + 删除三组（动作文案为「停用」）", () => {
     const groups = buildKnowledgeActionGroups({
       t,
       flags: fullFlags,
@@ -25,9 +26,13 @@ describe("buildKnowledgeActionGroups", () => {
       handlers
     });
 
-    expect(groups.map(group => group.key)).toEqual(["retrieval", "danger"]);
+    expect(groups.map(group => group.key)).toEqual([
+      "retrieval",
+      "manage",
+      "danger"
+    ]);
     const codes = groups.flatMap(group => group.actions.map(item => item.code));
-    expect(codes).toEqual(["toggleActive", "delete"]);
+    expect(codes).toEqual(["toggleActive", "editCategory", "delete"]);
 
     const toggle = groups[0].actions[0];
     expect(toggle.label).toBe("aiKnowledge.disable");
@@ -56,8 +61,7 @@ describe("buildKnowledgeActionGroups", () => {
       handlers
     });
 
-    expect(groups).toHaveLength(1);
-    expect(groups[0].key).toBe("retrieval");
+    expect(groups.map(group => group.key)).toEqual(["retrieval", "manage"]);
   });
 
   it("无权限时输出空清单", () => {

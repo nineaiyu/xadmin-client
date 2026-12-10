@@ -25,6 +25,8 @@ defineProps<{
   disabled: boolean;
   /** 上传进行中：按钮显示 loading，避免点击后无反馈 */
   uploading?: boolean;
+  /** AI 会话：显示 `/kb` `/do` 命令快捷入口（点击在输入框插入前缀） */
+  showAiCommands?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -32,6 +34,8 @@ const emit = defineEmits<{
   emoji: [value: string];
   /** 附件消息：文件 + 种类（image/video/audio/file），上传与发送由父级驱动 */
   sendAttachment: [file: File, kind: ChatAttachmentKind];
+  /** AI 命令前缀（`/kb` / `/do`）：插入动作由父级完成 */
+  aiCommand: [prefix: string];
 }>();
 
 const { t } = useI18n();
@@ -66,6 +70,29 @@ function detectAttachmentKind(
 <template>
   <div class="flex items-center gap-1 pb-1">
     <ChatEmojiPanel @select="emit('emoji', $event)" />
+    <!-- AI 会话快捷命令：点击在光标处插入 `/kb ` / `/do ` 前缀（替代记忆式手输） -->
+    <template v-if="showAiCommands">
+      <el-button
+        text
+        size="small"
+        :disabled="disabled"
+        :title="t('chat.kbCommandTitle')"
+        data-testid="chat-kb-command"
+        @click="emit('aiCommand', '/kb')"
+      >
+        {{ t("chat.kbCommand") }}
+      </el-button>
+      <el-button
+        text
+        size="small"
+        :disabled="disabled"
+        :title="t('chat.doCommandTitle')"
+        data-testid="chat-do-command"
+        @click="emit('aiCommand', '/do')"
+      >
+        {{ t("chat.doCommand") }}
+      </el-button>
+    </template>
     <el-button
       v-if="canUpload"
       text

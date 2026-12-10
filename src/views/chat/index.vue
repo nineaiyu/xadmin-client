@@ -12,7 +12,9 @@ import { useRoute } from "vue-router";
 import { message } from "@/utils/message";
 import { useConfirm } from "@/hooks/useConfirm";
 import { useFullHeightPanel } from "@/hooks/useFullHeightPanel";
-import type { ChatMessageItem, ChatRoomItem } from "@/api/chat";
+import { chatApi, type ChatMessageItem, type ChatRoomItem } from "@/api/chat";
+import { isSuccess } from "@/api/types";
+import { normalizeError } from "@/utils/apiError";
 import { useChat } from "./hooks/useChat";
 import { ReNavDrawer } from "@/components/ReNavDrawer";
 import ChatSidebar from "./components/ChatSidebar.vue";
@@ -123,6 +125,25 @@ function groupChanged(room: ChatRoomItem) {
   chat.roomState.upsertRoom(room);
 }
 
+/** AI 房间「新对话」：清空房间消息并重载（多轮上下文隔离） */
+async function newAiConversation() {
+  const room = chat.activeRoom.value;
+  if (!room) return;
+  const res = await chatApi.clearAi().catch(normalizeError);
+  if (!isSuccess(res)) {
+    message(
+      String((res as { detail?: string }).detail || t("results.failed")),
+      {
+        type: "warning"
+      }
+    );
+    return;
+  }
+  chat.messages.value.splice(0, chat.messages.value.length);
+  chat.loadHistory(room.id);
+  message(t("ai.newConversationDone"), { type: "success" });
+}
+
 /** 退出群聊成功：刷新列表，当前会话已失效时切到首个会话 */
 async function groupLeft(roomId: number) {
   await chat.roomState.loadRooms();
@@ -227,6 +248,7 @@ async function recall(item: ChatMessageItem) {
       @toggle-sidebar="drawerVisible = true"
       @room-changed="groupChanged"
       @left="groupLeft"
+      @new-ai-conversation="newAiConversation"
     />
   </div>
 </template>

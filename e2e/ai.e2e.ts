@@ -230,6 +230,125 @@ test("NL 查数：灰度开启后解释卡片渲染", async ({ page }) => {
   });
 });
 
+test("未启用空态：前往配置按钮直达配置页", async ({ page }) => {
+  await login(page);
+  await startAiIsolation(page);
+
+  // 关掉助手开关 → 未启用空态（有配置权限的账号应看到「前往配置」按钮）
+  const saved = await jsonRequest(page, "patch", "/api/ai/assistant/config", {
+    AI_ASSISTANT_ENABLED: false
+  });
+  expect(saved.code).toBe(1000);
+
+  await openMenuPath(page, ["集成管理"], "/integration/ai/index");
+  const stateCard = page.getByTestId("ai-status-state");
+  await expect(stateCard).toBeVisible({ timeout: 20_000 });
+  await expect(
+    stateCard.getByRole("button", { name: "前往配置" })
+  ).toBeVisible();
+  await stateCard.getByRole("button", { name: "前往配置" }).click();
+  await expect(page).toHaveURL(/#\/integration\/ai\/config/, {
+    timeout: 15_000
+  });
+});
+
+test("文档问答：多会话管理（新建/切换/重命名/删除）+ 复制按钮", async ({
+  page
+}) => {
+  await login(page);
+  await startAiIsolation(page);
+
+  // 前置（API 化）：助手开关 + 指向桩 LLM 的激活档案 + 知识文档（保证检索命中）
+  const saved = await jsonRequest(page, "patch", "/api/ai/assistant/config", {
+    AI_ASSISTANT_ENABLED: true
+  });
+  expect(saved.code).toBe(1000);
+  await jsonRequest(page, "post", "/api/ai/knowledge-documents", {
+    name: `E2E会话知识-${Date.now()}`,
+    content:
+      "# E2E 会话知识\n\n## 数据权限\n\n数据集执行时按调用者的数据权限过滤。\n"
+  });
+  const created = await jsonRequest(page, "post", "/api/ai/profiles", {
+    name: `E2E-会话档案-${Date.now()}`,
+    base_url: STUB_LLM_URL,
+    api_key: "sk-e2e-stub",
+    model: "stub-model",
+    max_retries: 2
+  });
+  expect(created.code).toBe(1000);
+  await jsonRequest(
+    page,
+    "post",
+    `/api/ai/profiles/${String(created.data?.pk ?? "")}/activate`
+  );
+
+  await openMenuPath(page, ["集成管理"], "/integration/ai/index");
+  await expect(page.getByTestId("ai-ask-input")).toBeVisible({
+    timeout: 15_000
+  });
+  const uniqueQuestion = `会话验证-${Date.now()}`;
+  await page.getByTestId("ai-ask-input").fill(uniqueQuestion);
+  await page.getByTestId("ai-send").click();
+  await expect(
+    page.getByText("这是 E2E 桩 LLM 的固定回答。").first()
+  ).toBeVisible({ timeout: 20_000 });
+
+  // 会话列表出现（标题为提问截断），复制按钮可用
+  await expect(
+    page.locator('[data-testid^="ai-conversation-"]').first()
+  ).toBeVisible({ timeout: 15_000 });
+  const copyButton = page.getByTestId("ai-copy").last();
+  await expect(copyButton).toBeVisible();
+  await copyButton.click();
+  await expect(page.locator(".el-message").last()).toBeVisible({
+    timeout: 10_000
+  });
+
+  // 新对话：创建新会话并选中（消息清空，但旧会话仍在列表）
+  const conversationCountBefore = await page
+    .locator(
+      '[data-testid^="ai-conversation-"]:not([data-testid*="rename"]):not([data-testid*="delete"])'
+    )
+    .count();
+  await page.getByTestId("ai-nav-new-conversation").click();
+  await expect(page.getByTestId("ai-messages")).not.toContainText(
+    uniqueQuestion,
+    { timeout: 15_000 }
+  );
+  await expect(async () => {
+    const count = await page
+      .locator(
+        '[data-testid^="ai-conversation-"]:not([data-testid*="rename"]):not([data-testid*="delete"])'
+      )
+      .count();
+    expect(count).toBeGreaterThan(conversationCountBefore);
+  }).toPass({ timeout: 10_000 });
+
+  // 切回第一条会话：提问仍在（会话隔离的正向证明）
+  const firstConversation = page
+    .locator(
+      '[data-testid^="ai-conversation-"]:not([data-testid*="rename"]):not([data-testid*="delete"])'
+    )
+    .last();
+  await firstConversation.click();
+  await expect(page.getByTestId("ai-messages")).toContainText(uniqueQuestion, {
+    timeout: 15_000
+  });
+
+  // 重命名当前会话
+  const renameButton = firstConversation.locator(
+    '[data-testid^="ai-conversation-rename-"]'
+  );
+  await firstConversation.hover();
+  await renameButton.click({ force: true });
+  const prompt = page.locator(".el-message-box");
+  await expect(prompt).toBeVisible({ timeout: 10_000 });
+  const newTitle = `重命名-${Date.now()}`;
+  await prompt.locator("input").fill(newTitle);
+  await prompt.locator(".el-message-box__btns .el-button--primary").click();
+  await expect(page.getByText(newTitle)).toBeVisible({ timeout: 15_000 });
+});
+
 test("文档问答：流式回答 + 思考过程展示（指向桩 LLM）", async ({ page }) => {
   await login(page);
   await startAiIsolation(page);

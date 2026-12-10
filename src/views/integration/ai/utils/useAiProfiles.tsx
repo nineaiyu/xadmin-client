@@ -3,6 +3,7 @@ import { useI18n } from "vue-i18n";
 import { hasAuth, usePageAuth } from "@/router/utils";
 import { aiProfileApi } from "@/api/ai/ai";
 import { useAiProfileActions } from "./useAiProfileActions";
+import { useAiProfileMutations } from "./useAiProfileMutations";
 import { useAiProfileDialog } from "./useAiProfileDialog";
 import { useAiProfileManage } from "./useAiProfileManage";
 import { useAiProfileColumns } from "./useAiProfileColumns";
@@ -49,8 +50,14 @@ export function useAiProfiles(tableRef: Ref) {
 
   const refresh = () => tableRef.value?.handleGetData();
 
-  const { activate, deactivate, removeProfile, testProfile, probeProfile } =
-    useAiProfileActions({ t, refresh });
+  const { testProfile, probeProfile, busyPk } = useAiProfileActions({
+    t,
+    refresh
+  });
+  const { activate, deactivate, removeProfile } = useAiProfileMutations({
+    t,
+    refresh
+  });
 
   const { openDialog } = useAiProfileDialog({ t, refresh });
 
@@ -59,7 +66,8 @@ export function useAiProfiles(tableRef: Ref) {
     flags: { canProbe, canEdit, canDestroy, canRetrieve },
     probeProfile,
     openDialog,
-    removeProfile
+    removeProfile,
+    busy: pk => busyPk.value === pk
   });
 
   const { listColumnsFormat } = useAiProfileColumns({

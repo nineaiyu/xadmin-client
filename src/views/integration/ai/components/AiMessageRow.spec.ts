@@ -21,6 +21,8 @@ import ChatTextBubble from "@/components/ChatTextBubble";
 import { formatMessageTime } from "@/utils/messageView";
 
 vi.mock("vue-i18n", () => ({ useI18n: () => ({ t: (key: string) => key }) }));
+// 复制按钮依赖剪贴板模块（内部耦合 plugins/i18n，需真实 i18n 初始化）：测试只断言按钮行为
+vi.mock("@/utils/clipboard", () => ({ copyText: vi.fn() }));
 
 import AiMessageRow from "./AiMessageRow.vue";
 
@@ -71,11 +73,12 @@ const mountRow = (
 describe("AiMessageRow 单条助手消息", () => {
   it("user 消息主色气泡靠右，assistant 消息带头像靠左，system 消息居中窄条", () => {
     const user = mountRow(row({ role: "user", content: "问题" }));
-    expect(user.find(".justify-end").exists()).toBe(true);
+    // 用户消息列容器右对齐（气泡 + 悬停编辑入口的纵向排列）
+    expect(user.find(".items-end").exists()).toBe(true);
     expect(user.findComponent(ChatTextBubble).props("mine")).toBe(true);
 
     const assistant = mountRow(row({}));
-    expect(assistant.find(".justify-end").exists()).toBe(false);
+    expect(assistant.find(".items-end").exists()).toBe(false);
     expect(assistant.findComponent(AiMessageBlock).exists()).toBe(true);
 
     const system = mountRow(

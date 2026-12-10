@@ -59,7 +59,13 @@ export function useAiProfileButtons({
         text: t("aiConfig.test"),
         code: "test",
         props: { link: true },
-        onClick: ({ row }) => testProfile(row as AiProfileItem),
+        // 框架内置按钮 loading：点击即转圈（探测走 celery 轮询，耗时数秒），完成后复位
+        onClick: ({ row, loading }) => {
+          loading.value = true;
+          testProfile(row as AiProfileItem).finally(() => {
+            loading.value = false;
+          });
+        },
         index: -30,
         show: canTest
       },

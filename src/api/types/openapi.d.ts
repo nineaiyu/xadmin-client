@@ -147,6 +147,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ai/assistant/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description 助手会话列表
+         *
+         *     GET 列表 / POST 新建或重命名 / DELETE 删除
+         *
+         *     - GET：按入口返回当前用户的会话（活跃倒序，含消息数）；
+         *     - POST：``{feature, id?, title?}``——带 id 为重命名，不带为新建；
+         *     - DELETE：``?id=`` 删除会话及其消息（级联）。
+         */
+        get: operations["api_ai_assistant_conversations_retrieve"];
+        put?: never;
+        /**
+         * @description 助手会话列表
+         *
+         *     GET 列表 / POST 新建或重命名 / DELETE 删除
+         *
+         *     - GET：按入口返回当前用户的会话（活跃倒序，含消息数）；
+         *     - POST：``{feature, id?, title?}``——带 id 为重命名，不带为新建；
+         *     - DELETE：``?id=`` 删除会话及其消息（级联）。
+         */
+        post: operations["api_ai_assistant_conversations_create"];
+        /**
+         * @description 助手会话列表
+         *
+         *     GET 列表 / POST 新建或重命名 / DELETE 删除
+         *
+         *     - GET：按入口返回当前用户的会话（活跃倒序，含消息数）；
+         *     - POST：``{feature, id?, title?}``——带 id 为重命名，不带为新建；
+         *     - DELETE：``?id=`` 删除会话及其消息（级联）。
+         */
+        delete: operations["api_ai_assistant_conversations_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ai/assistant/daily-report": {
         parameters: {
             query?: never;
@@ -171,6 +214,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ai/assistant/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description 回答反馈
+         *
+         *     对 assistant 消息点赞/点踩/取消（up/down/空），落库供质量观测
+         */
+        post: operations["api_ai_assistant_feedback_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ai/assistant/history": {
         parameters: {
             query?: never;
@@ -181,15 +245,54 @@ export interface paths {
         /**
          * @description 助手页对话历史
          *
-         *     按入口（feature）分页，只返回当前用户自己的消息流
+         *     按会话（feature + conversation_id）分页，只返回当前用户自己的消息流
          *
          *     契约：时间正序返回最近一页，``has_more`` 为真时用 ``before_id=最早一条 id``
-         *     继续向上翻页（与聊天室历史同口径）。
+         *     继续向上翻页（与聊天室历史同口径）；不传 conversation_id 时按入口
+         *     全量（兼容存量调用与「历史对话」迁移数据）。
+         *
+         *     DELETE 为清空：删除指定会话（或该入口全部）的消息，只作用于当前用户，
+         *     返回删除条数。
          */
         get: operations["api_ai_assistant_history_retrieve"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * @description 助手页对话历史
+         *
+         *     按会话（feature + conversation_id）分页，只返回当前用户自己的消息流
+         *
+         *     契约：时间正序返回最近一页，``has_more`` 为真时用 ``before_id=最早一条 id``
+         *     继续向上翻页（与聊天室历史同口径）；不传 conversation_id 时按入口
+         *     全量（兼容存量调用与「历史对话」迁移数据）。
+         *
+         *     DELETE 为清空：删除指定会话（或该入口全部）的消息，只作用于当前用户，
+         *     返回删除条数。
+         */
+        delete: operations["api_ai_assistant_history_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/assistant/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * @description 删除对话消息
+         *
+         *     单条删除（``?id=``）或会话截断（``?conversation_id=&from_id=``，删除该条及之后）
+         *
+         *     编辑重发与替换式重新生成共用截断语义；只作用于当前用户的消息。
+         */
+        delete: operations["api_ai_assistant_messages_destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -281,6 +384,30 @@ export interface paths {
          *     服务端重校验（不信任客户端回传）+ 审计
          */
         post: operations["api_ai_assistant_nl_query_run_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/assistant/source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description 引用原文
+         *
+         *     按知识块路径与序号返回引用块全文（消息出处点击溯源）
+         *
+         *     出处载荷只携带 path/chunk_index（消息契约不变），点击时按需回查；
+         *     块已随文档删除/重建更新时返回可读提示。
+         */
+        get: operations["api_ai_assistant_source_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -555,6 +682,30 @@ export interface paths {
         get: operations["api_ai_knowledge_documents_sync_repo_status_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/knowledge-documents/test-retrieve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description 检索测试
+         *
+         *     按问题跑一次真实检索（词频 + 可用时的向量混合），返回命中块与分数
+         *
+         *     管理端验证知识库问答效果用：与问答链路同源检索（含查询侧停用词过滤），
+         *     结果按分数降序，preview 为块内容摘要。
+         */
+        post: operations["api_ai_knowledge_documents_test_retrieve_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2822,6 +2973,29 @@ export interface paths {
         get: operations["api_audit_user_log_search_fields_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat/ai/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description 新对话
+         *
+         *     清空当前用户 AI 助手房间的全部消息
+         *
+         *     多轮上下文取自房间历史（``history_messages``），清空即隔离；返回删除条数。
+         */
+        post: operations["api_chat_ai_clear_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -15043,6 +15217,8 @@ export interface components {
             AI_TOP_P?: number | null;
         };
         AiKnowledgeDocument: {
+            /** 类别 */
+            readonly category: string;
             /** 分块数 */
             readonly chunk_count: number;
             /**
@@ -19439,6 +19615,8 @@ export interface components {
             AI_TOP_P?: number | null;
         };
         PatchedAiKnowledgeDocument: {
+            /** 类别 */
+            readonly category?: string;
             /** 分块数 */
             readonly chunk_count?: number;
             /**
@@ -25884,6 +26062,78 @@ export interface operations {
             };
         };
     };
+    api_ai_assistant_conversations_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_ai_assistant_conversations_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_ai_assistant_conversations_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
     api_ai_assistant_daily_report_retrieve: {
         parameters: {
             query?: never;
@@ -25908,7 +26158,79 @@ export interface operations {
             };
         };
     };
+    api_ai_assistant_feedback_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
     api_ai_assistant_history_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_ai_assistant_history_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_ai_assistant_messages_destroy: {
         parameters: {
             query?: never;
             header?: never;
@@ -26036,6 +26358,30 @@ export interface operations {
             };
         };
     };
+    api_ai_assistant_source_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
     api_ai_assistant_status_retrieve: {
         parameters: {
             query?: never;
@@ -26111,6 +26457,7 @@ export interface operations {
     api_ai_knowledge_documents_list: {
         parameters: {
             query?: {
+                category?: string;
                 created_time_after?: string;
                 created_time_before?: string;
                 creator?: number;
@@ -26459,6 +26806,38 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_ai_knowledge_documents_test_retrieve_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AiKnowledgeDocument"];
+                "application/x-www-form-urlencoded": components["schemas"]["AiKnowledgeDocument"];
+                "multipart/form-data": components["schemas"]["AiKnowledgeDocument"];
+                "text/csv": components["schemas"]["AiKnowledgeDocument"];
+                "text/xlsx": components["schemas"]["AiKnowledgeDocument"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -31689,6 +32068,30 @@ export interface operations {
                             key?: string;
                             label?: string;
                         }[];
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_chat_ai_clear_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
                         detail?: string;
                         requestId?: string;
                         timestamp?: string;

@@ -26,7 +26,7 @@ export function buildDictRowButtons({
     direction: "up" | "down",
     loading: { value: boolean }
   ) => void;
-  onRefreshCache: (row: RecordType) => void;
+  onRefreshCache: (row: RecordType) => Promise<unknown>;
 }): OperationButtonsRow[] {
   return [
     {
@@ -57,7 +57,12 @@ export function buildDictRowButtons({
       text: t("dataDict.refreshTypeCache"),
       code: "refreshTypeCache",
       props: { icon: useRenderIcon(Refresh), link: true },
-      onClick: ({ row }) => onRefreshCache(row),
+      onClick: ({ row, loading }) => {
+        loading.value = true;
+        return onRefreshCache(row).finally(() => {
+          loading.value = false;
+        });
+      },
       show: row => Boolean(auth.refreshCache && isDictTypeRow(row)),
       index: 4
     }

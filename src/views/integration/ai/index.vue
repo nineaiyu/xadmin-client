@@ -18,6 +18,7 @@ import { addDrawer } from "@/components/ReDrawer";
 import { drawerSize } from "@/components/ReDialog/size";
 import { ReNavDrawer } from "@/components/ReNavDrawer";
 import ReResult from "@/components/ReResult";
+import ReEmpty from "@/components/ReEmpty";
 import AiFeatureNav, {
   type AiFeatureEntry
 } from "./components/AiFeatureNav.vue";
@@ -52,6 +53,8 @@ const canExecute = computed(() => hasAuth("actionExecute:AiAssistant"));
 const canUseConsole = computed(
   () => canAsk.value || canInterpret.value || canExecute.value
 );
+/** 配置页有独立权限面：无权限的账号不渲染跳转（否则落到 404），降级提示联系管理员 */
+const canOpenConfig = computed(() => hasAuth("list:AiAssistantConfig"));
 
 const status = ref<AiStatus | null>(null);
 const tools = ref<AiToolsResult | null>(null);
@@ -157,11 +160,25 @@ const placeholder = computed(() => {
   return t("ai.askPlaceholder");
 });
 
-const emptyText = computed(() =>
-  activeEntry.value
-    ? t("ai.emptyMessages", { name: activeEntry.value.title })
-    : t("ai.emptyMessages", { name: t("ai.featureDocs") })
-);
+const emptyText = computed(() => {
+  const name = activeEntry.value?.title ?? t("ai.featureDocs");
+  if (aiConsole.feature.value === "nl") {
+    // 数据查询依赖「对当前账号可见的数据集」：空态直接给出前置条件，避免首问即失败
+    return `${t("ai.emptyMessages", { name })} ${t("ai.nlDatasetHint")}`;
+  }
+  return t("ai.emptyMessages", { name });
+});
+
+/** 空态示例问题（按入口）：点击即发送，替代「不知道能问什么」的空白首屏 */
+const examples = computed(() => {
+  const prefix =
+    aiConsole.feature.value === "nl"
+      ? "exampleNl"
+      : aiConsole.feature.value === "action"
+        ? "exampleAction"
+        : "exampleDocs";
+  return [1, 2, 3].map(index => t(`ai.${prefix}${index}`));
+});
 
 const subtitle = computed(() => {
   if (!activeEntry.value) return "";
@@ -184,6 +201,23 @@ const { pageRef, panelHeight, panelMinHeight, isNarrow } = useFullHeightPanel();
 function selectFeature(key: AiConsoleFeature) {
   aiConsole.feature.value = key;
   if (isNarrow.value) drawerVisible.value = false;
+}
+
+/** 「新对话」：新建并选中会话（不破坏历史，多话题各自独立上下文） */
+async function onNewConversation() {
+  const ok = await aiConsole.newConversation();
+  if (ok) message(t("ai.newConversationDone"), { type: "success" });
+}
+
+/** 会话操作结果提示（重命名/删除由导航组件收集意图） */
+async function onRenameConversation(id: string, title: string) {
+  const ok = await aiConsole.renameConversation(id, title);
+  if (ok) message(t("ai.renameDone"), { type: "success" });
+}
+
+async function onRemoveConversation(id: string) {
+  const ok = await aiConsole.deleteConversation(id);
+  if (ok) message(t("ai.deleteConversationDone"), { type: "success" });
 }
 
 const route = useRoute();
@@ -237,16 +271,28 @@ onActivated(() => {
     </template>
     <template v-else-if="status && !status.enabled">
       <el-card shadow="never" data-testid="ai-status-state">
-        <ReResult status="warning" :title="t('ai.disabledHint')" />
+        <ReResult status="warning" :title="t('ai.disabledHint')">
+          <template #extra>
+            <router-link v-if="canOpenConfig" to="/integration/ai/config">
+              <el-button type="primary">{{ t("ai.goConfig") }}</el-button>
+            </router-link>
+            <span v-else class="text-(--el-text-color-secondary)">
+              {{ t("ai.contactAdmin") }}
+            </span>
+          </template>
+        </ReResult>
       </el-card>
     </template>
     <template v-else-if="status && !status.configured">
       <el-card shadow="never" data-testid="ai-status-state">
         <ReResult status="info" :title="t('ai.notConfiguredHint')">
           <template #extra>
-            <router-link to="/integration/ai/config">
+            <router-link v-if="canOpenConfig" to="/integration/ai/config">
               <el-button type="primary">{{ t("ai.goConfig") }}</el-button>
             </router-link>
+            <span v-else class="text-(--el-text-color-secondary)">
+              {{ t("ai.contactAdmin") }}
+            </span>
           </template>
         </ReResult>
       </el-card>
@@ -294,16 +340,28 @@ onActivated(() => {
           class="w-70 shrink-0"
           :entries="entries"
           :active="aiConsole.feature.value"
+          :conversations="aiConsole.conversations.value"
+          :active-conversation-id="aiConsole.currentConversationId.value"
           :footer="navFooter"
           @select="selectFeature"
+          @new-conversation="onNewConversation"
+          @select-conversation="aiConsole.selectConversation"
+          @rename="onRenameConversation"
+          @remove="onRemoveConversation"
         />
 
         <ReNavDrawer v-model="drawerVisible" :narrow="isNarrow">
           <AiFeatureNav
             :entries="entries"
             :active="aiConsole.feature.value"
+            :conversations="aiConsole.conversations.value"
+            :active-conversation-id="aiConsole.currentConversationId.value"
             :footer="navFooter"
             @select="selectFeature"
+            @new-conversation="onNewConversation"
+            @select-conversation="aiConsole.selectConversation"
+            @rename="onRenameConversation"
+            @remove="onRemoveConversation"
           />
         </ReNavDrawer>
 
@@ -327,6 +385,7 @@ onActivated(() => {
           :nl-runnable="canRun"
           :action-executor="aiConsole.executeAction"
           :is-narrow="isNarrow"
+          :managing="aiConsole.managing.value"
           @send="aiConsole.send"
           @stop="aiConsole.abortStream"
           @load-more="aiConsole.loadMore"
@@ -336,7 +395,44 @@ onActivated(() => {
           @toggle-nav="drawerVisible = true"
           @run-nl="dsl => aiConsole.runNl(dsl)"
           @retry="text => aiConsole.send(text)"
-        />
+          @delete-message="id => aiConsole.deleteMessage(id)"
+          @regenerate="id => aiConsole.regenerate(id)"
+          @edit-resend="(id, text) => aiConsole.editResend(id, text)"
+          @feedback="(id, value) => aiConsole.setFeedback(id, value)"
+        >
+          <template #actions>
+            <!-- 宽屏新对话入口在左栏导航；窄屏（左栏折叠）在右栏头部补一个 -->
+            <el-button
+              v-if="ready && activeEntry && isNarrow"
+              size="small"
+              plain
+              :disabled="Boolean(aiConsole.activeStreaming.value)"
+              data-testid="ai-new-conversation"
+              @click="onNewConversation"
+            >
+              {{ t("ai.newConversation") }}
+            </el-button>
+          </template>
+          <!-- 空态：文案 + 示例问题（点击即发送），替代不知道能问什么的空白首屏 -->
+          <template #empty>
+            <div class="flex flex-col items-center gap-3 py-6">
+              <ReEmpty :description="emptyText" />
+              <div class="flex max-w-2xl flex-wrap justify-center gap-2">
+                <el-button
+                  v-for="(example, index) in examples"
+                  :key="index"
+                  size="small"
+                  plain
+                  :disabled="!ready"
+                  data-testid="ai-example-question"
+                  @click="aiConsole.send(example)"
+                >
+                  {{ example }}
+                </el-button>
+              </div>
+            </div>
+          </template>
+        </AiChatPanel>
       </div>
     </template>
   </div>

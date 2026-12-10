@@ -16,6 +16,8 @@ const props = defineProps<{
   flavors: OAuthFlavor[];
   canEdit: boolean;
   canTest: boolean;
+  /** 该提供方正在执行发现（外呼 IdP，网络抖动可达十余秒）：按钮转圈并禁用 */
+  testing?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -123,6 +125,8 @@ const showSecretHint = computed(() =>
           <el-button
             v-if="canTest && provider.flavor === 'oidc'"
             size="small"
+            :loading="Boolean(testing)"
+            :disabled="Boolean(testing)"
             @click="runTest"
           >
             {{ t("oauthProvider.testDiscovery") }}

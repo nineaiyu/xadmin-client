@@ -13,6 +13,7 @@ const i18n = createI18n({
         thinkingRunning: "思考中…",
         thinkingDone: "已思考 · {count} 字",
         sources: "参考来源",
+        sourceOpenTitle: "查看出处原文",
         resultName: "名称",
         resultValue: "值",
         resultRows: "共 {count} 行，展示 {shown} 行"
@@ -83,5 +84,18 @@ describe("AiMessageBlock AI 回复块", () => {
     });
     expect(wrapper.text()).toContain("参考来源");
     expect(wrapper.text()).toContain("[1] 手册 (guide/a.md)");
+    expect(wrapper.find("button.ai-message__source").exists()).toBe(true);
+  });
+
+  it("无路径的历史出处只渲染标题且不可点击（不回查、不出现空括号）", () => {
+    const wrapper = mountBlock({
+      content: "答",
+      sources: [{ title: "演示-新员工入职指南", path: "", chunk_index: 0 }]
+    });
+    const entry = wrapper.find(".ai-message__source");
+    expect(entry.element.tagName).toBe("DIV");
+    expect(entry.text()).toBe("[1] 演示-新员工入职指南");
+    expect(wrapper.text()).not.toContain("()");
+    expect(wrapper.find('[data-testid="ai-source-link"]').exists()).toBe(false);
   });
 });

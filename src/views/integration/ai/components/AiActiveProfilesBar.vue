@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { isSuccess } from "@/api/types";
 import {
+  aiAssistantApi,
   aiConfigApi,
   aiProfileApi,
   listAiProfileRows,
@@ -17,6 +18,10 @@ import { purposeLabelKey } from "../utils/purpose";
  * 左侧全局开关总览（助手 / NL 查数 / 动作草稿 三枚状态章），右侧按用途
  * 展示正在生效的档案（对话 / 结构化 / 向量化各一：未配置显兜底语义）。
  * 数据 = Setting 回落配置 + 档案列表激活项，与页内数据同源，无额外端点。
+ *
+ * 主开关标签区分「已开启但未配置模型」：AI 实际可用性 = 开关 && is_configured
+ * （status 接口 configured 字段），否则助手页显示「未启用」而本页显示「使用中」，
+ * 两处口径矛盾。
  */
 defineOptions({
   name: "AiActiveProfilesBar"
@@ -28,6 +33,8 @@ const loading = ref(false);
 /** 全局开关数据状态：未拿到响应前不渲染「已启用」，避免 403/失败被伪装成 true */
 const settingsState = ref<"loading" | "ready" | "error">("loading");
 const assistantEnabled = ref(true);
+/** 是否已完成模型配置（status.configured）；null = 无法确认（无权限/接口失败） */
+const configured = ref<boolean | null>(null);
 const featureFlags = ref({
   nlQuery: true,
   action: true,
@@ -38,10 +45,11 @@ const profiles = ref<AiProfileItem[]>([]);
 const load = async () => {
   loading.value = true;
   try {
-    // 全局开关与档案列表并行拉取（两者独立渲染）
-    const [settingsRes, profilesRes] = await Promise.all([
+    // 全局开关 / 档案列表 / 可用性状态并行拉取（三者独立渲染）
+    const [settingsRes, profilesRes, statusRes] = await Promise.all([
       aiConfigApi.retrieve().catch(() => null),
-      aiProfileApi.list({ page: 1, size: 100 }).catch(() => null)
+      aiProfileApi.list({ page: 1, size: 100 }).catch(() => null),
+      aiAssistantApi.status().catch(() => null)
     ]);
     if (settingsRes && isSuccess(settingsRes)) {
       settingsState.value = "ready";
@@ -55,6 +63,11 @@ const load = async () => {
     } else {
       settingsState.value = "error";
     }
+    if (statusRes && isSuccess(statusRes)) {
+      configured.value = Boolean(
+        (statusRes.data as { configured?: boolean } | null)?.configured
+      );
+    }
     if (profilesRes && isSuccess(profilesRes)) {
       profiles.value = listAiProfileRows<AiProfileItem>(profilesRes);
     }
@@ -64,6 +77,23 @@ const load = async () => {
 };
 
 onMounted(load);
+
+/** 供父级在档案创建/变更后联动刷新（快速开始卡创建成功即时更新状态条） */
+defineExpose({ reload: load });
+
+/** 主开关标签（三态）：关闭 → 已停用；开启且未配置 → 未配置模型；开启且已配置 → 使用中 */
+const assistantTag = computed(() => {
+  if (!assistantEnabled.value) {
+    return { type: "info" as const, text: t("aiConfig.profileOff") };
+  }
+  if (configured.value === false) {
+    return {
+      type: "warning" as const,
+      text: t("aiConfig.assistantOnNotConfigured")
+    };
+  }
+  return { type: "success" as const, text: t("aiConfig.profileOn") };
+});
 
 const featureChips = computed(() => [
   {
@@ -106,13 +136,11 @@ const activePurposes = computed(() => {
     <template v-if="settingsState === 'ready'">
       <el-tag
         size="small"
-        :type="assistantEnabled ? 'success' : 'info'"
+        :type="assistantTag.type"
         effect="light"
+        data-testid="ai-assistant-state"
       >
-        {{ t("aiConfig.assistantEnabled") }}：
-        {{
-          assistantEnabled ? t("aiConfig.profileOn") : t("aiConfig.profileOff")
-        }}
+        {{ t("aiConfig.assistantEnabled") }}：{{ assistantTag.text }}
       </el-tag>
       <!-- 功能开关 -->
       <el-tag

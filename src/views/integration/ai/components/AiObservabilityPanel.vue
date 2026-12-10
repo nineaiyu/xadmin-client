@@ -64,6 +64,16 @@ const statCards = computed<StatItem[]>(() => {
       value: data?.failed ?? 0
     },
     {
+      key: "feedbackUp",
+      label: t("aiConfig.feedbackUpCount"),
+      value: data?.feedback?.up ?? 0
+    },
+    {
+      key: "feedbackDown",
+      label: t("aiConfig.feedbackDownCount"),
+      value: data?.feedback?.down ?? 0
+    },
+    {
       key: "rate",
       label: t("aiConfig.dashboardRate"),
       // 无调用（total=0）时成功率显示「—」而非 0%：避免被误读为「全部失败」

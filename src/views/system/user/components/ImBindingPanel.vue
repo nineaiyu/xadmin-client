@@ -77,20 +77,29 @@ async function save() {
   }
 }
 
+/** 解绑执行中的 provider（行级转圈 + 防重复） */
+const unbindingProvider = ref("");
+
 async function unbind(provider: string) {
+  if (unbindingProvider.value) return;
   const ok = await confirm(t("imBinding.unbindConfirm", { provider }), {
     title: t("imBinding.unbind"),
     danger: true
   });
   if (!ok) return;
-  const res = await userApi
-    .imUnbind(props.row.pk, provider)
-    .catch(normalizeError);
-  if (isSuccess(res)) {
-    message(t("imBinding.unbound"), { type: "success" });
-    await load();
-  } else {
-    message(String(res?.detail || t("results.failed")), { type: "error" });
+  unbindingProvider.value = provider;
+  try {
+    const res = await userApi
+      .imUnbind(props.row.pk, provider)
+      .catch(normalizeError);
+    if (isSuccess(res)) {
+      message(t("imBinding.unbound"), { type: "success" });
+      await load();
+    } else {
+      message(String(res?.detail || t("results.failed")), { type: "error" });
+    }
+  } finally {
+    unbindingProvider.value = "";
   }
 }
 
@@ -150,6 +159,8 @@ onMounted(load);
             v-if="canUnbind"
             link
             type="danger"
+            :loading="unbindingProvider === item.provider"
+            :disabled="Boolean(unbindingProvider)"
             @click="unbind(item.provider)"
           >
             {{ t("imBinding.unbind") }}

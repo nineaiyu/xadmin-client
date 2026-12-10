@@ -1849,6 +1849,7 @@ systemUser:
   impersonate: 模拟用户
   impersonateTip: 以该用户身份使用后台，全部操作以其身份留痕
   impersonateConfirm: 将以用户 { user } 的身份使用后台，退出前所有操作均以其身份执行并留痕。确认开始模拟？
+  impersonating: 正在模拟用户「{ user }」，所有操作将以该用户身份执行并留痕
   manage: 管理
   manageUser: 管理用户 { user }
   enabled: 已启用
@@ -2638,6 +2639,11 @@ chat:
   aiAssistant: AI 助手
   aiRoomHint: 支持多轮对话，输入 /kb 加问题可查知识库
   aiPlaceholder: "向 AI 助手提问，{command} 加问题可查知识库"
+  aiClearConfirm: 「新对话」将清空 AI 助手房间的全部消息且无法恢复，是否继续？
+  kbCommand: /kb
+  kbCommandTitle: 知识库问答（插入 /kb 前缀）
+  doCommand: /do
+  doCommandTitle: 指令草稿（插入 /do 前缀）
   unknownUser: 未知用户
   noMessageYet: 还没有消息
   emptyRooms: 暂无会话
@@ -4245,6 +4251,7 @@ ai:
   goConfig: 前往配置
   disabledHint: AI 助手未启用，请到「AI 配置」开启并完成配置
   notConfiguredHint: AI 服务未配置完成，请到「AI 配置」填写接口地址、API 密钥与模型
+  contactAdmin: 请联系管理员完成 AI 配置
   emptyHint: 基于平台文档库的使用，回答将引用文档出处
   sources: 出处
   askPlaceholder: 例如：数据集如何做数据权限过滤？
@@ -4262,11 +4269,66 @@ ai:
   statusDegraded: 控制台状态不可用，问答功能仍可使用
   statusLoadFailed: AI 控制台状态加载失败
   retry: 重试
+  newConversation: 新对话
+  newConversationConfirm: 「新对话」将清空当前入口的全部对话记录且无法恢复，是否继续？
+  newConversationDone: 已开始新对话
+  clearFailed: 清空对话失败，请重试
+  copy: 复制
+  regenerate: 重新生成
+  nlDatasetHint: 数据查询需要「数据分析 → 数据集」中存在对当前账号可见的数据集。
+  exampleDocs1: 如何新建一个用户？
+  exampleDocs2: 系统的权限是如何设计的？
+  exampleDocs3: 如何配置审批流程？
+  exampleNl1: 最近创建的启用用户有哪些？
+  exampleNl2: 本月新增了多少条记录？
+  exampleNl3: 按部门统计人数分布
+  exampleAction1: 帮我新建一个角色
+  exampleAction2: 查看某个用户的详细信息
+  exampleAction3: 提交一条请假申请
+  sourceOpenTitle: 查看引用原文
+  sourceTitle: 引用原文
+  sourceChunk: 第 {n} 块
+  sourceLoadFailed: 引用原文加载失败，文档可能已删除或更新
+  recentConversations: 最近会话
+  noConversations: 还没有会话，开始提问会自动创建
+  newConversationFailed: 新建会话失败，请重试
+  renameConversation: 重命名会话
+  renamePlaceholder: 输入会话标题（留空恢复默认）
+  renameDone: 已重命名
+  renameFailed: 重命名失败
+  deleteConversation: 删除会话
+  deleteConversationConfirm: 删除该会话及其全部消息且无法恢复，是否继续？
+  deleteConversationDone: 已删除会话
+  deleteConversationFailed: 删除会话失败
+  editResend: 编辑重发
+  editResendPlaceholder: 修改后将以本条为起点重新生成（后续消息会被移除）
+  feedbackUp: 回答有帮助
+  feedbackDown: 回答没帮助
 
 aiConfig:
   statusUnknown: 全局开关状态未知
   statusUnknownHint: 缺少 AI 配置查看权限或加载失败，无法确认是否已启用；请刷新重试或联系管理员授权
   retry: 重试
+  assistantOnNotConfigured: 已开启 · 未配置模型
+  credentialsHint: 模型凭据与采样参数由「配置档案」维护；未激活档案时本页开关仍作为回落通路生效
+  goProfiles: 前往配置档案
+  quickStartTitle: 快速开始
+  quickStartProvider: 服务商
+  ollamaHint: 本机 Ollama 需容器可访问宿主机地址（在 OUTBOUND_ALLOWED_HOSTS 登记 host.docker.internal）
+  quickStartBadge: 首次配置
+  quickStartDesc: 还没有配置档案。填写兼容 OpenAI 协议的接口地址、API Key 与模型即可创建并激活对话档案，立即启用文档问答；NL 查数与指令执行可稍后在档案中按用途补充。
+  quickStartBaseUrl: 接口地址
+  quickStartBaseUrlPlaceholder: https://api.deepseek.com/v1
+  quickStartApiKey: API Key
+  quickStartModel: 模型
+  quickStartModelPlaceholder: deepseek-chat
+  quickStartName: 档案名称
+  quickStartDefaultName: 默认对话档案
+  quickStartHint: 创建后即激活；采样与行为参数可事后在档案中微调
+  quickStartAction: 创建并激活
+  quickStartRequired: 请填写接口地址、API Key 与模型
+  quickStartDone: 已创建并激活档案，现在可以开始提问了
+  quickStartFailed: 创建档案失败，请检查接口地址与密钥
   title: AI 配置
   globalTitle: 全局开关
   sectionSwitch: 功能开关
@@ -4373,6 +4435,8 @@ aiConfig:
   usageHint: 逐次记账（档案 / 链路 / token / 耗时），保留期随监控保留天数清理
   usageCalls: 调用数
   usageTokens: Token
+  feedbackUpCount: 点赞
+  feedbackDownCount: 点踩
   usageFailed: 失败数
   usageByFeature: 链路分布
   usageByDay: 日用量
@@ -4402,6 +4466,8 @@ aiConfig:
   activateDone: 档案已激活
   deactivateConfirm: 确定停用该档案吗？该用途将回落到对话档案或历史配置。
   deactivateDone: 档案已停用
+  testRunning: 正在测试连接…
+  probeRunning: 正在探测能力（需多次调用模型，可能十余秒）…
   testOk: 连接成功
   testFailed: 连接失败
   testTimeout: 测试超时
@@ -4807,6 +4873,19 @@ aiKnowledge:
   contentTitle: 原文
   chunksTitle: 知识分块（问答检索命中的最小单元）
   chunkLabel: 第 {n} 块
+  retrieveTest: 检索测试
+  category: 分类
+  categoryPlaceholder: 可选分组名（如：制度 / 产品 / 研发）
+  batchReady: 已选择 {count} 个文件，将逐个上传（可分别移除）
+  batchDone: 批量上传完成：成功 {ok} / 共 {total}
+  vectorEnabled: 向量检索已启用
+  vectorStats: 模型 {model} · 已构建 {embedded} 块 · 陈旧 {stale} 块
+  vectorNoPermission: 无权限查看向量状态
+  retrieveTestPlaceholder: 输入一个真实提问，验证知识库命中效果
+  retrieveTestRun: 检索
+  retrieveTestEmpty: 没有命中任何知识块（可尝试调整提问或补充文档）
+  retrieveTestScore: 相关度
+
   chunkSize: "{size} 字符"
   title: 文档名称
   source: 来源
@@ -4842,8 +4921,13 @@ aiKnowledge:
   enableDesc: 启用后重建分块，重新参与问答检索
   disableDesc: 停用后移除全部分块，不再参与问答检索
   deleteDesc: 删除文档并清理其全部检索分块（不可恢复）
+  editCategory: 修改分类
+  editCategoryDesc: 调整文档的分组标签（自由文本，空 = 未分类）
+  editCategoryPrompt: 输入新的分类名称（留空表示未分类）
+  editCategoryDone: 分类已更新
   actionGroups:
     retrieval: 检索生效
+    manage: 资料维护
     danger: 危险操作
 
 oauthAuthorize:

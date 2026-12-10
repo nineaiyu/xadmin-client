@@ -75,6 +75,11 @@ onMounted(() => emit("ready", scrollEl.value));
 
     <slot />
 
-    <ReEmpty v-if="emptyVisible" :description="emptyText" />
+    <!-- 空态：默认纯文案；消费方可经 #empty 提供可交互引导（如示例问题） -->
+    <template v-if="emptyVisible">
+      <slot name="empty">
+        <ReEmpty :description="emptyText" />
+      </slot>
+    </template>
   </div>
 </template>

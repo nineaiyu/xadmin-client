@@ -15,15 +15,12 @@ import {
 
 type TFunction = ReturnType<typeof useI18n>["t"];
 
-/**
- * AI 控制台流式发送域（自 useAiConsole 抽出）：同一时刻只允许一路流式生成；
- * 三个入口（文档问答 / 数据查询 / 指令执行）共用同一套帧分派（useAiConsoleFrames），
- * 仅端点与失败文案不同。中断句柄（streamAbort）为本模块私有，切入口/卸载时经
- * abortStream 复位。
- */
+/** AI 控制台流式发送域：同一时刻只允许一路生成；三入口共用帧分派（useAiConsoleFrames）。 */
 export function useAiConsoleStream({
   t,
   feature,
+  conversationId,
+  onConversation,
   atBottom,
   upsertMessage,
   pushOptimistic,
@@ -32,6 +29,8 @@ export function useAiConsoleStream({
 }: {
   t: TFunction;
   feature: Ref<AiConsoleFeature>;
+  conversationId: Ref<string>;
+  onConversation?: (id: string) => void;
   atBottom: Ref<boolean>;
   upsertMessage: (incoming: AiConsoleMessage) => void;
   pushOptimistic: (content: string) => void;
@@ -39,27 +38,25 @@ export function useAiConsoleStream({
   scrollToBottom: () => void;
 }) {
   const streaming = ref<StreamState | null>(null);
-  /** 流式气泡归属当前入口才渲染（切入口后残留的流不显示） */
+
   const activeStreaming = computed(() =>
     streaming.value && streaming.value.feature === feature.value
       ? streaming.value
       : null
   );
   let streamAbort: AbortController | null = null;
-  /** 本次流是否收到终止帧（done/error）；EOF 未终结 = 服务端异常断流 */
+
   let settled = false;
-  /** 失败草稿：seq 用于重复失败时也能触发回填（内容相同不丢通知） */
+
   const failedDraft = ref<{ seq: number; text: string } | null>(null);
   let draftSeq = 0;
 
   const handlers = buildSettledHandlers(
-    { streaming, atBottom, scrollToBottom, upsertMessage },
-    () => {
-      settled = true;
-    }
+    { streaming, atBottom, scrollToBottom, upsertMessage, onConversation },
+    () => (settled = true)
   );
 
-  /** 单次流式请求：乐观上屏 → 帧分派 → 失败归一 → 收尾复位 */
+  /** 单次流式请求：乐观上屏 → 帧分派 → 失败归一 → 复位 */
   async function runStream(kind: AiConsoleFeature, text: string) {
     pushOptimistic(text);
     scrollToBottom();
@@ -68,13 +65,17 @@ export function useAiConsoleStream({
     streamAbort = new AbortController();
     const signal = streamAbort.signal;
     try {
-      await runConsoleEntry(kind, text, handlers, signal);
+      await runConsoleEntry(
+        kind,
+        text,
+        handlers,
+        signal,
+        conversationId.value || undefined
+      );
       if (!settled && !signal.aborted) {
-        // 响应正常结束却没有 done/error：服务端流内异常未转 error 帧（历史 KeyError
-        // 场景即如此），必须给出可见失败提示，避免界面静默停在「思考中」
         failedDraft.value = { seq: ++draftSeq, text };
         notifyStreamError(
-          new Error("AI stream ended unexpectedly"),
+          new Error("unexpected EOF"),
           t(FAILED_KEY[kind]),
           text,
           removeOptimistic
@@ -88,19 +89,17 @@ export function useAiConsoleStream({
     } finally {
       streaming.value = null;
       streamAbort = null;
-      scrollToBottom();
     }
   }
 
-  function send(text: string) {
+  const send = (text: string) => {
     const content = text.trim();
-    if (!content || streaming.value) return;
-    runStream(feature.value, content);
-  }
+    if (content && !streaming.value) runStream(feature.value, content);
+  };
 
   function abortStream() {
     const partial = streaming.value;
-    if (partial && (partial.content || partial.reasoning)) {
+    if (partial?.content || partial?.reasoning) {
       upsertMessage(buildPartialMessage(partial, t));
     }
     streamAbort?.abort();

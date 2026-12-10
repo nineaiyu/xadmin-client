@@ -1,4 +1,5 @@
 import { handleOperation } from "@/components/RePlusPage";
+import { message } from "@/utils/message";
 import { useUserStoreHook } from "@/store/modules/user";
 import type { Ref, UnwrapNestedRefs } from "vue";
 import type { useRouter } from "vue-router";
@@ -30,7 +31,7 @@ function createBasicRowActions({
 
   /** 重置 MFA：清除动态口令与 Passkey 绑定，用户下次登录需重新绑定 */
   function handleResetMfa(row: RecordType) {
-    handleOperation({
+    return handleOperation({
       t,
       apiReq: api.resetMfa(row.pk),
       success() {
@@ -50,7 +51,7 @@ function createBasicRowActions({
     ) {
       return;
     }
-    handleOperation({
+    return handleOperation({
       t,
       apiReq: api.logout(row.pk, {}),
       success() {
@@ -109,18 +110,26 @@ function createConfirmedRowActions({
     confirm(t("systemUser.impersonateConfirm", { user: row.username }), {
       title: t("systemUser.impersonate")
     }).then(ok => {
-      if (ok)
-        handleOperation({
-          t,
-          apiReq: api.impersonate(row.pk as string | number),
-          showSuccessMsg: false,
-          success(res) {
-            // 换签目标身份 token 后整页刷新（switchIdentity 内部处理）
-            if (res?.data) {
-              useUserStoreHook().switchIdentity(res.data as TokenInfo);
-            }
+      if (!ok) return;
+      // 确认框无按钮 loading：收起抽屉后以常驻提示承接过程（成功后整页换身份，提示随刷新消失）
+      const switching = message(t("systemUser.impersonating"), {
+        type: "info",
+        duration: 0
+      });
+      handleOperation({
+        t,
+        apiReq: api.impersonate(row.pk as string | number),
+        showSuccessMsg: false,
+        success(res) {
+          // 换签目标身份 token 后整页刷新（switchIdentity 内部处理）
+          if (res?.data) {
+            useUserStoreHook().switchIdentity(res.data as TokenInfo);
           }
-        });
+        },
+        requestEnd() {
+          switching.close();
+        }
+      });
     });
   }
 

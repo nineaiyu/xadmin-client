@@ -1,3 +1,4 @@
+import { ref } from "vue";
 import { isSuccess } from "@/api/types";
 import { useI18n } from "vue-i18n";
 import { useConfirm } from "@/hooks/useConfirm";
@@ -53,14 +54,24 @@ export function useApiAppActions({
    * （抽屉内触发，确认框为独立遮罩层，不依赖抽屉状态）
    */
   const confirmRegenerate = (row: ApiApplicationItem) => {
+    if (regeneratingPk.value) return;
     confirm(t("apiApp.regenerateConfirm"), {
       title: t("apiApp.regenerate"),
       // 重置密钥使旧凭证立即失效，属高危动作：走 danger 档（焦点不落确认钮）
       danger: true
-    }).then(ok => {
-      if (ok) regenerateSecret(row);
+    }).then(async ok => {
+      if (!ok) return;
+      regeneratingPk.value = row.pk;
+      try {
+        await regenerateSecret(row);
+      } finally {
+        regeneratingPk.value = "";
+      }
     });
   };
+
+  /** 重置密钥执行中的应用 pk（抽屉按钮转圈 + 防重复提交） */
+  const regeneratingPk = ref("");
 
   /** 回调测试：state 由抽屉持有（测试结果在抽屉内即时展示） */
   const runCallbackProbe = async (
@@ -90,5 +101,5 @@ export function useApiAppActions({
     }
   };
 
-  return { toggleActive, confirmRegenerate, runCallbackProbe };
+  return { toggleActive, confirmRegenerate, runCallbackProbe, regeneratingPk };
 }

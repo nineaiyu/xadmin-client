@@ -12,7 +12,8 @@ import { describe, expect, it } from "vitest";
  * （表现为提示条黑框、无底色）。本守护把「映射引用的令牌真实存在」固化为断言。
  *
  * 守护四点：①映射清单逐项固定（防误删色阶名）；②引用的令牌在 tokens 层有定义；
- * ③派生表达式使用映射出的令牌（而非色阶名自身）；④派生块产出 light 1..9 与 dark-2。
+ * ③派生表达式使用映射出的令牌（而非色阶名自身）；④派生块产出 light 1..9 与
+ * dark-2 / dark-3。
  */
 describe("EP 语义色阶派生（ep-bridge）", () => {
   const read = (path: string) =>
@@ -65,9 +66,10 @@ describe("EP 语义色阶派生（ep-bridge）", () => {
     ).toBe(false);
   });
 
-  it("派生块同时产出 light 1..9 与 dark-2", () => {
+  it("派生块同时产出 light 1..9、dark-2 与 dark-3", () => {
     expect(bridge).toContain("--el-color-#{$name}-light-#{$i}");
     expect(bridge).toContain("--el-color-#{$name}-dark-2");
+    expect(bridge).toContain("--el-color-#{$name}-dark-3");
     expect(bridge).toContain("@for $i from 1 through 9");
   });
 });

@@ -47,8 +47,14 @@ export function useTaskExecutionButtons({
         confirm: { title: t("taskCenter.cancelConfirm") },
         show: (row: RecordType) =>
           canCancel && !!asExecutionRow(row).can_cancel,
-        onClick: ({ row }) =>
-          actions.runCenterAction(asExecutionRow(row), "cancel")
+        onClick: ({ row, loading }) => {
+          loading.value = true;
+          return actions
+            .runCenterAction(asExecutionRow(row), "cancel")
+            .finally(() => {
+              loading.value = false;
+            });
+        }
       },
       {
         // 重跑会新建一条执行记录并重新派发（导出/导入类还会重跑一遍重任务），
@@ -59,8 +65,14 @@ export function useTaskExecutionButtons({
         index: -30,
         confirm: { title: t("taskCenter.rerunConfirm") },
         show: (row: RecordType) => canRerun && !!asExecutionRow(row).can_rerun,
-        onClick: ({ row }) =>
-          actions.runCenterAction(asExecutionRow(row), "rerun")
+        onClick: ({ row, loading }) => {
+          loading.value = true;
+          return actions
+            .runCenterAction(asExecutionRow(row), "rerun")
+            .finally(() => {
+              loading.value = false;
+            });
+        }
       },
       {
         text: t("taskCenter.download"),
@@ -77,7 +89,12 @@ export function useTaskExecutionButtons({
             return hasAuth("download:SystemImportRecord");
           return true;
         },
-        onClick: ({ row }) => actions.download(asExecutionRow(row))
+        onClick: ({ row, loading }) => {
+          loading.value = true;
+          return actions.download(asExecutionRow(row)).finally(() => {
+            loading.value = false;
+          });
+        }
       },
       {
         text: t("systemTaskExecution.log"),

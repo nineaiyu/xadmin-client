@@ -2,6 +2,7 @@
 import { ref } from "vue";
 import { hasBatchSelection } from "@/views/system/components/batchSelection";
 import { useKnowledge } from "./utils/hook";
+import KnowledgeVectorBar from "./components/KnowledgeVectorBar.vue";
 
 defineOptions({
   name: "AiKnowledge" // 必须定义，用于菜单自动匹配组件
@@ -22,15 +23,18 @@ const {
 } = useKnowledge(tableRef, hasSelection);
 </script>
 <template>
-  <RePlusPage
-    ref="tableRef"
-    :api="api"
-    :auth="auth"
-    :selection="hasBatchSelection(auth, ['batchToggle:AiKnowledge'])"
-    locale-name="aiKnowledge"
-    :listColumnsFormat="listColumnsFormat"
-    :operationButtonsProps="operationButtonsProps"
-    :tableBarButtonsProps="tableBarButtonsProps"
-    @selection-change="onSelectionChange"
-  />
+  <div>
+    <KnowledgeVectorBar />
+    <RePlusPage
+      ref="tableRef"
+      :api="api"
+      :auth="auth"
+      :selection="hasBatchSelection(auth, ['batchToggle:AiKnowledge'])"
+      locale-name="aiKnowledge"
+      :listColumnsFormat="listColumnsFormat"
+      :operationButtonsProps="operationButtonsProps"
+      :tableBarButtonsProps="tableBarButtonsProps"
+      @selection-change="onSelectionChange"
+    />
+  </div>
 </template>

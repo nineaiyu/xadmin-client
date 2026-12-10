@@ -282,6 +282,15 @@ class ChatApi extends BaseRequest {
       `${this.baseApi}/contacts`
     );
   };
+  /** AI 房间「新对话」：清空当前用户 AI 助手房间的全部消息（多轮上下文隔离） */
+  clearAi = () => {
+    return this.request<DetailResult<{ deleted: number }>>(
+      "post",
+      {},
+      {},
+      `${this.baseApi}/ai/clear`
+    );
+  };
   /** AI 助手提问（`/kb` 前缀走知识库问答） */
   aiMessage = (data: {
     room_id?: number;

@@ -51,15 +51,29 @@ beforeEach(() => {
 });
 
 describe("useUserRowHandlers 返回面", () => {
-  it("按键顺序暴露五个行级动作", () => {
+  it("按键顺序暴露五个行级动作与忙碌标记", () => {
     const { handlers } = setup();
     expect(Object.keys(handlers)).toEqual([
       "handleResetMfa",
       "handleLogout",
       "handleSendNotice",
       "handleInvite",
-      "handleImpersonate"
+      "handleImpersonate",
+      "busyPk"
     ]);
+  });
+
+  it("即时写执行期间标记 busyPk，结束后回落并忽略重复触发", async () => {
+    const { api, handlers } = setup();
+
+    handlers.handleResetMfa({ pk: 7 });
+    expect(handlers.busyPk.value).toBe("7");
+
+    handlers.handleResetMfa({ pk: 8 });
+    expect(api.resetMfa).toHaveBeenCalledTimes(1);
+
+    await flushPromises();
+    expect(handlers.busyPk.value).toBe("");
   });
 });
 

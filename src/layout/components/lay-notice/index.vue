@@ -278,7 +278,8 @@ const getLabel = computed(
     font-size: var(--font-size-lg);
   }
 
-  /* 未读徽标：EP 默认 danger 底 + 白字对比度不足（axe serious），压暗到 dark-3 */
+  /* 未读徽标：EP 默认 danger 底 + 白字对比度不足（axe serious），压暗到
+     项目派生的 danger-dark-3 档（EP 原生只有 dark-2，直接引用会退化成透明底） */
   :deep(.el-badge__content) {
     background-color: var(--el-color-danger-dark-3);
     border-color: var(--el-color-danger-dark-3);

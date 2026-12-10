@@ -41,6 +41,7 @@ function build(
   const scrollToBottom = vi.fn();
   const history = useAiConsoleHistory({
     feature: featureRef,
+    conversationId: ref(""),
     messages,
     scroller,
     pendingCount,
