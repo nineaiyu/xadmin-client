@@ -160,6 +160,11 @@
   --setting-field-width-sm: 120px;
   --setting-field-width-md: 180px;
 
+  /* 设置页左导航宽度：卡片宽度贴合最长页签名（max-content），上下限只做兜底——
+     下限保持卡片与激活块的比例，上限容纳英文长页签（更长走省略号） */
+  --setting-nav-width-min: 160px;
+  --setting-nav-width-max: 220px;
+
   /* 头像尺寸只此两档：md = 会话行 / 消息气泡（36px），sm = 联系人 / 成员 / 通知行（32px）；
      el-avatar 不要传 :size 数字，挂 .avatar-md / .avatar-sm 全局类（覆写 --el-avatar-size） */
   --avatar-size-md: 36px;

@@ -13,7 +13,10 @@ vi.mock("@/components/RePlusPage", () => ({
 vi.mock("plus-pro-components", () => ({
   PlusForm: { name: "PlusForm", template: "<form><slot /></form>" }
 }));
-vi.mock("@vueuse/core", () => ({ useMediaQuery: () => false }));
+vi.mock("@vueuse/core", () => ({
+  useMediaQuery: () => false,
+  useElementSize: () => ({ width: { value: 0 } })
+}));
 vi.mock("vue-i18n", () => ({
   createI18n: () => ({
     global: {
