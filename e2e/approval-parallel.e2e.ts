@@ -17,7 +17,7 @@ test.afterEach(async ({ page }) => cleanupApprovalIsolation(page));
 
 /**
  * 审批流增强 E2E：
- * 1）统一审批中心切「流程审批」→ 发起申请：扩展控件（单选/多选/开关/明细）
+ * 1）流程审批独立页 → 发起申请：扩展控件（单选/多选/开关/明细）
  *    + 发起人自选审批人节点；
  * 2）审批人依次处理两个并行分支（汇聚进度 1/2）+ 终审 → 我的申请已通过；
  * 3）流程定义抽屉能回显并行网关/汇聚节点配置。
@@ -170,12 +170,8 @@ test("并行网关 + 扩展表单 + 自选审批人 + 分支进度", async ({ pa
   const title = `E2E并行申请-${stamp}`;
   await createParallelFlow(page, token, code);
 
-  // ---- 统一审批中心：切流程审批 → 发起申请（扩展控件 + 自选审批人） ----
-  await openMenuPath(page, ["审批管理"], "/approval/index");
-  await page
-    .locator(".el-radio-button", { hasText: "流程审批" })
-    .first()
-    .click();
+  // ---- 流程审批独立页：发起申请（扩展控件 + 自选审批人） ----
+  await openMenuPath(page, ["审批管理"], FLOW_LIST_URL);
   await expect(page.getByRole("tab", { name: /待我审批/ }).first()).toBeVisible(
     { timeout: 20_000 }
   );
@@ -292,10 +288,6 @@ test("并行网关 + 扩展表单 + 自选审批人 + 分支进度", async ({ pa
 
   // ---- 申请人视角：我的申请已通过 ----
   await page.reload();
-  await page
-    .locator(".el-radio-button", { hasText: "流程审批" })
-    .first()
-    .click();
   await page.getByRole("tab", { name: "我的申请" }).first().click();
   const myRow = page.locator(".el-table__row", { hasText: title }).first();
   await expect(myRow).toBeVisible({ timeout: 20_000 });

@@ -84,6 +84,12 @@ test("审批中心：操作审批 / 流程审批经侧栏切换，页面内无�
   const contentTabs = page.locator("#main-content").getByRole("tab");
   await expect(contentTabs.filter({ hasText: "操作审批" })).toHaveCount(0);
   await expect(contentTabs.filter({ hasText: "流程审批" })).toHaveCount(0);
+  // 模式切换器不算 role=tab，单独收口：操作审批页内不得再出现「流程审批」入口
+  await expect(
+    page
+      .locator("#main-content .el-radio-button")
+      .filter({ hasText: "流程审批" })
+  ).toHaveCount(0);
   // 侧栏切到流程审批（独立资源页），落地即渲染「待我审批」列表页签
   await openMenuPath(page, ["审批管理"], FLOW_LIST_URL);
   await expect(page).toHaveURL(/\/approval\/instance\/index/);

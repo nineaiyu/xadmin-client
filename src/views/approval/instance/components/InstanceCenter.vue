@@ -9,8 +9,8 @@ import InstancePanel from "./InstancePanel.vue";
 /**
  * 流程审批中心页签组（待办 / 我的 / 已办 / 抄送 / 在途）。
  *
- * 审批中心与审批实例页共用：页面各自组合统计条与骨架，本组件只承载页签、
- * 懒加载重拉与「发起申请」后的角标/统计/列表联动。
+ * 审批实例页组合统计条与骨架，本组件只承载页签、懒加载重拉与「发起申请」
+ * 后的角标/统计/列表联动。
  */
 defineOptions({ name: "ApprovalInstanceCenter" });
 

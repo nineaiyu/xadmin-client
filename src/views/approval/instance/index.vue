@@ -11,7 +11,7 @@ defineOptions({
 <template>
   <RePage>
     <!-- 页面边距由 layout 的 main-content 统一提供；统计条 / 页签组分别落在骨架的
-         统计区与内容区，页签逻辑由 InstanceCenter 承载（审批中心页复用） -->
+         统计区与内容区，页签逻辑由 InstanceCenter 承载 -->
     <template #stats>
       <ApprovalStats
         :loader="approvalInstanceApi.stats"

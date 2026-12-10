@@ -80,7 +80,6 @@
     "src/views/analysis/screen/components/PaneInspector.vue": "键由数据驱动（labelKey / title / 枚举映射等字段传入），运行时缺键显示原文",
     "src/views/analysis/screen/components/RichTextEditor.vue": "键由数据驱动（labelKey / title / 枚举映射等字段传入），运行时缺键显示原文",
     "src/views/analysis/screen/utils/useScreenColumns.tsx": "键由数据驱动（labelKey / title / 枚举映射等字段传入），运行时缺键显示原文",
-    "src/views/approval/components/ApprovalResourceTabs.vue": "键由数据驱动（labelKey / title / 枚举映射等字段传入），运行时缺键显示原文",
     "src/views/approval/components/ApprovalStats.vue": "键由数据驱动（labelKey / title / 枚举映射等字段传入），运行时缺键显示原文",
     "src/views/approval/flow/components/FlowCanvas.vue": "键由数据驱动（labelKey / title / 枚举映射等字段传入），运行时缺键显示原文",
     "src/views/approval/flow/components/FlowConfigDrawer.vue": "键由数据驱动（labelKey / title / 枚举映射等字段传入），运行时缺键显示原文",

@@ -1385,9 +1385,6 @@ approval:
   batchRejectTitle: 批量驳回 {n} 条审批单
   batchPartial: "{n} 条未处理：{detail}"
   statsTip: "统计口径：最近 {n} 天"
-  statsCombinedTip: "统计口径：最近 {n} 天（流程审批 + 敏感操作审批合并，按已授权范围统计）"
-  modeFlow: 流程审批
-  modeOps: 敏感操作审批
   statsSubmitted: 我提交
   statsApproved: 我通过
   statsRejected: 我驳回

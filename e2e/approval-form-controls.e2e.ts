@@ -22,7 +22,7 @@ test.afterEach(async ({ page }) => cleanupApprovalIsolation(page));
  * form_data，断言值形态与后端校验口径一致。
  */
 
-const FLOW_LIST_URL = "/approval/index";
+const FLOW_LIST_URL = "/approval/instance/index";
 
 async function createFlow(page: Page, token: string, code: string) {
   const resp = await page.request.post(
@@ -93,10 +93,6 @@ test("流程表单扩展控件：日期范围 / 上传 / 选人提交并回读",
 
   try {
     await openMenuPath(page, ["审批管理"], FLOW_LIST_URL);
-    await page
-      .locator(".el-radio-button", { hasText: "流程审批" })
-      .first()
-      .click();
     await expect(
       page.getByRole("tab", { name: /待我审批/ }).first()
     ).toBeVisible({ timeout: 20_000 });
