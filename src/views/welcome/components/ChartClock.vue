@@ -1,8 +1,11 @@
 <script lang="ts" setup>
 import { onBeforeUnmount, ref, watch, type Ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { useDark, useResizeObserver } from "@pureadmin/utils";
 import { epColor } from "@/utils/chartTheme";
+import TimeLine from "~icons/ri/time-line";
 import { digit } from "./clockDigits";
+import { computeClockLayout } from "./clockLayout";
 
 defineOptions({ name: "Clock" });
 /** 下落小球（数字由小球拼成，物理参数随帧更新） */
@@ -71,12 +74,16 @@ reducedMotionQuery.addEventListener("change", handleMotionChange);
 const maxBallCount = ref(100);
 const storeTime = ref(new Date());
 const radius = ref(7);
+const dotRadius = ref(7);
 const winWidth = ref(0);
 const winHeight = ref(0);
 const marginLeft = ref(10);
 const marginTop = ref(30);
+const captionEl = ref<HTMLSpanElement>();
+const dateText = ref("");
 const distNumber = ref(15);
 const { isDark } = useDark();
+const { locale } = useI18n();
 /** 小球色板与数字色：均取 EP 语义色，主题切换后重算（见 refreshTheme） */
 const colors = ref<string[]>([]);
 const digitColor = ref("");
@@ -92,27 +99,81 @@ const refreshTheme = () => {
   ];
 };
 
+/** 日期文案三档（完整 → 精简 → 最短）：窄卡槽放不下完整日期时逐档降级 */
+const dateTextVariants = (now: Date): string[] => {
+  const en = locale.value === "en";
+  const tag = en ? "en-US" : "zh-CN";
+  const date = new Intl.DateTimeFormat(tag, {
+    month: en ? "short" : "long",
+    day: "numeric"
+  }).format(now);
+  const weekday = new Intl.DateTimeFormat(tag, { weekday: "short" }).format(
+    now
+  );
+  const full = new Intl.DateTimeFormat(tag, { dateStyle: "full" }).format(now);
+  return en
+    ? [full, `${weekday}, ${date}`, date]
+    : [full.replace("星期", " 星期"), `${date} ${weekday}`, date];
+};
+
+/** 按卡头剩余宽度挑一档日期文案（标题区 = 卡片宽 − 左右内边距 − 图标块 − 间距） */
+let measureContext: CanvasRenderingContext2D | null | undefined;
+const fitDateText = (now: Date) => {
+  const variants = dateTextVariants(now);
+  const el = captionEl.value;
+  if (!el) return variants[0];
+  if (measureContext === undefined) {
+    measureContext = document.createElement("canvas").getContext("2d");
+  }
+  const ctx = measureContext;
+  if (!ctx) return variants[0];
+  const style = getComputedStyle(el);
+  ctx.font = `${style.fontSize} ${style.fontFamily}`;
+  const available = winWidth.value - 80;
+  return (
+    variants.find(text => ctx.measureText(text).width <= available) ??
+    variants[variants.length - 1]
+  );
+};
+
+/** 日期行文案（跨日期 / 卡宽变化才重算，跨语言时由 watch(locale) 重排） */
+let dateKey = "";
+let fittedWidth = -1;
+const syncDateText = (now: Date) => {
+  const key = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+  if (key === dateKey && Math.abs(winWidth.value - fittedWidth) < 1) return;
+  dateKey = key;
+  fittedWidth = winWidth.value;
+  dateText.value = fitDateText(now);
+};
+
 const initConfig = () => {
   refreshTheme();
   winWidth.value = divRef.value?.offsetWidth ?? 0;
   winHeight.value = divRef.value?.offsetHeight ?? 0;
-  /**
-   * 半径按「一行 8 位（6 数字 + 2 冒号）恰好放下」反推，留 2% 余量。
-   *
-   * 点阵的一切尺度都以 `radius + 1`（记作 u）为单元：数字宽 = 7 列 × 2u、位间距 =
-   * distNumber × u，故一行实需 `marginLeft + (7 × distNumber + 14) × u`。
-   * 此前按「容器宽 × 3/4 ÷ 98」估算：在多列卡片（宽约 240~320px）下算出的 u 偏大，
-   * 点阵右侧越过画布被裁，表现为「时间只显示一部分」。此处按容器实宽闭环反推。
-   */
-  const unitBudget =
-    (winWidth.value - marginLeft.value) / (7 * distNumber.value + 14);
-  radius.value = Math.max(1, unitBudget * 0.98 - 1);
+  const layout = computeClockLayout(
+    winWidth.value,
+    winHeight.value,
+    distNumber.value
+  );
+  radius.value = layout.radius;
+  dotRadius.value = layout.dotRadius;
+  marginLeft.value = layout.marginLeft;
+  marginTop.value = layout.marginTop;
+  // 卡宽变化会影响日期档位（完整 / 精简 / 最短），布局重算后立即重排文案
+  syncDateText(new Date());
 };
 const initCanvas = () => {
-  const context = canvasRef.value?.getContext("2d");
-  if (canvasRef.value && context) {
-    canvasRef.value.width = winWidth.value;
-    canvasRef.value.height = winHeight.value;
+  const canvas = canvasRef.value;
+  const context = canvas?.getContext("2d");
+  if (canvas && context) {
+    // 按 DPR 放大画布位图、CSS 尺寸保持逻辑像素：Retina 下圆点不再发虚
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(winWidth.value * dpr);
+    canvas.height = Math.round(winHeight.value * dpr);
+    canvas.style.width = `${winWidth.value}px`;
+    canvas.style.height = `${winHeight.value}px`;
+    context.setTransform(dpr, 0, 0, dpr, 0, 0);
     renderContext = context;
     render(context); //初始启动绘画
     startTimer();
@@ -163,6 +224,7 @@ const renderBall = (
 
 const render = (cxt: CanvasRenderingContext2D) => {
   let nextTime = new Date();
+  syncDateText(nextTime);
 
   const nextHours = nextTime.getHours();
   const nextMinutes = nextTime.getMinutes();
@@ -172,7 +234,8 @@ const render = (cxt: CanvasRenderingContext2D) => {
   const beforeMinutes = storeTime.value.getMinutes();
   const beforeSeconds = storeTime.value.getSeconds();
 
-  cxt.clearRect(0, 0, cxt.canvas.width, cxt.canvas.height); //清除画布
+  // 清除上一帧（用户坐标：initCanvas 已按 DPR 设置变换）
+  cxt.clearRect(0, 0, winWidth.value, winHeight.value);
   // 减弱动效：跳过小球物理（balls 保持为空，renderTime 不绘制任何小球）
   if (!prefersReducedMotion()) {
     renderBall(
@@ -211,20 +274,22 @@ const addBalls = (x: number, y: number, num: number) => {
   });
 };
 const updateBalls = () => {
+  // 物理边界按绘制半径（dotRadius）收敛：小卡槽加粗后小球不会在底部/右侧被画布裁掉
+  const r = dotRadius.value;
   // 物理推进：逐球更新位置与速度
   balls.value.forEach(ball => {
     ball.x += ball.vx;
     ball.y += ball.vy;
     ball.vy += ball.g;
-    if (ball.y >= winHeight.value - radius.value) {
-      ball.y = winHeight.value - radius.value;
+    if (ball.y >= winHeight.value - r) {
+      ball.y = winHeight.value - r;
       ball.vy = -ball.vy * 0.75;
     }
   });
   // 淘汰飞出屏幕的小球：整帧只做一次压缩（原实现在每个球的循环里重复压缩，整帧 O(n²)）
   let cnt = 0;
   balls.value.forEach(item => {
-    if (item.x + radius.value > 0 && item.x - radius.value < winWidth.value)
+    if (item.x + r > 0 && item.x - r < winWidth.value)
       balls.value[cnt++] = item;
   });
   while (balls.value.length > cnt) {
@@ -294,7 +359,7 @@ const renderTime = (
   balls.value.forEach(ball => {
     cxt.fillStyle = ball.color;
     cxt.beginPath();
-    cxt.arc(ball.x, ball.y, radius.value, 0, 2 * Math.PI, true);
+    cxt.arc(ball.x, ball.y, dotRadius.value, 0, 2 * Math.PI, true);
     cxt.closePath();
     cxt.fill();
   });
@@ -309,11 +374,12 @@ const renderDigit = (
   digit[num].forEach((item, i) => {
     item.forEach((dig, j) => {
       if (dig == 1) {
-        let R = radius.value;
-        let centerX = x + j * 2 * (R + 1) + (R + 1);
-        let centerY = y + i * 2 * (R + 1) + (R + 1);
+        // 格点按几何半径定位，圆点按绘制半径落笔（小卡槽下 dotRadius 更粗）
+        const u = radius.value + 1;
+        const centerX = x + j * 2 * u + u;
+        const centerY = y + i * 2 * u + u;
         cxt.beginPath();
-        cxt.arc(centerX, centerY, R, 0, 2 * Math.PI);
+        cxt.arc(centerX, centerY, dotRadius.value, 0, 2 * Math.PI);
         cxt.closePath();
         cxt.fill();
       }
@@ -332,6 +398,12 @@ const restart = () => {
 useResizeObserver(divRef as Ref<HTMLDivElement>, restart);
 // 暗色/亮色切换：数字与小球取色不同，重建一次画布
 watch(isDark, restart);
+// 语言环境切换：日期文案按新 locale 重排（只刷文案，不重建画布）
+watch(locale, () => {
+  dateKey = "";
+  fittedWidth = -1;
+  if (renderContext) render(renderContext);
+});
 
 onBeforeUnmount(() => {
   document.removeEventListener("visibilitychange", handleVisibilityChange);
@@ -341,7 +413,22 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="divRef" class="size-full">
+  <div ref="divRef" class="relative size-full">
     <canvas ref="canvasRef" />
+    <div
+      class="pointer-events-none absolute inset-x-0 top-0 flex justify-between px-5 pt-5"
+    >
+      <span ref="captionEl" class="truncate min-w-0 text-sm text-fg-muted">
+        {{ dateText }}
+      </span>
+      <span class="flex-c size-8 shrink-0 rounded-lg bg-fill-muted">
+        <IconifyIconOffline
+          :color="epColor('primary')"
+          :icon="TimeLine"
+          width="18"
+          height="18"
+        />
+      </span>
+    </div>
   </div>
 </template>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  cumulativeTrend,
   fillTrendCard,
   formatPercent,
   toActiveCard,
@@ -23,6 +24,16 @@ describe("首页卡片回填口径", () => {
     expect(trendCounts([{ count: 3 }, { count: 5 }])).toEqual([3, 5]);
     expect(trendCounts([])).toEqual([]);
     expect(trendCounts(undefined)).toEqual([]);
+  });
+
+  it("用户人数累计趋势：窗口前存量 + 逐日注册前缀和，末点等于总量", () => {
+    // 窗口内无注册：平在总量上的一条线
+    expect(cumulativeTrend([0, 0, 0], 134)).toEqual([134, 134, 134]);
+    expect(cumulativeTrend([1, 0, 2], 10)).toEqual([8, 8, 10]);
+    // 无趋势窗口：空序列（图表走占位环）
+    expect(cumulativeTrend([], 10)).toEqual([]);
+    // 增量之和大于总量（数据不一致）时存量兜底 0
+    expect(cumulativeTrend([1, 2], 2)).toEqual([1, 3]);
   });
 
   it("统计卡回填只换数值 / 环比 / 折线，名称、图标、色调与动画时长沿用占位卡", () => {

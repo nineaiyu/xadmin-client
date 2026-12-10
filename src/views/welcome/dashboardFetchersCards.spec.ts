@@ -115,7 +115,7 @@ describe("首页统计卡回填", () => {
     expect(state.chartData.value[1]).toMatchObject({ percent: "0%" });
   });
 
-  it("用户总数 / 登录总数：数值取 count，各卡按下标回填", async () => {
+  it("用户总数 / 登录总数：数值取 count，各卡按下标回填；用户总数的趋势为累计口径", async () => {
     api.userTotal.mockImplementation(() =>
       trendOk({ count: 42, percent: 3, results: [trend(1)] })
     );
@@ -129,12 +129,31 @@ describe("首页统计卡回填", () => {
     expect(state.chartData.value[1]).toMatchObject({
       value: 42,
       percent: "+3%",
-      data: [1]
+      // 累计口径：窗口内新增 1，存量 41 → [42]
+      data: [42]
     });
     expect(state.chartData.value[2]).toMatchObject({
       value: 77,
       percent: "-2%",
       data: [2]
+    });
+  });
+
+  it("用户人数卡：无新注册的窗口回填为平在总量上的累计曲线", async () => {
+    api.userTotal.mockImplementation(() =>
+      trendOk({
+        count: 134,
+        percent: 0,
+        results: [trend(0), trend(0), trend(2)]
+      })
+    );
+    const { state, fetchers } = setup();
+
+    await fetchers.getUserTotal();
+
+    expect(state.chartData.value[1]).toMatchObject({
+      value: 134,
+      data: [132, 132, 134]
     });
   });
 
