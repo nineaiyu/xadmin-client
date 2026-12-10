@@ -1,7 +1,11 @@
 <script lang="ts" setup>
+import { h, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import { addDialog } from "@/components/ReDialog";
+import { dialogSize } from "@/components/ReDialog/size";
 import DataTable from "@/components/DataTable";
 import { FIELD_TYPES, type FieldRow } from "./flowConfig";
+import FieldPropsDialog from "./FieldPropsDialog.vue";
 
 /** 表单字段编辑表格（发起申请时的动态表单定义）；就地编辑父组件传入的行数组。
  *
@@ -23,6 +27,29 @@ function addField(fields: FieldRow[]) {
 
 function removeField(fields: FieldRow[], index: number) {
   fields.splice(index, 1);
+}
+
+/** 字段属性编辑（占位符 / 长度 / 范围 / 字典 / 选项 / 明细列） */
+const propsFormRef = ref<InstanceType<typeof FieldPropsDialog>>();
+
+function openProps(fields: FieldRow[], index: number) {
+  const field = fields[index];
+  propsFormRef.value = undefined;
+  addDialog({
+    title: t("systemApprovalFlow.fieldPropsTitle"),
+    width: dialogSize("md"),
+    draggable: true,
+    destroyOnClose: true,
+    closeOnClickModal: false,
+    contentRenderer: () =>
+      h(FieldPropsDialog, { ref: propsFormRef, field: { ...field } }),
+    beforeSure: done => {
+      const updated = propsFormRef.value?.getPayload();
+      if (!updated) return;
+      fields[index] = updated;
+      done();
+    }
+  });
 }
 </script>
 <template>
@@ -48,7 +75,9 @@ function removeField(fields: FieldRow[], index: number) {
           <el-option
             v-for="type in FIELD_TYPES"
             :key="type"
-            :label="type"
+            :label="
+              t(`systemApprovalFlow.fieldType_${type}`, { defaultValue: type })
+            "
             :value="type"
           />
         </el-select>
@@ -67,12 +96,20 @@ function removeField(fields: FieldRow[], index: number) {
         <el-input
           v-model="row.options"
           size="small"
-          :disabled="disabled || row.type !== 'select'"
-          :placeholder="t('systemApprovalFlow.fieldOptionsTip')"
+          :disabled="
+            disabled ||
+            !['select', 'radio', 'checkbox'].includes(row.type) ||
+            !!(row.dict ?? '').trim()
+          "
+          :placeholder="
+            (row.dict ?? '').trim()
+              ? `dict: ${row.dict}`
+              : t('systemApprovalFlow.fieldOptionsTip')
+          "
         />
       </template>
     </el-table-column>
-    <el-table-column width="80" align="center">
+    <el-table-column width="130" align="center">
       <template #header>
         <el-button
           v-if="!disabled"
@@ -85,6 +122,15 @@ function removeField(fields: FieldRow[], index: number) {
         </el-button>
       </template>
       <template #default="{ $index }">
+        <el-button
+          v-if="!disabled"
+          link
+          type="primary"
+          size="small"
+          @click="openProps(fields, $index)"
+        >
+          {{ t("systemApprovalFlow.fieldProps") }}
+        </el-button>
         <el-button
           v-if="!disabled"
           link

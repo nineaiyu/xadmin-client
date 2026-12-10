@@ -1385,6 +1385,9 @@ approval:
   batchRejectTitle: 批量驳回 {n} 条审批单
   batchPartial: "{n} 条未处理：{detail}"
   statsTip: "统计口径：最近 {n} 天"
+  statsCombinedTip: "统计口径：最近 {n} 天（流程审批 + 敏感操作审批合并，按已授权范围统计）"
+  modeFlow: 流程审批
+  modeOps: 敏感操作审批
   statsSubmitted: 我提交
   statsApproved: 我通过
   statsRejected: 我驳回
@@ -1542,12 +1545,14 @@ systemApprovalFlow:
   assigneeType_leader: 申请人上级
   assigneeType_field: 表单字段
   assigneeType_post: 指定岗位
+  assigneeType_select: 发起人自选
   assigneeValue: 审批人值
   assigneeHint_role: 角色 code，逗号分隔
   assigneeHint_user: 用户名，逗号分隔
   assigneeHint_leader: 无需填写（取申请人部门主管）
   assigneeHint_field: 表单字段 key（值为用户名或用户名列表）
   assigneeHint_post: 岗位 code，逗号分隔（仅启用岗位的在岗用户参与解析）
+  assigneeHint_select: 候选池（用户名，逗号分隔；留空 = 任意启用用户）
   assigneeValueRequired: 请填写该节点的审批人（角色 / 用户 / 表单字段）
   ratioRangeRequired: 比例会签的比例需在 1-100 之间
   ccUsers: 抄送人
@@ -1577,12 +1582,49 @@ systemApprovalFlow:
   rollbackRemark: 回滚说明（可留空）
   rollbackSuccess: 回滚成功
   approveTypeRATIO: 比例会签
+  approveTypeSEQ: 依次会签
   approveRatio: 通过比例 %
+  nodeType: 节点类型
+  nodeType_approval: 审批节点
+  nodeType_fork: 并行分支
+  nodeType_join: 并行汇聚
+  forkRoutesRequired: 并行分支节点至少需要两条分支路由
+  forkJoinRequired: 并行分支之后需要配置汇聚节点
+  fieldType_text: 单行文本
+  fieldType_textarea: 多行文本
+  fieldType_number: 数字
+  fieldType_date: 日期
+  fieldType_daterange: 日期范围
+  fieldType_select: 下拉选择
+  fieldType_radio: 单选
+  fieldType_checkbox: 多选
+  fieldType_switch: 开关
+  fieldType_upload: 附件
+  fieldType_table: 明细子表
+  fieldType_user: 选人
+  fieldProps: 属性
+  fieldPropsTitle: 字段属性
+  fieldPlaceholderProp: 占位提示
+  fieldPlaceholderHint: 输入框占位文案（选填）
+  fieldMaxLength: 最大长度
+  fieldMinMax: 最小值 / 最大值
+  fieldMultiple: 允许多选
+  fieldDictCode: 数据字典
+  fieldDictHint: 字典类型 code（与内联选项互斥）
+  fieldOptionList: 选项
+  fieldOptionListHint: 每行一个选项（与数据字典互斥）
+  fieldColumns: 明细列
+  fieldColumnsHint: 每行一列：key,label,type（type ∈ text/textarea/number/date/select）
+  fieldOptionListRequired: 选项类字段需要填写选项或绑定数据字典
+  fieldDictConflict: 选项与数据字典只能二选一
+  fieldColumnsRequired: 明细子表至少需要一列
   modeList: 列表编辑
   modeCanvas: 画布视图
   routes: 分支
+  joinEdge: 汇聚
   routesTitle: 出口路由（条件分支）
   routesTip: 按顺序逐条求值，首个命中的条件决定该节点通过后跳转的目标节点；全部未命中则走线性下一节点
+  routesTipFork: 并行网关的每条分支可按条件开启；条件留空表示该分支恒开启（至少配置两条分支）
   routeTarget: 跳转节点
   addRoute: 添加分支
   routeAlways: 恒命中
@@ -1646,6 +1688,13 @@ systemApprovalInstance:
   submit: 提交申请
   submitSuccess: 申请已提交
   flowRequired: 请选择审批流程
+  selectApproversTitle: 选择审批人
+  selectApproverLabel: 自选审批人 · {name}
+  selectApproverHint: 选择该节点的审批人
+  selectApproverPool: 从候选池选择：{pool}
+  branchProgress: 并行分支进度
+  branchProgressCount: 已完成 {done} / {total} 个分支
+  selectApproverRequired: 请为节点「{name}」选择审批人
   flowPlaceholder: 请选择审批流程
   titleRequired: 请填写申请标题
   titlePlaceholder: 请输入申请标题

@@ -1,43 +1,81 @@
 <script lang="ts" setup>
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import ApprovalPanel from "./components/ApprovalPanel.vue";
-import ApprovalStats from "./components/ApprovalStats.vue";
+import RePage from "@/components/RePage";
+import { hasAuth } from "@/router/utils";
 import { useApprovalBadge } from "@/utils/approvalBadge";
+import ApprovalPanel from "./components/ApprovalPanel.vue";
+import CombinedApprovalStats from "./components/CombinedApprovalStats.vue";
+import InstanceCenter from "./instance/components/InstanceCenter.vue";
 
+/**
+ * 审批中心（统一入口）：流程审批与敏感操作审批同页。
+ *
+ * - 统计条 = 两轨合并口径（CombinedApprovalStats，按权限分轨累加）；
+ * - 流程审批页签组复用 InstanceCenter（待办/我的/已办/抄送/在途）；
+ * - 敏感操作审批保留原两页签面板；两轨都有权限时用顶部切换器，
+ *   仅有其一则直接渲染可用轨（不出现空切换器）。
+ */
 defineOptions({
   name: "SystemApprovalRequest" // 必须定义，用于菜单自动匹配组件
 });
 const { t } = useI18n();
-const activeTab = ref("pending");
 
+const flowAllowed = computed(() => hasAuth("list:SystemApprovalInstance"));
+const opsAllowed = computed(() => hasAuth("list:SystemApprovalRequest"));
+// 默认落敏感操作审批：保留既有审批中心的落地行为（流程审批一键切换）；
+// 仅有流程权限时自动落流程档
+const mode = ref<"flow" | "ops">("ops");
+const effectiveMode = computed(() => {
+  if (mode.value === "flow" && flowAllowed.value) return "flow";
+  if (mode.value === "ops" && opsAllowed.value) return "ops";
+  return opsAllowed.value ? "ops" : "flow";
+});
+
+const activeOpsTab = ref("pending");
 /** 页签角标 = 待我审批数（与顶栏铃铛同一数据源：60s 轮询 + 服务端 10s 短缓存） */
 const { pendingCount } = useApprovalBadge();
 </script>
+
 <template>
-  <div>
-    <!-- 单根包裹：layout 注入的 main-content（24px 外边距）只有单根组件才会继承，
-         多根 Fragment 会让该 class 被丢弃。不加右侧内边距：统计卡与下方列表卡
-         同为容器满宽，右边缘对齐（pr-[1%] 会让统计卡比列表卡窄约 1%）。
-         页面标题由面包屑与路由页签表达，不再渲染页头标题块（全站统一口径） -->
-    <ApprovalStats />
-    <el-tabs v-model="activeTab" class="mt-2">
-      <el-tab-pane name="pending">
-        <template #label>
-          <el-badge
-            :value="pendingCount"
-            :max="99"
-            :hidden="pendingCount === 0"
-            class="mr-1"
-          >
-            {{ t("approval.pendingTab") }}
-          </el-badge>
-        </template>
-        <ApprovalPanel scope="pending" />
-      </el-tab-pane>
-      <el-tab-pane :label="t('approval.mineTab')" name="mine" lazy>
-        <ApprovalPanel scope="mine" />
-      </el-tab-pane>
-    </el-tabs>
-  </div>
+  <RePage>
+    <!-- 单根 RePage：统计区与内容区由骨架提供；页面标题由面包屑与路由页签表达 -->
+    <template #stats>
+      <CombinedApprovalStats />
+    </template>
+    <div>
+      <el-radio-group
+        v-if="flowAllowed && opsAllowed"
+        v-model="mode"
+        size="small"
+        class="mb-2"
+      >
+        <el-radio-button value="flow">
+          {{ t("approval.modeFlow") }}
+        </el-radio-button>
+        <el-radio-button value="ops">
+          {{ t("approval.modeOps") }}
+        </el-radio-button>
+      </el-radio-group>
+      <InstanceCenter v-if="effectiveMode === 'flow'" />
+      <el-tabs v-else v-model="activeOpsTab" class="mt-2">
+        <el-tab-pane name="pending">
+          <template #label>
+            <el-badge
+              :value="pendingCount"
+              :max="99"
+              :hidden="pendingCount === 0"
+              class="mr-1"
+            >
+              {{ t("approval.pendingTab") }}
+            </el-badge>
+          </template>
+          <ApprovalPanel scope="pending" />
+        </el-tab-pane>
+        <el-tab-pane :label="t('approval.mineTab')" name="mine" lazy>
+          <ApprovalPanel scope="mine" />
+        </el-tab-pane>
+      </el-tabs>
+    </div>
+  </RePage>
 </template>

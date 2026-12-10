@@ -1,13 +1,23 @@
 <script lang="ts" setup>
 import { isSuccess } from "@/api/types";
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { type FormInstance, type FormRules } from "element-plus";
-import { approvalInstanceApi } from "@/api/approval/approvalFlow";
+import {
+  type FormInstance,
+  type FormItemRule,
+  type FormRules
+} from "element-plus";
+import {
+  approvalFlowApi,
+  approvalInstanceApi
+} from "@/api/approval/approvalFlow";
 import { searchUserApi } from "@/api/system/search";
+import { getDictItems, type DictItem } from "@/utils/dict";
 import { message } from "@/utils/message";
 import { createRequestSeqGuard } from "@/utils/requestSeq";
 import { scrollToFirstError } from "@/hooks/useFormScrollToError";
+import ApproverPicker from "../../components/ApproverPicker.vue";
+import FlowFormField from "./FlowFormField.vue";
 
 /**
  * 发起申请弹窗：选择启用中的流程 → 按 form_schema 渲染动态表单 → 提交。
@@ -24,12 +34,22 @@ type FormField = {
   type?: string;
   required?: boolean;
   options?: string[];
+  dict?: string;
+  placeholder?: string;
+  max_length?: number;
+  min?: number;
+  max?: number;
+  multiple?: boolean;
+  columns?: Array<{ key: string; label: string; type: string }>;
 };
+/** 发起人自选审批人的节点（available-flows 下发） */
+type SelectNode = { order: number; name: string; pool?: string };
 type FlowOption = {
   pk: string;
   name: string;
   code: string;
   form_schema?: FormField[];
+  select_nodes?: SelectNode[];
 };
 
 const props = defineProps<{
@@ -54,13 +74,17 @@ const formRef = ref<FormInstance>();
 const form = reactive<{
   flow: string;
   title: string;
-  values: Record<string, string>;
+  /** 动态表单值：按控件类型存标量 / 数组 / 布尔 / 行数组 */
+  values: Record<string, unknown>;
+  /** 发起人自选审批人：{节点 order: 用户名数组} */
+  nodeAssignees: Record<string, string[]>;
   /** 发起时追加抄送人（用户名；与节点级抄送合并去重） */
   ccUsers: string[];
 }>({
   flow: "",
   title: "",
   values: {},
+  nodeAssignees: {},
   ccUsers: []
 });
 
@@ -121,6 +145,38 @@ const currentFlow = computed(() =>
   flows.value.find(item => item.pk === form.flow)
 );
 const fields = computed(() => currentFlow.value?.form_schema ?? []);
+const selectNodes = computed(() => currentFlow.value?.select_nodes ?? []);
+
+/* ---------------- 字典选项（选项类控件的 dict 绑定） ---------------- */
+const dictOptions = reactive<Record<string, DictItem[]>>({});
+
+async function loadDicts(rows: FormField[]) {
+  for (const field of rows) {
+    const code = (field.dict ?? "").trim();
+    if (code && !dictOptions[code]) {
+      dictOptions[code] = await getDictItems(code);
+    }
+  }
+}
+
+watch(
+  fields,
+  rows => {
+    void loadDicts(rows);
+  },
+  { immediate: true }
+);
+
+/** 各控件的空值形态（切换流程/初始化时统一重建） */
+function emptyValueFor(field: FormField): unknown {
+  if (["checkbox", "daterange", "upload", "table"].includes(field.type ?? "")) {
+    return [];
+  }
+  if (field.type === "switch") return false;
+  if (field.type === "number") return undefined;
+  if (field.type === "user") return field.multiple ? [] : "";
+  return "";
+}
 
 const rules = computed<FormRules>(() => {
   const base: FormRules = {
@@ -141,14 +197,19 @@ const rules = computed<FormRules>(() => {
   };
   fields.value.forEach(field => {
     const fieldRules: FormRules[string] = [];
-    if (field.required) {
-      fieldRules.push({
+    if (field.required && field.type !== "switch") {
+      const rule: FormItemRule = {
         required: true,
         message: t("systemApprovalInstance.fieldRequired", {
           label: field.label ?? field.key
         }),
         trigger: "blur"
-      });
+      };
+      const arrayType =
+        (field.type === "user" && field.multiple) ||
+        ["checkbox", "daterange", "upload", "table"].includes(field.type ?? "");
+      if (arrayType) rule.type = "array";
+      fieldRules.push(rule);
     }
     // number 字段前置拦截非数值输入：Number("abc") 为 NaN，提交后端必 400
     if (field.type === "number") {
@@ -183,11 +244,16 @@ const rules = computed<FormRules>(() => {
 
 /** 切换流程：重建动态字段值（清空旧流程残留，避免误提交） */
 function onFlowChange() {
-  const next: Record<string, string> = {};
+  const next: Record<string, unknown> = {};
   fields.value.forEach(field => {
-    next[field.key] = "";
+    next[field.key] = emptyValueFor(field);
   });
   form.values = next;
+  const assignees: Record<string, string[]> = {};
+  selectNodes.value.forEach(node => {
+    assignees[String(node.order)] = [];
+  });
+  form.nodeAssignees = assignees;
   formRef.value?.clearValidate();
 }
 
@@ -202,13 +268,18 @@ function applyInitial() {
   }
   form.flow = initial.flow;
   form.title = initial.title ?? "";
-  const next: Record<string, string> = {};
+  const next: Record<string, unknown> = {};
   for (const field of flow.form_schema ?? []) {
     const raw = initial.formData?.[field.key];
     next[field.key] =
-      raw === null || raw === undefined ? "" : String(raw as string | number);
+      raw === null || raw === undefined ? emptyValueFor(field) : raw;
   }
   form.values = next;
+  const assignees: Record<string, string[]> = {};
+  (flow.select_nodes ?? []).forEach(node => {
+    assignees[String(node.order)] = [];
+  });
+  form.nodeAssignees = assignees;
 }
 
 async function loadFlows() {
@@ -232,18 +303,56 @@ async function submit() {
     scrollToFirstError(formRef.value);
     return;
   }
+  const nodeAssignees: Record<string, string[]> = {};
+  for (const node of selectNodes.value) {
+    const picked = form.nodeAssignees[String(node.order)] ?? [];
+    if (!picked.length) {
+      message(
+        t("systemApprovalInstance.selectApproverRequired", { name: node.name }),
+        { type: "error" }
+      );
+      return;
+    }
+    nodeAssignees[String(node.order)] = picked;
+  }
   submitting.value = true;
   try {
-    const formData: Record<string, string | number> = {};
+    const formData: Record<string, unknown> = {};
     fields.value.forEach(field => {
-      const raw = form.values[field.key] ?? "";
-      formData[field.key] =
-        field.type === "number" && raw !== "" ? Number(raw) : raw;
+      const raw = form.values[field.key];
+      switch (field.type) {
+        case "number":
+          formData[field.key] =
+            raw === "" || raw === null || raw === undefined
+              ? null
+              : Number(raw);
+          break;
+        case "checkbox":
+        case "daterange":
+        case "upload":
+        case "table":
+          formData[field.key] = Array.isArray(raw) ? raw : [];
+          break;
+        case "switch":
+          formData[field.key] = !!raw;
+          break;
+        case "user":
+          formData[field.key] = field.multiple
+            ? Array.isArray(raw)
+              ? raw
+              : []
+            : (raw ?? "");
+          break;
+        default:
+          formData[field.key] = raw ?? "";
+      }
     });
     const res = await approvalInstanceApi.create({
       flow: form.flow,
       title: form.title,
       form_data: formData,
+      // 发起人自选审批人（select 节点）：{"<order>": [username, ...]}
+      node_assignees: nodeAssignees,
       // 抄送人：与流程节点级默认抄送合并（后端去重、不含申请人）
       cc_users: form.ccUsers,
       source_instance: props.initial?.sourceInstance
@@ -332,33 +441,40 @@ onMounted(loadFlows);
         :prop="`values.${field.key}`"
         :required="field.required"
       >
-        <el-select
-          v-if="field.type === 'select'"
-          v-model="form.values[field.key]"
-          class="w-full"
-          :placeholder="t('systemApprovalInstance.fieldPlaceholder')"
-        >
-          <el-option
-            v-for="option in field.options ?? []"
-            :key="String(option)"
-            :label="String(option)"
-            :value="String(option)"
-          />
-        </el-select>
-        <el-date-picker
-          v-else-if="field.type === 'date'"
-          v-model="form.values[field.key]"
-          type="date"
-          value-format="YYYY-MM-DD"
-          class="w-full"
+        <FlowFormField
+          :field="field"
+          :model-value="form.values[field.key]"
+          :dict-options="dictOptions[(field.dict ?? '').trim()]"
+          @update:model-value="value => (form.values[field.key] = value)"
         />
-        <el-input
-          v-else
-          v-model="form.values[field.key]"
-          class="w-full"
-          :type="field.type === 'textarea' ? 'textarea' : 'text'"
-          :rows="3"
-          :placeholder="t('systemApprovalInstance.fieldPlaceholder')"
+      </el-form-item>
+      <!-- 发起人自选审批人节点：发起时按节点逐个选择（候选池由流程定义约束） -->
+      <el-form-item
+        v-for="node in selectNodes"
+        :key="`select-node-${node.order}`"
+        :label="
+          t('systemApprovalInstance.selectApproverLabel', { name: node.name })
+        "
+        required
+      >
+        <ApproverPicker
+          :model-value="form.nodeAssignees[String(node.order)] ?? []"
+          type="user"
+          :fetcher="approvalFlowApi.candidateOptions"
+          truncated-hint
+          :placeholder="
+            node.pool
+              ? t('systemApprovalInstance.selectApproverPool', {
+                  pool: node.pool
+                })
+              : t('systemApprovalInstance.selectApproverHint')
+          "
+          @update:model-value="
+            value =>
+              (form.nodeAssignees[String(node.order)] = Array.isArray(value)
+                ? value.map(String)
+                : [])
+          "
         />
       </el-form-item>
     </el-form>

@@ -8,8 +8,10 @@ import { approvalFlowApi } from "@/api/approval/approvalFlow";
 import { useConfirm } from "@/hooks/useConfirm";
 import ApproverPicker from "@/views/approval/components/ApproverPicker.vue";
 import {
+  APPROVE_TYPES,
   ASSIGNEE_TYPES,
   CONDITION_OPS,
+  NODE_TYPES,
   TIMEOUT_ACTIONS,
   createEmptyNode,
   remapRouteTargets,
@@ -77,7 +79,8 @@ function openRouteEditor(nodes: NodeRow[], index: number) {
         order,
         count,
         nodeOptions,
-        routes
+        routes,
+        allowUnconditional: nodes[index].node_type === "fork"
       }),
     beforeSure: (done, { closeLoading }) => {
       const updated = routeFormRef.value?.getRoutes();
@@ -133,7 +136,7 @@ function assigneeHint(type: string): string {
         width="50"
         :label="t('systemApprovalFlow.nodeOrder')"
       />
-      <el-table-column :label="t('systemApprovalFlow.nodeName')" width="140">
+      <el-table-column :label="t('systemApprovalFlow.nodeName')" width="130">
         <template #default="{ row }">
           <el-input
             v-model="row.name"
@@ -142,30 +145,53 @@ function assigneeHint(type: string): string {
           />
         </template>
       </el-table-column>
+      <el-table-column :label="t('systemApprovalFlow.nodeType')" width="120">
+        <template #default="{ row }">
+          <el-select
+            v-model="row.node_type"
+            size="small"
+            :aria-label="t('systemApprovalFlow.nodeType')"
+          >
+            <el-option
+              v-for="type in NODE_TYPES"
+              :key="type"
+              :label="
+                t(`systemApprovalFlow.nodeType_${type}`, { defaultValue: type })
+              "
+              :value="type"
+            />
+          </el-select>
+        </template>
+      </el-table-column>
       <el-table-column :label="t('systemApprovalFlow.approveType')" width="110">
         <template #default="{ row }">
           <el-select
+            v-if="row.node_type === 'approval'"
             v-model="row.approve_type"
             size="small"
             :aria-label="t('systemApprovalFlow.approveType')"
           >
             <el-option
-              :label="t('systemApprovalFlow.approveTypeOR')"
-              value="OR"
-            />
-            <el-option
-              :label="t('systemApprovalFlow.approveTypeAND')"
-              value="AND"
-            />
-            <el-option
-              :label="t('systemApprovalFlow.approveTypeRATIO')"
-              value="RATIO"
+              v-for="type in APPROVE_TYPES"
+              :key="type"
+              :label="
+                t(`systemApprovalFlow.approveType${type}`, {
+                  defaultValue: type
+                })
+              "
+              :value="type"
             />
           </el-select>
+          <span v-else>—</span>
         </template>
       </el-table-column>
       <el-table-column
-        v-if="nodes.some(node => node.approve_type === 'RATIO')"
+        v-if="
+          nodes.some(
+            node =>
+              node.node_type === 'approval' && node.approve_type === 'RATIO'
+          )
+        "
         :label="t('systemApprovalFlow.approveRatio')"
         width="110"
       >
@@ -188,6 +214,7 @@ function assigneeHint(type: string): string {
       >
         <template #default="{ row }">
           <el-select
+            v-if="row.node_type === 'approval'"
             v-model="row.assignee_type"
             size="small"
             :aria-label="t('systemApprovalFlow.assigneeType')"
@@ -199,6 +226,7 @@ function assigneeHint(type: string): string {
               :value="type"
             />
           </el-select>
+          <span v-else>—</span>
         </template>
       </el-table-column>
       <el-table-column
@@ -206,59 +234,72 @@ function assigneeHint(type: string): string {
         min-width="150"
       >
         <template #default="{ row, $index }">
-          <!-- leader：由申请人部门负责人解析，无需填写 -->
-          <el-input
-            v-if="row.assignee_type === 'leader'"
-            v-model="row.assignee_value"
-            size="small"
-            disabled
-            :placeholder="t('systemApprovalFlow.assigneeHint_leader')"
-            :aria-label="t('systemApprovalFlow.assigneeValue')"
-          />
-          <!-- 指定用户 / 角色 / 岗位：候选目录多选（用户远程搜索；均可直输 code 兜底） -->
-          <ApproverPicker
-            v-else-if="isApproverType(row.assignee_type)"
-            :model-value="splitValues(row.assignee_value)"
-            :type="approverTypeOf(row.assignee_type)"
-            :size="'small'"
-            :fetcher="approvalFlowApi.candidateOptions"
-            truncated-hint
-            :placeholder="
-              t(`systemApprovalFlow.assigneeHint_${row.assignee_type}`)
-            "
-            :aria-label="t('systemApprovalFlow.assigneeValue')"
-            @update:model-value="value => updateMultiValue($index, value)"
-          />
-          <!-- 表单字段：单选（值=字段 key，来自本流程已配置的表单字段） -->
-          <el-select
-            v-else-if="row.assignee_type === 'field' && (fields ?? []).length"
-            v-model="row.assignee_value"
-            size="small"
-            clearable
-            :placeholder="t('systemApprovalFlow.assigneeHint_field')"
-            :aria-label="t('systemApprovalFlow.assigneeValue')"
-          >
-            <el-option
-              v-for="field in fields"
-              :key="field.key"
-              :label="field.label || field.key"
-              :value="field.key"
+          <span v-if="row.node_type !== 'approval'">—</span>
+          <template v-else>
+            <!-- leader：由申请人部门负责人解析，无需填写 -->
+            <el-input
+              v-if="row.assignee_type === 'leader'"
+              v-model="row.assignee_value"
+              size="small"
+              disabled
+              :placeholder="t('systemApprovalFlow.assigneeHint_leader')"
+              :aria-label="t('systemApprovalFlow.assigneeValue')"
             />
-          </el-select>
-          <!-- 兜底：未知类型 / 字段未配置 → 纯文本输入 -->
-          <el-input
-            v-else
-            v-model="row.assignee_value"
-            size="small"
-            :placeholder="t(assigneeHint(row.assignee_type))"
-            :aria-label="t('systemApprovalFlow.assigneeValue')"
-          />
+            <!-- 指定用户 / 角色 / 岗位：候选目录多选（用户远程搜索；均可直输 code 兜底） -->
+            <ApproverPicker
+              v-else-if="isApproverType(row.assignee_type)"
+              :model-value="splitValues(row.assignee_value)"
+              :type="approverTypeOf(row.assignee_type)"
+              :size="'small'"
+              :fetcher="approvalFlowApi.candidateOptions"
+              truncated-hint
+              :placeholder="
+                t(`systemApprovalFlow.assigneeHint_${row.assignee_type}`)
+              "
+              :aria-label="t('systemApprovalFlow.assigneeValue')"
+              @update:model-value="value => updateMultiValue($index, value)"
+            />
+            <!-- 发起人自选：value = 可选候选池（用户名，逗号分隔；空 = 任意启用用户） -->
+            <el-input
+              v-else-if="row.assignee_type === 'select'"
+              v-model="row.assignee_value"
+              size="small"
+              :placeholder="t('systemApprovalFlow.assigneeHint_select')"
+              :aria-label="t('systemApprovalFlow.assigneeValue')"
+            />
+            <!-- 表单字段：单选（值=字段 key，来自本流程已配置的表单字段） -->
+            <el-select
+              v-else-if="row.assignee_type === 'field' && (fields ?? []).length"
+              v-model="row.assignee_value"
+              size="small"
+              clearable
+              :placeholder="t('systemApprovalFlow.assigneeHint_field')"
+              :aria-label="t('systemApprovalFlow.assigneeValue')"
+            >
+              <el-option
+                v-for="field in fields"
+                :key="field.key"
+                :label="field.label || field.key"
+                :value="field.key"
+              />
+            </el-select>
+            <!-- 兜底：未知类型 / 字段未配置 → 纯文本输入 -->
+            <el-input
+              v-else
+              v-model="row.assignee_value"
+              size="small"
+              :placeholder="t(assigneeHint(row.assignee_type))"
+              :aria-label="t('systemApprovalFlow.assigneeValue')"
+            />
+          </template>
         </template>
       </el-table-column>
       <el-table-column :label="t('systemApprovalFlow.ccUsers')" min-width="150">
         <template #default="{ row }">
+          <span v-if="row.node_type !== 'approval'">—</span>
           <!-- 抄送人（节点级默认）：与审批人同口径的多选（用户名数组，可直接输入兜底） -->
           <ApproverPicker
+            v-else
             :model-value="row.cc_users || []"
             type="user"
             :fetcher="approvalFlowApi.candidateOptions"
@@ -276,7 +317,12 @@ function assigneeHint(type: string): string {
           <el-input
             v-model="row.condition_field"
             size="small"
-            :placeholder="t('systemApprovalFlow.conditionFieldTip')"
+            :disabled="row.node_type !== 'approval'"
+            :placeholder="
+              row.node_type === 'approval'
+                ? t('systemApprovalFlow.conditionFieldTip')
+                : '—'
+            "
             :aria-label="t('systemApprovalFlow.conditionField')"
           />
         </template>
@@ -286,7 +332,7 @@ function assigneeHint(type: string): string {
           <el-select
             v-model="row.condition_op"
             size="small"
-            :disabled="!row.condition_field"
+            :disabled="row.node_type !== 'approval' || !row.condition_field"
             :aria-label="t('systemApprovalFlow.conditionOp')"
           >
             <el-option
@@ -308,6 +354,7 @@ function assigneeHint(type: string): string {
             :aria-label="t('systemApprovalFlow.conditionValue')"
             size="small"
             :disabled="
+              row.node_type !== 'approval' ||
               !row.condition_field ||
               ['is_empty', 'not_empty'].includes(row.condition_op)
             "
@@ -320,12 +367,14 @@ function assigneeHint(type: string): string {
       >
         <template #default="{ row }">
           <el-input-number
+            v-if="row.node_type === 'approval'"
             v-model="row.timeout_hours"
             size="small"
             :min="0"
             :aria-label="t('systemApprovalFlow.timeoutHours')"
             controls-position="right"
           />
+          <span v-else>—</span>
         </template>
       </el-table-column>
       <el-table-column
@@ -333,9 +382,10 @@ function assigneeHint(type: string): string {
         width="130"
       >
         <template #default="{ row }">
+          <span v-if="row.node_type !== 'approval'">—</span>
           <!-- 超时自动动作：仅在配置了超时小时数时生效（否则仅提醒） -->
           <el-select
-            v-if="Number(row.timeout_hours) > 0"
+            v-else-if="Number(row.timeout_hours) > 0"
             v-model="row.timeout_action"
             :aria-label="t('systemApprovalFlow.timeoutAction')"
             size="small"

@@ -200,3 +200,91 @@ describe("remapRouteTargets（顺序变更）", () => {
     expect(nodes[1].routes[0].target).toBe(3);
   });
 });
+
+describe("并行网关与扩展表单", () => {
+  it("fork 至少两条分支且其后需要汇聚节点", () => {
+    const fork = node({
+      name: "网关",
+      node_type: "fork",
+      routes: [{ condition: {}, target: 2 }]
+    });
+    const branchA = node({ name: "分支A" });
+    expect(validateFlowConfig(basic, [fork, branchA])).toBe(
+      "systemApprovalFlow.forkRoutesRequired"
+    );
+
+    const fork2 = node({
+      name: "网关",
+      node_type: "fork",
+      routes: [
+        { condition: {}, target: 2 },
+        { condition: {}, target: 3 }
+      ]
+    });
+    const join = node({ name: "汇聚", node_type: "join" });
+    expect(
+      validateFlowConfig(basic, [fork2, branchA, node({ name: "分支B" }), join])
+    ).toBeNull();
+    expect(
+      validateFlowConfig(basic, [fork2, branchA, node({ name: "分支B" })])
+    ).toBe("systemApprovalFlow.forkJoinRequired");
+  });
+
+  it("select 审批人无需填写值；节点载荷携带 node_type", () => {
+    const selectNode = node({
+      node_type: "approval",
+      assignee_type: "select",
+      assignee_value: ""
+    });
+    expect(validateFlowConfig(basic, [selectNode])).toBeNull();
+    const payload = buildFlowPayload(basic, [], [selectNode]);
+    expect(payload.nodes[0].node_type).toBe("approval");
+    expect(payload.nodes[0].assignee_type).toBe("select");
+  });
+
+  it("表单字段属性（字典/明细列/长度）进入载荷", () => {
+    const payload = buildFlowPayload(
+      basic,
+      [
+        {
+          label: "类型",
+          key: "kind",
+          type: "radio",
+          required: true,
+          options: "",
+          dict: "flow_kind"
+        },
+        {
+          label: "明细",
+          key: "rows",
+          type: "table",
+          required: false,
+          options: "",
+          columns: [{ key: "name", label: "名称", type: "text" }]
+        },
+        {
+          label: "说明",
+          key: "note",
+          type: "textarea",
+          required: false,
+          options: "",
+          maxLength: 50,
+          placeholder: "补充说明"
+        }
+      ],
+      [node()]
+    );
+    expect(payload.form_schema[0]).toMatchObject({
+      type: "radio",
+      dict: "flow_kind"
+    });
+    expect(payload.form_schema[0].options).toBeUndefined();
+    expect(payload.form_schema[1].columns).toEqual([
+      { key: "name", label: "名称", type: "text" }
+    ]);
+    expect(payload.form_schema[2]).toMatchObject({
+      max_length: 50,
+      placeholder: "补充说明"
+    });
+  });
+});

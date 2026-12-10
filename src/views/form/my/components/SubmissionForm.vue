@@ -248,13 +248,75 @@ watch(
   }
 );
 
-/** 生成提交载荷（字段校验由后端按 schema 执行；公式值随载荷提交，服务端重算覆盖） */
-const getPayload = () => ({
-  form: props.form.pk,
-  data: { ...formData, ...formulaValues.value }
-});
+/* ---------------- 发起人自选审批人（绑定流程的 select 节点） ---------------- */
 
-defineExpose({ getPayload, validateRequired });
+const selectNodes = computed(() => props.form?.select_nodes ?? []);
+/** 节点 order → 已选用户名数组 */
+const nodeAssignees = reactive<Record<string, string[]>>({});
+for (const node of selectNodes.value) nodeAssignees[String(node.order)] = [];
+
+/** 节点选人候选缓存（远程搜索；与表单字段选人同源 user-options 端点） */
+const nodeUserOptions = reactive<Record<string, FormUserOption[]>>({});
+const nodeSearchSeq = createKeyedRequestSeqGuard<string>();
+
+const searchNodeUsers = useDebounceFn((key: string, keyword: string) => {
+  const value = (keyword ?? "").trim();
+  const ticket = nodeSearchSeq.start(key);
+  if (!value) {
+    nodeUserOptions[key] = [];
+    return;
+  }
+  submissionApi
+    .userOptions({ keyword: value })
+    .then(res => {
+      if (!nodeSearchSeq.isLatest(key, ticket)) return;
+      nodeUserOptions[key] = res?.data ?? [];
+    })
+    .catch(() => {
+      if (!nodeSearchSeq.isLatest(key, ticket)) return;
+      nodeUserOptions[key] = [];
+    });
+}, 300);
+
+/** 已选用户并入候选（未搜索时也能回显已选人员；后端存用户名） */
+function ensureNodeUserOption(key: string, username: string) {
+  if (!username) return;
+  const options =
+    nodeUserOptions[key] ?? (nodeUserOptions[key] = [] as FormUserOption[]);
+  if (!options.some(item => item.username === username)) {
+    options.push({ pk: 0, username, nickname: username });
+  }
+}
+
+function onNodeAssigneesChange(key: string, value: unknown) {
+  nodeAssignees[key] = (Array.isArray(value) ? value : []).map(String);
+}
+
+/** 提交前预检：每个自选节点至少选择一名审批人（草稿保存不预检） */
+function validateSelectNodes(): { name: string } | null {
+  for (const node of selectNodes.value) {
+    if (!(nodeAssignees[String(node.order)] ?? []).length) {
+      return { name: node.name };
+    }
+  }
+  return null;
+}
+
+/** 生成提交载荷（字段校验由后端按 schema 执行；公式值随载荷提交，服务端重算覆盖） */
+const getPayload = () => {
+  const payload: Record<string, unknown> = {
+    form: props.form.pk,
+    data: { ...formData, ...formulaValues.value }
+  };
+  if (selectNodes.value.length) {
+    payload.node_assignees = Object.fromEntries(
+      Object.entries(nodeAssignees).filter(([, users]) => users.length > 0)
+    );
+  }
+  return payload;
+};
+
+defineExpose({ getPayload, validateRequired, validateSelectNodes });
 </script>
 
 <template>
@@ -298,6 +360,52 @@ defineExpose({ getPayload, validateRequired });
           @add-row="addRow(field)"
           @remove-row="(index: number) => removeRow(field, index)"
         />
+      </el-form-item>
+      <!-- 绑定流程的「发起人自选」节点：逐个节点选择审批人（候选池由流程定义约束） -->
+      <el-form-item
+        v-for="node in selectNodes"
+        :key="`select-node-${node.order}`"
+        :label="
+          t('systemApprovalInstance.selectApproverLabel', { name: node.name })
+        "
+        required
+      >
+        <el-select
+          :model-value="nodeAssignees[String(node.order)] ?? []"
+          multiple
+          filterable
+          remote
+          allow-create
+          default-first-option
+          reserve-keyword
+          clearable
+          :remote-method="
+            (keyword: string) => searchNodeUsers(`node-${node.order}`, keyword)
+          "
+          :placeholder="
+            node.pool
+              ? t('systemApprovalInstance.selectApproverPool', {
+                  pool: node.pool
+                })
+              : t('systemApprovalInstance.selectApproverHint')
+          "
+          class="w-full"
+          @focus="
+            (nodeAssignees[String(node.order)] ?? []).forEach(username =>
+              ensureNodeUserOption(`node-${node.order}`, username)
+            )
+          "
+          @update:model-value="
+            (value: unknown) => onNodeAssigneesChange(String(node.order), value)
+          "
+        >
+          <el-option
+            v-for="user in nodeUserOptions[`node-${node.order}`] ?? []"
+            :key="user.username"
+            :label="user.nickname || user.username"
+            :value="user.username"
+          />
+        </el-select>
       </el-form-item>
     </el-form>
   </div>

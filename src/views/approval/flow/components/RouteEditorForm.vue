@@ -27,6 +27,8 @@ const props = defineProps<{
   nodeOptions?: Array<{ order: number; name?: string }>;
   /** 路由副本（编辑中不影响节点，确认后由页面回写） */
   routes: RouteItem[];
+  /** 并行网关分支：允许留空条件（恒开启该分支）；普通出口路由仍要求条件字段 */
+  allowUnconditional?: boolean;
 }>();
 
 const { t } = useI18n();
@@ -51,17 +53,30 @@ const addRoute = () => {
   });
 };
 
-/** 过滤自环 / 回跳 / 越界 target；残缺行（未填条件字段）同样忽略并提示 */
+/**
+ * 过滤自环 / 回跳 / 越界 target；普通出口路由还要求条件字段（残缺行忽略并提示）。
+ * 并行网关的分支允许留空条件：未填字段即恒开启该分支（condition 归一为 {}）。
+ */
 const getRoutes = (): RouteItem[] => {
-  const valid = routes.value.filter(
-    route =>
-      (route.condition?.field ?? "").trim() &&
-      isValidRouteTarget(route.target, props.order, props.count)
-  );
+  const valid = routes.value.filter(route => {
+    if (!isValidRouteTarget(route.target, props.order, props.count)) {
+      return false;
+    }
+    if (props.allowUnconditional) return true;
+    return !!(route.condition?.field ?? "").trim();
+  });
   if (valid.length !== routes.value.length) {
     message(t("systemApprovalFlow.routeInvalidDropped"), { type: "warning" });
   }
-  return valid;
+  const normalized = valid.map(route => ({
+    ...route,
+    condition: (route.condition?.field ?? "").trim() ? route.condition : {}
+  }));
+  // 并行分支按 target 升序提交（服务端分支区间按升序定义）；普通出口路由保持
+  // 数组顺序即求值优先级，不排序
+  return props.allowUnconditional
+    ? normalized.sort((a, b) => a.target - b.target)
+    : normalized;
 };
 
 defineExpose({ getRoutes });
@@ -72,7 +87,13 @@ defineExpose({ getRoutes });
     <el-alert
       :closable="false"
       type="info"
-      :title="t('systemApprovalFlow.routesTip')"
+      :title="
+        t(
+          allowUnconditional
+            ? 'systemApprovalFlow.routesTipFork'
+            : 'systemApprovalFlow.routesTip'
+        )
+      "
       class="mb-3"
     />
     <DataTable

@@ -10,6 +10,7 @@ import type { useI18n } from "vue-i18n";
 
 import { drawerSize } from "@/components/ReDialog/size";
 import { runConfirmedSubmissionAction } from "./submissionConfirmedAction";
+import { withNodeAssignees } from "./openSubmitApprovers";
 type TFunction = ReturnType<typeof useI18n>["t"];
 
 /**
@@ -54,12 +55,17 @@ export function createSubmissionActions({
 
   /** 提交草稿（仅草稿态）：服务端按 schema 严格校验后进入审批/直接生效 */
   const submitDraft = (row: SubmissionItem) =>
-    run({
-      confirmText: t("dform.submitConfirm", { name: row.form_name }),
-      confirmOptions: { type: "warning" },
-      request: () => submissionApi.submit(row.pk),
-      successText: "dform.submitDraftOk"
-    });
+    withNodeAssignees(t, row, nodeAssignees =>
+      run({
+        confirmText: t("dform.submitConfirm", { name: row.form_name }),
+        confirmOptions: { type: "warning" },
+        request: () =>
+          nodeAssignees
+            ? submissionApi.submit(row.pk, undefined, nodeAssignees)
+            : submissionApi.submit(row.pk),
+        successText: "dform.submitDraftOk"
+      })
+    );
 
   /** 撤回审批中的填报：走流程实例 cancel（申请人本人），状态经信号回写 */
   const cancel = async (row: SubmissionItem) => {
@@ -77,12 +83,17 @@ export function createSubmissionActions({
 
   /** 重新提交被驳回的填报（仅申请人、仅驳回态：按当前数据重新发起流程实例） */
   const resubmit = (row: SubmissionItem) =>
-    run({
-      confirmText: t("dform.resubmitConfirm", { name: row.form_name }),
-      confirmOptions: { type: "warning" },
-      request: () => submissionApi.resubmit(row.pk),
-      successText: "dform.resubmitOk"
-    });
+    withNodeAssignees(t, row, nodeAssignees =>
+      run({
+        confirmText: t("dform.resubmitConfirm", { name: row.form_name }),
+        confirmOptions: { type: "warning" },
+        request: () =>
+          nodeAssignees
+            ? submissionApi.resubmit(row.pk, nodeAssignees)
+            : submissionApi.resubmit(row.pk),
+        successText: "dform.resubmitOk"
+      })
+    );
 
   return { openDetail, remove, submitDraft, resubmit, cancel };
 }

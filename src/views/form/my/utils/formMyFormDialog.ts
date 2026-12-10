@@ -69,6 +69,17 @@ export function createSubmissionFormOpener({
           });
           return null;
         }
+        // 绑定流程的「发起人自选」节点：未选审批人时中止提交（草稿保存不预检）
+        const missingApprover = submissionFormRef.value?.validateSelectNodes();
+        if (missingApprover) {
+          message(
+            t("systemApprovalInstance.selectApproverRequired", {
+              name: missingApprover.name
+            }),
+            { type: "warning" }
+          );
+          return null;
+        }
         return submissionFormRef.value?.getPayload();
       },
       submit: payload =>

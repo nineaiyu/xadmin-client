@@ -70,7 +70,7 @@ const mountForm = (props: SubmissionFormProps) =>
 
 const payloadOf = (wrapper: ReturnType<typeof mountForm>) =>
   (
-    wrapper.vm as {
+    wrapper.vm as unknown as {
       getPayload: () => { data: Record<string, unknown> };
     }
   ).getPayload().data;

@@ -1385,6 +1385,9 @@ approval:
   batchRejectTitle: Reject {n} approval requests
   batchPartial: "{n} not processed: {detail}"
   statsTip: "Stats window: last {n} days"
+  statsCombinedTip: "Stats window: last {n} days (flow approvals + sensitive-operation approvals, scoped to your permissions)"
+  modeFlow: Flow Approvals
+  modeOps: Sensitive Operations
   statsSubmitted: Submitted
   statsApproved: Approved
   statsRejected: Rejected
@@ -1542,12 +1545,14 @@ systemApprovalFlow:
   assigneeType_leader: Applicant Leader
   assigneeType_field: Form Field
   assigneeType_post: Post
+  assigneeType_select: Selected by initiator
   assigneeValue: Assignee Value
   assigneeHint_role: Role codes, comma separated
   assigneeHint_user: Usernames, comma separated
   assigneeHint_leader: No value needed (uses the applicant's department leader)
   assigneeHint_field: Form field key (value is a username or username list)
   assigneeHint_post: Post codes, comma separated (only active members of active posts resolve)
+  assigneeHint_select: Candidate pool (usernames, comma separated; empty = any active user)
   assigneeValueRequired: Please fill in the approver for this node (role / user / form field)
   ratioRangeRequired: The ratio of ratio-based approval must be between 1 and 100
   ccUsers: CC Users
@@ -1577,12 +1582,49 @@ systemApprovalFlow:
   rollbackRemark: Rollback remark (optional)
   rollbackSuccess: Rollback succeeded
   approveTypeRATIO: Ratio
+  approveTypeSEQ: Sequential
   approveRatio: Approve ratio %
+  nodeType: Node Type
+  nodeType_approval: Approval
+  nodeType_fork: Parallel Fork
+  nodeType_join: Parallel Join
+  forkRoutesRequired: A parallel fork requires at least two branch routes
+  forkJoinRequired: A parallel join node is required after the fork branches
+  fieldType_text: Text
+  fieldType_textarea: Textarea
+  fieldType_number: Number
+  fieldType_date: Date
+  fieldType_daterange: Date Range
+  fieldType_select: Select
+  fieldType_radio: Radio
+  fieldType_checkbox: Checkbox
+  fieldType_switch: Switch
+  fieldType_upload: Upload
+  fieldType_table: Detail Table
+  fieldType_user: User Picker
+  fieldProps: Props
+  fieldPropsTitle: Field Properties
+  fieldPlaceholderProp: Placeholder
+  fieldPlaceholderHint: Input placeholder (optional)
+  fieldMaxLength: Max Length
+  fieldMinMax: Min / Max
+  fieldMultiple: Allow Multiple
+  fieldDictCode: Data Dict
+  fieldDictHint: Dict type code (mutually exclusive with inline options)
+  fieldOptionList: Options
+  fieldOptionListHint: One option per line (mutually exclusive with data dict)
+  fieldColumns: Detail Columns
+  fieldColumnsHint: "One column per line: key,label,type (type in text/textarea/number/date/select)"
+  fieldOptionListRequired: Option fields require options or a data dict
+  fieldDictConflict: Options and data dict are mutually exclusive
+  fieldColumnsRequired: A detail table requires at least one column
   modeList: List
   modeCanvas: Canvas
   routes: Branches
+  joinEdge: Join
   routesTitle: Outbound routes (conditional branches)
   routesTip: Evaluated in order; the first matching condition decides the next node after this one passes. Falls back to the linear next node when none matches
+  routesTipFork: Each fork branch can be enabled by a condition; leave it empty to always enable the branch (at least two branches are required)
   routeTarget: Target node
   addRoute: Add branch
   routeAlways: Always
@@ -1646,6 +1688,13 @@ systemApprovalInstance:
   submit: Submit
   submitSuccess: Application submitted
   flowRequired: Please select an approval flow
+  selectApproversTitle: Select approvers
+  selectApproverLabel: Approver · {name}
+  selectApproverHint: Select the approver for this node
+  selectApproverPool: "Choose from the candidate pool: {pool}"
+  branchProgress: Parallel branches
+  branchProgressCount: "{done} / {total} branches completed"
+  selectApproverRequired: Please select an approver for node "{name}"
   flowPlaceholder: Please select an approval flow
   titleRequired: Title is required
   titlePlaceholder: Please enter the application title

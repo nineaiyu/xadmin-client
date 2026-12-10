@@ -174,6 +174,10 @@ const BASELINE = {
   "src/views/analysis/screen/components/ScreenControlForm.vue": 1,
   "src/views/analysis/screen/designer.scss": 1,
   "src/views/approval/flow/components/FlowConfigDrawer.vue": 1,
+  // 字段属性弹窗：label-width 固定 100px（与流程配置抽屉 90px 同为表单标签列宽口径）
+  "src/views/approval/flow/components/FieldPropsDialog.vue": 1,
+  // 自选审批人弹窗：标签含节点名（「自选审批人 · 分支B」），label 列固定 130px
+  "src/views/form/my/components/SubmitApproversDialog.vue": 1,
   "src/views/approval/instance/components/StartInstanceDialog.vue": 1,
   "src/views/chat/components/ChatEmojiPanel.vue": 1,
   "src/views/chat/components/ChatGroupCreateForm.vue": 1,
