@@ -9,7 +9,12 @@ import {
 } from "@/api/system/dashboard";
 import { operationLogApi } from "@/api/audit/logs/operation";
 import { aiAssistantApi } from "@/api/ai/ai";
-import { fillTrendCard, toActiveCard, trendCounts } from "./dashboardCards";
+import {
+  fillTrendCard,
+  cumulativeTrend,
+  toActiveCard,
+  trendCounts
+} from "./dashboardCards";
 import type { DashboardState } from "./dashboardState";
 import type { useI18n } from "vue-i18n";
 
@@ -69,7 +74,8 @@ export function createDashboardFetchers({
   const loadTrendCard = (
     index: number,
     request: Promise<TrendResult>,
-    valueOf: (res: TrendResult) => number
+    valueOf: (res: TrendResult) => number,
+    dataOf: (res: TrendResult) => number[] = res => trendCounts(res.results)
   ) =>
     loadList(request, res => {
       state.chartData.value[index] = fillTrendCard(
@@ -77,7 +83,7 @@ export function createDashboardFetchers({
         {
           value: valueOf(res),
           percent: res.percent,
-          data: trendCounts(res.results)
+          data: dataOf(res)
         }
       );
     });
@@ -99,7 +105,13 @@ export function createDashboardFetchers({
         latest(trendCounts(res.results))
       ),
     getUserTotal: () =>
-      loadTrendCard(1, getDashBoardUserTotalApi(), res => res.count),
+      loadTrendCard(
+        1,
+        getDashBoardUserTotalApi(),
+        res => res.count,
+        // 用户人数卡展示「累计总量」的趋势，而不是窗口内的逐日增量
+        res => cumulativeTrend(trendCounts(res.results), res.count)
+      ),
     getUserLoginTotal: () =>
       loadTrendCard(2, getDashBoardUserLoginTotalApi(), res => res.count),
     getUserLoginList: () =>

@@ -306,7 +306,6 @@ const chatActionExecutor = async (draft: AiActionDraft) => {
         <el-button
           v-if="canRecall && item.can_recall && !item.is_recalled"
           link
-          type="info"
           size="small"
           @click="emit('recall', item)"
         >

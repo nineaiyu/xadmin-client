@@ -31,7 +31,10 @@ export function buildTaskRowButtons({
   auth: TaskAuth;
   tableRef: Ref;
   openLog: (pk: string | number, name: string) => void;
-  openLatestLog: (row: { pk?: string | number; id?: string | number }) => void;
+  openLatestLog: (row: {
+    pk?: string | number;
+    id?: string | number;
+  }) => Promise<void>;
 }): OperationButtonsRow[] {
   return [
     {
@@ -41,7 +44,6 @@ export function buildTaskRowButtons({
         title: row => t("systemTask.runConfirm", { name: row.name })
       },
       props: {
-        type: "success",
         icon: useRenderIcon(VideoPlay),
         link: true
       },
@@ -70,12 +72,14 @@ export function buildTaskRowButtons({
       text: t("systemTask.latestLog"),
       code: "log",
       props: {
-        type: "primary",
         icon: useRenderIcon(FileList),
         link: true
       },
-      onClick: ({ row }) => {
-        void openLatestLog(row);
+      onClick: ({ row, loading }) => {
+        loading.value = true;
+        return openLatestLog(row).finally(() => {
+          loading.value = false;
+        });
       },
       index: 5,
       show: auth.log
@@ -87,7 +91,6 @@ export function buildTaskRowButtons({
         title: row => t("systemTask.cloneConfirm", { name: row.name })
       },
       props: {
-        type: "warning",
         icon: useRenderIcon(FileCopy),
         link: true
       },

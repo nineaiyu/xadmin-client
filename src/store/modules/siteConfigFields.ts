@@ -63,7 +63,7 @@ const CONFIGURE_FIELDS: PreferenceRow[] = [
   ["FullLogoHeight", "fullLogoHeight", 32],
   ["LogoSourceDark", "logoSourceDark", ""],
   ["Timezone", "timezone", ""],
-  ["TagsStyle", "tagsStyle", "chrome"],
+  ["TagsStyle", "tagsStyle", "smart"],
   ["MultiTagsCache", "multiTagsCache", false],
   ["Stretch", "stretch", false],
   ["HeaderAutoHide", "headerAutoHide", false],

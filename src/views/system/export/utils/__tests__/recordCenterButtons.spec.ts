@@ -50,7 +50,7 @@ describe("下载中心操作按钮", () => {
       true
     ]);
     expect(buttons.map(item => propsOf(item)?.type)).toEqual([
-      "warning",
+      "primary",
       "primary",
       "info"
     ]);

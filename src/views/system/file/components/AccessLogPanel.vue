@@ -84,6 +84,7 @@ onMounted(load);
       <el-tag
         v-for="(count, action) in data?.counts ?? {}"
         :key="action"
+        size="small"
         type="info"
         effect="light"
       >
@@ -91,7 +92,7 @@ onMounted(load);
           t("labels.labelValue", { label: actionLabel(action), value: count })
         }}
       </el-tag>
-      <el-tag v-if="data" type="success" effect="plain">
+      <el-tag v-if="data" size="small" type="info" effect="plain">
         {{
           t("labels.labelValue", {
             label: t("fileAccess.total"),
@@ -114,7 +115,11 @@ onMounted(load);
         actionLabel(row.action?.value)
       }}</template>
       <template #result="{ row }">
-        <el-tag :type="row.result ? 'success' : 'danger'" effect="light">
+        <el-tag
+          size="small"
+          :type="row.result ? 'success' : 'danger'"
+          effect="light"
+        >
           {{ row.result ? t("labels.yes") : t("labels.no") }}
         </el-tag>
       </template>

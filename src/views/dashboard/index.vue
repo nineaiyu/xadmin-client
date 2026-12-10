@@ -311,8 +311,15 @@ onMounted(async () => {
               <div class="flex items-center gap-2">
                 <!-- 拖拽手柄留在标题左侧（sortable 的 handle 选择器按卡片头定位） -->
                 <span v-if="editing" class="drag-handle" aria-hidden="true" />
-                <span class="truncate font-medium">{{ card.title }}</span>
-                <el-tag size="small" type="info" class="card-dataset-tag ml-1">
+                <span class="truncate font-medium" :title="card.title">{{
+                  card.title
+                }}</span>
+                <el-tag
+                  size="small"
+                  type="info"
+                  class="card-dataset-tag ml-1"
+                  :title="datasetName(card.dataset)"
+                >
                   {{ datasetName(card.dataset) }}
                 </el-tag>
                 <div class="flex-1" />

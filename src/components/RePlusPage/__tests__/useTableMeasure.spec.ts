@@ -125,6 +125,23 @@ describe("resolveContentSlack", () => {
     expect(resolveContentSlack(container.children[0] as HTMLElement)).toBe(61);
   });
 
+  it("内容根外包一层拉伸壳时按内容根下缘计算（搜索收起后表格可长回）", () => {
+    // 真实布局：#main-content > .main-content（flex 拉伸壳，被拉满）> .re-plus-page（内容型）
+    // 旧实现按直接子节点量会被拉伸壳顶满 → slack 恒 0 → 表格展开后收起长不回去
+    document.body.innerHTML = `<div id="main-content"><div class="main-content"><div class="re-plus-page"></div></div></div>`;
+    const container = document.getElementById("main-content") as HTMLElement;
+    Object.defineProperty(container, "clientHeight", {
+      value: 791,
+      configurable: true
+    });
+    stubBox(container, 32, 823);
+    stubBox(container.querySelector(".main-content") as HTMLElement, 32, 791);
+    const pageRoot = container.querySelector(".re-plus-page") as HTMLElement;
+    stubBox(pageRoot, 32, 614);
+    // 拉伸壳占满（823-32=791=clientHeight）但内容根只到 614：闲置量应为 791-582
+    expect(resolveContentSlack(pageRoot)).toBe(209);
+  });
+
   it("取不到内容容器（如弹窗/内嵌表格）时返回 null", () => {
     document.body.innerHTML = `<div class="standalone"></div>`;
     expect(resolveContentSlack(document.querySelector(".standalone"))).toBe(

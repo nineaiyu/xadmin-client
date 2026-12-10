@@ -3,7 +3,7 @@
 /* 双列侧栏：一级窄列 + 二级展开列并排，顶栏在侧栏右侧 */
 body[layout="sidebar-mixed-nav"] {
   $narrow: var(--sidebar-mixed-narrow-width);
-  $sideBarWidth: calc(#{$narrow} + var(--sidebar-width));
+  $sideBarWidth: calc(#{$narrow} + var(--sidebar-secondary-width));
   $sideBarCollapsed: calc(#{$narrow} + var(--sidebar-collapse-width));
 
   @include merge-style($sideBarWidth, calc(-1 * #{$sideBarWidth}));

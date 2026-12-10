@@ -159,6 +159,7 @@ function notifyEmpty() {
     <el-select
       v-model="selected"
       data-testid="codegen-plan-select"
+      :aria-label="t('codegen.planPick')"
       size="small"
       clearable
       filterable
@@ -177,7 +178,7 @@ function notifyEmpty() {
           <el-tag
             v-if="plan.isShared"
             size="small"
-            type="success"
+            type="info"
             class="shrink-0"
           >
             {{ t("codegen.planShared") }}

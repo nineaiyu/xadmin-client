@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import tree from "./components/UserTree.vue";
-import { computed, reactive, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useUser } from "./utils/hook";
 import { hasBatchSelection } from "@/views/system/components/batchSelection";
@@ -12,6 +12,112 @@ defineOptions({
 });
 
 const treeRef = ref();
+
+/**
+ * 两列底边对齐：右侧列表根为内容高度（随搜索展开/收起与表格自适应变化），
+ * 左侧部门树面板在分栏里会拉伸到分栏底，比右卡低出一截。运行时把左栏
+ * 包装层高度同步为「右栏页面根底边 - 分栏顶」，两列底边始终齐平。
+ */
+const treeBoxRef = ref<HTMLElement>();
+const listBoxRef = ref<HTMLElement>();
+let treePaneSyncObserver: ResizeObserver | null = null;
+
+/** RePlusPage 根元素：组件 $el 在根节点被 v-if 重建后会陈旧，统一走 DOM 现查 */
+const listPageEl = () =>
+  listBoxRef.value?.querySelector<HTMLElement>(".re-plus-page") ?? null;
+
+/** 写后复验轮次上限：表格自适应可能在同步之后仍有一步调整，复验几帧直至稳定 */
+let treeSyncVerifyPasses = 0;
+
+const syncTreePaneHeight = () => {
+  const paneR = listBoxRef.value;
+  const pageEl = listPageEl();
+  const box = treeBoxRef.value;
+  if (!paneR || !pageEl || !box) return;
+  // 完全复刻右栏页面根的盒子：左树卡片的上下边与右栏内容严格齐平
+  const paneEl = paneR.closest(".splitter-pane") ?? paneR;
+  const paneRect = paneEl.getBoundingClientRect();
+  const pageRect = pageEl.getBoundingClientRect();
+  const marginTop = Math.max(0, Math.round(pageRect.top - paneRect.top));
+  const height = Math.max(0, Math.round(pageRect.height));
+  if (height <= 0) return;
+  if (Math.abs(box.getBoundingClientRect().height - height) > 1) {
+    box.style.height = `${height}px`;
+  }
+  if (Math.abs((Number.parseFloat(box.style.marginTop) || 0) - marginTop) > 1) {
+    box.style.marginTop = `${marginTop}px`;
+  }
+  // 中央分隔条同步收进卡片范围：它默认拉伸到分栏容器全高，会高出卡片上缘
+  // 一截（表格卡上外边距外吸形成的 8px 落差）
+  const resizerEl = paneEl.parentElement?.querySelector<HTMLElement>(
+    ".splitter-pane-resizer"
+  );
+  if (resizerEl) {
+    const marginBottom = Math.max(
+      0,
+      Math.round(paneRect.bottom - pageRect.bottom)
+    );
+    if (
+      Math.abs(
+        (Number.parseFloat(resizerEl.style.marginTop) || 0) - marginTop
+      ) > 1
+    ) {
+      resizerEl.style.marginTop = `${marginTop}px`;
+    }
+    if (
+      Math.abs(
+        (Number.parseFloat(resizerEl.style.marginBottom) || 0) - marginBottom
+      ) > 1
+    ) {
+      resizerEl.style.marginBottom = `${marginBottom}px`;
+    }
+  }
+  if (treeSyncVerifyPasses < 3) {
+    treeSyncVerifyPasses += 1;
+    requestAnimationFrame(() => {
+      treeSyncVerifyPasses -= 1;
+      syncTreePaneHeight();
+    });
+  }
+};
+
+/** 已观察的右栏根元素（根被重建时重新挂接） */
+let observedPageEl: HTMLElement | null = null;
+
+/** 挂接/重建观察（右栏根元素随鉴权/元数据异步出现，且可能被 v-if 重建） */
+const attachTreePaneSync = () => {
+  if (typeof ResizeObserver === "undefined") return true;
+  const pageEl = listPageEl();
+  if (!pageEl) return false;
+  if (pageEl !== observedPageEl) {
+    treePaneSyncObserver?.disconnect();
+    treePaneSyncObserver = new ResizeObserver(syncTreePaneHeight);
+    treePaneSyncObserver.observe(pageEl);
+    if (listBoxRef.value) treePaneSyncObserver.observe(listBoxRef.value);
+    observedPageEl = pageEl;
+    // 表格自适应的宽度稳定窗口（约 200ms）与元数据晚到后还有校正：定点补同步
+    setTimeout(syncTreePaneHeight, 300);
+    setTimeout(syncTreePaneHeight, 900);
+    setTimeout(syncTreePaneHeight, 1800);
+  }
+  syncTreePaneHeight();
+  return true;
+};
+
+// 右栏页面根出现后建立观察：其高度随搜索展开/收起、表格自适应、窗口变化而变。
+// 组件实例 $el 非响应式，用 rAF 短轮询等待挂载（上限约 2s，超时放弃）。
+onMounted(() => {
+  const poll = (attempt: number) => {
+    if (attachTreePaneSync() || attempt >= 120) return;
+    requestAnimationFrame(() => poll(attempt + 1));
+  };
+  poll(0);
+});
+
+onBeforeUnmount(() => {
+  treePaneSyncObserver?.disconnect();
+  treePaneSyncObserver = null;
+});
 
 const { t } = useI18n();
 
@@ -79,23 +185,28 @@ const plusPageProps = reactive({
         @drag-end="handleDragEnd"
       >
         <template #paneL>
-          <tree
-            ref="treeRef"
-            :pk="treePk"
-            :treeData="treeData"
-            :treeLoading="treeLoading"
-            @tree-select="onTreeSelect"
-          />
+          <div ref="treeBoxRef" class="h-full">
+            <tree
+              ref="treeRef"
+              class="h-full"
+              :pk="treePk"
+              :treeData="treeData"
+              :treeLoading="treeLoading"
+              @tree-select="onTreeSelect"
+            />
+          </div>
         </template>
         <template #paneR>
-          <RePlusPage
-            ref="tableRef"
-            v-bind="plusPageProps"
-            saved-views
-            advanced-filter
-            recycleBin
-            @selectionChange="selectionChange"
-          />
+          <div ref="listBoxRef" class="h-full">
+            <RePlusPage
+              ref="tableRef"
+              v-bind="plusPageProps"
+              saved-views
+              advanced-filter
+              recycleBin
+              @selectionChange="selectionChange"
+            />
+          </div>
         </template>
       </ReSplitPane>
       <!-- 移动端：上下堆叠（部门树限高，用户列表紧随其后） -->

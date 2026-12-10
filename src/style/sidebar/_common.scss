@@ -642,12 +642,26 @@
       }
     }
 
-    /* 顶栏菜单激活态：主色浅底圆角块 + 主色文字（与侧栏同一套令牌） */
-    .el-menu-item.is-active,
-    .is-active > .el-sub-menu__title,
-    .is-active.submenu-title-noDropdown {
-      color: var(--pure-theme-menu-active-text);
+    /* 顶栏菜单激活态：实心主色圆角块 + 白字（与侧栏同一套令牌）。
+       EP 对横向顶级激活项的文字色带 `!important`
+       （.el-menu--horizontal>.el-menu-item.is-active{color:var(--el-menu-active-color)!important}），
+       普通声明无法覆盖——在本菜单作用域把 --el-menu-active-color 重映射为白字；
+       其 2px 下边线是普通声明，这里直接去掉（激活形态为圆角块）。弹层内的二级
+       菜单在 body 传送层，不受该作用域影响。 */
+    .el-menu.horizontal-header-menu {
+      --el-menu-active-color: var(--pure-theme-menu-active-text);
+    }
+
+    .el-menu .el-menu-item.is-active,
+    .el-menu .is-active > .el-sub-menu__title,
+    .el-menu .is-active.submenu-title-noDropdown {
       background: var(--pure-theme-menu-active-bg);
+    }
+
+    .el-menu--horizontal > .el-menu-item.is-active,
+    .el-menu--horizontal > .el-sub-menu.is-active > .el-sub-menu__title {
+      color: var(--pure-theme-menu-active-text);
+      border-bottom: none;
     }
 
     .is-active {

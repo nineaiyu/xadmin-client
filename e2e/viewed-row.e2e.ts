@@ -66,7 +66,11 @@ test("表格已读行：打开详情后行挂 is-viewed 且刷新保持", async 
     .locator(".el-checkbox")
     .first()
     .click();
-  await page.getByRole("button", { name: "确定" }).last().click();
+  // 限定选择器底栏：全局「确定」在 webkit 会命中页面搜索区的同名按钮
+  await page
+    .locator(".search-picker__footer:visible .el-button")
+    .first()
+    .click();
   const editor = dialog.locator("[contenteditable='true']").first();
   await editor.click();
   await page.keyboard.type("已读行 E2E 正文");

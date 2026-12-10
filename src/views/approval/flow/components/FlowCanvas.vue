@@ -33,6 +33,21 @@ const approveTypeLabel = (row: NodeRow) =>
 const assigneeTypeLabel = (type: string) =>
   labelOf(`systemApprovalFlow.assigneeType_${type}`, type);
 
+const nodeTypeLabel = (type: string) =>
+  labelOf(`systemApprovalFlow.nodeType_${type}`, type);
+
+const nodeMeta = (row: NodeRow) => {
+  if (row.node_type === "fork") {
+    return `${nodeTypeLabel("fork")} · ${(row.routes || []).length}`;
+  }
+  if (row.node_type === "join") {
+    return nodeTypeLabel("join");
+  }
+  return `${approveTypeLabel(row)} · ${assigneeTypeLabel(row.assignee_type)}: ${
+    row.assignee_value || "-"
+  }`;
+};
+
 const flowNodes = computed(() =>
   props.nodes.map((row, index) => ({
     id: String(index + 1),
@@ -42,9 +57,7 @@ const flowNodes = computed(() =>
     },
     data: {
       label: `${index + 1}. ${row.name || t("systemApprovalFlow.nodeName")}`,
-      meta: `${approveTypeLabel(row)} · ${assigneeTypeLabel(row.assignee_type)}: ${
-        row.assignee_value || "-"
-      }`
+      meta: nodeMeta(row)
     }
   }))
 );
@@ -69,6 +82,35 @@ const flowEdges = computed(() => {
         target: String(route.target),
         label: summary,
         animated: true
+      });
+    });
+  });
+  // 并行汇聚边：分支区间（按 target 升序）的末节点 → 汇聚节点（虚线，非条件边）
+  props.nodes.forEach((row, index) => {
+    if (row.node_type !== "fork") return;
+    const forkOrder = index + 1;
+    const targets = (row.routes || [])
+      .map(route => Number(route.target))
+      .filter(target => Number.isInteger(target) && target > forkOrder)
+      .sort((a, b) => a - b);
+    if (!targets.length) return;
+    const joinIndex = props.nodes.findIndex(
+      (node, position) =>
+        node.node_type === "join" && position + 1 > targets[targets.length - 1]
+    );
+    if (joinIndex < 0) return;
+    const joinOrder = joinIndex + 1;
+    targets.forEach((target, branchIndex) => {
+      const end =
+        branchIndex + 1 < targets.length ? targets[branchIndex + 1] : joinOrder;
+      const lastOrder = end - 1;
+      if (lastOrder < target) return;
+      edges.push({
+        id: `j-${forkOrder}-${branchIndex}-${joinOrder}`,
+        source: String(lastOrder),
+        target: String(joinOrder),
+        label: t("systemApprovalFlow.joinEdge"),
+        animated: false
       });
     });
   });

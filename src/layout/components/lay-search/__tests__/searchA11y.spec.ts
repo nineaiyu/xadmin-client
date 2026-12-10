@@ -46,11 +46,20 @@ describe("命令面板 ARIA 接线", () => {
   });
 
   it("SearchModal：快捷动作/全局搜索/问 AI 候选均为 option 且带 id", () => {
-    const source = read("components/SearchModal.vue");
+    // 全局搜索命中块已按行数门禁拆为 SearchGlobalResults（option 语义随迁），
+    // 两文件的 option 数合计仍须覆盖三类候选
+    const source =
+      read("components/SearchModal.vue") +
+      read("components/SearchGlobalResults.vue");
     const optionCount = (source.match(/role="option"/g) ?? []).length;
     expect(optionCount).toBeGreaterThanOrEqual(3);
     expect(source).toContain(`:aria-selected="commandActive === item.id"`);
     expect(source).toContain("paletteOptionId('ask:ai')");
+    const global = read("components/SearchGlobalResults.vue");
+    expect(global).toContain(
+      "paletteOptionId(`global:${group.key}:${item.pk}`)"
+    );
+    expect(global).toContain(":aria-selected=");
   });
 
   it("SearchResult / SearchHistory：菜单与历史候选均为 option 且 id 与指针同源", () => {

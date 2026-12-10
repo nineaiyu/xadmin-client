@@ -3,12 +3,7 @@ import { createI18n } from "vue-i18n";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import Component from "../index.vue";
-import {
-  methodTagType,
-  mergeScopes,
-  splitCustomItems,
-  splitSavedScopes
-} from "../utils";
+import { mergeScopes, splitCustomItems, splitSavedScopes } from "../utils";
 
 const i18n = createI18n({
   legacy: false,
@@ -225,10 +220,5 @@ describe("ApiScopeEditor 纯逻辑", () => {
       picked: ["a"],
       rest: ["x"]
     });
-  });
-
-  it("方法标签色未知取 info", () => {
-    expect(methodTagType("get")).toBe("success");
-    expect(methodTagType("Options")).toBe("info");
   });
 });

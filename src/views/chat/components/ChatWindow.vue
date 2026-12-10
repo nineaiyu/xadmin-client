@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed, h, nextTick, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import { ElMessageBox } from "element-plus";
 import { hasAuth } from "@/router/utils";
 import {
   addDialog,
@@ -21,6 +22,7 @@ import AiIcon from "~icons/ep/cpu";
 import BellIcon from "~icons/ep/bell";
 import BellFilledIcon from "~icons/ep/bell-filled";
 import GroupIcon from "~icons/ep/user-filled";
+import PlusIcon from "~icons/ep/plus";
 import {
   type ChatAttachmentKind,
   type ChatMessageItem,
@@ -92,6 +94,8 @@ const emit = defineEmits<{
   roomChanged: [ChatRoomItem];
   /** 退出群聊成功（携带被退出的会话主键） */
   left: [number];
+  /** AI 房间「新对话」：清空房间消息（父级调接口并重载） */
+  newAiConversation: [];
 }>();
 
 const { t } = useI18n();
@@ -104,6 +108,7 @@ const isPublicRoom = computed(() => props.room?.room_type === "public");
 const isGroupRoom = computed(() => props.room?.room_type === "group");
 /** 群成员列表是独立能力：无 members:ChatRoom 时不渲染入口（服务端同样 fail-closed） */
 const canViewMembers = computed(() => hasAuth("members:ChatRoom"));
+const canClearAi = computed(() => hasAuth("clear:ChatRoom"));
 const onlineCount = computed(
   () => props.contacts.filter(item => item.online).length
 );
@@ -166,6 +171,11 @@ function insertEmoji(emoji: string) {
   });
 }
 
+/** AI 会话快捷命令：在光标处插入 `/kb ` / `/do ` 前缀（与表情同一插入口径） */
+function insertAiCommand(prefix: string) {
+  insertEmoji(`${prefix} `);
+}
+
 /** 附件入口按权限点收敛（上传走文件中心策略，服务端同样 fail-closed）；
  *  入口与隐藏选择器见 ChatComposerToolbar（行数门禁抽出） */
 const canUploadAttachment = computed(() => hasAuth("upload:ChatMessage"));
@@ -185,6 +195,24 @@ async function toggleDesktopNotify() {
   desktopOn.value = enabled;
   if (!enabled) {
     message(t("chat.desktopNotifyDenied"), { type: "warning" });
+  }
+}
+
+/** AI 房间「新对话」：确认后由父级清空房间消息（多轮上下文隔离） */
+async function onNewAiConversation() {
+  try {
+    await ElMessageBox.confirm(
+      t("chat.aiClearConfirm"),
+      t("ai.newConversation"),
+      {
+        type: "warning",
+        confirmButtonText: t("ai.newConversation"),
+        cancelButtonText: t("buttons.cancel")
+      }
+    );
+    emit("newAiConversation");
+  } catch {
+    // 取消/关闭：保留历史
   }
 }
 
@@ -315,6 +343,15 @@ watch(
 
     <template #actions>
       <el-button
+        v-if="isAiRoom && canClearAi"
+        link
+        data-testid="chat-ai-new-conversation"
+        :aria-label="t('ai.newConversation')"
+        :title="t('ai.newConversation')"
+        :icon="useRenderIcon(PlusIcon)"
+        @click="onNewAiConversation"
+      />
+      <el-button
         v-if="isGroupRoom && canViewMembers"
         link
         data-testid="chat-group-members"
@@ -402,7 +439,9 @@ watch(
           :can-upload="canUploadAttachment"
           :disabled="!room || uploading"
           :uploading="uploading"
+          :show-ai-commands="isAiRoom && Boolean(aiEnabled)"
           @emoji="insertEmoji"
+          @ai-command="insertAiCommand"
           @send-attachment="(file, kind) => emit('sendAttachment', file, kind)"
         />
         <el-input

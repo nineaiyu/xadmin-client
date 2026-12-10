@@ -100,6 +100,26 @@ test("分栏拖拽持久化、刷新保持与重置", async ({ page }) => {
   await expect(resizer).toBeVisible({ timeout: 15_000 });
   await waitListLoaded(page);
 
+  // 中央分隔条与两列卡片上下缘对齐：表格卡上外边距回落后，分隔条默认拉到分栏
+  // 全高会比卡片上缘高出一截（曾高出 8px），页内同步必须把它收进卡片范围
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(() => {
+          const r = (el: Element) => el.getBoundingClientRect();
+          const res = r(document.querySelector(".splitter-pane-resizer")!);
+          const card = r(document.querySelector(".re-plus-page")!);
+          return Math.round(
+            Math.max(
+              Math.abs(res.top - card.top),
+              Math.abs(res.bottom - card.bottom)
+            )
+          );
+        }),
+      { timeout: 10_000 }
+    )
+    .toBeLessThanOrEqual(1);
+
   // ---- 拖拽到约 40% ----
   // 远端 PATCH（debounce 800ms）的等待必须先于拖拽注册，且只认「载荷含 SplitPanes」
   // 的那一条：该端点是站点配置的通用写入口，其它偏好的 PATCH 响应会让等待提前满足

@@ -52,7 +52,7 @@ const foldUsers = (users: ManagedUserRef[]) => {
       >
         <div class="flex-bc gap-2">
           <span class="font-medium truncate">{{ dept.name }}</span>
-          <el-tag v-if="dept.is_direct" size="small" type="primary">
+          <el-tag v-if="dept.is_direct" size="small" type="info">
             {{ t("systemMyScope.direct") }}
           </el-tag>
         </div>

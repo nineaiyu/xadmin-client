@@ -41,7 +41,7 @@ export function formatFileAccessUrlColumn(
       return h(
         ElLink,
         {
-          type: "success",
+          type: "primary",
           href: url,
           target: "_blank",
           rel: "noopener noreferrer"
@@ -59,7 +59,7 @@ export function formatFileAccessUrlColumn(
       ElButton,
       {
         link: true,
-        type: "success",
+        type: "primary",
         loading: downloadingKey.value === String(row?.pk ?? ""),
         onClick: async () => {
           const key = String(row?.pk ?? "");

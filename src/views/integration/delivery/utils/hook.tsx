@@ -59,7 +59,7 @@ export function useWebhookDelivery(tableRef: Ref) {
       {
         text: t("webhook.viewRequest"),
         code: "viewRequest",
-        props: { type: "info", link: true },
+        props: { link: true },
         onClick: ({ row }) =>
           showDeliveryRequest(t, row as WebhookDeliveryItem),
         index: 5

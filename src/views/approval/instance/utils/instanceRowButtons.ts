@@ -76,7 +76,6 @@ export function assignTagsRowButton(
     text: deps.t("tag.assignTitle"),
     code: "assignTags",
     props: {
-      type: "warning",
       icon: useRenderIcon(Tag),
       link: true
     },

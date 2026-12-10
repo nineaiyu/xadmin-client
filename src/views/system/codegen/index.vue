@@ -332,6 +332,7 @@ onMounted(() => {
                 v-model="batchModels"
                 multiple
                 filterable
+                :aria-label="t('codegen.model')"
                 collapse-tags
                 collapse-tags-tooltip
                 :loading="modelsLoading"

@@ -2,26 +2,13 @@ import { h } from "vue";
 import type { Ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { ElTag } from "element-plus";
-import { choiceValue, statusTagProps, type StatusTagType } from "@/utils/dict";
+import { choiceValue } from "@/utils/dict";
 import {
   formatPageColumns,
   type PageTableColumn
 } from "@/components/RePlusPage";
 import type { ScreenItem } from "@/api/dataset/analysis";
 import type { DashboardItem } from "@/api/dataset/datasets";
-
-/** 可见性兜底配色（与数据集同款语义） */
-const VISIBILITY_TAG: Record<string, StatusTagType> = {
-  shared: "success",
-  personal: "info"
-};
-
-/** 主题兜底配色：深色 = 深色投屏（缺省），浅色 / 跟随站点各一档 */
-const THEME_TAG: Record<string, StatusTagType> = {
-  dark: "info",
-  light: "warning",
-  auto: "success"
-};
 
 /**
  * 大屏列表列渲染（自 hook.tsx 抽出，行数门禁）：仪表盘序列（pk 映射名称）与
@@ -74,7 +61,7 @@ export function useScreenColumns({
           const value = choiceValue(raw);
           return h(
             ElTag,
-            { size: "small", ...statusTagProps(raw, VISIBILITY_TAG) },
+            { size: "small", type: "info", effect: "plain" },
             () => visibilityLabel(value)
           );
         };
@@ -84,7 +71,7 @@ export function useScreenColumns({
           const value = choiceValue((row as ScreenItem).theme) || "dark";
           return h(
             ElTag,
-            { size: "small", ...statusTagProps(value, THEME_TAG) },
+            { size: "small", type: "info", effect: "plain" },
             () => themeLabel(value)
           );
         };

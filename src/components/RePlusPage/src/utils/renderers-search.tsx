@@ -29,7 +29,8 @@ export const builtinSearchRenderers: PlusColumnRegistry = {
       valueFormat: "YYYY-MM-DD HH:mm:ss",
       type: "datetimerange"
     };
-    item.colProps = { xs: 24, sm: 24, md: 12, lg: 12, xl: 12 };
+    // 栅格与其它筛选项一致（继承表单列默认断点）：半宽覆盖会在三列网格里
+    // 占 1.5 列、挤掉同行第三个位置
   },
   number: item => {
     item.valueType = "input";
@@ -88,7 +89,8 @@ export const searchFallbackRenderer: PlusColumnHandler = (item, ctx) => {
         onChange
       });
     };
-    item.colProps = { xs: 24, sm: 24, md: 12, lg: 12, xl: 12 };
+    // 实体选择器为单控件，栅格与普通筛选项一致（继承表单列默认断点，
+    // 不覆盖宽度——覆盖旧半宽档会在三列网格里留下空位）
     // 搜索的时候，如果是api接口返回，则默认值为[]
     if (column?.default === "") {
       column.default = [];

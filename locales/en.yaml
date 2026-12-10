@@ -858,6 +858,7 @@ labels:
   enable: Enable
   disable: Disable
   sure: Sure
+  selectedCount: "{count} selected"
   cancel: Cancel
   descending: Descending
   ascending: Ascending
@@ -1372,8 +1373,6 @@ credential:
   noMatch: No matching credentials
 
 approval:
-  pageTitle: Approval Center
-  pageSubtitle: Handle pending approvals and track my requests
   pendingTab: Pending My Approval
   mineTab: Submitted By Me
   candidateTruncated: The approver candidate list was truncated (too many users); local search may be incomplete, please refine by keyword
@@ -1543,12 +1542,14 @@ systemApprovalFlow:
   assigneeType_leader: Applicant Leader
   assigneeType_field: Form Field
   assigneeType_post: Post
+  assigneeType_select: Selected by initiator
   assigneeValue: Assignee Value
   assigneeHint_role: Role codes, comma separated
   assigneeHint_user: Usernames, comma separated
   assigneeHint_leader: No value needed (uses the applicant's department leader)
   assigneeHint_field: Form field key (value is a username or username list)
   assigneeHint_post: Post codes, comma separated (only active members of active posts resolve)
+  assigneeHint_select: Candidate pool (usernames, comma separated; empty = any active user)
   assigneeValueRequired: Please fill in the approver for this node (role / user / form field)
   ratioRangeRequired: The ratio of ratio-based approval must be between 1 and 100
   ccUsers: CC Users
@@ -1578,12 +1579,49 @@ systemApprovalFlow:
   rollbackRemark: Rollback remark (optional)
   rollbackSuccess: Rollback succeeded
   approveTypeRATIO: Ratio
+  approveTypeSEQ: Sequential
   approveRatio: Approve ratio %
+  nodeType: Node Type
+  nodeType_approval: Approval
+  nodeType_fork: Parallel Fork
+  nodeType_join: Parallel Join
+  forkRoutesRequired: A parallel fork requires at least two branch routes
+  forkJoinRequired: A parallel join node is required after the fork branches
+  fieldType_text: Text
+  fieldType_textarea: Textarea
+  fieldType_number: Number
+  fieldType_date: Date
+  fieldType_daterange: Date Range
+  fieldType_select: Select
+  fieldType_radio: Radio
+  fieldType_checkbox: Checkbox
+  fieldType_switch: Switch
+  fieldType_upload: Upload
+  fieldType_table: Detail Table
+  fieldType_user: User Picker
+  fieldProps: Props
+  fieldPropsTitle: Field Properties
+  fieldPlaceholderProp: Placeholder
+  fieldPlaceholderHint: Input placeholder (optional)
+  fieldMaxLength: Max Length
+  fieldMinMax: Min / Max
+  fieldMultiple: Allow Multiple
+  fieldDictCode: Data Dict
+  fieldDictHint: Dict type code (mutually exclusive with inline options)
+  fieldOptionList: Options
+  fieldOptionListHint: One option per line (mutually exclusive with data dict)
+  fieldColumns: Detail Columns
+  fieldColumnsHint: "One column per line: key,label,type (type in text/textarea/number/date/select)"
+  fieldOptionListRequired: Option fields require options or a data dict
+  fieldDictConflict: Options and data dict are mutually exclusive
+  fieldColumnsRequired: A detail table requires at least one column
   modeList: List
   modeCanvas: Canvas
   routes: Branches
+  joinEdge: Join
   routesTitle: Outbound routes (conditional branches)
   routesTip: Evaluated in order; the first matching condition decides the next node after this one passes. Falls back to the linear next node when none matches
+  routesTipFork: Each fork branch can be enabled by a condition; leave it empty to always enable the branch (at least two branches are required)
   routeTarget: Target node
   addRoute: Add branch
   routeAlways: Always
@@ -1647,6 +1685,13 @@ systemApprovalInstance:
   submit: Submit
   submitSuccess: Application submitted
   flowRequired: Please select an approval flow
+  selectApproversTitle: Select approvers
+  selectApproverLabel: Approver · {name}
+  selectApproverHint: Select the approver for this node
+  selectApproverPool: "Choose from the candidate pool: {pool}"
+  branchProgress: Parallel branches
+  branchProgressCount: "{done} / {total} branches completed"
+  selectApproverRequired: Please select an approver for node "{name}"
   flowPlaceholder: Please select an approval flow
   titleRequired: Title is required
   titlePlaceholder: Please enter the application title
@@ -1850,6 +1895,7 @@ systemUser:
   impersonate: Impersonate
   impersonateTip: Use the admin console as this user; all actions are audited under their identity
   impersonateConfirm: You are about to use the console as user { user }. All actions will run and be audited under their identity until you exit. Start impersonation?
+  impersonating: Impersonating { user }; all actions are audited under their identity
   manage: Manage
   manageUser: Manage user { user }
   enabled: Enabled
@@ -2639,6 +2685,11 @@ chat:
   aiAssistant: AI assistant
   aiRoomHint: Multi-turn chat; prefix with /kb to ask the knowledge base
   aiPlaceholder: "Ask the AI assistant, or prefix {command} to query the knowledge base"
+  aiClearConfirm: "New chat clears all messages in the AI assistant room and cannot be undone. Continue?"
+  kbCommand: /kb
+  kbCommandTitle: Knowledge-base Q&A (inserts the /kb prefix)
+  doCommand: /do
+  doCommandTitle: Action draft (inserts the /do prefix)
   unknownUser: Unknown user
   noMessageYet: No messages yet
   emptyRooms: No chats
@@ -2811,6 +2862,7 @@ welcome:
   dataScopeLimited: Some statistics show 0 because you lack data permissions. Contact an administrator to configure data scope.
   operateLog: Log of operations
   userAnalysis: Overview of user analysis
+  periodOverview: User overview by period
   registerUser: Number of Registered Users
   activeUser: Number of Active Users
   today: Today
@@ -2965,6 +3017,7 @@ setting:
 
 settingBasic:
   title: Basic Settings
+  desc: Site URL, field/data permission switches and the data export cap; changes take effect immediately after saving
 
 settingWatermark:
   title: Watermark Settings
@@ -4244,6 +4297,7 @@ ai:
   goConfig: Go to configuration
   disabledHint: The AI assistant is disabled; enable and configure it in "AI Configuration"
   notConfiguredHint: The AI provider is not fully configured; fill in the base URL, API key and model in "AI Configuration"
+  contactAdmin: Please ask an administrator to finish the AI configuration
   emptyHint: Ask questions about the platform docs; answers cite their sources
   sources: Sources
   askPlaceholder: e.g. How does dataset apply data permission filtering?
@@ -4261,11 +4315,66 @@ ai:
   statusDegraded: Console status is unavailable; Q&A is still available
   statusLoadFailed: Failed to load AI console status
   retry: Retry
+  newConversation: New chat
+  newConversationConfirm: "New chat clears all conversation history of this entry and cannot be undone. Continue?"
+  newConversationDone: Started a new conversation
+  clearFailed: Failed to clear the conversation; please retry
+  copy: Copy
+  regenerate: Regenerate
+  nlDatasetHint: Data query requires a dataset visible to your account under "Analytics → Datasets".
+  exampleDocs1: How do I create a user?
+  exampleDocs2: How is permission designed in this system?
+  exampleDocs3: How do I configure an approval flow?
+  exampleNl1: Which users were created recently and are active?
+  exampleNl2: How many records were created this month?
+  exampleNl3: Headcount distribution by department
+  exampleAction1: Create a role for me
+  exampleAction2: Show me the details of a user
+  exampleAction3: Submit a leave request
+  sourceOpenTitle: View the cited source
+  sourceTitle: Cited source
+  sourceChunk: Chunk {n}
+  sourceLoadFailed: Failed to load the cited source; the document may have been removed or updated
+  recentConversations: Recent chats
+  noConversations: No chats yet; asking a question creates one automatically
+  newConversationFailed: Failed to start a new chat; please retry
+  renameConversation: Rename chat
+  renamePlaceholder: Enter a title (empty restores the default)
+  renameDone: Renamed
+  renameFailed: Failed to rename the chat
+  deleteConversation: Delete chat
+  deleteConversationConfirm: The chat and all its messages will be deleted permanently. Continue?
+  deleteConversationDone: Chat deleted
+  deleteConversationFailed: Failed to delete the chat
+  editResend: Edit & resend
+  editResendPlaceholder: The answer will be regenerated from this message (later messages are removed)
+  feedbackUp: Helpful
+  feedbackDown: Not helpful
 
 aiConfig:
   statusUnknown: Global switch status unknown
   statusUnknownHint: Missing permission to view AI configuration or the request failed; refresh or ask an administrator to grant access
   retry: Retry
+  assistantOnNotConfigured: Enabled · model not configured
+  credentialsHint: Model credentials and sampling parameters live in "Profiles". When no profile is active, the switches on this page still apply as the fallback path
+  goProfiles: Go to profiles
+  quickStartTitle: Quick start
+  quickStartProvider: Provider
+  ollamaHint: Local Ollama requires the container to reach the host; register host.docker.internal in OUTBOUND_ALLOWED_HOSTS
+  quickStartBadge: First-time setup
+  quickStartDesc: No profile yet. Fill in an OpenAI-compatible base URL, API key and model to create and activate a chat profile, enabling docs Q&A immediately. NL query and actions can be added later with purpose-specific profiles.
+  quickStartBaseUrl: Base URL
+  quickStartBaseUrlPlaceholder: https://api.deepseek.com/v1
+  quickStartApiKey: API Key
+  quickStartModel: Model
+  quickStartModelPlaceholder: deepseek-chat
+  quickStartName: Profile name
+  quickStartDefaultName: Default chat profile
+  quickStartHint: Created and activated in one step; sampling and behavior parameters can be tuned later
+  quickStartAction: Create and activate
+  quickStartRequired: Fill in the base URL, API key and model
+  quickStartDone: Profile created and activated. You can start asking now
+  quickStartFailed: Failed to create the profile; check the base URL and API key
   title: AI Configuration
   globalTitle: Global Switches
   sectionSwitch: Feature switches
@@ -4374,6 +4483,8 @@ aiConfig:
   usageHint: Per-call ledger (profile/flow/tokens/duration); retention follows the monitor retention days
   usageCalls: Calls
   usageTokens: Tokens
+  feedbackUpCount: Helpful votes
+  feedbackDownCount: Unhelpful votes
   usageFailed: Failed
   usageByFeature: By flow
   usageByDay: Daily usage
@@ -4403,6 +4514,8 @@ aiConfig:
   activateDone: Profile activated
   deactivateConfirm: Deactivate this profile? This purpose will fall back to the chat profile or the legacy config.
   deactivateDone: Profile deactivated
+  testRunning: Testing connection…
+  probeRunning: Probing capabilities (several model calls, may take a while)…
   testOk: Connected
   testFailed: Connection failed
   testTimeout: Test timed out
@@ -4810,6 +4923,19 @@ aiKnowledge:
   contentTitle: Content
   chunksTitle: Knowledge chunks (retrieval units)
   chunkLabel: Chunk {n}
+  retrieveTest: Retrieval test
+  category: Category
+  categoryPlaceholder: Optional group name (e.g. policies / product / engineering)
+  batchReady: "{count} files selected and will be uploaded one by one (removable)"
+  batchDone: "Batch upload finished: {ok} of {total} succeeded"
+  vectorEnabled: Vector retrieval enabled
+  vectorStats: Model {model} · {embedded} chunks built · {stale} stale
+  vectorNoPermission: No permission to view vector status
+  retrieveTestPlaceholder: Enter a real question to verify what the knowledge base returns
+  retrieveTestRun: Search
+  retrieveTestEmpty: No chunks matched (try rephrasing or add more documents)
+  retrieveTestScore: Score
+
   chunkSize: "{size} chars"
   title: Document name
   source: Source
@@ -4845,8 +4971,13 @@ aiKnowledge:
   enableDesc: Rebuild chunks and include the document in retrieval again
   disableDesc: Remove all chunks and exclude the document from retrieval
   deleteDesc: Delete the document and clean up all its retrieval chunks (irreversible)
+  editCategory: Edit category
+  editCategoryDesc: Change the document group label (free text, empty = uncategorized)
+  editCategoryPrompt: Enter a new category name (leave blank for uncategorized)
+  editCategoryDone: Category updated
   actionGroups:
     retrieval: Retrieval
+    manage: Manage
     danger: Danger zone
 
 oauthAuthorize:

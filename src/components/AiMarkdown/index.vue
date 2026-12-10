@@ -1,6 +1,8 @@
 <script lang="ts" setup>
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 
+import { copyText } from "@/utils/clipboard";
 import { ensureMarkdownHighlight, renderMarkdown } from "./markdown";
 import type { AiMarkdownProps } from "./types";
 
@@ -11,6 +13,8 @@ import type { AiMarkdownProps } from "./types";
  *   DOMPurify 白名单（`utils/sanitize.ts`），模板侧才允许 `v-html`；
  * - 流式期间只做 Markdown 解析、不做语法高亮（长代码块逐增量重高亮会卡顿）；
  *   流结束后再按需加载 highlight.js 并重渲染一次；
+ * - 代码块复制：渲染完成后给每个 `pre` 注入复制按钮（流式中不注入），
+ *   点击经容器事件委托走统一剪贴板出口；
  * - 流式游标由 `.ai-md--streaming > :last-child::after` 追加在最后一段内容后，
  *   不额外插入会换行的空元素。
  */
@@ -23,8 +27,11 @@ const props = withDefaults(defineProps<AiMarkdownProps>(), {
   streaming: false
 });
 
+const { t } = useI18n();
+
 /** 高亮包加载完成后的重渲染信号 */
 const highlightVersion = ref(0);
+const rootRef = ref<HTMLElement | null>(null);
 
 /**
  * 流式渲染合批：每个 delta 全量跑 markdown-it + DOMPurify 是 O(n²)，
@@ -81,13 +88,50 @@ watch(
   },
   { immediate: true }
 );
+
+/** 渲染完成后给代码块注入复制按钮（v-html 重渲染会清掉，随 rendered 重建） */
+function injectCopyButtons() {
+  const host = rootRef.value;
+  if (!host) return;
+  host.querySelectorAll<HTMLElement>("pre.ai-md__pre").forEach(pre => {
+    if (pre.querySelector(".ai-md__copy")) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "ai-md__copy";
+    button.textContent = t("ai.copy");
+    pre.appendChild(button);
+  });
+}
+
+watch(
+  [rendered, () => props.streaming],
+  async ([, streaming]) => {
+    if (streaming) return;
+    await nextTick();
+    injectCopyButtons();
+  },
+  { immediate: true, flush: "post" }
+);
+
+/** 容器事件委托：点击复制按钮写入代码块全文（统一剪贴板出口与提示口径） */
+function onCopyClick(event: MouseEvent) {
+  const target = event.target as HTMLElement | null;
+  const button = target?.closest(".ai-md__copy");
+  if (!button) return;
+  const pre = button.closest("pre");
+  const code =
+    pre?.querySelector("code")?.textContent ?? pre?.textContent ?? "";
+  if (code) copyText(code.trimEnd());
+}
 </script>
 
 <template>
   <div
+    ref="rootRef"
     class="ai-md"
     :class="{ 'ai-md--streaming': streaming }"
     data-testid="ai-markdown"
+    @click="onCopyClick"
     v-html="rendered"
   />
 </template>
@@ -181,11 +225,34 @@ watch(
 }
 
 .ai-md .ai-md__pre {
+  position: relative;
   padding: var(--space-2-5) var(--space-3);
   margin: 0.6em 0;
   overflow-x: auto;
   background: var(--el-fill-color-dark);
   border-radius: var(--radius-md);
+}
+
+/* 代码块复制按钮：默认半透明常显（触屏无 hover），悬停提亮 */
+.ai-md .ai-md__copy {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  padding: 0 var(--space-2);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-snug);
+  color: var(--el-text-color-secondary);
+  cursor: pointer;
+  background: var(--el-bg-color-overlay);
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: var(--radius-sm);
+  opacity: 0.55;
+  transition: opacity 0.15s;
+}
+
+.ai-md .ai-md__pre:hover .ai-md__copy,
+.ai-md .ai-md__copy:focus-visible {
+  opacity: 1;
 }
 
 .ai-md .ai-md__pre code {

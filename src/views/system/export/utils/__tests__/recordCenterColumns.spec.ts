@@ -114,21 +114,20 @@ describe("下载中心列渲染", () => {
   });
 
   describe("导入动作列（仅导入记录页签有对应文案）", () => {
-    it("字典有颜色用字典色，无颜色回退动作映射：新增为 success、更新为 primary", async () => {
+    it("品类中性：导入动作统一 info 标签（字典色不参与）", async () => {
       const pane = await mountCenter({ tab: "import" });
 
-      expect(
-        cell(pane, "action", { action: { value: "create" } }).props
-      ).toMatchObject({ type: "success" });
-      expect(
-        cell(pane, "action", { action: { value: "update" } }).props
-      ).toMatchObject({ type: "primary" });
-      expect(
-        cell(pane, "action", { action: { value: "delete" } }).props
-      ).toMatchObject({ type: "info" });
-      expect(
-        cell(pane, "action", { action: { value: "x", color: "#00ff00" } }).props
-      ).toMatchObject({ color: "#00ff00" });
+      for (const action of [
+        { value: "create" },
+        { value: "update" },
+        { value: "delete" },
+        { value: "x", color: "#00ff00" }
+      ]) {
+        expect(cell(pane, "action", { action }).props).toMatchObject({
+          type: "info",
+          effect: "plain"
+        });
+      }
     });
 
     it("文案字典优先，回退页面 i18n", async () => {

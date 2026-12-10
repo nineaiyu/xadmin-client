@@ -77,8 +77,14 @@ const onSave = async () => {
   }
 };
 
+const testingProvider = ref<OAuthProvider | null>(null);
+
 const onTest = async (provider: OAuthProvider) => {
-  const result = await test(provider);
+  if (testingProvider.value) return;
+  testingProvider.value = provider;
+  const result = await test(provider).finally(() => {
+    testingProvider.value = null;
+  });
   if (!result.ok) {
     message(result.detail, { type: "error" });
     return;
@@ -145,6 +151,7 @@ onMounted(load);
         :flavors="flavors"
         :can-edit="canEdit"
         :can-test="canTest"
+        :testing="testingProvider === provider"
         @update:model-value="providers[index] = $event"
         @remove="removeProvider(index)"
         @test="onTest"

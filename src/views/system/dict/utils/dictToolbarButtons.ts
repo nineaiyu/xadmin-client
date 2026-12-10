@@ -90,7 +90,7 @@ export function buildDictToolbarButtons({
     {
       text: t("dataDict.refreshCache"),
       code: "refreshCache",
-      props: { type: "info", icon: useRenderIcon(Refresh), plain: true },
+      props: { icon: useRenderIcon(Refresh), plain: true },
       onClick: ({ loading }) => {
         loading.value = true;
         handleOperation({

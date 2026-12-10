@@ -31,7 +31,7 @@ function buildUserStatusTags(row: RecordType, t: TFunction): PanelStatusTag[] {
     result.push({
       key: "online",
       text: t("systemUser.onlineSessions", { count: online }),
-      type: "primary"
+      type: "success"
     });
   }
   const invite = choiceValue(row.invite_status);
@@ -68,7 +68,11 @@ export function buildUserProfileData(
       {
         key: "roles",
         caption: t("systemUser.roles"),
-        items: toDisplayList(row.roles)
+        // 角色是品类信息，不做语义着色（视觉方向规范：品类/枚举走中性）
+        items: toDisplayList(row.roles).map(item => ({
+          ...item,
+          type: "info" as const
+        }))
       },
       {
         key: "tags",

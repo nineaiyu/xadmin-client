@@ -1,11 +1,16 @@
 <script lang="ts" setup>
-import { computed, nextTick, ref, watch, type Ref } from "vue";
+import { computed, nextTick, ref, toRef, watch, type Ref } from "vue";
 import PureTable from "@pureadmin/table";
 import { usePlusPage } from "./utils/hook";
 import { RePlusPageProps } from "./utils/types";
 import { useSearchMetaReady } from "./utils/useSearchMetaReady";
 import PageState from "./components/PageState.vue";
-import { cloneDeep, deviceDetection, getKeyList } from "@pureadmin/utils";
+import {
+  cloneDeep,
+  deviceDetection,
+  getKeyList,
+  useResizeObserver
+} from "@pureadmin/utils";
 import { PlusSearch, type RecordType } from "plus-pro-components";
 import type { ComponentSize } from "element-plus";
 import { TABLE_HEADER_CELL_STYLE } from "@/utils/tableHeader";
@@ -227,6 +232,29 @@ const { tableLayoutPending } = useTableLayout({
 /** 搜索区展开/收起的过渡（实现见 utils/useSearchCardCollapse，含口径说明） */
 const { searchCardRef, onSearchCollapse } = useSearchCardCollapse();
 
+/**
+ * 搜索操作列与字段同行（page-shell.scss 的容器查询，阈值同为内容宽 660px）：
+ * 折叠态只展示前 2 个筛选项（其余进「展开」），按钮组占第三列位；
+ * 660-740 按钮组收为图标保证字段可读，≥740 维持文字按钮。
+ * 660 以下按「输入框可读优先」回退 2 列网格、展示 3 项。
+ */
+const searchInlineActions = ref(!deviceDetection());
+const searchShowNumber = computed(() =>
+  deviceDetection() ? 1 : searchInlineActions.value ? 2 : 3
+);
+// useResizeObserver 的签名要求 ElementRef<HTMLDivElement>（库内对空值直接跳过），
+// 模板 ref 语法上必可空：用 getter 收窄元素类型，运行时语义不变
+useResizeObserver(
+  toRef(() => searchCardRef.value as HTMLDivElement),
+  entries => {
+    const width = entries[0]?.contentRect?.width ?? 0;
+    // 隐藏容器（下拉弹层收起时）宽度为 0，不判档：沿用上次稳定档位，
+    // 否则弹层每次展开都会从三列闪跳成一行
+    if (width <= 0) return;
+    searchInlineActions.value = width >= 660;
+  }
+);
+
 const getTreeProps = () => resolveTreeProps(treeProps);
 
 function getTableRef() {
@@ -290,7 +318,10 @@ defineExpose({
           ref="searchCardRef"
           :class="[
             're-plus-search-card px-6 py-5',
-            { 're-plus-search-card--pending': !searchMetaReady }
+            {
+              're-plus-search-card--pending': !searchMetaReady,
+              're-plus-search-card--mobile': deviceDetection()
+            }
           ]"
         >
           <PlusSearch
@@ -298,8 +329,8 @@ defineExpose({
             :col-props="{
               xs: 24,
               sm: 12,
-              md: 6,
-              lg: 6,
+              md: 8,
+              lg: 8,
               xl: 6
             }"
             :columns="searchColumns as never"
@@ -308,7 +339,7 @@ defineExpose({
               gutter: 24
             }"
             :search-loading="loadingStatus"
-            :show-number="deviceDetection() ? 1 : 3"
+            :show-number="searchShowNumber"
             :needValidate="true"
             label-width="100px"
             v-bind="plusSearchProps"
@@ -368,7 +399,9 @@ defineExpose({
           :loading="loadingStatus"
           :pagination="tablePagination"
           :size="tableBarData.size as ComponentSize"
-          adaptive
+          :adaptive="
+            (pureTableProps as { adaptive?: boolean })?.adaptive !== false
+          "
           align-whole="center"
           default-expand-all
           row-key="pk"

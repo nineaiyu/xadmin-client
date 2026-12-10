@@ -1,14 +1,15 @@
-import { isSuccess } from "@/api/types";
+import { ref } from "vue";
 import type { useI18n } from "vue-i18n";
-import { useConfirm } from "@/hooks/useConfirm";
 import { message } from "@/utils/message";
 import { aiProfileApi, type AiProfileItem } from "@/api/ai/ai";
-import { normalizeError } from "@/utils/apiError";
-import { runProfileTest } from "./aiProfileTest";
+import { runProfileTask, runProfileTest } from "./aiProfileTest";
 
 /**
- * AI 档案在线处置动作：激活/停用/删除（统一二次确认）+ 连通性测试 + 能力探测。
- * 探测结果落档案画像，前端按能力项提示（不阻断使用）。
+ * AI 档案异步任务动作（自确认类动作中分离）：连通性测试与能力探测。
+ *
+ * 两者都提交到 celery 并按 task_id 轮询回读（eager 环境直接消费结论）；
+ * busyPk 用于防重复提交与按钮加载态（同一档案同一时刻只跑一个任务）。
+ * 激活/停用/删除见 useAiProfileMutations。
  */
 export function useAiProfileActions({
   t,
@@ -17,93 +18,74 @@ export function useAiProfileActions({
   t: ReturnType<typeof useI18n>["t"];
   refresh: () => void;
 }) {
-  const confirm = useConfirm();
+  /** 正在执行异步任务（测试/探测）的档案：防重 + 抽屉按钮转圈 */
+  const busyPk = ref<string>("");
 
-  const confirmThen = async (
-    confirmText: string,
-    action: () => Promise<{ code: number; detail?: string }>,
-    doneText: string,
-    danger = false
-  ) => {
-    if (
-      !(await confirm(confirmText, {
-        title: t("aiConfig.profileTitle"),
-        danger
-      }))
-    ) {
-      return;
-    }
-    // 异常归一为可读失败结果：抽屉内触发的动作不应把异常抛到全局
-    const res = await action().catch(normalizeError);
-    if (isSuccess(res)) {
-      message(doneText, { type: "success" });
-      refresh();
-    } else if (res.detail) {
-      message(String(res.detail), { type: "warning" });
+  const runOnce = async (pk: string, task: () => Promise<void>) => {
+    if (busyPk.value === pk) return;
+    busyPk.value = pk;
+    try {
+      await task();
+    } finally {
+      busyPk.value = "";
     }
   };
-
-  const activate = (row: AiProfileItem) =>
-    confirmThen(
-      t("aiConfig.activateConfirm"),
-      () => aiProfileApi.activate(row.pk),
-      t("aiConfig.activateDone")
-    );
-
-  const deactivate = (row: AiProfileItem) =>
-    confirmThen(
-      t("aiConfig.deactivateConfirm"),
-      () => aiProfileApi.deactivate(row.pk),
-      t("aiConfig.deactivateDone")
-    );
-
-  const removeProfile = (row: AiProfileItem) =>
-    confirmThen(
-      t("aiConfig.deleteConfirm"),
-      () => aiProfileApi.destroy(row.pk),
-      t("aiConfig.deleteDone"),
-      true
-    );
 
   /** 连通性测试：提交/轮询流程在 aiProfileTest（纯流程），此处只接文案 */
   const testProfile = (row: AiProfileItem) =>
-    runProfileTest(row.pk, {
-      ok: t("aiConfig.testOk"),
-      fail: t("aiConfig.testFailed"),
-      timeout: t("aiConfig.testTimeout")
+    runOnce(row.pk, () =>
+      runProfileTest(row.pk, {
+        ok: t("aiConfig.testOk"),
+        fail: t("aiConfig.testFailed"),
+        timeout: t("aiConfig.testTimeout"),
+        running: t("aiConfig.testRunning")
+      })
+    );
+
+  /**
+   * 能力探测：提交后按 task_id 轮询 test-result 回读画像（与连通性测试同一
+   * 回读协议，探测是多轮外呼的异步任务），全程「探测中」常驻提示；
+   * withVision=true 追加多模态探测（默认按钮不触发，避免无多模态模型的无谓等待）。
+   */
+  const probeProfile = (row: AiProfileItem, withVision = false) =>
+    runOnce(row.pk, async () => {
+      const running = message(t("aiConfig.probeRunning"), {
+        type: "info",
+        duration: 0
+      });
+      try {
+        const outcome = await runProfileTask(
+          row.pk,
+          () =>
+            aiProfileApi.probe(
+              row.pk,
+              withVision ? { vision: true } : undefined
+            ) as Promise<{ code: number; detail?: string; data?: unknown }>,
+          { timeout: t("aiConfig.testTimeout") }
+        );
+        if (outcome === null) return;
+        if (outcome.ok === false) {
+          message(String(outcome.detail || t("aiConfig.testFailed")), {
+            type: "warning"
+          });
+          return;
+        }
+        const data = (outcome.result ?? {}) as Record<
+          string,
+          { ok?: boolean } | undefined
+        >;
+        const okList = ["json", "tool_calls", "reasoning"]
+          .concat(withVision ? ["vision"] : [])
+          .filter(key => data[key]?.ok);
+        message(
+          `${t("aiConfig.probeDone")}: ${okList.length ? okList.join(" / ") : t("aiConfig.capUnknown")}`,
+          { type: okList.length ? "success" : "warning" }
+        );
+        refresh();
+      } finally {
+        running.close();
+      }
     });
 
-  /** 能力探测：结果落档案画像，前端按能力项提示（不阻断使用）
-   *  withVision=true 追加多模态探测（默认按钮不触发，避免无多模态模型上的无谓等待） */
-  const probeProfile = async (row: AiProfileItem, withVision = false) => {
-    const res = await aiProfileApi
-      .probe(row.pk, withVision ? { vision: true } : undefined)
-      .catch(normalizeError);
-    if (isSuccess(res)) {
-      const raw = (res.data ?? {}) as Record<string, unknown>;
-      // 生产返回 {task_id,state}（异步探测待轮询）：本次没有能力结论
-      const data = ("task_id" in raw ? {} : raw) as Record<
-        string,
-        { ok?: boolean } | undefined
-      >;
-      const okList = ["json", "tool_calls", "reasoning"]
-        .concat(withVision ? ["vision"] : [])
-        .filter(key => data[key]?.ok);
-      message(
-        `${t("aiConfig.probeDone")}: ${okList.length ? okList.join(" / ") : t("aiConfig.capUnknown")}`,
-        { type: "success" }
-      );
-      refresh();
-      return;
-    }
-    if (res.detail) message(String(res.detail), { type: "warning" });
-  };
-
-  return {
-    activate,
-    deactivate,
-    removeProfile,
-    testProfile,
-    probeProfile
-  };
+  return { testProfile, probeProfile, busyPk };
 }

@@ -148,7 +148,7 @@ function boundMenusText(group: PreviewDataRuleGroup): string {
                 v-if="group.menu_scoped"
                 :content="boundMenusText(group)"
               >
-                <el-tag size="small" type="warning">
+                <el-tag size="small" type="info">
                   {{ t("permissionPreview.boundMenus") }}（{{
                     group.menus.length
                   }}）

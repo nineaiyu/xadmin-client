@@ -105,7 +105,7 @@ const { t } = useI18n();
             })
           }}
         </el-tag>
-        <el-tag size="small" effect="plain" type="primary">
+        <el-tag size="small" effect="plain" type="info">
           {{
             t("rolePermission.statMenu", {
               checked: stats.menu.checked,
@@ -113,7 +113,7 @@ const { t } = useI18n();
             })
           }}
         </el-tag>
-        <el-tag size="small" effect="plain" type="success">
+        <el-tag size="small" effect="plain" type="info">
           {{
             t("rolePermission.statPermission", {
               checked: stats.permission.checked,
@@ -125,7 +125,7 @@ const { t } = useI18n();
           v-if="stats.field.total"
           size="small"
           effect="plain"
-          type="warning"
+          type="info"
         >
           {{
             t("rolePermission.statField", {

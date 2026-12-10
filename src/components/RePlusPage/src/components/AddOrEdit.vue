@@ -215,11 +215,10 @@ const plainRenderData = computed(() => {
 
 onMounted(async () => {
   await syncLayouts();
-  // 字体未就绪时首测会偏小（CI webkit 中文标签实测少 6px，标签被压折行），
-  // 字体就绪后补测一次，把自适应宽度校正到真实值
-  if (document.fonts?.status !== "loaded") {
-    document.fonts.ready.then(() => syncLayouts()).catch(() => undefined);
-  }
+  // 字体未就绪时首测会偏小（CI 中文标签实测少 6px，标签被压折行）；字体已缓存时
+  // status 即为 loaded，但首测仍可能早于弹层布局稳定——无条件在 fonts.ready
+  // 之后补测一次（已就绪时等价于微任务后执行），把宽度校正到真实值
+  document.fonts?.ready.then(() => syncLayouts()).catch(() => undefined);
 });
 watch(
   () => props.columns,

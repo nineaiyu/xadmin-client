@@ -23,6 +23,29 @@ const WIDTH_SETTLE_MS = 200;
  * 以工厂导出（内核 + 显式 `dispose`），hook 只留生命周期与观察器接线，
  * 算法可被单测直接驱动。
  */
+/**
+ * 单轮高度解算：期望高度 = 视口高 - 表格顶 - 底部预留（含自校准量）- 1px 余量，
+ * 期望与「当前高度 + 内容空闲量」取小，并钳到最小可用高度（见 tableMeasureMath）。
+ */
+function resolveNextTableHeight(params: {
+  table: HTMLElement;
+  root: HTMLElement | undefined;
+  offsetBottom: number;
+  extraReserve: number;
+}): { current: number; next: number } {
+  const rect = params.table.getBoundingClientRect();
+  const desired =
+    Math.round(
+      window.innerHeight - rect.top - params.offsetBottom - params.extraReserve
+    ) - 1;
+  const next = resolveAdaptiveHeight(
+    rect.height,
+    desired,
+    resolveContentSlack(params.root)
+  );
+  return { current: rect.height, next };
+}
+
 export function createAdaptiveHeightApplier(options: {
   rootRef: Ref<HTMLElement | undefined>;
   /** 底部预留（px）取值函数（缺省口径由调用方给，见 useTableMeasure 参数说明） */
@@ -37,6 +60,12 @@ export function createAdaptiveHeightApplier(options: {
   /** 上次实测的侧栏/内容区宽度（拖动时逐步变化） */
   let lastRootWidth = -1;
   let widthSettleTimer: ReturnType<typeof setTimeout> | null = null;
+  /**
+   * 溢出校准预留（px）：实测内容区仍溢出时一次性并入底部预留（预留口径未计入
+   * 页脚等底部占位）。只在宽度稳定期首次收敛后校准一次，宽度变化（切布局 /
+   * 拖侧栏）时重置，避免分栏等容器高度联动场景的反复累加。
+   */
+  let overflowReserve = 0;
 
   /** 测量并校正表格高度（可随根节点尺寸变化重复触发） */
   const apply = () => {
@@ -57,6 +86,8 @@ export function createAdaptiveHeightApplier(options: {
       if (rootWidth !== lastRootWidth) {
         const firstMeasure = lastRootWidth < 0;
         lastRootWidth = rootWidth;
+        // 布局宽度变化（切布局 / 拖侧栏 / 开合侧栏）：底部占位口径可能变化，重置校准
+        if (!firstMeasure) overflowReserve = 0;
         if (widthSettleTimer) clearTimeout(widthSettleTimer);
         widthSettleTimer = setTimeout(() => {
           widthSettleTimer = null;
@@ -64,19 +95,16 @@ export function createAdaptiveHeightApplier(options: {
         }, WIDTH_SETTLE_MS);
         if (!firstMeasure) return;
       }
-      // 1px 余量：宁可少 1px，也不让内容区出现常驻滚动条
-      const desired =
-        Math.round(
-          window.innerHeight - rect.top - options.resolveOffsetBottom()
-        ) - 1;
-      const next = resolveAdaptiveHeight(
-        rect.height,
-        desired,
-        resolveContentSlack(options.rootRef.value)
-      );
-      if (Math.abs(rect.height - next) <= 1) {
+      const { current, next } = resolveNextTableHeight({
+        table,
+        root: options.rootRef.value,
+        offsetBottom: options.resolveOffsetBottom(),
+        extraReserve: overflowReserve
+      });
+      if (Math.abs(current - next) <= 1) {
         // 已收敛：允许下一轮重新校正
         verifyPasses = 0;
+        calibrateOverflowReserve(table);
         return;
       }
       table.style.height = `${next}px`;
@@ -88,6 +116,22 @@ export function createAdaptiveHeightApplier(options: {
         verifyPasses = 0;
       }
     });
+  };
+
+  /**
+   * 溢出校准（一次）：稳态解之后内容仍高出滚动容器 1~N px 时（预留口径未计入
+   * 页脚等底部占位），把溢出量并入预留并按新期望重算一次；并入预留（而非直接
+   * 减高度）可避免被「内容空闲量」稳态再增长拉回。
+   */
+  const calibrateOverflowReserve = (table: HTMLElement) => {
+    if (overflowReserve !== 0) return;
+    const scroller = table.closest<HTMLElement>(".el-scrollbar__wrap");
+    const gauge = scroller ?? document.documentElement;
+    const overflow = gauge.scrollHeight - gauge.clientHeight;
+    if (overflow <= 0 || overflow > 64) return;
+    overflowReserve = overflow;
+    verifyPasses = 0;
+    apply();
   };
 
   /** 卸载清理：取消待执行帧与稳定窗口计时器 */

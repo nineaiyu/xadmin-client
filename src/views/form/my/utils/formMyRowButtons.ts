@@ -67,7 +67,7 @@ export function useFormMyRowButtons({
         text: (row: RecordType) =>
           statusOf(row) === "DRAFT" ? t("dform.continueEdit") : t("dform.edit"),
         code: "my-edit",
-        props: { type: "primary", link: true },
+        props: { link: true },
         index: -40,
         show: (row: RecordType) => flags.canEdit && isEditable(row),
         onClick: ({ row }) => actions.openEdit(row as SubmissionItem)
@@ -76,7 +76,6 @@ export function useFormMyRowButtons({
         text: t("dform.submitDraft"),
         code: "my-submit",
         props: {
-          type: "success",
           link: true,
           "data-testid": "submission-submit-draft"
         },
@@ -88,7 +87,6 @@ export function useFormMyRowButtons({
         text: t("dform.resubmit"),
         code: "my-resubmit",
         props: {
-          type: "primary",
           link: true,
           "data-testid": "submission-resubmit"
         },

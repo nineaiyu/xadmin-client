@@ -29,7 +29,7 @@ export function useLoginPolicy() {
       {
         text: t("loginPolicy.preview"),
         code: "preview",
-        props: { type: "info", plain: true, icon: useRenderIcon(Search) },
+        props: { plain: true, icon: useRenderIcon(Search) },
         onClick: () => openPreview(),
         // 与「新增」入口同口径：函数式求值（布尔快照在权限表就绪前求值会失真）
         show: () => Boolean(auth.preview)

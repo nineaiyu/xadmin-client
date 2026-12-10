@@ -107,7 +107,9 @@ const moduleColumns = computed<ReadonlyColumn[]>(() => [
         <div class="flex flex-wrap items-center gap-4">
           <div class="text-base font-semibold">
             {{ t("systemModule.currentPreset") }}：
-            <el-tag type="primary" effect="dark">{{ data?.preset }}</el-tag>
+            <el-tag size="small" type="info" effect="dark">{{
+              data?.preset
+            }}</el-tag>
           </div>
           <div
             class="text-sm text-(--el-text-color-regular)"
@@ -115,7 +117,12 @@ const moduleColumns = computed<ReadonlyColumn[]>(() => [
           >
             {{ summary }}
           </div>
-          <el-tag v-if="data?.override_active" type="warning" effect="plain">
+          <el-tag
+            v-if="data?.override_active"
+            size="small"
+            type="warning"
+            effect="plain"
+          >
             {{ t("systemModule.overrideActive") }}
           </el-tag>
           <el-alert
@@ -152,11 +159,11 @@ const moduleColumns = computed<ReadonlyColumn[]>(() => [
           <div class="text-sm">{{ t("systemModule.pendingTip") }}</div>
           <div class="mt-2 flex flex-wrap items-center gap-2">
             <span class="text-sm">{{ t("systemModule.desiredPreset") }}：</span>
-            <el-tag type="primary" effect="plain">{{
+            <el-tag size="small" type="info" effect="plain">{{
               data.desired.preset
             }}</el-tag>
             <template v-if="data.diff.preset_changed">
-              <el-tag type="info" effect="plain">
+              <el-tag size="small" type="info" effect="plain">
                 {{ t("systemModule.presetChanged") }}
               </el-tag>
             </template>
@@ -165,6 +172,7 @@ const moduleColumns = computed<ReadonlyColumn[]>(() => [
               <el-tag
                 v-for="id in data.diff.enable"
                 :key="`enable-${id}`"
+                size="small"
                 type="success"
                 effect="plain"
               >
@@ -176,6 +184,7 @@ const moduleColumns = computed<ReadonlyColumn[]>(() => [
               <el-tag
                 v-for="id in data.diff.disable"
                 :key="`disable-${id}`"
+                size="small"
                 type="danger"
                 effect="plain"
               >
@@ -188,6 +197,7 @@ const moduleColumns = computed<ReadonlyColumn[]>(() => [
               >{{ t("systemModule.restartCommand") }}：</span
             >
             <el-tag
+              size="small"
               type="info"
               effect="plain"
               data-testid="module-restart-command"
@@ -263,12 +273,12 @@ const moduleColumns = computed<ReadonlyColumn[]>(() => [
           data-testid="module-table"
         >
           <template #level="{ row }">
-            <el-tag :type="moduleLevelTagType(row.level)">
+            <el-tag size="small" :type="moduleLevelTagType(row.level)">
               {{ t(`systemModule.${moduleLevelKey(row.level)}`) }}
             </el-tag>
           </template>
           <template #status="{ row }">
-            <el-tag :type="row.enabled ? 'success' : 'danger'">
+            <el-tag size="small" :type="row.enabled ? 'success' : 'danger'">
               {{
                 row.enabled
                   ? t("systemModule.enabled")

@@ -24,8 +24,8 @@ export function useUserNoticeButtons({
   auth: { batchRead?: boolean; allRead?: boolean };
   selectedNum: Ref<number>;
   unreadCount: Ref<number>;
-  onManyRead: () => void;
-  onReadAll: () => void;
+  onManyRead: () => Promise<unknown>;
+  onReadAll: () => Promise<unknown>;
   openDetail: (row: RecordType) => void;
 }) {
   const tableBarButtonsProps = shallowRef<OperationProps>({
@@ -34,12 +34,14 @@ export function useUserNoticeButtons({
         text: t("userNotice.batchRead"),
         code: "batchRead",
         props: {
-          type: "success",
           icon: useRenderIcon(Success),
           plain: true
         },
-        onClick: () => {
-          onManyRead();
+        onClick: ({ loading }) => {
+          loading.value = true;
+          return onManyRead().finally(() => {
+            loading.value = false;
+          });
         },
         confirm: {
           title: () => {
@@ -59,8 +61,11 @@ export function useUserNoticeButtons({
         props: {
           type: "primary"
         },
-        onClick: () => {
-          onReadAll();
+        onClick: ({ loading }) => {
+          loading.value = true;
+          return onReadAll().finally(() => {
+            loading.value = false;
+          });
         },
         show: () => {
           return Boolean(auth.allRead && unreadCount.value > 0);

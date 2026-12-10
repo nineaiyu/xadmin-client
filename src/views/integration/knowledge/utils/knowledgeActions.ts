@@ -7,6 +7,7 @@ import type {
 import Enable from "~icons/ep/check";
 import Disable from "~icons/ep/close";
 import Delete from "~icons/ep/delete";
+import EditPen from "~icons/ep/edit-pen";
 
 type TFunction = ReturnType<typeof useI18n>["t"];
 
@@ -26,6 +27,7 @@ export interface KnowledgeActionTarget {
 export interface KnowledgeActionHandlers {
   toggle: () => void;
   remove: () => void;
+  editCategory: () => void;
 }
 
 /** 动作收集：上下文类型收敛字面量，并剔除无权限（false/undefined）项 */
@@ -42,12 +44,15 @@ export function buildKnowledgeActionGroups({
   t,
   flags,
   target,
-  handlers
+  handlers,
+  toggleBusy
 }: {
   t: TFunction;
   flags: KnowledgeActionFlags;
   target: KnowledgeActionTarget;
   handlers: KnowledgeActionHandlers;
+  /** 启停执行中判定（抽屉内按钮转圈，防止重复点击重建分块） */
+  toggleBusy?: () => boolean;
 }): PanelActionGroup[] {
   const groups: PanelActionGroup[] = [
     {
@@ -65,7 +70,21 @@ export function buildKnowledgeActionGroups({
           icon: target.isActive ? Disable : Enable,
           // 停用会移除分块、退出问答检索：按谨慎语义提示
           type: target.isActive ? "warning" : "primary",
+          loading: toggleBusy,
           run: handlers.toggle
+        }
+      )
+    },
+    {
+      key: "manage",
+      title: t("aiKnowledge.actionGroups.manage"),
+      actions: collect(
+        flags.canUpdate && {
+          code: "editCategory",
+          label: t("aiKnowledge.editCategory"),
+          description: t("aiKnowledge.editCategoryDesc"),
+          icon: EditPen,
+          run: handlers.editCategory
         }
       )
     },

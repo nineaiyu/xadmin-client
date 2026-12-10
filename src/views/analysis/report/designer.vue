@@ -247,7 +247,6 @@ const back = () => {
       </el-button>
       <el-button
         v-if="canRun"
-        type="success"
         size="small"
         :loading="running"
         :disabled="readonly || datasetMissing"

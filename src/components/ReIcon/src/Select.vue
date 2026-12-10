@@ -227,7 +227,6 @@ watch(
             />
             <el-button
               class="justify-end mx-2!"
-              type="danger"
               size="small"
               text
               bg

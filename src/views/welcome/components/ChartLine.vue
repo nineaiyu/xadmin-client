@@ -28,6 +28,12 @@ const { setOptions } = useECharts(chartRef, {
 /** 折线：颜色在调用时解析（主题切换后重设即跟随） */
 const applyOptions = () => {
   const color = props.color || epColor("primary");
+  // 常量序列（如统计窗口内无变化）会被 ECharts 贴在绘图区底边、视觉上等于“消失”：
+  // 给 y 轴显式留出上下浮动区间，让平线居中可见；非常量序列沿用自动刻度
+  const first = props.data[0] ?? 0;
+  const isFlat =
+    props.data.length > 1 && props.data.every(value => value === first);
+  const flatPad = Math.max(Math.abs(first) * 0.1, 1);
   setOptions({
     container: ".line-card",
     xAxis: {
@@ -43,7 +49,8 @@ const applyOptions = () => {
     },
     yAxis: {
       show: false,
-      type: "value"
+      type: "value",
+      ...(isFlat ? { min: first - flatPad, max: first + flatPad } : {})
     },
     series: [
       {
@@ -52,11 +59,15 @@ const applyOptions = () => {
         symbol: "none",
         smooth: true,
         color: color,
-        lineStyle: {
-          shadowOffsetY: 3,
-          shadowBlur: 7,
-          shadowColor: color
-        }
+        // 平线不挂发光阴影：SVG 渲染器把它实现为 feDropShadow，零高度包围盒会让
+        // 滤镜区域坍缩为 0，整条线连同阴影一起被裁掉（常量序列“消失”的直接原因）
+        lineStyle: isFlat
+          ? {}
+          : {
+              shadowOffsetY: 3,
+              shadowBlur: 7,
+              shadowColor: color
+            }
       }
     ]
   });

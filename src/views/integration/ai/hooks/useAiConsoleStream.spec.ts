@@ -38,6 +38,7 @@ function build() {
   const stream = useAiConsoleStream({
     t: (key: string) => key,
     feature: ref<AiConsoleFeature>("docs"),
+    conversationId: ref(""),
     atBottom: ref(true),
     upsertMessage,
     pushOptimistic: vi.fn(),

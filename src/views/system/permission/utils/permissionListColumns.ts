@@ -56,7 +56,7 @@ export function formatPermissionListColumns(
         t("systemPermission.list.scopeAll")
       );
     }
-    return h(ElTag, { effect: "plain", size: "small", type: "success" }, () =>
+    return h(ElTag, { effect: "plain", size: "small", type: "info" }, () =>
       t("systemPermission.list.scopeApis", { count })
     );
   };

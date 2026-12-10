@@ -129,7 +129,7 @@ describe("buildDefaultOperationButtons 按钮清单", () => {
     expect(detail.props).toMatchObject({ "aria-label": "buttons.detail" });
   });
 
-  it("按钮形态：均为 link 文本按钮，颜色语义依次为 primary / danger / primary / info", () => {
+  it("按钮形态：均为 link 文本按钮，颜色语义依次为 primary / danger / primary / 默认", () => {
     const { buttons } = build();
 
     expect(buttons.map(button => button.props)).toEqual([
@@ -141,7 +141,7 @@ describe("buildDefaultOperationButtons 按钮清单", () => {
         link: true,
         "aria-label": "buttons.detail"
       },
-      { type: "info", icon: { icon: FileList }, link: true }
+      { icon: { icon: FileList }, link: true }
     ]);
     expect(mocks.useRenderIcon.mock.calls.map(([icon]) => icon)).toEqual([
       EditPen,

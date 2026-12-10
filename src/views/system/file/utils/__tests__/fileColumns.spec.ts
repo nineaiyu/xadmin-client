@@ -121,7 +121,7 @@ describe("文件中心 access_url 列", () => {
     expect(link.type).toBe(ElLink);
     expect(link.props?.href).toBe("https://example.com/a.pdf");
     expect(link.props).toMatchObject({
-      type: "success",
+      type: "primary",
       target: "_blank",
       rel: "noopener noreferrer"
     });

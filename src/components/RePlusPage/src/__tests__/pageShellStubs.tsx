@@ -182,7 +182,8 @@ export const StubPlusSearch = defineComponent({
     searchLoading: { type: Boolean, default: false },
     showNumber: { type: Number, default: undefined },
     needValidate: { type: Boolean, default: false },
-    labelWidth: { type: String, default: undefined }
+    labelWidth: { type: String, default: undefined },
+    labelPosition: { type: String, default: undefined }
   },
   emits: ["update:modelValue", "change", "reset", "search", "collapse"],
   setup(props) {

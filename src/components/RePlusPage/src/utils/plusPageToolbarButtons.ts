@@ -53,7 +53,6 @@ export function buildDefaultToolbarButtons({
       ),
       code: "checkStrictly",
       props: {
-        type: "success",
         plain: true
       },
       onClick: () => {

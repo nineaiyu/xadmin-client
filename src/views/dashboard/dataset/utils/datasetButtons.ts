@@ -31,7 +31,7 @@ export function useDatasetButtons({
       {
         text: t("dataDataset.preview"),
         code: "preview",
-        props: { type: "success", link: true },
+        props: { link: true },
         // 按钮级 loading：取数期间自旋，避免"点击无反馈"
         onClick: ({ row, loading }) =>
           actions.openPreview(row as DatasetItem, loading),

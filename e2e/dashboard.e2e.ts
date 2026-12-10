@@ -639,12 +639,11 @@ test("仪表盘卡片联动：点击维度值反向过滤其他卡片，chip 可
       .first()
       .click();
 
-    const numberCard = page
-      .locator(".el-card")
-      .filter({ hasText: `联动数卡-${suffix}` });
-    const barCard = page
-      .locator(".el-card")
-      .filter({ hasText: `联动柱卡-${suffix}` });
+    // 用卡片 id 定位（卡片根节点带 data-card-id）：标题文本在 webkit 重绘窗口内
+    // 可能短时不可用于匹配，id 是布局定义里的稳定标识
+    const barCardId = `e2e-link-bar-${suffix}`;
+    const numberCard = page.locator(`[data-card-id="e2e-link-num-${suffix}"]`);
+    const barCard = page.locator(`[data-card-id="${barCardId}"]`);
     await expect(barCard.locator("svg").last()).toBeVisible({
       timeout: 15_000
     });
@@ -660,15 +659,12 @@ test("仪表盘卡片联动：点击维度值反向过滤其他卡片，chip 可
       // WebKit 高负载下图表会持续重绘，locator.evaluate 会因元素抖动反复等不到；
       // 改为单次 page.evaluate 直接按卡片标题定位，图表缺失/柱体未就绪时抛错由
       // toPass 重试。
-      const barPoint = await page.evaluate((title: string) => {
-        const cards = Array.from(document.querySelectorAll(".el-card"));
-        const card = cards.find(element =>
-          (element.textContent ?? "").includes(title)
-        );
-        if (!card) throw new Error(`联动柱卡未渲染：${title}`);
+      const barPoint = await page.evaluate((cardId: string) => {
+        const card = document.querySelector(`[data-card-id="${cardId}"]`);
+        if (!card) throw new Error(`联动柱卡未渲染：${cardId}`);
         const svgs = card.querySelectorAll("svg");
         const svg = svgs[svgs.length - 1];
-        if (!svg) throw new Error(`联动柱卡缺少图表：${title}`);
+        if (!svg) throw new Error(`联动柱卡缺少图表：${cardId}`);
         const bars = Array.from(
           svg.querySelectorAll('path[fill]:not([fill="none"])')
         ).filter(element => {
@@ -676,9 +672,9 @@ test("仪表盘卡片联动：点击维度值反向过滤其他卡片，chip 可
           return box.width > 20 && box.height > 20;
         });
         const box = bars[0]?.getBoundingClientRect();
-        if (!box) throw new Error(`联动柱卡柱体未就绪：${title}`);
+        if (!box) throw new Error(`联动柱卡柱体未就绪：${cardId}`);
         return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-      }, `联动柱卡-${suffix}`);
+      }, barCardId);
       await page.mouse.click(barPoint.x, barPoint.y);
       await expect(drawer).toBeVisible({ timeout: 3_000 });
     }).toPass({ timeout: 60_000 });

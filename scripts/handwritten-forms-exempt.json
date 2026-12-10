@@ -52,5 +52,7 @@
   "src/views/system/menu/components/MenuFormNav.vue": "菜单树主编辑界面：导航结构编辑，形态上不适合表格弹窗",
   "src/views/system/menu/components/MenuFormPermission.vue": "菜单树主编辑界面：权限点挂载表单分片，形态上不适合表格弹窗",
   "src/views/system/menu/components/MenuPermissionDialog.vue": "权限点树选择器：树形勾选交互，非模型 CRUD 表单",
-  "src/views/system/user/components/ImBindingPanel.vue": "IM 绑定面板：账号绑定动作（验证码/扫码），非模型字段 CRUD"
+  "src/views/system/user/components/ImBindingPanel.vue": "IM 绑定面板：账号绑定动作（验证码/扫码），非模型字段 CRUD",
+  "src/views/approval/flow/components/FieldPropsDialog.vue": "流程表单字段属性弹窗：编辑 schema 字段的控件属性（选项/字典/列定义），提交目标是 form_schema 片段而非模型 CRUD 字段，无对应元数据面",
+  "src/views/form/my/components/SubmitApproversDialog.vue": "填报提交草稿/驳回重提的自选审批人弹窗：动态节点列表与远程选人交互，提交目标是流程实例的 node_assignees 而非表单模型字段，无对应元数据面"
 }

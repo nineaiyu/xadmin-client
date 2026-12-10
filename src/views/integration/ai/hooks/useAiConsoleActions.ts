@@ -1,4 +1,4 @@
-import { ref } from "vue";
+import { ref, type Ref } from "vue";
 import type { useI18n } from "vue-i18n";
 import { message } from "@/utils/message";
 import { isSuccess } from "@/api/types";
@@ -28,9 +28,12 @@ const APPROVAL_REQUIRED_CODE = 1002;
  */
 export function useAiConsoleActions({
   t,
+  conversationId,
   upsertMessage
 }: {
   t: TFunction;
+  /** 当前会话 id（执行结果消息归属会话） */
+  conversationId: Ref<string>;
   upsertMessage: (incoming: AiConsoleMessage) => void;
 }) {
   /** NL 查询运行中（运行按钮 loading） */
@@ -42,7 +45,7 @@ export function useAiConsoleActions({
     nlRunning.value = true;
     try {
       const res = (await aiAssistantApi
-        .nlRun(dsl)
+        .nlRun(dsl, conversationId.value || undefined)
         .catch(normalizeError)) as ExecuteResponse;
       if (isSuccess(res) && res.data) {
         const incoming = toIncoming(
@@ -67,7 +70,11 @@ export function useAiConsoleActions({
     draft: AiActionDraft
   ): Promise<{ ok: boolean; pending?: boolean; detail?: string }> {
     const res = (await aiAssistantApi
-      .actionExecute({ action: draft.action, params: draft.params })
+      .actionExecute({
+        action: draft.action,
+        params: draft.params,
+        conversation_id: conversationId.value || undefined
+      })
       .catch((error: { code?: number; type?: string; detail?: string }) =>
         apiFailure(error, null, { type: error?.type })
       )) as ExecuteResponse;

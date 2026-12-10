@@ -32,7 +32,7 @@ export function useUserNotice(tableRef: Ref) {
 
   /** 统一走 handleOperation：成功/失败提示与业务码分支收口，失败不再静默 */
   function handleReadAll() {
-    handleOperation({
+    return handleOperation({
       t,
       apiReq: api.allRead(),
       success: () => tableRef.value.handleGetData()
@@ -42,9 +42,9 @@ export function useUserNotice(tableRef: Ref) {
   function handleManyRead() {
     if (selectedNum.value === 0) {
       message(t("results.noSelectedData"), { type: "error" });
-      return;
+      return Promise.resolve();
     }
-    handleOperation({
+    return handleOperation({
       t,
       apiReq: api.batchRead({ pks: getKeyList(manySelectData.value, "pk") }),
       success: () => tableRef.value.handleGetData()

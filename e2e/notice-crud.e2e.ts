@@ -54,7 +54,11 @@ async function pickNoticeUser(page: Page, dialog: Locator) {
     .locator(".el-checkbox")
     .first()
     .click();
-  await page.getByRole("button", { name: "确定" }).last().click();
+  // 限定选择器底栏：全局「确定」在 webkit 会命中页面搜索区的同名按钮
+  await page
+    .locator(".search-picker__footer:visible .el-button")
+    .first()
+    .click();
 }
 
 test("通知公告：新增（富文本 + 字典级别）→ 列表可见含字典色 → 查看 → 编辑 → 删除", async ({

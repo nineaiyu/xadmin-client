@@ -86,7 +86,11 @@ const displayName = (row: BindingRow) =>
 
 const prompt = usePrompt();
 
+/** 解绑执行中的绑定 pk（行级转圈 + 防重复） */
+const unbindingPk = ref("");
+
 const unbind = async (row: BindingRow) => {
+  if (unbindingPk.value) return;
   const input = await prompt(t("oauth.unbindPasswordTip"), t("oauth.unbind"), {
     inputType: "password",
     inputPlaceholder: t("oauth.password"),
@@ -97,12 +101,18 @@ const unbind = async (row: BindingRow) => {
   });
   if (!input) return;
   // 与改密同口径：口令按 AESCipherV2(username) 加密后提交，不落明文
-  const res = await oauthApi
-    .unbind(
-      row.pk,
-      await AesEncrypted(userinfoStore.username as string, input.value)
-    )
-    .catch(normalizeError);
+  unbindingPk.value = row.pk;
+  let res;
+  try {
+    res = await oauthApi
+      .unbind(
+        row.pk,
+        await AesEncrypted(userinfoStore.username as string, input.value)
+      )
+      .catch(normalizeError);
+  } finally {
+    unbindingPk.value = "";
+  }
   if (isSuccess(res)) {
     message(t("oauth.unbindSuccess"), { type: "success" });
     load();
@@ -169,7 +179,13 @@ defineExpose({ load });
               {{ formatDateTime(row.created_time) || "-" }}
             </span>
           </div>
-          <el-button link type="danger" @click="unbind(row)">
+          <el-button
+            link
+            type="danger"
+            :loading="unbindingPk === row.pk"
+            :disabled="Boolean(unbindingPk)"
+            @click="unbind(row)"
+          >
             {{ t("oauth.unbind") }}
           </el-button>
         </div>

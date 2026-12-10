@@ -99,6 +99,7 @@ onMounted(loadMenus);
       <el-select
         v-model="state.model"
         data-testid="codegen-model-select"
+        :aria-label="t('codegen.model')"
         filterable
         :loading="modelsLoading"
         :placeholder="t('codegen.modelPlaceholder')"

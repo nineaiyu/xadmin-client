@@ -41,11 +41,14 @@ const collect = (
 export function buildApiAppActionGroups({
   t,
   flags,
-  handlers
+  handlers,
+  busy
 }: {
   t: TFunction;
   flags: ApiAppActionFlags;
   handlers: ApiAppActionHandlers;
+  /** 重置密钥执行中判定（抽屉按钮转圈） */
+  busy?: () => boolean;
 }): PanelActionGroup[] {
   const groups: PanelActionGroup[] = [
     {
@@ -66,6 +69,7 @@ export function buildApiAppActionGroups({
           icon: Key,
           // 高危：旧 client_secret 立即失效，第三方集成需同步更新（执行前二次确认）
           type: "warning",
+          loading: busy,
           run: handlers.regenerate
         }
       )

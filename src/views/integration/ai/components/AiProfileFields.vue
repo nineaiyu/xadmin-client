@@ -186,10 +186,9 @@ watch(
   columns => {
     labelWidth.value = resolveAdaptiveLabelWidth(columns);
     measureLabelWidth();
-    // 字体未就绪时首测偏小（CI webkit 中文标签实测少 6px），就绪后补测一次
-    if (document.fonts?.status !== "loaded") {
-      document.fonts.ready.then(measureLabelWidth).catch(() => undefined);
-    }
+    // 字体未就绪时首测偏小（CI 中文标签实测少 6px）；字体已缓存时 status 即为
+    // loaded，但首测仍可能早于布局稳定——无条件在 fonts.ready 后补测一次
+    document.fonts?.ready.then(measureLabelWidth).catch(() => undefined);
   },
   { immediate: true }
 );

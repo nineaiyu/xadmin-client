@@ -8,6 +8,12 @@ export type FlowVersionRow = {
   created_time: string;
 };
 
+/** 并行分支进度：当前节点为汇聚节点时下发（完成分支数 / 总分支数） */
+export type BranchProgress = {
+  total: number;
+  done: number;
+};
+
 /** 当前节点进度（比例会签的达标线预览）：required 为达标所需通过数，与后端 engine 同口径 */
 export type NodeProgress = {
   approve_type: string;

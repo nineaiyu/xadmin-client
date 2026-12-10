@@ -60,7 +60,7 @@ export function useDictRowActions({
 
   /** 行内「刷新本类型缓存」：只失效该类型，避免全量清空影响其他字典 */
   const onRefreshCache = (row: DictRow) => {
-    handleOperation({
+    return handleOperation({
       t,
       apiReq: api.refreshCache(row?.code as string | undefined),
       success() {

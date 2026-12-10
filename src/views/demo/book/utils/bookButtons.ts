@@ -69,7 +69,6 @@ export function useBookButtons({
           }
         },
         props: {
-          type: "success",
           icon: useRenderIcon(CircleClose),
           link: true
         },

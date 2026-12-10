@@ -105,6 +105,7 @@ const isMarkdown = computed(
         </el-text>
         <el-tag
           v-if="hasPublish"
+          size="small"
           :type="newFormInline.publish ? 'success' : 'warning'"
           class="float-right"
           >{{

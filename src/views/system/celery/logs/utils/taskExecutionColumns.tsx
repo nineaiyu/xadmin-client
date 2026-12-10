@@ -6,11 +6,7 @@ import {
   type PageColumn,
   type PageTableColumn
 } from "@/components/RePlusPage";
-import {
-  PRODUCT_TAG_TYPE,
-  asExecutionRow,
-  statusValue
-} from "./taskExecutionTypes";
+import { asExecutionRow, statusValue } from "./taskExecutionTypes";
 import type { useI18n } from "vue-i18n";
 
 type TFunction = ReturnType<typeof useI18n>["t"];
@@ -41,7 +37,7 @@ export function buildTaskExecutionColumns({ t }: { t: TFunction }) {
           const type = asExecutionRow(row).product_type || "task";
           return h(
             ElTag,
-            { size: "small", type: PRODUCT_TAG_TYPE[type] ?? "primary" },
+            { size: "small", type: "info", effect: "plain" },
             () => t(`taskCenter.type_${type}`)
           );
         };

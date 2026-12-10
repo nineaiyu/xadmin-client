@@ -4,12 +4,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { message } from "@/utils/message";
 import type { ScopeGroup } from "@/utils/scopeDisplay";
-import {
-  mergeScopes,
-  methodTagType,
-  splitCustomItems,
-  splitSavedScopes
-} from "./utils";
+import { mergeScopes, splitCustomItems, splitSavedScopes } from "./utils";
 
 import type { ApiScopeEditorProps } from "./types";
 /**
@@ -150,11 +145,7 @@ defineExpose({ merge });
           :label="`${option.method} ${option.label}`"
         >
           <div class="flex w-full items-center gap-2">
-            <el-tag
-              :type="methodTagType(option.method)"
-              size="small"
-              effect="plain"
-            >
+            <el-tag type="info" size="small" effect="plain">
               {{ option.method }}
             </el-tag>
             <span class="truncate">{{ option.label }}</span>

@@ -5,7 +5,7 @@ import { formatBytes } from "@pureadmin/utils";
 import type { TableColumnRenderer } from "@pureadmin/table";
 import type { PageTableColumn } from "@/components/RePlusPage";
 import { statusTagProps } from "@/utils/dict";
-import { ACTION_TAG_TYPE, normalizeProgress } from "./recordShared";
+import { normalizeProgress } from "./recordShared";
 
 /** 装配列渲染所需的页面上下文 */
 export interface RecordColumnsDeps {
@@ -71,7 +71,7 @@ const createActionCell =
   ({ row }: CellScope): VNode => {
     const action = row.action;
     const actionValue = action?.value ?? action;
-    return h(ElTag, statusTagProps(action, ACTION_TAG_TYPE), () =>
+    return h(ElTag, { type: "info", effect: "plain" }, () =>
       label(action, `${localePrefix}.action${actionValue}`)
     );
   };

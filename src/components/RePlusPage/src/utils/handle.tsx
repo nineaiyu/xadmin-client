@@ -46,8 +46,9 @@ const handleOperation = (options: operationOptions) => {
     requestEnd
   } = options;
 
-  apiReq
-    ?.then((res: ApiResult) => {
+  if (!apiReq) return Promise.resolve();
+  return apiReq
+    .then((res: ApiResult) => {
       if (isSuccess(res)) {
         // 写操作成功即失效共享元数据缓存（菜单等全量列表）：避免「刚保存的改动
         // 在其它页面的树/下拉里看不到」。命中缓存的下次读取会重新拉取。

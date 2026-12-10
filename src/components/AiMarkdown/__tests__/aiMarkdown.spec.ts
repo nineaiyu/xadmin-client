@@ -1,6 +1,9 @@
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("vue-i18n", () => ({ useI18n: () => ({ t: (key: string) => key }) }));
+vi.mock("@/utils/clipboard", () => ({ copyText: vi.fn() }));
+
 import Component from "../index.vue";
 
 const mountMarkdown = (content: string, streaming = false) =>

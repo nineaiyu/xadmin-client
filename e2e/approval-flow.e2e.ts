@@ -70,15 +70,32 @@ async function openInstanceCenter(page: Page) {
   );
 }
 
-test("审批中心：操作审批 / 流程审批资源页签可切换", async ({ page }) => {
+test("审批中心：操作审批 / 流程审批经侧栏切换，页面内无重复资源页签", async ({
+  page
+}) => {
   await login(page);
   await startApprovalIsolation(page);
   await openMenuPath(page, ["审批管理"], "/approval/index");
-  await expect(page.getByRole("tab", { name: "操作审批" })).toBeVisible({
+  await expect(page.getByText("统计口径：最近 30 天")).toBeVisible({
     timeout: 20_000
   });
-  await page.getByRole("tab", { name: "流程审批" }).click();
+  // 导航源只保留侧栏：页面内容区不再出现与侧栏同名的资源切换页签
+  // （顶部路由页签栏同为 role=tab，断言限定在 main-content 内）
+  const contentTabs = page.locator("#main-content").getByRole("tab");
+  await expect(contentTabs.filter({ hasText: "操作审批" })).toHaveCount(0);
+  await expect(contentTabs.filter({ hasText: "流程审批" })).toHaveCount(0);
+  // 模式切换器不算 role=tab，单独收口：操作审批页内不得再出现「流程审批」入口
+  await expect(
+    page
+      .locator("#main-content .el-radio-button")
+      .filter({ hasText: "流程审批" })
+  ).toHaveCount(0);
+  // 侧栏切到流程审批（独立资源页），落地即渲染「待我审批」列表页签
+  await openMenuPath(page, ["审批管理"], FLOW_LIST_URL);
   await expect(page).toHaveURL(/\/approval\/instance\/index/);
+  await expect(page.getByRole("tab", { name: /待我审批/ }).first()).toBeVisible(
+    { timeout: 20_000 }
+  );
 });
 
 test("流程审批：发起申请 → 两级会签通过 → 我的申请已通过", async ({ page }) => {

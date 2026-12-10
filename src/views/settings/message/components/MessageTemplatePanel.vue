@@ -273,6 +273,7 @@ onMounted(load);
       <template #override="{ row }">
         <el-tag
           data-testid="template-override-tag"
+          size="small"
           :type="row.has_override ? 'success' : 'info'"
           effect="light"
         >

@@ -12,18 +12,102 @@
 }
 
 .re-plus-search-card {
+  /* 操作列与字段同一行：PlusSearch 的字段行与按钮块同属一个 flex 行
+     （.plus-form__row），默认字段各占 1/3 把整行占满、按钮块被挤到下一行
+     且整行右对齐（左侧留白）。容器够宽（内容盒 ≥660px）时：折叠态只展示
+     前 2 个筛选项、字段行禁换行，字段以 flex 均分「按钮组之外的余量」
+     ——[字段1][字段2][按钮组] 单行，按钮组宽度随字号档位自适应（不预留
+     固定像素，字号档位/按钮文案变化都不会再挤出行）；展开态不覆盖列宽，
+     恢复组件 colProps 的 3 列网格，按钮组落进末行空位。
+     两档按钮形态：≥740px 文字按钮；660-740px 按钮收为图标、
+     文本视觉隐藏但读屏保留——输入保持可读宽度。
+     超窄容器（内容 <660px，如带左侧树的页面/小窗）：一行放不下两个可读
+     字段（输入会被压到 <110px 且占位符截断）——桌面端（>md 视口）强制
+     2 列、按钮组跟在末行（无孤立按钮行），输入回转 ≈150+；手机端保持
+     组件单列口径。
+     标签位置/宽度保持 PlusSearch 原始口径（右标签 100px），不在此调整。 */
+  @container (min-width: 660px) {
+    :deep(.plus-form__row:not(:has(> .el-col:nth-child(3)))) {
+      flex-wrap: nowrap;
+    }
+
+    :deep(.plus-form__row:not(:has(> .el-col:nth-child(3))) > .el-col) {
+      flex: 1 1 0;
+      max-width: 50%;
+    }
+
+    :deep(.plus-search__button__wrapper) {
+      flex: 0 0 auto;
+      align-self: flex-end;
+      width: auto;
+      margin-left: auto;
+    }
+
+    :deep(.plus-search__button__wrapper .el-button > span) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      white-space: nowrap;
+      clip-path: inset(50%);
+    }
+  }
+
+  @container (min-width: 740px) {
+    :deep(.plus-search__button__wrapper .el-button > span) {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip-path: none;
+    }
+  }
+
+  container-type: inline-size;
   border-bottom: 1px solid var(--divider);
+
+  /* 设备判定用类而非视口媒体：窄桌面小窗（如内置浏览器 ~700 视口）需要 2 列，
+     手机保持组件单列口径 */
+  &.re-plus-search-card--mobile {
+    container-type: normal;
+  }
 
   /* 控件主次重量：查询 = 实色主按钮（EP 缺省即 primary），重置 = 文字按钮
      （PlusSearch 按钮行内非 primary 者即重置） */
   :deep(.plus-search__button__wrapper .el-button:not(.el-button--primary)) {
     padding: 0 var(--space-2);
-    color: var(--el-color-primary);
+    color: var(--primary-text);
     background: transparent;
     border-color: transparent;
 
     &:hover {
       background: hsl(var(--fill-muted));
+    }
+  }
+}
+
+.re-plus-search-card:not(.re-plus-search-card--mobile) {
+  @container (width < 660px) {
+    :deep(.plus-form__row > .el-col) {
+      flex: 0 0 50%;
+      max-width: 50%;
+    }
+
+    /* 按钮组不独占一行：跟在末行字段之后（放不下时自然回退到独立行） */
+    :deep(.plus-search__button__wrapper) {
+      flex: 0 0 auto;
+      align-self: flex-end;
+      width: auto;
+      margin-left: auto;
+    }
+  }
+
+  /* 极窄窗口（内容 <470px，比手机视口还窄的桌面小窗）：2 列时输入框仅
+     ~70px——单列铺满，输入恢复 ~270px，按钮组回独立行（可读性优先） */
+  @container (width < 470px) {
+    :deep(.plus-form__row > .el-col) {
+      flex: 0 0 100%;
+      max-width: 100%;
     }
   }
 }

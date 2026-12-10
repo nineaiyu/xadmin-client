@@ -78,7 +78,7 @@ function groupTitle(group: PreviewDataRuleGroup) {
               v-if="group.menu_scoped"
               :content="t('permissionPreview.menuScopedHint')"
             >
-              <el-tag size="small" type="warning">
+              <el-tag size="small" type="info">
                 {{ t("permissionPreview.boundMenus") }}
               </el-tag>
             </el-tooltip>
@@ -127,7 +127,7 @@ function groupTitle(group: PreviewDataRuleGroup) {
               v-if="group.menu_scoped"
               :content="t('permissionPreview.menuScopedHint')"
             >
-              <el-tag size="small" type="warning">
+              <el-tag size="small" type="info">
                 {{ t("permissionPreview.boundMenus") }}
               </el-tag>
             </el-tooltip>

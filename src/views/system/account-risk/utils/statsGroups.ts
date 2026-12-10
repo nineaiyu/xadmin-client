@@ -27,7 +27,7 @@ export function buildStatsGroups(
         {
           key: "total",
           label: t("accountRisk.statsTotal"),
-          type: "primary",
+          type: "info",
           count: data.total
         },
         {

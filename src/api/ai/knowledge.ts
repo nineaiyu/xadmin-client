@@ -10,6 +10,8 @@ export type KnowledgeDocumentItem = {
   source_type: KnowledgeSourceType;
   path: string;
   chunk_count: number;
+  /** 管理端分组（自由文本；空串 = 未分类） */
+  category: string;
   /** 分块摄取状态（上传文档走后台任务；仓库/存量文档恒为 SUCCESS） */
   ingest_status?: "PENDING" | "PROCESSING" | "SUCCESS" | "FAILED";
   ingest_error?: string;
@@ -136,6 +138,21 @@ class KnowledgeApi extends BaseApi {
       {},
       `${this.baseApi}/vector-status`
     );
+  };
+
+  /** 检索测试：按问题跑真实检索（词频 + 可用时的向量混合），返回命中块与分数 */
+  testRetrieve = (question: string) => {
+    return this.request<
+      DetailResult<{
+        results: {
+          title: string;
+          path: string;
+          chunk_index: number;
+          score: number;
+          preview: string;
+        }[];
+      }>
+    >("post", {}, { question }, `${this.baseApi}/test-retrieve`);
   };
 
   /**

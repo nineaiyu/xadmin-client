@@ -247,6 +247,7 @@ function openDetail(row: DirectoryMember) {
                   v-for="item in row.posts?.slice(0, 2)"
                   :key="item.pk"
                   size="small"
+                  type="info"
                   effect="plain"
                 >
                   {{ item.name }}
@@ -325,6 +326,7 @@ function openDetail(row: DirectoryMember) {
               <el-tag
                 v-if="row.posts?.length"
                 size="small"
+                type="info"
                 effect="plain"
                 class="min-w-0"
                 :title="postNames(row)"

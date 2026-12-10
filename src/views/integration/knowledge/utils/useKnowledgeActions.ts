@@ -8,6 +8,7 @@ import { message } from "@/utils/message";
 import { useKnowledgeSync } from "./useKnowledgeSync";
 import { useKnowledgeDocument } from "./useKnowledgeDocument";
 import { useKnowledgeDialogs } from "./useKnowledgeDialogs";
+import { useKnowledgeUpload } from "./useKnowledgeUpload";
 
 export { SYNC_POLL_INTERVAL, SYNC_POLL_TIMEOUT } from "./useKnowledgeSync";
 export { dictValue } from "./useKnowledgeDialogs";
@@ -37,15 +38,23 @@ export function useKnowledgeActions({
 
   const { syncRepo } = useKnowledgeSync({ t, refresh });
 
-  const { toggleActive, confirmRemove } = useKnowledgeDocument({ t, refresh });
+  const { toggleActive, confirmRemove, togglingPk, updateCategory } =
+    useKnowledgeDocument({
+      t,
+      refresh
+    });
 
-  const { openUpload, openKnowledgePanel } = useKnowledgeDialogs({
+  const { openKnowledgePanel } = useKnowledgeDialogs({
     t,
-    refresh,
     flags: { canUpdate, canDestroy },
-    document: { toggleActive, confirmRemove },
-    afterUpload
+    document: {
+      toggleActive,
+      confirmRemove,
+      isToggling: pk => togglingPk.value === pk,
+      updateCategory
+    }
   });
+  const { openUpload } = useKnowledgeUpload({ t, refresh, afterUpload });
 
   /** 批量启停：取勾选行 pk，未勾选时按项目既有口径提示 */
   const batchToggle = (isActive: boolean) => async () => {

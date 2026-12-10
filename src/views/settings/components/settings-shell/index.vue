@@ -3,9 +3,8 @@ import ReEmpty from "@/components/ReEmpty";
 import { computed, nextTick, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
-import { useMediaQuery } from "@vueuse/core";
+import { useElementSize } from "@vueuse/core";
 import LocalIcon from "@/components/ReIcon/src/localIcon";
-import { BREAKPOINTS } from "@/utils/breakpoints";
 import { resolveInitialPane, syncTabQuery } from "@/utils/tabQuery";
 import SettingItem from "./SettingItem.vue";
 import type { settingsPane } from "./types";
@@ -22,7 +21,8 @@ defineOptions({
  * - 保留 tablist / tab / tabpanel 语义（role + aria-selected / aria-controls，
  *   方向键与 Home / End 键盘导航），可访问性与 E2E 的 role 定位口径不变；
  * - 单页签页面（如 LDAP）不渲染导航，内容纸铺满，避免孤立导航项；
- * - 窄屏（<md）导航收为顶部横向滚动胶囊，内容纸下移；
+ * - 左导航宽度贴合最长页签名（160~220px），不再固定占宽；
+ * - 页面实际可用宽度 < 800px 时导航收为顶部横向滚动胶囊，内容纸下移；
  * - 面板懒挂载（首次激活才渲染）且切回不重建：表单状态与详情请求不重放；
  * - 当前面板同步 `?tab=<key>`（`history.replaceState`，不触发路由导航）：
  *   刷新 / 复制链接可回到所在面板，非法 key 回落首个可用面板。
@@ -58,7 +58,19 @@ const currentKey = computed(() => {
   return keys.includes(active.value) ? active.value : (keys[0] ?? "");
 });
 const multiPane = computed(() => paneList.value.length > 1);
-const isNarrow = useMediaQuery(`(width <= ${BREAKPOINTS.md}px)`);
+
+/**
+ * 导航收顶阈值（按页面容器实际宽度，而非视口）：竖向导航至少占 160px + 间距 16px，
+ * 表单需约 600px（标签 260 + 控件 300 + 内容纸留白 48），低于 800px 时横向胶囊
+ * 更划算——内容纸拿回整行宽度；侧栏宽度用户可调，视口断点判断不准。
+ */
+const NAV_COLLAPSE_WIDTH = 800;
+
+const pageRef = ref<HTMLElement | null>(null);
+const { width: pageWidth } = useElementSize(pageRef);
+const isNarrow = computed(
+  () => pageWidth.value > 0 && pageWidth.value < NAV_COLLAPSE_WIDTH
+);
 
 /**
  * 面板清单可能异步到达（短信渠道、权限门过滤结果）：到达 / 变化时按 `?tab=`
@@ -71,6 +83,19 @@ watch(
     if (wanted) active.value = wanted;
   },
   { deep: true, immediate: true }
+);
+
+/**
+ * 外部导航切换面板：页面内程序化跳转（如 AI 配置「功能开关 → 前往配置档案」）
+ * 走 router.replace 更新 `?tab=`，骨架须跟随——面板内 select() 走 replaceState
+ * 不触发 route 更新，不会与本 watch 形成回环。
+ */
+watch(
+  () => route.query.tab,
+  tab => {
+    const wanted = resolveInitialPane(paneList.value, tab, "");
+    if (wanted) active.value = wanted;
+  }
 );
 
 /** 已挂载面板集合（首次激活才挂载；切换仅显隐，不销毁） */
@@ -132,7 +157,14 @@ function onKeydown(event: KeyboardEvent, key: string) {
 </script>
 
 <template>
-  <div class="setting-page" :class="{ 'setting-page--single': !multiPane }">
+  <div
+    ref="pageRef"
+    class="setting-page"
+    :class="{
+      'setting-page--single': !multiPane,
+      'setting-page--narrow': isNarrow
+    }"
+  >
     <nav
       v-if="multiPane"
       class="setting-page__nav"
@@ -199,8 +231,6 @@ function onKeydown(event: KeyboardEvent, key: string) {
 </template>
 
 <style lang="scss" scoped>
-@use "@/style/tokens/breakpoints" as bp;
-
 .setting-page {
   box-sizing: border-box;
   display: flex;
@@ -213,7 +243,7 @@ function onKeydown(event: KeyboardEvent, key: string) {
   display: block;
 }
 
-/* 左导航卡片：与内容纸同源（同一套圆角 / 描边 / 阴影） */
+/* 左导航卡片：与内容纸同源（同一套圆角 / 描边 / 阴影）；宽度贴合最长页签名 */
 .setting-page__nav {
   position: sticky;
   top: 0;
@@ -221,7 +251,9 @@ function onKeydown(event: KeyboardEvent, key: string) {
   flex: none;
   flex-direction: column;
   gap: var(--space-0-5);
-  width: 200px;
+  width: max-content;
+  min-width: var(--setting-nav-width-min);
+  max-width: var(--setting-nav-width-max);
   padding: var(--space-2);
   background-color: var(--el-bg-color);
   border: var(--card-border);
@@ -252,7 +284,7 @@ function onKeydown(event: KeyboardEvent, key: string) {
 
   &.is-active {
     font-weight: var(--font-weight-medium);
-    color: var(--el-color-primary);
+    color: var(--primary-text);
     background-color: var(--el-fill-color-light);
   }
 }
@@ -303,18 +335,18 @@ function onKeydown(event: KeyboardEvent, key: string) {
   color: var(--el-text-color-secondary);
 }
 
-@include bp.below("md") {
-  /* 窄屏：导航收为顶部横向滚动胶囊 */
-  .setting-page {
-    flex-direction: column;
-    gap: var(--space-3);
-  }
+/* 容器宽度不足：导航收为顶部横向滚动胶囊 */
+.setting-page--narrow {
+  flex-direction: column;
+  gap: var(--space-3);
 
   .setting-page__nav {
     position: static;
     flex-direction: row;
     gap: var(--space-1);
     width: 100%;
+    min-width: 0;
+    max-width: none;
     padding: var(--space-1);
     overflow-x: auto;
     scrollbar-width: none;

@@ -235,7 +235,7 @@ onMounted(loadStatus);
       <el-form label-position="top">
         <el-form-item :label="$t('mfa.otpStatus')">
           <div class="w-full">
-            <el-tag :type="status.enabled ? 'success' : 'info'">
+            <el-tag size="small" :type="status.enabled ? 'success' : 'info'">
               {{ statusText() }}
             </el-tag>
             <el-alert
@@ -257,7 +257,7 @@ onMounted(loadStatus);
         <!-- 恢复码：已绑定即可查看剩余数量并重新生成（重新生成为敏感操作走全局验证弹窗） -->
         <el-form-item v-if="status.bound" :label="$t('mfa.recoveryRemaining')">
           <div class="flex w-full items-center gap-2">
-            <el-tag type="info">{{ recoveryRemainText }}</el-tag>
+            <el-tag size="small" type="info">{{ recoveryRemainText }}</el-tag>
             <el-button
               size="small"
               :loading="regenerateLoading"

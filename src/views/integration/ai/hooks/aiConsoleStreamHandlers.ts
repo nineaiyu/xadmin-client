@@ -12,20 +12,31 @@ import {
 import type { StreamState } from "./useAiConsoleFrames";
 import { toIncoming } from "./useAiConsoleMessages";
 
-/** 三入口端点分派（文档问答 / 数据查询 / 指令执行） */
+/** 三入口端点分派（文档问答 / 数据查询 / 指令执行），会话 id 随请求透传 */
 export function runConsoleEntry(
   kind: AiConsoleFeature,
   text: string,
   handlers: StreamHandlers,
-  signal: AbortSignal
+  signal: AbortSignal,
+  conversationId?: string
 ) {
   if (kind === "nl") {
-    return aiAssistantApi.nlInterpretStream(text, handlers, signal);
+    return aiAssistantApi.nlInterpretStream(
+      text,
+      handlers,
+      signal,
+      conversationId
+    );
   }
   if (kind === "action") {
-    return aiAssistantApi.actionInterpretStream(text, handlers, signal);
+    return aiAssistantApi.actionInterpretStream(
+      text,
+      handlers,
+      signal,
+      conversationId
+    );
   }
-  return aiAssistantApi.askStream(text, handlers, signal);
+  return aiAssistantApi.askStream(text, handlers, signal, conversationId);
 }
 
 /** 三入口失败兜底文案（i18n key） */
@@ -47,15 +58,21 @@ export function buildSettledHandlers(
     atBottom: Ref<boolean>;
     scrollToBottom: () => void;
     upsertMessage: (incoming: AiConsoleMessage) => void;
+    /** meta 帧会话回填（首次提问后端自动建会话时同步前端选中态） */
+    onConversation?: (id: string) => void;
   },
   onSettled: () => void
 ): StreamHandlers {
+  const { onConversation, ...streamOptions } = options;
   const base = buildStreamHandlers<StreamState, AiConsoleMessage>({
-    ...options,
-    metaIncoming: data =>
-      toIncoming(
+    ...streamOptions,
+    metaIncoming: data => {
+      const incoming = toIncoming(
         (data as { user_message?: unknown } | undefined)?.user_message
-      ),
+      );
+      if (incoming?.conversation_id) onConversation?.(incoming.conversation_id);
+      return incoming;
+    },
     doneIncoming: data =>
       toIncoming((data as { message?: unknown } | undefined)?.message),
     errorIncoming: data =>

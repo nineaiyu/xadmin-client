@@ -33,7 +33,6 @@ export function useRoleButtons({
         text: t("systemRole.preview"),
         code: "preview",
         props: {
-          type: "primary",
           icon: useRenderIcon(View),
           link: true
         },

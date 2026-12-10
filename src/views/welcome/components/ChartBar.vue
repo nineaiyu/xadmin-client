@@ -72,7 +72,10 @@ const applyOptions = () => {
         type: "category",
         data: getKeyList(props.showData, "day", false),
         axisLabel: {
-          fontSize: "0.875rem"
+          fontSize: "0.875rem",
+          // 15 天档在窄容器下相邻刻度会叠字：让 ECharts 自动隐藏放不下的
+          // 标签（保留首尾与均匀间隔），配合 dataZoom 缩放后重算
+          hideOverlap: true
         },
         axisPointer: {
           type: "shadow"

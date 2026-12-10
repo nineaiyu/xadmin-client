@@ -25,7 +25,7 @@ export function useReportButtons(deps: {
       {
         text: t("dataReport.run"),
         code: "run",
-        props: { type: "success", link: true },
+        props: { type: "primary", link: true },
         onClick: ({ row, loading }) => deps.run(row as ReportItem, loading),
         index: 10,
         show: row => deps.canRun && row?.is_owner !== false
@@ -33,7 +33,7 @@ export function useReportButtons(deps: {
       {
         text: t("dataReport.designer"),
         code: "design",
-        props: { type: "primary", link: true },
+        props: { link: true },
         onClick: ({ row }) => deps.design(row as ReportItem),
         index: 15,
         show: row => deps.canEdit && row?.is_owner !== false
@@ -41,7 +41,7 @@ export function useReportButtons(deps: {
       {
         text: t("dataReport.edit"),
         code: "edit",
-        props: { type: "primary", link: true },
+        props: { link: true },
         onClick: ({ row }) => deps.openDialog(row as ReportItem),
         index: 20,
         show: row => deps.canEdit && row?.is_owner !== false

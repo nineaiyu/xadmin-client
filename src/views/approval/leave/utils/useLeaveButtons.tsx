@@ -79,7 +79,7 @@ export function useLeaveButtons(deps: {
       {
         code: "instance",
         text: t("leaveApply.viewInstance"),
-        props: { type: "info", link: true, icon: useRenderIcon(View) },
+        props: { link: true, icon: useRenderIcon(View) },
         index: -28,
         // 流程轨迹钻取：后端已随行下发 instance_pk（未提交/草稿为空）；需实例查看权限
         show: (row: LeaveRow) =>

@@ -6,7 +6,7 @@ import InstanceDiscussion from "./InstanceDiscussion.vue";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { approvalInstanceApi } from "@/api/approval/approvalFlow";
-import type { NodeProgress } from "@/api/approval/approvalFlow";
+import type { BranchProgress, NodeProgress } from "@/api/approval/approvalFlow";
 import { isSuccess } from "@/api/types";
 import { statusTagProps, type StatusTagType } from "@/utils/dict";
 
@@ -60,6 +60,8 @@ type InstanceDetailData = {
   current_node_name?: string;
   /** 当前节点进度（比例会签达标线预览；非审批中实例为 null） */
   node_progress?: NodeProgress | null;
+  /** 并行分支进度（当前节点为汇聚节点时下发） */
+  branch_progress?: BranchProgress | null;
   reason?: string;
   finished_at?: string;
   created_time?: string;
@@ -167,6 +169,8 @@ const discussionParticipants = computed(() => {
 
 /** 节点进度（比例会签达标线预览）：审批中且有当前节点时由服务端下发 */
 const nodeProgress = computed(() => detail.value?.node_progress ?? null);
+/** 并行分支进度：当前节点为汇聚节点时由服务端下发 */
+const branchProgress = computed(() => detail.value?.branch_progress ?? null);
 /** 进度计数文案：已通过 X / 需 Y 人（候选 Z） */
 const progressCount = computed(() => {
   const progress = nodeProgress.value;
@@ -201,6 +205,7 @@ onMounted(() => {
       <InstanceSummary
         :detail="detail"
         :node-progress="nodeProgress"
+        :branch-progress="branchProgress"
         :progress-count="progressCount"
         :progress-hint="progressHint"
       />

@@ -74,7 +74,7 @@ export function useDesignerButtons({
       {
         text: t("dform.history"),
         code: "history",
-        props: { type: "primary", link: true },
+        props: { link: true },
         onClick: ({ row }) => actions.openHistory(row as DynamicFormItem),
         index: 15,
         show: flags.canHistory
@@ -82,7 +82,7 @@ export function useDesignerButtons({
       {
         text: t("dform.saveAsTemplate"),
         code: "template",
-        props: { type: "primary", link: true },
+        props: { link: true },
         onClick: ({ row }) => actions.saveAsTemplate(row as DynamicFormItem),
         index: 10,
         show: flags.canCreate
@@ -102,7 +102,7 @@ export function useDesignerButtons({
       {
         text: t("dform.fromTemplate"),
         code: "fromTemplate",
-        props: { type: "primary", plain: true },
+        props: { plain: true },
         onClick: actions.openTemplatePicker,
         show: flags.canCreate
       }

@@ -1,8 +1,15 @@
 <script lang="ts" setup>
+import { h } from "vue";
 import { useI18n } from "vue-i18n";
 
 import AiMarkdown from "@/components/AiMarkdown";
 import AiThinking from "@/components/AiThinking";
+import { addDrawer } from "@/components/ReDrawer";
+import { drawerSize } from "@/components/ReDialog/size";
+import { aiAssistantApi, type AiSource } from "@/api/ai/ai";
+import { isSuccess } from "@/api/types";
+import { normalizeError } from "@/utils/apiError";
+import { message } from "@/utils/message";
 
 import type { AiMessageBlockProps } from "./types";
 /**
@@ -12,7 +19,8 @@ import type { AiMessageBlockProps } from "./types";
  * 外壳为浅色气泡（--el-fill-color-light），三处视觉与行为完全一致：
  * - 流式：思考增量实时上屏（AiThinking 自动展开），正文逐字追加；
  * - 等待首字：正文区显示"思考中…"三点动画（不再只靠文字占位）；
- * - 完成：正文定格，思考收进折叠条（可点击展开回看）。
+ * - 完成：正文定格，思考收进折叠条（可点击展开回看）；
+ * - 出处可点击：按 path + chunk_index 回查块全文，抽屉展示原文溯源。
  *
  * 去重口径：思考面板自带"思考中…"标题，此时底部不再重复渲染等待动画
  * （两者同屏会看到两处"思考中"）；仅当模型不产思考（reasoning 为空）时，
@@ -33,6 +41,49 @@ const { t } = useI18n();
 
 /** 思考面板在「思考中」或「有思考内容」时出现 */
 const showThinking = () => Boolean(props.reasoning);
+
+/** 出处点击溯源：回查知识块全文并以抽屉展示（块已删除/更新给出可读提示） */
+async function openSource(source: AiSource) {
+  // 历史出处可能只有标题（无 path）：不可溯源，渲染为纯文本且不触发回查
+  if (!source.path) return;
+  const res = await aiAssistantApi
+    .source(source.path, source.chunk_index ?? 0)
+    .catch(normalizeError);
+  if (!isSuccess(res) || !res.data) {
+    message(
+      String((res as { detail?: string }).detail || t("ai.sourceLoadFailed")),
+      { type: "warning" }
+    );
+    return;
+  }
+  const data = res.data as {
+    title: string;
+    path: string;
+    chunk_index: number;
+    content: string;
+  };
+  addDrawer({
+    title: `${t("ai.sourceTitle")} · ${data.title || source.title}`,
+    size: drawerSize("md"),
+    hideFooter: true,
+    contentRenderer: () =>
+      h("div", { class: "flex h-full flex-col gap-2 p-1" }, [
+        h(
+          "div",
+          { class: "text-xs text-(--el-text-color-secondary) break-all" },
+          `${data.path} · ${t("ai.sourceChunk", { n: data.chunk_index + 1 })}`
+        ),
+        h(
+          "pre",
+          {
+            class:
+              "m-0 overflow-auto whitespace-pre-wrap rounded-lg bg-(--el-fill-color-light) p-3 text-sm leading-relaxed break-all"
+          },
+          data.content
+        )
+      ])
+  });
+}
 </script>
 
 <template>
@@ -53,13 +104,25 @@ const showThinking = () => Boolean(props.reasoning);
 
     <div v-if="sources?.length" class="ai-message__sources">
       <div class="ai-message__sources-title">{{ t("ai.sources") }}</div>
-      <div
-        v-for="(source, index) in sources"
-        :key="index"
-        class="ai-message__source"
-      >
-        [{{ index + 1 }}] {{ source.title }} ({{ source.path }})
-      </div>
+      <template v-for="(source, index) in sources" :key="index">
+        <button
+          v-if="source.path"
+          type="button"
+          class="ai-message__source"
+          :title="t('ai.sourceOpenTitle')"
+          data-testid="ai-source-link"
+          @click="openSource(source)"
+        >
+          [{{ index + 1 }}] {{ source.title }} ({{ source.path }})
+        </button>
+        <div
+          v-else
+          class="ai-message__source"
+          data-testid="ai-source-title-only"
+        >
+          [{{ index + 1 }}] {{ source.title }}
+        </div>
+      </template>
     </div>
   </div>
 </template>
@@ -127,7 +190,22 @@ const showThinking = () => Boolean(props.reasoning);
 }
 
 .ai-message__source {
+  display: block;
+  width: 100%;
+  padding: 0;
+  text-align: left;
   overflow-wrap: anywhere;
+  background: none;
+  border: 0;
+}
+
+button.ai-message__source {
+  cursor: pointer;
+}
+
+button.ai-message__source:hover {
+  color: var(--el-color-primary);
+  text-decoration: underline;
 }
 
 @keyframes ai-message-bounce {

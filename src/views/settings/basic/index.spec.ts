@@ -48,7 +48,14 @@ const mountPage = () => mount(index, { global: {} });
 
 /** Setting 面板装配的 auth 形态（settingItemProps.auth 子集） */
 type TabAuth = { auth?: { partialUpdate?: boolean; retrieve: boolean } };
-type PaneLike = { key?: string; item?: TabAuth };
+type PaneLike = {
+  key?: string;
+  desc?: string;
+  item?: TabAuth & {
+    formMaxWidth?: number;
+    columnDecorator?: (column: Record<string, unknown>) => void;
+  };
+};
 
 const getBasicAuth = (wrapper: ReturnType<typeof mountPage>) =>
   (wrapper.findComponent(Setting).props("panes") as PaneLike[])[0]!.item!.auth!;
@@ -101,5 +108,46 @@ describe("SettingBasic 面板权限位拆分", () => {
 
     expect(getWatermarkAuth(wrapper).retrieve).toBe(true);
     expect(wrapper.findComponent(WatermarkSetting).exists()).toBe(true);
+  });
+});
+
+describe("SettingBasic 面板布局", () => {
+  const basicPane = (wrapper: ReturnType<typeof mountPage>) =>
+    (wrapper.findComponent(Setting).props("panes") as PaneLike[])[0]!;
+
+  it("基本面板带描述文案与放宽的表单宽度", () => {
+    mocks.hasAuth.mockReturnValue(true);
+    const wrapper = mountPage();
+    const pane = basicPane(wrapper);
+
+    expect(pane.desc).toBe("settingBasic.desc");
+    expect(pane.item?.formMaxWidth).toBe(1040);
+  });
+
+  it("短控件给半宽列、站点地址保持默认整行（窄屏回退整行）", () => {
+    mocks.hasAuth.mockReturnValue(true);
+    const wrapper = mountPage();
+    const decorate = basicPane(wrapper).item?.columnDecorator;
+    expect(decorate).toBeTypeOf("function");
+
+    const half: Record<string, unknown> = {
+      _column: { key: "x" },
+      prop: "PERMISSION_FIELD_ENABLED"
+    };
+    decorate!(half);
+    expect(half["colProps"]).toEqual({
+      xs: 24,
+      sm: 24,
+      md: 12,
+      lg: 12,
+      xl: 12
+    });
+
+    const full: Record<string, unknown> = {
+      _column: { key: "x" },
+      prop: "SITE_URL"
+    };
+    decorate!(full);
+    expect(full["colProps"]).toBeUndefined();
   });
 });

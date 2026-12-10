@@ -139,12 +139,27 @@ async function dragSlider(page: Page, fraction: number) {
   await page.mouse.down();
   await page.waitForTimeout(120);
   // 分段慢速移动：相邻采样速度必须低于服务端 4px/ms 的瞬移阈值
-  const steps = 20;
+  const steps = 24;
   for (let index = 1; index <= steps; index += 1) {
     await page.mouse.move(startX + ((targetX - startX) * index) / steps, y);
-    await page.waitForTimeout(6);
+    await page.waitForTimeout(8);
   }
-  await page.waitForTimeout(40);
+  // 并行高负载下指针事件可能被合并，手柄未到目标位：按手柄实际位置补拖（有界）
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const current = await handle.boundingBox();
+    if (!current) break;
+    const dx = targetX - (current.x + current.width / 2);
+    if (Math.abs(dx) <= 2) break;
+    const interSteps = 6;
+    for (let index = 1; index <= interSteps; index += 1) {
+      await page.mouse.move(
+        current.x + current.width / 2 + (dx * index) / interSteps,
+        y
+      );
+      await page.waitForTimeout(10);
+    }
+  }
+  await page.waitForTimeout(60);
   await page.mouse.up();
 }
 

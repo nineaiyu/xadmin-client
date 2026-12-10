@@ -53,14 +53,13 @@ const timelineIconOf = (index: number) =>
 /** 环比百分比着色：按符号取语义色（负向 danger / 正向 success），字符串形如 +9% / -62.5% */
 const trendClass = (percent: string) =>
   percent.startsWith("-") ? "text-(--danger-text)" : "text-(--success-text)";
+/** 环比方向箭头：正向 ↑ / 负向 ↓ / 持平无箭头（趋势只表达涨跌语义） */
+const trendArrow = (percent: string) =>
+  percent.startsWith("+") ? "↑ " : percent.startsWith("-") ? "↓ " : "";
 </script>
 
 <template>
   <div>
-    <div class="page-head">
-      <h2 class="page-head__title">{{ t("welcome.title") }}</h2>
-      <p class="page-head__subtitle">{{ t("welcome.subtitle") }}</p>
-    </div>
     <el-alert
       v-if="loadFailed"
       type="error"
@@ -90,24 +89,25 @@ const trendClass = (percent: string) =>
       <re-col
         v-for="(item, index) in chartData"
         :key="index"
-        :md="12"
+        :md="6"
         :sm="12"
         :value="6"
         :xs="24"
         class="mb-6"
       >
-        <el-card class="app-card line-card group" shadow="never">
+        <el-card class="app-card line-card" shadow="never">
           <div class="flex justify-between">
             <span class="text-sm text-fg-muted">{{ item.name }}</span>
-            <IconifyIconOffline
-              :color="epColor(item.tone)"
-              :icon="item.icon"
-              width="20"
-              height="20"
-              class="group-hover:animate-scale-bounce"
-            />
+            <span class="flex-c size-8 rounded-lg bg-fill-muted">
+              <IconifyIconOffline
+                :color="epColor(item.tone)"
+                :icon="item.icon"
+                width="18"
+                height="18"
+              />
+            </span>
           </div>
-          <div class="flex justify-between items-start mt-3">
+          <div class="mt-3 flex justify-between items-start">
             <div class="w-1/2">
               <ReNormalCountTo
                 v-if="!loading"
@@ -115,10 +115,11 @@ const trendClass = (percent: string) =>
                 :endVal="item.value"
                 :fontSize="'var(--display-size-stat)'"
                 :startVal="0"
+                class="font-semibold tabular-nums"
               />
               <ReSkeleton v-else variant="fill" class="h-8! w-1/2!" />
               <p class="text-xs font-medium" :class="trendClass(item.percent)">
-                {{ item.percent }}
+                {{ trendArrow(item.percent) }}{{ item.percent }}
               </p>
             </div>
             <ChartLine
@@ -133,7 +134,8 @@ const trendClass = (percent: string) =>
           </div>
         </el-card>
       </re-col>
-      <re-col :md="12" :sm="12" :value="6" :xs="24" class="mb-6">
+      <!-- 时钟卡：恢复原版点阵时钟（优化方案经评审回退） -->
+      <re-col :md="6" :sm="12" :value="6" :xs="24" class="mb-6">
         <el-card
           :body-style="{ padding: '0' }"
           class="app-card line-card"
@@ -142,45 +144,49 @@ const trendClass = (percent: string) =>
           <ChartClock />
         </el-card>
       </re-col>
-      <re-col
-        v-for="(item, index) in userActiveList"
-        :key="index"
-        :md="12"
-        :sm="12"
-        :value="6"
-        :xs="24"
-        class="mb-6"
-      >
-        <el-card class="app-card line-card" shadow="never">
+      <!-- 周期对比：四档周期合并为一张卡（原四张同质大卡合并，2026-12 视觉治理） -->
+      <re-col :value="24" :xs="24" class="mb-6">
+        <el-card class="app-card" shadow="never">
           <div class="flex justify-between">
-            <span class="text-sm text-fg-muted">{{ item.name }}</span>
+            <span class="text-base font-semibold">{{
+              t("welcome.periodOverview")
+            }}</span>
           </div>
-          <div class="flex justify-between items-start mt-3">
-            <div class="w-1/2">
-              <ReNormalCountTo
-                v-if="!loading"
-                :duration="item.duration"
-                :endVal="item.value[1]"
-                :fontSize="'var(--display-size-stat)'"
-                :startVal="0"
-              />
-              <ReSkeleton v-else variant="fill" class="h-8! w-1/2!" />
-              <p class="text-xs font-medium text-(--success-text)">
-                {{ t("welcome.registerUser") }}
-              </p>
-            </div>
-            <div class="w-1/2">
-              <ReNormalCountTo
-                v-if="!loading"
-                :duration="item.duration"
-                :endVal="item.value[2]"
-                :fontSize="'var(--display-size-stat)'"
-                :startVal="0"
-              />
-              <ReSkeleton v-else variant="fill" class="h-8! w-1/2!" />
-              <p class="text-sm font-medium text-(--el-color-primary-dark-2)">
-                {{ t("welcome.activeUser") }}
-              </p>
+          <div class="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
+            <div v-for="(item, index) in userActiveList" :key="index">
+              <p class="text-xs text-fg-muted">{{ item.name }}</p>
+              <div class="mt-2 flex items-end gap-6">
+                <div>
+                  <ReNormalCountTo
+                    v-if="!loading"
+                    :duration="item.duration"
+                    :endVal="item.value[1]"
+                    :fontSize="'var(--font-size-2xl)'"
+                    :startVal="0"
+                    class="font-semibold tabular-nums"
+                  />
+                  <ReSkeleton v-else variant="fill" class="h-8! w-16!" />
+                  <p class="text-xs font-medium text-(--success-text)">
+                    {{ t("welcome.registerUser") }}
+                  </p>
+                </div>
+                <div>
+                  <ReNormalCountTo
+                    v-if="!loading"
+                    :duration="item.duration"
+                    :endVal="item.value[2]"
+                    :fontSize="'var(--font-size-2xl)'"
+                    :startVal="0"
+                    class="font-semibold tabular-nums"
+                  />
+                  <ReSkeleton v-else variant="fill" class="h-8! w-16!" />
+                  <p
+                    class="text-xs font-medium text-(--el-color-primary-dark-2)"
+                  >
+                    {{ t("welcome.activeUser") }}
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         </el-card>

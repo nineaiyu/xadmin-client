@@ -21,6 +21,16 @@ export function trendCounts(
   return getKeyList(results ?? [], "count", false);
 }
 
+/**
+ * 用户人数趋势：按「累计总量」口径回填 —— 窗口前存量（总量 − 窗口内注册数）加上逐日
+ * 注册的前缀和，末点恒等于卡片数值。仅按日增量时，无注册的日子会把折线压在零轴上看不见。
+ */
+export function cumulativeTrend(counts: number[], total: number): number[] {
+  const registered = counts.reduce((sum, count) => sum + count, 0);
+  let accum = Math.max(0, total - registered);
+  return counts.map(count => (accum += count));
+}
+
 /** 统计卡的回填内容 */
 export interface TrendCardPatch {
   value: number;

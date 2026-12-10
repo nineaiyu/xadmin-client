@@ -138,6 +138,8 @@ export type FillableFormItem = {
   approval_required: boolean;
   approval_flow?: string | null;
   approval_flow_pk?: string | null;
+  /** 绑定流程的「发起人自选」节点（填报弹窗据此渲染选人控件） */
+  select_nodes?: Array<{ order: number; name: string; pool?: string }>;
 };
 
 /** 历史版本条目（schema-history 返回：新 → 旧） */
@@ -186,6 +188,8 @@ export type SubmissionItem = {
   instance?: string | null;
   /** 审批轨迹（仅绑定流程的提交非空） */
   approval_trail?: SubmissionTrailItem[];
+  /** 绑定流程的「发起人自选」节点（提交草稿 / 重提弹窗据此渲染选人控件） */
+  select_nodes?: Array<{ order: number; name: string; pool?: string }>;
   creator?: { username: string };
   created_time: string;
   updated_time?: string;
@@ -212,22 +216,29 @@ class SubmissionApi extends BaseApi {
     );
   };
 
-  /** 重新提交被驳回的填报（仅申请人、仅驳回态） */
-  resubmit = (pk: string) => {
+  /** 重新提交被驳回的填报（仅申请人、仅驳回态；可选自选审批人选择） */
+  resubmit = (pk: string, nodeAssignees?: Record<string, string[]>) => {
     return this.request<BaseResult>(
       "post",
       {},
-      {},
+      nodeAssignees ? { node_assignees: nodeAssignees } : {},
       `${this.baseApi}/${pk}/resubmit`
     );
   };
 
   /** 提交草稿（仅草稿态）：按 schema 严格校验后进入 流程引擎 / 操作审批 / 直接生效 */
-  submit = (pk: string, data?: Record<string, unknown>) => {
+  submit = (
+    pk: string,
+    data?: Record<string, unknown>,
+    nodeAssignees?: Record<string, string[]>
+  ) => {
+    const payload: Record<string, unknown> = {};
+    if (data) payload.data = data;
+    if (nodeAssignees) payload.node_assignees = nodeAssignees;
     return this.request<BaseResult>(
       "post",
       {},
-      data ? { data } : {},
+      payload,
       `${this.baseApi}/${pk}/submit`
     );
   };

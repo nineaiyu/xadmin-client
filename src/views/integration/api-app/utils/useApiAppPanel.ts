@@ -1,4 +1,4 @@
-import { h, reactive, type ShallowRef } from "vue";
+import { h, reactive, type Ref, type ShallowRef } from "vue";
 import type { useI18n } from "vue-i18n";
 import { openManageDrawer } from "@/components/ReActionPanel";
 import { type buildScopeIndex, formatScopeLines } from "@/utils/scopeDisplay";
@@ -20,7 +20,8 @@ export function useApiAppPanel({
   runCallbackProbe,
   openDialog,
   openGrants,
-  flags
+  flags,
+  regeneratingPk
 }: {
   t: ReturnType<typeof useI18n>["t"];
   /** 接口范围目录索引（目录加载完成后更新，抽屉实时取当前值） */
@@ -34,6 +35,8 @@ export function useApiAppPanel({
   ) => Promise<void>;
   openDialog: (row: ApiApplicationItem | null) => void;
   openGrants: (row: ApiApplicationItem) => void;
+  /** 重置密钥执行中的应用 pk（抽屉动作转圈） */
+  regeneratingPk?: Ref<string>;
   flags: {
     canStats: boolean;
     canRegenerate: boolean;
@@ -63,6 +66,9 @@ export function useApiAppPanel({
           copy: copyText,
           groups: buildApiAppActionGroups({
             t,
+            busy: regeneratingPk
+              ? () => regeneratingPk.value === row.pk
+              : undefined,
             flags,
             handlers: {
               openUsage: withClosed(() => openUsage(row)),

@@ -160,7 +160,6 @@ function buildChangeHistoryButton({
     text: computed(() => t("buttons.changeHistory")),
     code: "changeHistory",
     props: {
-      type: "info",
       icon: useRenderIcon(FileList),
       link: true
     },

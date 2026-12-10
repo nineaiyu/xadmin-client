@@ -85,7 +85,6 @@ const openFilterDialog = async () => {
     :icon="useRenderIcon(Filter)"
     :type="activeCount ? 'primary' : ''"
     :plain="activeCount > 0"
-    class="mr-3"
     @click="openFilterDialog"
   >
     {{

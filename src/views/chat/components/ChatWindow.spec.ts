@@ -19,6 +19,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("vue-i18n", () => ({ useI18n: () => ({ t: (key: string) => key }) }));
+// AiMessageBlock 引入剪贴板/引用溯源模块（内部耦合 plugins/i18n），组件测试不触真实实现
+vi.mock("@/utils/clipboard", () => ({ copyText: vi.fn() }));
 // 附件入口按权限点显隐：真实实现依赖路由/权限 store，这里直接放行
 vi.mock("@/router/utils", () => ({
   hasAuth: (code: string) =>

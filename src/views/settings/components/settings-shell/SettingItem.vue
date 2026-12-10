@@ -11,7 +11,7 @@ import { PlusForm } from "plus-pro-components";
 import type { FieldValues, PlusColumn, RecordType } from "plus-pro-components";
 import { cloneDeep, isEqual, pickBy } from "lodash-es";
 import { useI18n } from "vue-i18n";
-import { useMediaQuery } from "@vueuse/core";
+import { useMediaQuery, useElementSize } from "@vueuse/core";
 import { BREAKPOINTS } from "@/utils/breakpoints";
 import { FORM_SPAN_FULL } from "@/utils/formSpan";
 import { useDesignerGuard } from "@/hooks/useDesignerGuard";
@@ -31,6 +31,12 @@ defineOptions({
  */
 const LABEL_WIDTH = "260px";
 
+/**
+ * 两栏半宽布局所需的最小表单宽度：半栏 ≈（表单宽 + 24）/ 2，需容纳 260px 标签 +
+ * ≥128px 控件（分段开关 104 + 余量）；不足时回退整行，否则控件会溢出内容纸。
+ */
+const FORM_TWO_COLUMN_MIN_WIDTH = 760;
+
 const emit = defineEmits<{
   /** 透传 PlusForm 的 submit 事件载荷 */
   submit: [values: FieldValues];
@@ -44,6 +50,7 @@ const props = withDefaults(defineProps<settingItemProps>(), {
   localeName: "",
   autoSubmit: true,
   canRead: undefined,
+  formMaxWidth: undefined,
   formProps: () => ({}),
   queryParams: () => ({}),
   refreshKey: 0,
@@ -64,6 +71,15 @@ const loadFailed = ref(false);
 const submitLoading = ref(false);
 const testLoading = ref(false);
 const { getColumnData } = useBaseColumns(props.localeName);
+
+/** 表单容器实测宽度：半宽列放不下标签 + 控件时回退整行（见 FORM_TWO_COLUMN_MIN_WIDTH） */
+const addFormRef = ref<InstanceType<typeof PlusForm> | null>(null);
+const { width: formWidth } = useElementSize(
+  () => (addFormRef.value?.$el as HTMLElement | undefined) ?? null
+);
+const isFormNarrow = computed(
+  () => formWidth.value > 0 && formWidth.value < FORM_TWO_COLUMN_MIN_WIDTH
+);
 
 /** 「实际生效状态」诊断项(后端 build_setting_effective 下发,设置端点可选携带) */
 type EffectiveItem = {
@@ -116,6 +132,9 @@ const formColumns = computed<PlusColumn[]>(() =>
     column =>
       ({
         ...column,
+        // 窄容器下所有字段回退整行：半宽列只剩不到一个开关的宽度，
+        // 分段开关会溢出内容纸、数字输入框会被挤成一条缝
+        colProps: isFormNarrow.value ? FORM_SPAN_FULL : column["colProps"],
         prop: String(column["prop"] ?? "")
       }) as PlusColumn
   )
@@ -318,6 +337,7 @@ const handleTest = () => {
       :default-values="cloneDeep(addOrEditData.defaultData)"
       :row-props="{ gutter: 24 }"
       class="setting-form"
+      :style="formMaxWidth ? { maxWidth: `${formMaxWidth}px` } : undefined"
       :label-position="isNarrow ? 'top' : 'right'"
       :label-width="isNarrow ? 'auto' : LABEL_WIDTH"
       :has-footer="auth.partialUpdate"
@@ -336,11 +356,7 @@ const handleTest = () => {
           @click="handleSubmit"
           >{{ t("buttons.save") }}
         </el-button>
-        <el-button
-          v-if="auth.test"
-          type="success"
-          :loading="testLoading"
-          @click="handleTest"
+        <el-button v-if="auth.test" :loading="testLoading" @click="handleTest"
           >{{ t("buttons.test") }}
         </el-button>
       </template>
@@ -361,6 +377,11 @@ const handleTest = () => {
  */
 .setting-form {
   max-width: 760px;
+}
+
+/* 数字输入框（端口 / 上限 / 次数等短值）不随整行拉伸：走短控件宽度令牌 */
+.setting-form :deep(.el-input-number) {
+  max-width: var(--setting-field-width-md);
 }
 
 .setting-form :deep(.plus-form__footer) {

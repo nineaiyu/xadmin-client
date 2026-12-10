@@ -37,10 +37,18 @@ export function resolveContentSlack(
   const container = resolvePageContentBox(root);
   if (!container) return null;
   const rect = container.getBoundingClientRect();
-  // 内容实际占用：取所有直接子节点底边的最大值（弹窗/浮层等脱离文档流的子节点不参与）
+  // 内容实际占用：优先取页面内容根（`.re-plus-page`）自身的下缘。
+  // 内容根外层通常是 flex 拉伸壳（`#main-content > .main-content`，height 被拉满），
+  // 按直接子节点量会被拉伸壳顶满 → slack 恒 0 → 表格只缩不涨
+  // （搜索区「展开后收起」表格高度停在展开态即此表现）。
+  // 传入内容根不在容器内（异常/未挂载）时回退到直接子节点最大值。
   let used = 0;
-  for (const child of Array.from(container.children)) {
-    used = Math.max(used, child.getBoundingClientRect().bottom - rect.top);
+  if (root && container.contains(root)) {
+    used = root.getBoundingClientRect().bottom - rect.top;
+  } else {
+    for (const child of Array.from(container.children)) {
+      used = Math.max(used, child.getBoundingClientRect().bottom - rect.top);
+    }
   }
   if (used <= 0) return null;
   return Math.round(container.clientHeight - used);

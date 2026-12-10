@@ -1,8 +1,10 @@
+import { ref } from "vue";
 import { isSuccess } from "@/api/types";
 import type { useI18n } from "vue-i18n";
 import { handleOperation } from "@/components/RePlusPage";
 import { knowledgeApi, type KnowledgeDocumentItem } from "@/api/ai/knowledge";
 import { useConfirm } from "@/hooks/useConfirm";
+import { usePrompt } from "@/hooks/useMessageBox";
 import { normalizeError } from "@/utils/apiError";
 import { message } from "@/utils/message";
 
@@ -22,8 +24,13 @@ export function useKnowledgeDocument({
   refresh: () => void;
 }) {
   const confirm = useConfirm();
+  const prompt = usePrompt();
+  /** 启停执行中的文档 pk：防重复提交（启停会重建/移除分块） */
+  const togglingPk = ref("");
 
   const toggleActive = async (row: KnowledgeRow) => {
+    if (togglingPk.value) return;
+    togglingPk.value = row.pk;
     // 异常归一为可读失败结果：启停失败（分块重建被拒等）需给出可读原因
     const res = await knowledgeApi
       .partialUpdate(row.pk, {
@@ -36,6 +43,7 @@ export function useKnowledgeDocument({
     } else if (res.detail) {
       message(String(res.detail), { type: "warning" });
     }
+    togglingPk.value = "";
   };
 
   const removeDocument = (row: KnowledgeRow) => {
@@ -58,5 +66,29 @@ export function useKnowledgeDocument({
     });
   };
 
-  return { toggleActive, confirmRemove };
+  /** 修改分类（自由文本分组；空串 = 未分类）——抽屉「分类」维护入口 */
+  const updateCategory = async (row: KnowledgeRow) => {
+    const input = await prompt(
+      t("aiKnowledge.editCategoryPrompt"),
+      t("aiKnowledge.editCategory"),
+      {
+        inputValue: String(row.category ?? ""),
+        inputPlaceholder: t("aiKnowledge.categoryPlaceholder")
+      }
+    );
+    if (!input) return;
+    const category = input.value.trim();
+    if (category === String(row.category ?? "")) return;
+    const res = await knowledgeApi
+      .partialUpdate(row.pk, { category })
+      .catch(normalizeError);
+    if (isSuccess(res)) {
+      message(t("aiKnowledge.editCategoryDone"), { type: "success" });
+      refresh();
+    } else if (res.detail) {
+      message(String(res.detail), { type: "warning" });
+    }
+  };
+
+  return { toggleActive, confirmRemove, togglingPk, updateCategory };
 }

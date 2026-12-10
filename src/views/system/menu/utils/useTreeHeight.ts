@@ -13,6 +13,17 @@ import { onMounted, onUnmounted, ref, type Ref } from "vue";
 const MIN_HEIGHT = 280;
 const OFFSET_BOTTOM = 28;
 
+/**
+ * 底部让位：布局页脚（.layout-footer）在内容流内，其实际高度随字号档位 / 页脚
+ * 高度偏好变化，必须计入预留——固定预留会在页脚高于预留时让整页恒定溢出
+ * 1~2px、出现外层滚动条。+1 补分栏面板的底边框。
+ */
+const bottomReserve = () => {
+  const footer = document.querySelector<HTMLElement>(".layout-footer");
+  if (!footer) return OFFSET_BOTTOM;
+  return Math.ceil(footer.getBoundingClientRect().height) + 1;
+};
+
 export function useTreeHeight(
   rootRef: Ref<HTMLElement | undefined>,
   selector: string
@@ -30,7 +41,7 @@ export function useTreeHeight(
       if (!rect.height && !rect.top) return;
       const next = Math.max(
         MIN_HEIGHT,
-        Math.round(window.innerHeight - rect.top - OFFSET_BOTTOM)
+        Math.round(window.innerHeight - rect.top - bottomReserve())
       );
       if (next !== height.value) height.value = next;
     });

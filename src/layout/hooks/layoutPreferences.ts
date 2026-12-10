@@ -36,7 +36,7 @@ function siteDefaults(config: PlatformConfigs) {
 /** 外观与导航：页签样式 / 页签缓存 / 紧凑 / 圆角字号 / 主题预设 / 导航风格 / 半暗 / 语义色 */
 function appearanceDefaults(config: PlatformConfigs) {
   return {
-    tagsStyle: config?.TagsStyle ?? "chrome",
+    tagsStyle: config?.TagsStyle ?? "smart",
     multiTagsCache: config?.MultiTagsCache ?? false,
     stretch: config?.Stretch ?? false,
     headerAutoHide: config?.HeaderAutoHide ?? false,

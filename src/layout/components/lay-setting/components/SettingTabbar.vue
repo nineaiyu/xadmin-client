@@ -23,9 +23,9 @@ const { t } = useNav();
 const { $storage } = useGlobal<GlobalPropertiesApi>();
 const { storageConfigureChange } = useConfigureStorage();
 
-/** 页签风格默认为谷歌风格 */
+/** 页签风格默认为灵动 */
 const tagsStyleValue = computed<string>({
-  get: () => $storage?.configure?.tagsStyle ?? "chrome",
+  get: () => $storage?.configure?.tagsStyle ?? "smart",
   set: value => {
     storageConfigureChange("tagsStyle", value);
     emitter.emit("tagViewsTagsStyle", value);

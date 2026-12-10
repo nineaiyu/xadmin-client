@@ -20,8 +20,8 @@ defineProps<ChatSystemNoticeProps>();
       class="max-w-[80%] rounded px-3 py-1 text-center text-xs break-all"
       :class="
         error
-          ? 'bg-(--el-color-warning-light-9) text-(--el-color-warning)'
-          : 'bg-(--el-fill-color-light) text-(--el-text-color-secondary)'
+          ? 'bg-(--el-color-warning-light-9) text-(--el-text-color-regular)'
+          : 'bg-(--el-fill-color-light) text-(--el-text-color-regular)'
       "
     >
       <el-icon class="mr-1 align-middle">

@@ -133,6 +133,12 @@
      会以内联 --sidebar-width 覆写；折叠宽度（60px）不参与缩放 */
   --sidebar-width: 224px;
 
+  /* 双列侧栏次级列宽：二级列只承载短菜单标题（一级与 Logo 已在窄列），
+     整列 224px 在双列形态下过宽——收敛上限 200px；设置面板「侧栏宽度」
+     仍生效（160~200 区间按设置值，超过 200 按上限）。
+     --sidebar-width 在 :root 声明、html 内联覆写，min() 按消费处实值惰性求值 */
+  --sidebar-secondary-width: min(var(--sidebar-width), 200px);
+
   /* 侧栏折叠态宽度（设置面板 →「折叠宽度」运行期以内联变量覆写） */
   --sidebar-collapse-width: 60px;
 
@@ -153,6 +159,11 @@
      sm = 短输入（下拉选择 / 短文本），md = 长输入（地址 / 路径类） */
   --setting-field-width-sm: 120px;
   --setting-field-width-md: 180px;
+
+  /* 设置页左导航宽度：卡片宽度贴合最长页签名（max-content），上下限只做兜底——
+     下限保持卡片与激活块的比例，上限容纳英文长页签（更长走省略号） */
+  --setting-nav-width-min: 160px;
+  --setting-nav-width-max: 220px;
 
   /* 头像尺寸只此两档：md = 会话行 / 消息气泡（36px），sm = 联系人 / 成员 / 通知行（32px）；
      el-avatar 不要传 :size 数字，挂 .avatar-md / .avatar-sm 全局类（覆写 --el-avatar-size） */
@@ -228,7 +239,7 @@
   --display-size-md: calc(26px * var(--font-scale));
 
   /* 看板统计大数字（数字是看板主角）：28px/700 + tabular-nums */
-  --display-size-stat: calc(28px * var(--font-scale));
+  --display-size-stat: calc(32px * var(--font-scale));
   --display-size-lg: calc(32px * var(--font-scale));
   --display-size-xl: calc(34px * var(--font-scale));
   --display-size-2xl: calc(48px * var(--font-scale));

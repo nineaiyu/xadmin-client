@@ -121,7 +121,7 @@ const openDemo = (demo?: string) => {
           >
             <div class="flex-bc gap-1">
               <span class="font-medium">{{ entry.name }}</span>
-              <el-tag v-if="entry.demo" type="success" size="small">
+              <el-tag v-if="entry.demo" type="info" size="small">
                 {{ t("playground.hasDemo") }}
               </el-tag>
               <el-tag v-else type="info" size="small">

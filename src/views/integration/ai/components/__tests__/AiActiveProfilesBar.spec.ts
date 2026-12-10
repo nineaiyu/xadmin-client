@@ -4,7 +4,8 @@ import { ElAlert, ElButton, ElTag } from "element-plus";
 
 const mocks = vi.hoisted(() => ({
   retrieve: vi.fn(),
-  list: vi.fn()
+  list: vi.fn(),
+  status: vi.fn()
 }));
 
 vi.mock("vue-i18n", async importOriginal => {
@@ -19,7 +20,8 @@ vi.mock("@/api/ai/ai", async importOriginal => {
   return {
     ...actual,
     aiConfigApi: { retrieve: mocks.retrieve },
-    aiProfileApi: { list: mocks.list }
+    aiProfileApi: { list: mocks.list },
+    aiAssistantApi: { status: mocks.status }
   };
 });
 
@@ -36,7 +38,9 @@ const mountBar = () =>
 beforeEach(() => {
   mocks.retrieve.mockReset();
   mocks.list.mockReset();
+  mocks.status.mockReset();
   mocks.list.mockResolvedValue({ code: 1000, data: { results: [] } });
+  mocks.status.mockResolvedValue({ code: 1000, data: { configured: true } });
 });
 
 describe("AI 全局状态条", () => {
@@ -59,5 +63,20 @@ describe("AI 全局状态条", () => {
 
     expect(wrapper.text()).toContain("aiConfig.assistantEnabled");
     expect(wrapper.text()).toContain("aiConfig.profileOn");
+  });
+
+  it("开关已开但未配置模型：状态条显示「未配置」而非「使用中」", async () => {
+    mocks.retrieve.mockResolvedValue({
+      code: 1000,
+      data: { AI_ASSISTANT_ENABLED: true }
+    });
+    mocks.status.mockResolvedValue({ code: 1000, data: { configured: false } });
+    const wrapper = mountBar();
+    await flushPromises();
+
+    // 只看主开关标签：功能 chips 仍按各自开关渲染
+    const mainTag = wrapper.get('[data-testid="ai-assistant-state"]').text();
+    expect(mainTag).toContain("aiConfig.assistantOnNotConfigured");
+    expect(mainTag).not.toContain("aiConfig.profileOn");
   });
 });

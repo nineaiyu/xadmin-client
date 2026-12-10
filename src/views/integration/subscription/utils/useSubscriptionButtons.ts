@@ -33,8 +33,15 @@ export function useSubscriptionButtons({
       {
         text: t("webhook.test"),
         code: "test",
-        props: { type: "success", link: true },
-        onClick: ({ row }) => testSubscription(row as WebhookSubscriptionItem),
+        props: { link: true },
+        onClick: ({ row, loading }) => {
+          loading.value = true;
+          return testSubscription(row as WebhookSubscriptionItem).finally(
+            () => {
+              loading.value = false;
+            }
+          );
+        },
         index: 10,
         show: canTest
       },
@@ -42,7 +49,12 @@ export function useSubscriptionButtons({
         text: t("webhook.rotateSecret"),
         code: "rotateSecret",
         props: { type: "warning", link: true },
-        onClick: ({ row }) => rotateSecret(row as WebhookSubscriptionItem),
+        onClick: ({ row, loading }) => {
+          loading.value = true;
+          return rotateSecret(row as WebhookSubscriptionItem).finally(() => {
+            loading.value = false;
+          });
+        },
         index: 20,
         show: canRotate
       }

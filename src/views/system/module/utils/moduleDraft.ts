@@ -9,16 +9,6 @@ import type {
  * 预设/启用集合与 config.yml 语义的互转、脏检查与草稿初始化。
  */
 
-/** 等级 → 标签色（内核不可裁 / 标配默认开 / 可选按需开） */
-export const MODULE_LEVEL_TAG_TYPE: Record<
-  ModuleLevel,
-  "info" | "success" | "warning"
-> = {
-  core: "info",
-  standard: "success",
-  optional: "warning"
-};
-
 export const MODULE_LEVEL_KEY: Record<ModuleLevel, string> = {
   core: "levelCore",
   standard: "levelStandard",
@@ -37,10 +27,9 @@ export function moduleLevelKey(level?: string): string {
 }
 
 /** 等级 → 标签色（未知等级回退中性色，同样为占位帧兜底） */
-export function moduleLevelTagType(
-  level?: string
-): "info" | "success" | "warning" {
-  return MODULE_LEVEL_TAG_TYPE[level as ModuleLevel] ?? "info";
+/** 等级 → 标签色：等级是品类枚举，统一中性（视觉方向规范） */
+export function moduleLevelTagType(_level?: string): "info" {
+  return "info";
 }
 
 /** 预设对应的模块 id 集合 */

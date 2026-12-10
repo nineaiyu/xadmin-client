@@ -228,12 +228,14 @@ describe("RePlusPage 页面壳：搜索卡片", () => {
     expect(search.props("colProps")).toEqual({
       xs: 24,
       sm: 12,
-      md: 6,
-      lg: 6,
+      md: 8,
+      lg: 8,
       xl: 6
     });
     expect(search.props("rowProps")).toEqual({ gutter: 24 });
-    expect(search.props("showNumber")).toBe(3);
+    // 桌面端初始即按「2 筛选项 + 操作列同行」渲染（容器实测后按 ≥660px 判档）；
+    // jsdom 无布局，保持初始档位
+    expect(search.props("showNumber")).toBe(2);
     expect(search.props("needValidate")).toBe(true);
     expect(search.props("labelWidth")).toBe("100px");
     // plusSearchProps 的非 prop 项落到组件根节点属性上

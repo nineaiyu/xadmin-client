@@ -11,6 +11,8 @@ export type RouteItem = {
 export type ApiNode = {
   name: string;
   order: number;
+  /** 节点类型：approval（审批）/ fork（并行分支）/ join（汇聚） */
+  node_type?: string;
   approve_type?: string;
   approve_ratio?: number;
   assignee_type?: string;
@@ -22,6 +24,12 @@ export type ApiNode = {
   timeout_action?: string;
   /** 节点级默认抄送人（用户名数组）；实例发起时由后端解析为实例级快照 */
   cc_users?: string[];
+};
+
+export type TableColumn = {
+  key: string;
+  label: string;
+  type: string;
 };
 export type FlowRow = {
   pk: string;
@@ -38,6 +46,13 @@ export type FlowRow = {
     type?: string;
     required?: boolean;
     options?: string[];
+    dict?: string;
+    placeholder?: string;
+    max_length?: number;
+    min?: number;
+    max?: number;
+    multiple?: boolean;
+    columns?: TableColumn[];
   }>;
   /** 表单字段编辑锁：流程被 dform 绑定后 form_schema 由绑定表单单向投影维护 */
   form_schema_locked?: boolean;
@@ -45,6 +60,7 @@ export type FlowRow = {
 };
 export type NodeRow = {
   name: string;
+  node_type: string;
   approve_type: string;
   approve_ratio: number;
   assignee_type: string;
@@ -66,9 +82,28 @@ export type FieldRow = {
   type: string;
   required: boolean;
   options: string;
+  /** 字典 code（选项类控件，与 options 互斥） */
+  dict?: string;
+  placeholder?: string;
+  maxLength?: number | null;
+  min?: number | null;
+  max?: number | null;
+  /** 选人控件是否多选 */
+  multiple?: boolean;
+  /** 明细子表列定义（table 控件） */
+  columns?: TableColumn[];
 };
 
-export const ASSIGNEE_TYPES = ["role", "user", "leader", "field", "post"];
+export const NODE_TYPES = ["approval", "fork", "join"];
+export const APPROVE_TYPES = ["OR", "AND", "RATIO", "SEQ"];
+export const ASSIGNEE_TYPES = [
+  "role",
+  "user",
+  "leader",
+  "field",
+  "post",
+  "select"
+];
 export const CONDITION_OPS = [
   "eq",
   "ne",
@@ -103,7 +138,20 @@ export function conditionOpLabel(
   const key = CONDITION_OP_KEYS[op];
   return key ? t(`systemApprovalFlow.${key}`) : op;
 }
-export const FIELD_TYPES = ["text", "textarea", "number", "date", "select"];
+export const FIELD_TYPES = [
+  "text",
+  "textarea",
+  "number",
+  "date",
+  "daterange",
+  "select",
+  "radio",
+  "checkbox",
+  "switch",
+  "upload",
+  "table",
+  "user"
+];
 /** 超时自动动作（与后端 ApprovalFlowNode.TimeoutAction 同枚举） */
 export const TIMEOUT_ACTIONS = ["none", "approve", "reject", "transfer_up"];
 /** 数值比较运算符：条件值必须可转数值（引擎对转换失败按不命中跳节点，保存期拦截） */
@@ -152,6 +200,7 @@ export function parseConditionValue(op: string, raw: string): unknown {
 export function createEmptyNode(): NodeRow {
   return {
     name: "",
+    node_type: "approval",
     approve_type: "OR",
     approve_ratio: 100,
     assignee_type: "role",
@@ -171,6 +220,7 @@ export function createEmptyNode(): NodeRow {
 export function toNodeRow(node: ApiNode): NodeRow {
   return {
     name: node.name ?? "",
+    node_type: pickValue(node.node_type, "approval"),
     approve_type: pickValue(node.approve_type, "OR"),
     approve_ratio: node.approve_ratio ?? 100,
     assignee_type: pickValue(node.assignee_type, "role"),
@@ -256,15 +306,30 @@ export function validateFlowConfig(
   if (badRatio) {
     return "systemApprovalFlow.ratioRangeRequired";
   }
-  // 审批人必填（leader 由申请人部门负责人解析，无需填写）：
+  // 审批人必填（leader 由申请人部门负责人解析、select 由发起人选择，无需填写）：
   // 缺值时保存会拿到后端 400，前端先行拦截给出可读提示
   const missingAssignee = nodes.find(
     node =>
+      node.node_type === "approval" &&
       ["role", "user", "field", "post"].includes(node.assignee_type) &&
       !node.assignee_value.trim()
   );
   if (missingAssignee) {
     return "systemApprovalFlow.assigneeValueRequired";
+  }
+  // 并行网关：至少两条分支；且其后必须存在汇聚节点（服务端做完整结构校验）
+  const forkIndex = nodes.findIndex(node => node.node_type === "fork");
+  if (forkIndex >= 0) {
+    const fork = nodes[forkIndex];
+    if ((fork.routes || []).length < 2) {
+      return "systemApprovalFlow.forkRoutesRequired";
+    }
+    const hasJoin = nodes
+      .slice(forkIndex + 1)
+      .some(node => node.node_type === "join");
+    if (!hasJoin) {
+      return "systemApprovalFlow.forkJoinRequired";
+    }
   }
   // 数值条件的值必须可转数值（节点条件与出口路由同口径）：转换失败在引擎里
   // 一律按不命中处理，节点被静默跳过、流程走向改变且无告警
@@ -288,6 +353,94 @@ export function validateFlowConfig(
 }
 
 /** 编辑态行模型 → 服务端载荷（表单字段 + 顺序化节点列表；baseUpdatedTime 为乐观锁基线） */
+export function buildFormSchema(fields: FieldRow[]) {
+  return fields
+    .filter(field => field.key.trim())
+    .map(field => {
+      const optioned = ["select", "radio", "checkbox"].includes(field.type);
+      const dict = (field.dict ?? "").trim();
+      const options = field.options
+        .split(",")
+        .map(item => item.trim())
+        .filter(Boolean);
+      const item: Record<string, unknown> = {
+        key: field.key.trim(),
+        label: field.label.trim() || field.key.trim(),
+        type: field.type,
+        required: field.required
+      };
+      if (optioned && dict) {
+        item.dict = dict;
+      } else if (optioned) {
+        item.options = options;
+      }
+      if ((field.placeholder ?? "").trim()) {
+        item.placeholder = field.placeholder?.trim();
+      }
+      if (field.maxLength != null) item.max_length = Number(field.maxLength);
+      if (field.min != null) item.min = Number(field.min);
+      if (field.max != null) item.max = Number(field.max);
+      if (field.type === "user" && field.multiple) item.multiple = true;
+      if (field.type === "table") {
+        item.columns = (field.columns ?? [])
+          .filter(column => column.key.trim())
+          .map(column => ({
+            key: column.key.trim(),
+            label: column.label.trim() || column.key.trim(),
+            type: column.type || "text"
+          }));
+      }
+      return item;
+    });
+}
+
+export function buildNodesPayload(nodes: NodeRow[]) {
+  return nodes.map((node, index) => ({
+    name: node.name.trim(),
+    order: index + 1,
+    node_type: node.node_type,
+    approve_type: node.approve_type,
+    approve_ratio: Number(node.approve_ratio) || 100,
+    assignee_type: node.assignee_type,
+    assignee_value: node.assignee_value.trim(),
+    condition: node.condition_field.trim()
+      ? {
+          field: node.condition_field.trim(),
+          op: node.condition_op,
+          value: parseConditionValue(node.condition_op, node.condition_value)
+        }
+      : {},
+    // 节点级抄送：缺省空数组（旧行为是整字段丢失 → 编辑任意流程会清空既有抄送）
+    cc_users: (node.cc_users ?? [])
+      .map(item => String(item).trim())
+      .filter(Boolean),
+    // 出口路由：条件值按 op 规范化后提交；layout 为画布坐标
+    routes: (node.routes || []).map(route => ({
+      condition: route.condition?.field?.trim()
+        ? {
+            field: route.condition.field.trim(),
+            op: route.condition.op || "eq",
+            value: parseConditionValue(
+              route.condition.op || "eq",
+              String(route.condition.value ?? "")
+            )
+          }
+        : (route.condition ?? {}),
+      target: Number(route.target)
+    })),
+    layout:
+      node.layout &&
+      (node.layout.x !== undefined || node.layout.y !== undefined)
+        ? node.layout
+        : {},
+    timeout_hours: Number(node.timeout_hours) || 0,
+    timeout_action: TIMEOUT_ACTIONS.includes(node.timeout_action)
+      ? node.timeout_action
+      : "none"
+  }));
+}
+
+/** 编辑态行模型 → 服务端载荷（表单字段 + 顺序化节点列表；baseUpdatedTime 为乐观锁基线） */
 export function buildFlowPayload(
   basic: {
     name: string;
@@ -307,62 +460,7 @@ export function buildFlowPayload(
       .map(item => String(item).trim())
       .filter(Boolean),
     ...(baseUpdatedTime ? { base_updated_time: baseUpdatedTime } : {}),
-    form_schema: fields
-      .filter(field => field.key.trim())
-      .map(field => ({
-        key: field.key.trim(),
-        label: field.label.trim() || field.key.trim(),
-        type: field.type,
-        required: field.required,
-        options:
-          field.type === "select"
-            ? field.options
-                .split(",")
-                .map(item => item.trim())
-                .filter(Boolean)
-            : []
-      })),
-    nodes: nodes.map((node, index) => ({
-      name: node.name.trim(),
-      order: index + 1,
-      approve_type: node.approve_type,
-      approve_ratio: Number(node.approve_ratio) || 100,
-      assignee_type: node.assignee_type,
-      assignee_value: node.assignee_value.trim(),
-      condition: node.condition_field.trim()
-        ? {
-            field: node.condition_field.trim(),
-            op: node.condition_op,
-            value: parseConditionValue(node.condition_op, node.condition_value)
-          }
-        : {},
-      // 节点级抄送：缺省空数组（旧行为是整字段丢失 → 编辑任意流程会清空既有抄送）
-      cc_users: (node.cc_users ?? [])
-        .map(item => String(item).trim())
-        .filter(Boolean),
-      // 出口路由：条件值按 op 规范化后提交；layout 为画布坐标
-      routes: (node.routes || []).map(route => ({
-        condition: route.condition?.field?.trim()
-          ? {
-              field: route.condition.field.trim(),
-              op: route.condition.op || "eq",
-              value: parseConditionValue(
-                route.condition.op || "eq",
-                String(route.condition.value ?? "")
-              )
-            }
-          : (route.condition ?? {}),
-        target: Number(route.target)
-      })),
-      layout:
-        node.layout &&
-        (node.layout.x !== undefined || node.layout.y !== undefined)
-          ? node.layout
-          : {},
-      timeout_hours: Number(node.timeout_hours) || 0,
-      timeout_action: TIMEOUT_ACTIONS.includes(node.timeout_action)
-        ? node.timeout_action
-        : "none"
-    }))
+    form_schema: buildFormSchema(fields),
+    nodes: buildNodesPayload(nodes)
   };
 }

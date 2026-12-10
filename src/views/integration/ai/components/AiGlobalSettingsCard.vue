@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { useRoute, useRouter } from "vue-router";
+import { useI18n } from "vue-i18n";
 import { hasAuth } from "@/router/utils";
 import type { PageColumn } from "@/components/RePlusPage";
 import SettingItem from "@/views/settings/components/settings-shell/SettingItem.vue";
@@ -11,10 +13,15 @@ import { aiConfigApi } from "@/api/ai/ai";
  * 表单改走框架 SettingItem（与「系统设置 → 基本设置」同形态）：列元数据来自
  * 后端 search-columns（PlusForm + label 置右 + 字段 help_text 问号），保存 /
  * 重置按钮与权限位由框架统一装配——此前手写 el-form 时这些都要各写一遍。
- * fields 白名单只保留本面板的开关 / 配额字段（AI_BASE_URL、API Key 等回落
- * 凭据字段由档案体系承载，不在本面板出现）。
+ * fields 白名单只保留本面板的开关 / 配额字段：模型凭据（接口地址 / API Key）
+ * 与采样参数统一由「配置档案」维护（免密钥字段留空提交时覆盖已存密文），
+ * 面板顶部给出显式引导。
  */
 defineOptions({ name: "AiGlobalSettingsCard" });
+
+const { t } = useI18n();
+const router = useRouter();
+const route = useRoute();
 
 const canEdit = hasAuth("partialUpdate:AiAssistantConfig");
 const canRead = hasAuth("list:AiAssistantConfig");
@@ -71,5 +78,23 @@ const item: settingItemProps = {
 </script>
 
 <template>
-  <SettingItem v-if="canRead" v-bind="item" />
+  <div v-if="canRead">
+    <el-alert
+      class="mb-3"
+      type="info"
+      :closable="false"
+      show-icon
+      :title="t('aiConfig.credentialsHint')"
+    >
+      <el-button
+        link
+        type="primary"
+        size="small"
+        @click="router.replace({ query: { ...route.query, tab: 'profiles' } })"
+      >
+        {{ t("aiConfig.goProfiles") }}
+      </el-button>
+    </el-alert>
+    <SettingItem v-bind="item" />
+  </div>
 </template>

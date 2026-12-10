@@ -46,3 +46,6 @@ src/components/ReIcon/data/picker-candidates.json
 
 # animate.css 按需子集（scripts/gen-animate-subset.mjs 生成物，postinstall/prebuild 再生成）
 src/style/animate-subset.css
+
+# 视觉审计截图（本地留档；after/before 历史证据仍跟踪，新重录不入库）
+docs/design/screenshots

@@ -89,7 +89,10 @@ describe("useTaskExecution 产物下载", () => {
   it("导出产物走 exportRecordApi.download（http 层 blob 下载）", async () => {
     exportDownload.mockResolvedValue(undefined);
     const button = getDownloadButton();
-    await button.onClick({ row: { pk: "e-1", product_type: "export" } });
+    await button.onClick({
+      row: { pk: "e-1", product_type: "export" },
+      loading: { value: false }
+    } as never);
     expect(exportDownload).toHaveBeenCalledWith("e-1");
     expect(importDownload).not.toHaveBeenCalled();
   });
@@ -97,7 +100,10 @@ describe("useTaskExecution 产物下载", () => {
   it("导入产物走 importRecordApi.download", async () => {
     importDownload.mockResolvedValue(undefined);
     const button = getDownloadButton();
-    await button.onClick({ row: { pk: 7, product_type: "import" } });
+    await button.onClick({
+      row: { pk: 7, product_type: "import" },
+      loading: { value: false }
+    } as never);
     expect(importDownload).toHaveBeenCalledWith(7);
     expect(exportDownload).not.toHaveBeenCalled();
   });
@@ -106,7 +112,10 @@ describe("useTaskExecution 产物下载", () => {
     exportDownload.mockResolvedValue(undefined);
     const openSpy = vi.spyOn(window, "open").mockReturnValue(null);
     const button = getDownloadButton();
-    await button.onClick({ row: { pk: "t-1" } });
+    await button.onClick({
+      row: { pk: "t-1" },
+      loading: { value: false }
+    } as never);
     expect(exportDownload).toHaveBeenCalledWith("t-1");
     expect(openSpy).not.toHaveBeenCalled();
     openSpy.mockRestore();
@@ -116,7 +125,10 @@ describe("useTaskExecution 产物下载", () => {
     exportDownload.mockRejectedValue(new Error("blob json"));
     const button = getDownloadButton();
     await expect(
-      button.onClick({ row: { pk: "e-2", product_type: "export" } })
+      button.onClick({
+        row: { pk: "e-2", product_type: "export" },
+        loading: { value: false }
+      } as never)
     ).resolves.toBeUndefined();
   });
 });

@@ -74,6 +74,8 @@ export interface PanelActionItem {
   icon: Component;
   type?: PanelActionType;
   disabled?: () => boolean;
+  /** 执行中判定（响应式）：为真时按钮显示旋转加载指示并禁用点击 */
+  loading?: () => boolean;
   run: () => void;
 }
 

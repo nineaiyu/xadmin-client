@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { useI18n } from "vue-i18n";
 
-import type { NodeProgress } from "@/api/approval/approvalFlow";
+import type { BranchProgress, NodeProgress } from "@/api/approval/approvalFlow";
 import { statusTagProps, type StatusTagType } from "@/utils/dict";
 import { formatDateTime } from "@/utils/format";
 
@@ -30,6 +30,7 @@ type SummaryDetail = {
 const props = defineProps<{
   detail: SummaryDetail;
   nodeProgress: NodeProgress | null;
+  branchProgress: BranchProgress | null;
   progressCount: string;
   progressHint: string;
 }>();
@@ -61,6 +62,7 @@ const statusOf = (value?: DictValue) =>
         :key="
           String(statusOf(props.detail.status)?.value ?? props.detail.status)
         "
+        size="small"
       >
         {{
           statusOf(props.detail.status)?.label ??
@@ -123,6 +125,20 @@ const statusOf = (value?: DictValue) =>
           >{{ props.progressHint }}</span
         >
       </div>
+    </el-descriptions-item>
+    <el-descriptions-item
+      v-if="props.branchProgress"
+      :label="t('systemApprovalInstance.branchProgress')"
+      :span="2"
+    >
+      <el-tag type="info" size="small" data-testid="branch-progress-tag">
+        {{
+          t("systemApprovalInstance.branchProgressCount", {
+            done: props.branchProgress.done,
+            total: props.branchProgress.total
+          })
+        }}
+      </el-tag>
     </el-descriptions-item>
     <el-descriptions-item
       v-if="props.detail.reason"

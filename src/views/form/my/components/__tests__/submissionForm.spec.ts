@@ -70,17 +70,18 @@ const mountForm = (props: SubmissionFormProps) =>
 
 const payloadOf = (wrapper: ReturnType<typeof mountForm>) =>
   (
-    wrapper.vm as {
-      getPayload: () => { data: Record<string, unknown> };
+    Reflect.get(wrapper.vm, "getPayload") as () => {
+      data: Record<string, unknown>;
     }
-  ).getPayload().data;
+  )().data;
 
 const validateOf = (wrapper: ReturnType<typeof mountForm>) =>
   (
-    wrapper.vm as {
-      validateRequired: () => { key: string; label: string } | null;
-    }
-  ).validateRequired();
+    Reflect.get(wrapper.vm, "validateRequired") as () => {
+      key: string;
+      label: string;
+    } | null
+  )();
 
 describe("SubmissionForm 历史键裁剪", () => {
   it("编辑既有提交：formData 只保留当前 schema 的键，历史键不随载荷提交", async () => {

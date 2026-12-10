@@ -76,7 +76,14 @@ function initFromFlow() {
     key: item.key,
     type: item.type ?? "text",
     required: !!item.required,
-    options: (item.options ?? []).join(",")
+    options: (item.options ?? []).join(","),
+    dict: item.dict ?? "",
+    placeholder: item.placeholder ?? "",
+    maxLength: item.max_length ?? null,
+    min: item.min ?? null,
+    max: item.max ?? null,
+    multiple: !!item.multiple,
+    columns: (item.columns ?? []).map(column => ({ ...column }))
   }));
   nodes.value = (flow?.nodes ?? [])
     .slice()

@@ -18,16 +18,16 @@ describe("createTagsPreferences", () => {
     localStorage.clear();
   });
 
-  it("configure 键缺失时不抛错，回落默认值（chrome + 显示页签）", () => {
+  it("configure 键缺失时不抛错，回落默认值（smart + 显示页签）", () => {
     const { tagsStyle, hideTags } = createTagsPreferences();
-    expect(tagsStyle.value).toBe("chrome");
+    expect(tagsStyle.value).toBe("smart");
     expect(hideTags.value).toBe(false);
   });
 
-  it("字段缺失时空值兜底生效（tagsStyle 空串回落 chrome）", () => {
+  it("字段缺失时空值兜底生效（tagsStyle 空串回落 smart）", () => {
     storageLocal().setItem(KEY, { grey: false });
     const { tagsStyle, hideTags } = createTagsPreferences();
-    expect(tagsStyle.value).toBe("chrome");
+    expect(tagsStyle.value).toBe("smart");
     expect(hideTags.value).toBe(false);
   });
 
