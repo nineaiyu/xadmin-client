@@ -304,6 +304,17 @@ test("文档问答：多会话管理（新建/切换/重命名/删除）+ 复制
     timeout: 10_000
   });
 
+  // 记录提问所属会话的稳定标识：新建会话后列表按 updated_time 倒序变化，
+  // 不能按位置或标题截断文本取会话（标题在服务端可能被截断）
+  const originalConversation = page
+    .locator(
+      '[data-testid^="ai-conversation-"]:not([data-testid*="rename"]):not([data-testid*="delete"])'
+    )
+    .first();
+  const originalConversationId =
+    await originalConversation.getAttribute("data-testid");
+  expect(originalConversationId).toBeTruthy();
+
   // 新对话：创建新会话并选中（消息清空，但旧会话仍在列表）
   const conversationCountBefore = await page
     .locator(
@@ -324,12 +335,10 @@ test("文档问答：多会话管理（新建/切换/重命名/删除）+ 复制
     expect(count).toBeGreaterThan(conversationCountBefore);
   }).toPass({ timeout: 10_000 });
 
-  // 切回第一条会话：提问仍在（会话隔离的正向证明）
-  const firstConversation = page
-    .locator(
-      '[data-testid^="ai-conversation-"]:not([data-testid*="rename"]):not([data-testid*="delete"])'
-    )
-    .last();
+  // 切回提问所属会话：用事前记录的 testid，避免列表重排/标题截断导致点错
+  const firstConversation = page.locator(
+    `[data-testid="${originalConversationId}"]`
+  );
   await firstConversation.click();
   await expect(page.getByTestId("ai-messages")).toContainText(uniqueQuestion, {
     timeout: 15_000

@@ -252,3 +252,11 @@ async function onEditResend() {
     </div>
   </div>
 </template>
+
+<style scoped>
+/* a11y：link 型 danger 按钮使用标准 danger 色在浅底上对比度不足（小字号需 ≥4.5:1），
+   统一深一档，满足 WCAG AA。 */
+:deep(.el-button--danger.is-link) {
+  color: var(--el-color-danger-dark-2);
+}
+</style>

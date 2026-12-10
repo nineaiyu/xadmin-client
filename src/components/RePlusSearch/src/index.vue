@@ -87,39 +87,45 @@ watch(
       <el-tag type="primary">{{ value?.label }}</el-tag>
     </template>
     <template #empty>
-      <div :class="['pr-4', 'pl-4', deviceDetection() ? 'w-screen' : 'w-300']">
-        <RePlusPage
-          ref="tableRef"
-          :api="api"
-          :isTree="isTree"
-          :auth="{ list: true }"
-          :immediate="false"
-          :operation="false"
-          :pagination="defaultPagination"
-          :pureTableProps="{
-            adaptive: false,
-            height: 'clamp(260px, 44vh, 460px)',
-            rowStyle: rowStyle
-          }"
-          :tableBar="false"
-          :locale-name="localeName"
-          :selection="multiple"
-          :listColumnsFormat="listColumnsFormat"
-          :baseColumnsFormat="baseColumnsFormat"
-          :searchColumnsFormat="searchColumnsFormat"
-          @searchComplete="searchComplete"
-          @selectionChange="handleSelectionChange"
-          @rowClick="handleRowClick"
-        />
-      </div>
+      <div class="search-picker__panel">
+        <div class="search-picker__table">
+          <div
+            :class="['pr-4', 'pl-4', deviceDetection() ? 'w-screen' : 'w-300']"
+          >
+            <RePlusPage
+              ref="tableRef"
+              :api="api"
+              :isTree="isTree"
+              :auth="{ list: true }"
+              :immediate="false"
+              :operation="false"
+              :pagination="defaultPagination"
+              :pureTableProps="{
+                adaptive: false,
+                height: 'clamp(260px, 44vh, 460px)',
+                rowStyle: rowStyle
+              }"
+              :tableBar="false"
+              :locale-name="localeName"
+              :selection="multiple"
+              :listColumnsFormat="listColumnsFormat"
+              :baseColumnsFormat="baseColumnsFormat"
+              :searchColumnsFormat="searchColumnsFormat"
+              @searchComplete="searchComplete"
+              @selectionChange="handleSelectionChange"
+              @rowClick="handleRowClick"
+            />
+          </div>
+        </div>
 
-      <div class="search-picker__footer">
-        <span class="text-xs text-(--el-text-color-secondary)">
-          {{ t("labels.selectedCount", { count: selectedCount }) }}
-        </span>
-        <el-button type="primary" size="small" @click="onSure">
-          {{ t("labels.sure") }}
-        </el-button>
+        <div class="search-picker__footer">
+          <span class="text-xs text-(--el-text-color-secondary)">
+            {{ t("labels.selectedCount", { count: selectedCount }) }}
+          </span>
+          <el-button type="primary" size="small" @click="onSure">
+            {{ t("labels.sure") }}
+          </el-button>
+        </div>
       </div>
     </template>
   </el-select>
@@ -133,9 +139,25 @@ watch(
   margin: 0;
 }
 
+/* 浮层内约束高度：表格区滚动、底栏常驻，避免选择器在大表单/小视口下把
+   「确定」按钮顶出视口（webkit 与 chromium 均复现）。 */
+.search-picker__panel {
+  display: flex;
+  flex-direction: column;
+  max-height: min(42vh, 360px);
+  overflow: hidden;
+}
+
+.search-picker__table {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
 /* 底栏：已选数量 + 确定（替换旧版绝对定位浮钮，不再压住表格/分页） */
 .search-picker__footer {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: space-between;
   padding: var(--space-2) var(--space-4) var(--space-3);
