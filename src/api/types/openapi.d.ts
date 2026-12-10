@@ -15652,6 +15652,18 @@ export interface components {
             /** 节点名称 */
             name: string;
             /**
+             * 节点类型
+             * @description null
+             * @default {
+             *       "label": "审批节点",
+             *       "value": "approval"
+             *     }
+             */
+            node_type: {
+                label?: string;
+                value?: string;
+            };
+            /**
              * 节点顺序
              * @default 1
              */
@@ -15725,6 +15737,10 @@ export interface components {
              * @description 当前用户在当前节点的待办任务（仅 PENDING 实例有意义；非待办返回 null）。
              */
             readonly my_task: unknown;
+            /** 发起人自选审批人 */
+            node_assignees?: {
+                [key: string]: unknown;
+            };
             /**
              * Id
              * Format: uuid
@@ -18656,6 +18672,7 @@ export interface components {
             readonly pk: string;
             /** 表单 Schema 版本 */
             readonly schema_version: number;
+            readonly select_nodes: unknown[];
             /**
              * Status
              * @description null
@@ -34002,13 +34019,23 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
-                "application/json": components["schemas"]["DynamicFormSubmission"];
-                "application/x-www-form-urlencoded": components["schemas"]["DynamicFormSubmission"];
-                "multipart/form-data": components["schemas"]["DynamicFormSubmission"];
-                "text/csv": components["schemas"]["DynamicFormSubmission"];
-                "text/xlsx": components["schemas"]["DynamicFormSubmission"];
+                "application/json": {
+                    node_assignees?: Record<string, never>;
+                };
+                "application/x-www-form-urlencoded": {
+                    node_assignees?: Record<string, never>;
+                };
+                "multipart/form-data": {
+                    node_assignees?: Record<string, never>;
+                };
+                "text/csv": {
+                    node_assignees?: Record<string, never>;
+                };
+                "text/xlsx": {
+                    node_assignees?: Record<string, never>;
+                };
             };
         };
         responses: {
@@ -34041,18 +34068,23 @@ export interface operations {
             content: {
                 "application/json": {
                     data?: Record<string, never>;
+                    node_assignees?: Record<string, never>;
                 };
                 "application/x-www-form-urlencoded": {
                     data?: Record<string, never>;
+                    node_assignees?: Record<string, never>;
                 };
                 "multipart/form-data": {
                     data?: Record<string, never>;
+                    node_assignees?: Record<string, never>;
                 };
                 "text/csv": {
                     data?: Record<string, never>;
+                    node_assignees?: Record<string, never>;
                 };
                 "text/xlsx": {
                     data?: Record<string, never>;
+                    node_assignees?: Record<string, never>;
                 };
             };
         };
