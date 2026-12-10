@@ -115,11 +115,13 @@ test("流程审批详情：展示关联业务对象（请假单）", async ({ pa
   const token = await getAccessToken(page);
   const headers = { Authorization: `Bearer ${token}` };
   const suffix = Date.now();
-  // 请假日期在 2035 年内按毫秒递增取点：实例标题含该日期，既用于稳定定位行，
+  // 请假日期在 2035 起 20 年窗口内按毫秒取点：实例标题含该日期，既用于稳定定位行，
   // 也规避与其它用例/残留数据的请假重叠校验（注意不能用位运算：Date.now()
-  // 超 32 位会被截断成负数，曾导致非法日期）
+  // 超 32 位会被截断成负数，曾导致非法日期）。窗口取 7300 天而非 330 天：
+  // 双浏览器共享库时两轮 suffix 差恰为取模倍数的概率从 1/330 降到 1/7300，
+  // 避免 chromium / webkit 因落到同一天被判区间重叠。
   const dateCursor = new Date(Date.UTC(2035, 0, 1));
-  dateCursor.setUTCDate(dateCursor.getUTCDate() + (suffix % 330));
+  dateCursor.setUTCDate(dateCursor.getUTCDate() + (suffix % 7300));
   const startDate = dateCursor.toISOString().slice(0, 10);
   let flowPk = "";
   let ownsFlow = false;
@@ -265,8 +267,20 @@ test("流程审批详情：展示关联业务对象（请假单）", async ({ pa
         .catch(() => undefined);
     }
     if (leavePk) {
-      await page.request
-        .delete(`${BACKEND_URL}/api/approval/leaves/${leavePk}`, { headers })
+      // 取消实例后业务单状态回写与删除存在极短竞态（delete 偶发 400「仍挂实例」）：
+      // poll 带间隔重试，避免残留请假单让后续运行的区间校验判重叠；失败不阻断其余清理。
+      await expect
+        .poll(
+          () =>
+            page.request
+              .delete(`${BACKEND_URL}/api/approval/leaves/${leavePk}`, {
+                headers
+              })
+              .then(res => res.ok())
+              .catch(() => false),
+          { timeout: 5_000 }
+        )
+        .toBe(true)
         .catch(() => undefined);
     }
     if (configPk) {
