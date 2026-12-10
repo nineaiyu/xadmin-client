@@ -67,13 +67,18 @@ const COLLECT_VIOLATIONS = () => {
 };
 
 const readViolations = (page: Page) =>
-  page.evaluate(
-    () =>
-      window as unknown as {
-        __cspViolations: Violation[];
-        __cspDocumentId: string;
-      }
-  );
+  page.evaluate(() => {
+    // 只回传可序列化的普通对象：直接返回 window 时自定义属性不会随序列化过桥，
+    // 调用方会拿到 undefined（Playwright evaluate 的 Window 序列化边界）。
+    const target = window as unknown as {
+      __cspViolations?: Violation[];
+      __cspDocumentId?: string;
+    };
+    return {
+      violations: target.__cspViolations ?? [],
+      documentId: target.__cspDocumentId ?? ""
+    };
+  });
 
 /** 核心页面清单：覆盖外壳资源、列表页、图表、WS、富文本、设计器 */
 const PAGES: Array<{ name: string; dirs: string[]; path: string }> = [
@@ -118,8 +123,7 @@ test("页面层 CSP：核心页面零违规 + 探针负对照命中", async ({ p
   let seen = 0;
   let lastDocument = "";
   const record = async (name: string) => {
-    const { __cspViolations: all, __cspDocumentId: documentId } =
-      await readViolations(page);
+    const { violations: all, documentId } = await readViolations(page);
     // 新文档（整页导航）会重建违规数组：游标归零；同文档的 SPA 导航不得归零，
     // 否则会把前序页面的违规重复计入当前页（归属错配）
     if (documentId !== lastDocument) {
@@ -212,7 +216,7 @@ test("页面层 CSP：核心页面零违规 + 探针负对照命中", async ({ p
   await page.goto("/__csp_probe");
   const report = await reportReceived;
   expect(report.status(), "页面层 report-uri 未达后端（期望 204）").toBe(204);
-  const probe = (await readViolations(page)).__cspViolations;
+  const probe = (await readViolations(page)).violations;
   const probeRan = await page.evaluate(
     () => (window as unknown as { __cspProbeRan?: boolean }).__cspProbeRan
   );
