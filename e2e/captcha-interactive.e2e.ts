@@ -122,23 +122,27 @@ async function readChallenge(page: Page) {
 
 /** 等待元素位置稳定：弹窗动画/布局抖动期间取到的坐标会让 pointerdown 落空 */
 async function stableBox(locator: Locator, timeout = 3_000) {
-  const page = locator.page();
-  const deadline = Date.now() + timeout;
+  // 两次采样一致才算稳定（自动重试间隔，不引入盲等）
   let last = await locator.boundingBox();
-  while (Date.now() < deadline) {
-    await page.waitForTimeout(60);
-    const next = await locator.boundingBox();
-    if (
-      last &&
-      next &&
-      Math.abs(next.x - last.x) < 0.5 &&
-      Math.abs(next.y - last.y) < 0.5
-    ) {
-      return next;
-    }
-    last = next;
-  }
-  return last;
+  let settled = last;
+  await expect
+    .poll(
+      async () => {
+        const next = await locator.boundingBox();
+        const stable =
+          !!last &&
+          !!next &&
+          Math.abs(next.x - last.x) < 0.5 &&
+          Math.abs(next.y - last.y) < 0.5;
+        last = next;
+        settled = next;
+        return stable;
+      },
+      { timeout, intervals: [80, 120, 200] }
+    )
+    .toBe(true)
+    .catch(() => undefined);
+  return settled;
 }
 
 /** 拖动滑块到指定比例（0~1）；先停顿 120ms 保证轨迹时长下限 */
@@ -157,10 +161,9 @@ async function dragSlider(page: Page, fraction: number) {
   const startX = handleBox.x + handleBox.width / 2;
   const y = handleBox.y + handleBox.height / 2;
   const targetX = startX + Math.max(0, Math.min(fraction, 1)) * maxMove;
-  // 先 hover 让指针进入手柄并等待挂载/动画收敛，再按下：
+  // 先 hover 让指针进入手柄并等待其稳定，再按下：
   // Linux webkit 高负载下直接 move+down 偶发 pointerdown 落空（拼块原地不动，偏差 ~0.5）
   await handle.hover();
-  await page.waitForTimeout(80);
   await page.mouse.move(startX, y);
   await page.mouse.down();
   await page.waitForTimeout(180);
