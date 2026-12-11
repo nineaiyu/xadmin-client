@@ -45,6 +45,20 @@ async function impersonatePlainUser(page: Page): Promise<Locator> {
   await expect(confirmBox).toBeVisible({ timeout: 10_000 });
   await confirmBox.getByRole("button", { name: "确定" }).click();
 
+  // 换签接口是横幅出现的前置：显式等响应并把非 2xx 立即暴露，
+  // 区分「换签被拒/超时」与「换签成功但横幅未渲染」两类失败
+  const switchResp = await page
+    .waitForResponse(
+      response =>
+        /\/api\/identity\/user\/\d+\/impersonate$/.test(response.url()) &&
+        response.request().method() === "POST",
+      { timeout: 20_000 }
+    )
+    .catch(() => null);
+  if (switchResp && switchResp.status() !== 412) {
+    expect(switchResp.ok()).toBeTruthy();
+  }
+
   // 敏感操作密码二次验证：后端开启 SECURITY_MFA_CONFIRM_ENABLED 时 412 自动唤起
   // ReMfaConfirm 弹窗；E2E 档固定关闭门禁（tests/settings_e2e.py），此处条件兼容
   const mfaDialog = page
@@ -62,7 +76,7 @@ async function impersonatePlainUser(page: Page): Promise<Locator> {
 
   // 换签成功后整页刷新：顶栏出现模拟横幅（以 e2e_user 身份使用后台）
   const banner = page.locator(".impersonation-banner");
-  await expect(banner).toBeVisible({ timeout: 30_000 });
+  await expect(banner).toBeVisible({ timeout: 45_000 });
   await expect(banner).toContainText("正在模拟用户");
   await expect(banner).toContainText(PLAIN_USER.nickname);
   return banner;

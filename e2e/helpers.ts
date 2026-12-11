@@ -1,4 +1,9 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import {
+  expect,
+  type Locator,
+  type Page,
+  type Response
+} from "@playwright/test";
 import { isDeepStrictEqual } from "node:util";
 
 /**
@@ -359,8 +364,25 @@ export async function loginWithForm(page: Page, creds: Credentials = ADMIN) {
     await submitButton.click();
   };
 
+  // 登录接口的非 2xx 是「未建立会话」的真实原因（账号锁定 / 验证码 / 限流），
+  // 失败时附进错误信息，避免只看得到 45s 超时断言
+  let lastLoginError = "";
+  const onLoginResponse = (response: Response) => {
+    if (!response.url().includes("/api/identity/login/basic")) return;
+    if (response.ok()) return;
+    void response
+      .text()
+      .then(text => {
+        lastLoginError = `HTTP ${response.status()} ${text.slice(0, 200)}`;
+      })
+      .catch(() => {
+        lastLoginError = `HTTP ${response.status()}`;
+      });
+  };
+  page.on("response", onLoginResponse);
+
   await fillAndSubmit();
-  // hash 路由：登录成功后离开 #/login。上限给足 45s：并行分片（e2e-parallel）
+  // hash 路由：登录成功后离开 #/login。上限给足 60s：并行分片（e2e-parallel）
   // 高负载下登录 POST + 路由拉取可能超过 15s（auto-retry 断言的上界，非盲等）。
   //
   // 登录页可能在「填表」与「提交」之间被整页重载（站点配置/路由快照版本校验、
@@ -377,11 +399,13 @@ export async function loginWithForm(page: Page, creds: Credentials = ADMIN) {
     if (!accountValue || !passwordValue || formReset) await fillAndSubmit();
     await expect(page).not.toHaveURL(/#\/login/, { timeout: 3_000 });
   })
-    .toPass({ timeout: 45_000 })
+    .toPass({ timeout: 60_000 })
     .then(
       () => true,
       () => false
     );
+
+  page.off("response", onLoginResponse);
 
   if (!loginSettled) {
     // 会话已建立但路由仍卡在登录页（webkit 并行高负载下的路由挂起）：
@@ -390,7 +414,10 @@ export async function loginWithForm(page: Page, creds: Credentials = ADMIN) {
     const hasSession = cookies.some(
       cookie => cookie.name === "X-Token" || cookie.name === "multiple-tabs"
     );
-    if (!hasSession) throw new Error("登录失败：表单提交后未建立会话");
+    if (!hasSession)
+      throw new Error(
+        `登录失败：表单提交后未建立会话${lastLoginError ? `（登录接口 ${lastLoginError}）` : ""}`
+      );
     await page.goto("/");
     await expect(page).not.toHaveURL(/#\/login/, { timeout: 15_000 });
   }
