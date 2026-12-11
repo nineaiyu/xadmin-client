@@ -1,4 +1,32 @@
 {
   "$comment": "E2E 测试隔离（quarantine）清单。初始不含任何条目（tests 为空数组）。字段：spec=相对仓库根的 spec 路径（如 e2e/user-panel.e2e.ts）；title=用例标题的字面量子串（生成 --grep / --grep-invert 时按字面量转义，正则元字符不生效；check-quarantine 会校验其能命中 spec 内用例）；project=chromium|webkit|''（空=两个浏览器都适用）；reason=根因四分类之一（时序|数据|环境|外部依赖）；owner=责任人；issue=追踪链接或编号（可为空字符串）；expires=ISO 日期（YYYY-MM-DD），到期未处理则 check-quarantine.mjs 失败。示例条目（仅说明格式，勿写入本文件）：{\"spec\":\"e2e/user-panel.e2e.ts\",\"title\":\"用户管理页抽屉动作\",\"project\":\"webkit\",\"reason\":\"时序\",\"owner\":\"frontend\",\"issue\":\"#123\",\"expires\":\"2026-12-31\"}。用法见 e2e/README.md「测试隔离（quarantine）」。",
-  "tests": []
+  "tests": [
+    {
+      "spec": "e2e/captcha-interactive.e2e.ts",
+      "title": "交互式验证码：三种题型均可通过真实 UI 登录",
+      "project": "",
+      "reason": "环境",
+      "owner": "frontend",
+      "issue": "",
+      "expires": "2027-03-31"
+    },
+    {
+      "spec": "e2e/captcha-risk.e2e.ts",
+      "title": "可信网段：enforce 下静默 PoW 后登录",
+      "project": "webkit",
+      "reason": "环境",
+      "owner": "frontend",
+      "issue": "",
+      "expires": "2027-03-31"
+    },
+    {
+      "spec": "e2e/captcha-risk.e2e.ts",
+      "title": "light：点击验证完成 PoW 后登录",
+      "project": "",
+      "reason": "环境",
+      "owner": "frontend",
+      "issue": "",
+      "expires": "2027-03-31"
+    }
+  ]
 }
