@@ -44,6 +44,7 @@ import {
   getToken,
   hasSession,
   isCookieAuthSession,
+  isSecureCookieOrigin,
   multipleTabsKey,
   remoteAccessToken,
   removeToken,
@@ -208,10 +209,19 @@ describe("认证 Cookie 的 Secure 属性", () => {
     });
   }
 
-  it("默认按页面上下文判定：安全上下文带上 Secure", () => {
+  it("Secure 口径：只有 https 页面才带 Secure", () => {
+    expect(isSecureCookieOrigin(true, "https:")).toBe(true);
+    // http://localhost 属于安全上下文，但 WebKit（Linux/libsoup）按 cookie 规范
+    // 拒收 Secure Cookie：E2E 里 Chromium 放行 localhost 例外、WebKit 直接丢 Cookie，
+    // 表现为「登录 200 但会话不落地」（routes/userinfo 401、模拟换签后 refresh 401）
+    expect(isSecureCookieOrigin(true, "http:")).toBe(false);
+    expect(isSecureCookieOrigin(false, "https:")).toBe(false);
+  });
+
+  it("http://localhost（安全上下文但非 https）不带 Secure", () => {
     mockSecureContext(true);
-    setAccessToken("token-secure");
-    expect(lastSetAttributes().secure).toBe(true);
+    setAccessToken("token-localhost");
+    expect(lastSetAttributes().secure).toBe(false);
   });
 
   it("默认按页面上下文判定：非安全上下文（内网 HTTP）不带 Secure", () => {
