@@ -113,6 +113,35 @@ async function configure(page: Page, risk: object) {
   });
   await patchSetting(page, "/api/settings/captcha/risk", risk);
   await waitForFlow(page, "adaptive");
+  // 配置热更经广播异步落地：读回服务端值确认「启用 + 题型包含 wordorder」都已生效，
+  // 否则 challenge 可能落在旧快照上按「未启用/题型为空」返回 400 captcha_invalid
+  await expect
+    .poll(
+      async () => {
+        const general = await page.request.get(
+          `${FRONT_URL}/api/settings/captcha/general`
+        );
+        const interactive = await page.request.get(
+          `${FRONT_URL}/api/settings/captcha/interactive`
+        );
+        const g = (
+          (await general.json().catch(() => ({}))) as {
+            data?: { CAPTCHA_ENABLED?: boolean };
+          }
+        )?.data;
+        const i = (
+          (await interactive.json().catch(() => ({}))) as {
+            data?: { CAPTCHA_ENABLED_TYPES?: string[] };
+          }
+        )?.data;
+        return {
+          enabled: g?.CAPTCHA_ENABLED === true,
+          hasWord: (i?.CAPTCHA_ENABLED_TYPES ?? []).includes("wordorder")
+        };
+      },
+      { timeout: 15_000 }
+    )
+    .toEqual({ enabled: true, hasWord: true });
 }
 
 async function restoreCaptchaSettings(
@@ -167,7 +196,11 @@ test.describe("验证码风险分级 enforce", () => {
     await configure(page, {
       CAPTCHA_RISK_MODE: "enforce",
       CAPTCHA_RISK_TRUST_PRIVATE_NETWORKS: false,
-      CAPTCHA_FAIL_STEP: "1,8,20"
+      CAPTCHA_FAIL_STEP: "1,8,20",
+      // 本用例只验证「失败阶梯强制难题」：高风险环境信号在不同浏览器/平台
+      // 组合下可能直接落 deny（challenge 400 captcha_invalid）。只抬高 deny
+      // 阈值，保持其余档位按默认分布，首题仍为交互式 wordorder
+      CAPTCHA_RISK_T_DENY: 99
     });
 
     const riskyEnv = { ...ENV, webdriver: true, timezone: "Not/AZone" };
@@ -184,7 +217,11 @@ test.describe("验证码风险分级 enforce", () => {
       },
       PLAIN_HEADERS
     );
-    expect(first.ok()).toBeTruthy();
+    if (!first.ok()) {
+      throw new Error(
+        `challenge 失败: HTTP ${first.status()} ${(await first.text()).slice(0, 300)}`
+      );
+    }
     const firstData = (await first.json()).data;
     expect(firstData.type).toBe("wordorder");
 
@@ -216,7 +253,11 @@ test.describe("验证码风险分级 enforce", () => {
       body,
       PLAIN_HEADERS
     );
-    expect(failed.ok()).toBeTruthy();
+    if (!failed.ok()) {
+      throw new Error(
+        `verify 失败: HTTP ${failed.status()} ${(await failed.text()).slice(0, 300)}`
+      );
+    }
     expect((await failed.json()).data.passed).toBe(false);
 
     // 干净环境本身是 0 分（allow）；阶梯第一档必须把它抬成 hard
@@ -231,7 +272,11 @@ test.describe("验证码风险分级 enforce", () => {
       },
       PLAIN_HEADERS
     );
-    expect(next.ok()).toBeTruthy();
+    if (!next.ok()) {
+      throw new Error(
+        `第二次 challenge 失败: HTTP ${next.status()} ${(await next.text()).slice(0, 300)}`
+      );
+    }
     const nextData = (await next.json()).data;
     expect(nextData.type).toBe("wordorder");
   });
