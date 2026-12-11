@@ -1863,7 +1863,10 @@ test.describe("布局偏好（面板实时生效）", () => {
         w.__observer?.disconnect();
         const record = () => {
           const el = document.getElementById("app-progress");
-          if (el) w.__progressSamples.push(getComputedStyle(el).opacity);
+          // 取内联 style.opacity（意图值）而非 getComputedStyle：opacity 带 200ms
+          // transition，路由命中缓存时 start→done 落在同一任务里，computed 值始终
+          // 停在过渡起点 0，会把「已点亮」误判成未点亮（main 快机器实测 3 连挂）
+          if (el) w.__progressSamples.push(el.style.opacity || "none");
           // 只认内容区自身的 loading 遮罩（页内表格等组件的 loading 挂在更深处）
           if (
             document.querySelector(
