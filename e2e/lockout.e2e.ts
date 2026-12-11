@@ -70,6 +70,7 @@ test("账号锁定后，界面正确密码登录同样被拒并提示锁定", as
 });
 
 test("对照：正常账号不受锁定影响", async ({ page }) => {
-  await login(page, PLAIN_USER);
+  // 真实表单登录：本用例验证「登录接口未被锁定」，会话复用会绕过登录链路
+  await login(page, PLAIN_USER, { fresh: true });
   await expect(page).not.toHaveURL(/#\/login/);
 });
