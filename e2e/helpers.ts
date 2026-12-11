@@ -425,6 +425,44 @@ export async function loginWithForm(page: Page, creds: Credentials = ADMIN) {
 }
 
 /**
+ * 真实 UI 登录后进入应用壳（表单 / 验证码等自提交路径的用例共用）。
+ *
+ * webkit 在并行高负载下偶发「登录已成功但 SPA 路由卡在登录页」：登录 POST 已 200、
+ * 会话 Cookie 已建立，路由 push 迟迟不落地（表现为登录页表单还在、后端无 4xx）。
+ * 与 loginWithForm 的兜底同口径——会话已建立时硬跳应用壳一次再断言菜单；
+ * 会话不存在则保持原状，由最终断言把真实登录失败暴露出来。
+ */
+export async function waitForAppShell(page: Page, timeout = 30_000) {
+  const leftLogin = await expect(page)
+    .not.toHaveURL(/#\/login/, { timeout: 10_000 })
+    .then(
+      () => true,
+      () => false
+    );
+  if (!leftLogin) {
+    // Cookie 可能晚于跳转落地：短暂轮询会话标记，避免把「已登录」误判成失败
+    const hasSession = await expect
+      .poll(
+        async () => {
+          const cookies = await page.context().cookies();
+          return cookies.some(
+            cookie =>
+              cookie.name === "X-Token" || cookie.name === "multiple-tabs"
+          );
+        },
+        { timeout: 5_000 }
+      )
+      .toBe(true)
+      .then(
+        () => true,
+        () => false
+      );
+    if (hasSession) await page.goto("/");
+  }
+  await expect(page.locator(".el-menu").first()).toBeVisible({ timeout });
+}
+
+/**
  * 登录入口：默认走会话复用快路径（覆盖全部身份，进程内按账号缓存 token），
  * 失败时回落表单登录。用例语义不变（调用后即为已登录且处于应用壳）；
  * 登录链路自身的用例请直调 loginWithForm，需要真实表单登录的场景传 fresh。

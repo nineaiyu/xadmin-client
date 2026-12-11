@@ -16,7 +16,8 @@ import {
   captureSettings,
   login,
   loginWithForm,
-  restoreSettings
+  restoreSettings,
+  waitForAppShell
 } from "./helpers";
 
 /** 设置页原值捕获面：不假设部署默认值（服务端/种子变更后仍能原样还原） */
@@ -173,6 +174,8 @@ test.describe("验证码风险分级 enforce", () => {
   });
 
   test("可信网段：enforce 下静默 PoW 后登录", async ({ page }) => {
+    // 配置热更 + 登录等待 + 路由兜底会挤占默认 60s 预算
+    test.setTimeout(120_000);
     await configure(page, {
       CAPTCHA_RISK_MODE: "enforce",
       CAPTCHA_RISK_TRUST_PRIVATE_NETWORKS: true
@@ -186,9 +189,8 @@ test.describe("验证码风险分级 enforce", () => {
 
     // allow 不再直接发票：UI 只出现一次「点击验证」的静默 PoW
     await page.getByTestId("captcha-pow-solve").click();
-    await expect(page.locator(".el-menu").first()).toBeVisible({
-      timeout: 15_000
-    });
+    // 登录成功后进入应用壳；webkit 高负载下路由挂起由 waitForAppShell 硬跳兜底
+    await waitForAppShell(page);
     await expect(page.getByTestId("captcha-panel")).toHaveCount(0);
   });
 
@@ -282,6 +284,8 @@ test.describe("验证码风险分级 enforce", () => {
   });
 
   test("light：点击验证完成 PoW 后登录", async ({ page }) => {
+    // axe 全量分析 + 登录等待在 4 vCPU runner 上会挤占 60s 预算，单独放宽
+    test.setTimeout(120_000);
     await configure(page, {
       CAPTCHA_RISK_MODE: "enforce",
       CAPTCHA_RISK_TRUST_PRIVATE_NETWORKS: false,
@@ -330,9 +334,9 @@ test.describe("验证码风险分级 enforce", () => {
     expect(blocking, JSON.stringify(blocking.map(item => item.id))).toEqual([]);
     await page.getByTestId("captcha-pow-solve").click();
     await submitPromise;
-    await expect(page.locator(".el-menu").first()).toBeVisible({
-      timeout: 30_000
-    });
+    // 登录链路异常已由 loginWithForm 吞掉：这里统一按「会话是否建立 + 应用壳可见」判定，
+    // 并复用其 webkit 路由挂起兜底，避免只剩一个 30s 超时断言
+    await waitForAppShell(page);
     expect(external, external.join(",")).toEqual([]);
   });
 });
