@@ -16,6 +16,8 @@
  *   E2E_FRONT_PORT    前端起始端口（默认 8848，第 i 路使用 +i*2）
  *   E2E_STUB_LLM_PORT 桩 LLM 起始端口（默认 18897，第 i 路使用 +i*2，避开偶数段的后端端口）
  *   E2E_NO_KILL=1     跳过启动前清理端口（CI 全新无残留，或自行管理端口）
+ *   E2E_SHARD_INDEX   只跑指定分片（0 起），供 CI matrix 每 job 跑一片；
+ *                     总片数仍由 E2E_PARALLEL 决定（分片文件集合与整批一致）
  */
 import { spawn, execSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -29,6 +31,29 @@ if (!Number.isInteger(total) || total < 1) {
   );
   process.exit(2);
 }
+
+// matrix 单分片模式：只跑指定一片（0 起）。分片文件集合仍按 total 计算，
+// 保证与整批跑法完全一致；CI 侧每个 matrix job 独占一台 runner，
+// 避免单机 4 分片并发把 4 vCPU 打爆（后端拒连、浏览器被杀 → 连锁登录失败）。
+const shardIndexRaw = process.env.E2E_SHARD_INDEX;
+const shardIndex =
+  shardIndexRaw === undefined || shardIndexRaw === ""
+    ? undefined
+    : Number(shardIndexRaw);
+if (
+  shardIndex !== undefined &&
+  (!Number.isInteger(shardIndex) || shardIndex < 0 || shardIndex >= total)
+) {
+  console.error(
+    `[e2e-parallel] E2E_SHARD_INDEX 非法: ${shardIndexRaw}（需 0..${total - 1}，配合 E2E_PARALLEL=${total}）`
+  );
+  process.exit(2);
+}
+/** 本次实际执行的分片下标：整批模式=全部；matrix 单分片模式=仅指定片 */
+const activeShards =
+  shardIndex === undefined
+    ? Array.from({ length: total }, (_, i) => i)
+    : [shardIndex];
 
 const baseApi = Number(process.env.E2E_API_PORT ?? "18896");
 const baseFront = Number(process.env.E2E_FRONT_PORT ?? "8848");
@@ -56,7 +81,7 @@ function freePort(port) {
   }
 }
 if (process.env.E2E_NO_KILL !== "1") {
-  for (let i = 0; i < total; i++) {
+  for (const i of activeShards) {
     freePort(baseApi + i * 2);
     freePort(baseFront + i * 2);
     freePort(baseStub + i * 2);
@@ -238,7 +263,7 @@ if (process.env.E2E_PLAN_ONLY === "1") {
 }
 
 const startedAt = Date.now();
-const jobs = Array.from({ length: total }, (_, i) => {
+const jobs = activeShards.map(i => {
   const env = {
     ...process.env,
     E2E_API_PORT: String(baseApi + i * 2),
@@ -295,20 +320,21 @@ const totalSeconds = (Date.now() - startedAt) / 1000;
 // run 结束后兜底清理本并行段端口：playwright 偶发不会回收 webServer（残留 daphne/vite），
 // 留到下次会撞 reuseExistingServer=false 的 "already used"，故对称清理一次
 if (process.env.E2E_NO_KILL !== "1") {
-  for (let i = 0; i < total; i++) {
+  for (const i of activeShards) {
     freePort(baseApi + i * 2);
     freePort(baseFront + i * 2);
     freePort(baseStub + i * 2);
   }
 }
 
-results.forEach((result, i) =>
+results.forEach((result, idx) => {
+  const i = activeShards[idx];
   console.log(
     `[e2e-parallel] shard ${i + 1}/${total} 用时 ${result.seconds.toFixed(1)}s（exit=${result.code}）`
-  )
-);
+  );
+});
 console.log(
-  `[e2e-parallel] 总用时 ${totalSeconds.toFixed(1)}s（env=${ENV_KEY}, shards=${total}）`
+  `[e2e-parallel] 总用时 ${totalSeconds.toFixed(1)}s（env=${ENV_KEY}, shards=${total}, ran=${activeShards.map(i => i + 1).join(",")}）`
 );
 
 const failed = results.filter(result => result.code !== 0);
@@ -317,4 +343,5 @@ if (failed.length > 0) {
   process.exit(1);
 }
 
-checkDurationBudget(totalSeconds);
+// matrix 单分片模式只跑一片：总时长与「整批 N 片」基线不可比，跳过预算比对
+if (shardIndex === undefined) checkDurationBudget(totalSeconds);

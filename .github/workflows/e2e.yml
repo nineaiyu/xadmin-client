@@ -192,7 +192,7 @@ jobs:
           retention-days: 7
 
   e2e:
-    name: Full (chromium + webkit)
+    name: Full (chromium + webkit) shard ${{ matrix.shard }}
     needs: smoke
     # dev push 只吃 smoke 反馈；全量留给 PR、main、夜间与手动，避免阻塞日常提交
     if: >-
@@ -200,6 +200,15 @@ jobs:
       github.ref == 'refs/heads/main' ||
       github.event_name == 'workflow_dispatch' ||
       github.event_name == 'schedule'
+    # 分片拆 matrix：每个 job 独占一台 runner（含独立 PG service），四片真正并行。
+    # 此前单 job 内 4 路并发会在 4 vCPU runner 上同时拉起 4 套前端/后端/双浏览器，
+    # 内存与 CPU 打爆后出现后端拒连、浏览器被杀，连锁报「登录失败：表单提交后未建立会话」
+    # （2026-12-11 实测单 job 2h10m / 25 failed）；拆 matrix 后总时长≈最慢分片。
+    strategy:
+      # 某片失败不取消其余片：一次拿到全部失败现场
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -229,6 +238,9 @@ jobs:
       # playwright-report/；json 供抖动榜单解析，各 shard 经
       # PLAYWRIGHT_JSON_OUTPUT_DIR/NAME 输出到独立文件（scripts/e2e-parallel.mjs）
       E2E_PARALLEL: "4"
+      # 本 matrix job 只跑自己那一片（分片文件集合仍按总片数 4 计算，
+      # 与整批跑法一致；时长预算在单分片模式下自动跳过）
+      E2E_SHARD_INDEX: ${{ matrix.shard }}
       E2E_JSON_REPORT: "1"
     steps:
       - name: Checkout client repository
@@ -240,7 +252,7 @@ jobs:
       - name: Setup E2E environment
         uses: ./.github/actions/e2e-setup
 
-      - name: Run full E2E (parallel shards)
+      - name: Run full E2E (shard ${{ matrix.shard }})
         run: pnpm test:e2e:parallel --reporter=list,json
 
       - name: Flaky ranking (parse JSON → step summary)
@@ -256,9 +268,9 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         if: always()
-        name: Upload full report
+        name: Upload full report (shard ${{ matrix.shard }})
         with:
-          name: playwright-report-full
+          name: playwright-report-full-shard-${{ matrix.shard }}
           # 分片跑的失败现场写在各自 --output 目录（test-results-shard-N），
           # 只传 test-results/ 会丢掉截图与 error-context（曾是 CI-only 失败无法
           # 定位的根因之一：唯一可下载的产物里只有 JSON 报告）
