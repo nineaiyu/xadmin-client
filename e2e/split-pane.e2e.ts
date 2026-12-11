@@ -97,6 +97,12 @@ test("分栏拖拽持久化、刷新保持与重置", async ({ page }) => {
   await openMenuPath(page, ["系统管理"], "/system/user/index");
 
   const resizer = page.locator(".splitter-pane-resizer");
+  // 重置按钮（分隔条中央 18px 图标）：点击必须命中它，mousedown 起点才会被判为
+  // 「点击重置」。裸 mouse.click(box 中心) 在 webkit 高负载下会偏出这 18px 命中面，
+  // 表现为连点 30s 宽度不回落（main 实测 3 连挂），故统一用元素定位点击。
+  const resetBtn = page
+    .locator(".splitter-pane-resizer .splitter-reset-btn")
+    .first();
   await expect(resizer).toBeVisible({ timeout: 15_000 });
   await waitListLoaded(page);
 
@@ -163,12 +169,12 @@ test("分栏拖拽持久化、刷新保持与重置", async ({ page }) => {
     .toBeGreaterThan(35);
   expect(await leftPanePercent(page)).toBeLessThan(45);
 
-  // ---- 双击分隔条重置回默认 20% ----
+  // ---- 双击重置按钮回默认 20% ----
   // 双击的两次 click 之间存在重排：第一次 click 触发重置后分隔条跳回左侧，第二次
   // click 落到重排后的表格数据列上；若命中用户名列（用户抽屉入口）会误开抽屉，
   // 其遮罩层吞掉后续分隔条拖拽（elementFromPoint 命中 .el-overlay）。这里显式关闭
   // 可能的误开抽屉，保证后续步骤在无遮罩状态下进行（详见 e2e/README 陷阱表）。
-  await resizer.dblclick();
+  await resetBtn.dblclick();
   await expect
     .poll(() => leftPanePercent(page), { timeout: PANEL_ACTION_TIMEOUT })
     .toBeLessThan(25);
@@ -192,16 +198,16 @@ test("分栏拖拽持久化、刷新保持与重置", async ({ page }) => {
   }
   expect(await leftPanePercent(page)).toBeGreaterThan(55);
   // 单击重置：点击可能落在重排瞬间（未命中分隔条）或重置链路在高负载下变慢，
-  // 以「点击 → 复测」的轮询替代单次点击（首次即生效时不再补点）
-  const box = await resizer.boundingBox();
+  // 以「点击 → 复测」的轮询替代单次点击（首次即生效时不再补点）；
+  // 点击目标用重置按钮元素本身（force 跳过 actionability：opacity 0 不算隐藏，
+  // 但 hover 过渡期间按钮可能被判定未稳定），保证每次点击都命中重置命中面
   await expect
     .poll(
       async () => {
         if ((await leftPanePercent(page)) < 25) return 0;
-        await page.mouse.click(
-          box!.x + box!.width / 2,
-          box!.y + box!.height / 2
-        );
+        await resetBtn
+          .click({ force: true, timeout: 3_000 })
+          .catch(() => undefined);
         await page.waitForTimeout(400);
         return leftPanePercent(page);
       },
