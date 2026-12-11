@@ -1844,19 +1844,26 @@ test.describe("布局偏好（面板实时生效）", () => {
   });
 
   test("过渡：顶部进度条与内容区 loading 开关", async ({ page }) => {
-    /** 采样器：导航窗口内持续记录进度条透明度与内容区 loading 遮罩 */
+    /**
+     * 采样器：用 MutationObserver 记录进度条透明度与内容区 loading 遮罩。
+     *
+     * 原实现按 16ms 轮询：并行分片高负载下主线程被路由模块求值占满时，
+     * 定时器可能整段错过进度条点亮窗口（webkit 实测连挂 3 次）。
+     * 改为 DOM 变更驱动后，opacity/节点插入的那一刻就会被记录，不受调度延迟影响。
+     */
     const startSampling = () =>
       page.evaluate(() => {
         const w = window as unknown as {
           __progressSamples: string[];
           __loadingSeen: boolean;
-          __sampler?: ReturnType<typeof setInterval>;
+          __observer?: MutationObserver;
         };
         w.__progressSamples = [];
         w.__loadingSeen = false;
-        w.__sampler = setInterval(() => {
+        w.__observer?.disconnect();
+        const record = () => {
           const el = document.getElementById("app-progress");
-          w.__progressSamples.push(el ? getComputedStyle(el).opacity : "none");
+          if (el) w.__progressSamples.push(getComputedStyle(el).opacity);
           // 只认内容区自身的 loading 遮罩（页内表格等组件的 loading 挂在更深处）
           if (
             document.querySelector(
@@ -1865,16 +1872,24 @@ test.describe("布局偏好（面板实时生效）", () => {
           ) {
             w.__loadingSeen = true;
           }
-        }, 16);
+        };
+        record();
+        w.__observer = new MutationObserver(record);
+        w.__observer.observe(document.body, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ["style", "class"]
+        });
       });
     const stopSampling = () =>
       page.evaluate(() => {
         const w = window as unknown as {
           __progressSamples: string[];
           __loadingSeen: boolean;
-          __sampler?: ReturnType<typeof setInterval>;
+          __observer?: MutationObserver;
         };
-        if (w.__sampler) clearInterval(w.__sampler);
+        w.__observer?.disconnect();
         return { progress: w.__progressSamples, loading: w.__loadingSeen };
       });
 

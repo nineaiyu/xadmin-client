@@ -67,20 +67,37 @@ export function hasSession(): boolean {
 /**
  * 认证 Cookie 是否带 Secure 属性。
  *
- * Secure Cookie 在非安全上下文（http:// 内网地址）下会被浏览器**静默丢弃**，
- * 表现为「登录成功 → 立即未授权」的循环。而页面是否安全上下文只有运行时才知道，
- * 构建期开关答不了这个问题，故默认按 `isSecureContext` 自动判定：
+ * Secure Cookie 在非 https 来源下会被浏览器**静默丢弃**，表现为「登录成功 →
+ * 立即未授权 / 刷新 401」的循环。判定不能只看 `isSecureContext`：`http://localhost`
+ * 属于「安全上下文」，Chromium 因此接受 Secure Cookie，但 WebKit（Linux/libsoup 后端）
+ * 按 cookie 规范只认 https 来源，Secure Cookie 直接丢失——E2E 里的表现就是
+ * 「登录接口 200、随后 routes/userinfo 401、模拟换签后 refresh 401」。故默认口径为
+ * 「安全上下文 + https」才带 Secure：
  *
  * - 构建期显式 `VITE_COOKIE_SECURE=false`：强制关闭（内网 HTTP 镜像特供）；
  * - 构建期显式 `VITE_COOKIE_SECURE=true`：强制开启（前端有 TLS 终结反代、
  *   但未传 `X-Forwarded-Proto` 导致 `isSecureContext` 误判为 false 的场景）；
- * - 其余（默认）：按当前页面上下文判定，HTTPS / localhost 自动带上 Secure。
+ * - 其余（默认）：HTTPS 页面才带 Secure，http://localhost 与内网 HTTP 均不带。
  */
 function cookieSecure(): boolean {
   const configured = import.meta.env.VITE_COOKIE_SECURE;
   if (configured === "false") return false;
   if (configured === "true") return true;
-  return typeof window !== "undefined" && window.isSecureContext === true;
+  return (
+    typeof window !== "undefined" &&
+    isSecureCookieOrigin(
+      window.isSecureContext === true,
+      typeof location === "undefined" ? "" : location.protocol
+    )
+  );
+}
+
+/** Secure 口径的纯判定：只有 https 页面才带 Secure（独立导出便于单测覆盖协议分支） */
+export function isSecureCookieOrigin(
+  isSecureContext: boolean,
+  protocol: string
+) {
+  return isSecureContext === true && protocol === "https:";
 }
 
 /**

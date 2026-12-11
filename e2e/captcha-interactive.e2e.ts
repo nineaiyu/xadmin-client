@@ -7,14 +7,15 @@
  * tests/settings_e2e.py 的 CAPTCHA_INSPECT_ENABLED=True 时挂载。
  */
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import {
   ADMIN,
   FRONT_URL,
   captureSettings,
   login,
-  restoreSettings
+  restoreSettings,
+  waitForAppShell
 } from "./helpers";
 
 const TYPES = ["slide", "rotate", "click"] as const;
@@ -119,12 +120,37 @@ async function readChallenge(page: Page) {
   return { ...meta, answer: body.data.answer as Record<string, unknown> };
 }
 
+/** 等待元素位置稳定：弹窗动画/布局抖动期间取到的坐标会让 pointerdown 落空 */
+async function stableBox(locator: Locator, timeout = 3_000) {
+  // 两次采样一致才算稳定（自动重试间隔，不引入盲等）
+  let last = await locator.boundingBox();
+  let settled = last;
+  await expect
+    .poll(
+      async () => {
+        const next = await locator.boundingBox();
+        const stable =
+          !!last &&
+          !!next &&
+          Math.abs(next.x - last.x) < 0.5 &&
+          Math.abs(next.y - last.y) < 0.5;
+        last = next;
+        settled = next;
+        return stable;
+      },
+      { timeout, intervals: [80, 120, 200] }
+    )
+    .toBe(true)
+    .catch(() => undefined);
+  return settled;
+}
+
 /** 拖动滑块到指定比例（0~1）；先停顿 120ms 保证轨迹时长下限 */
 async function dragSlider(page: Page, fraction: number) {
   const slider = page.locator(".re-captcha-panel .re-slider-captcha").first();
-  const box = await slider.boundingBox();
   const handle = page.locator(".re-slider-captcha__action").first();
-  const handleBox = await handle.boundingBox();
+  const handleBox = await stableBox(handle);
+  const box = await slider.boundingBox();
   if (!box || !handleBox) throw new Error("滑块未渲染");
   // 组件用 ResizeObserver 的 contentRect 计算轨道宽度（不含边框）；
   // clientWidth 与之同口径，避免边框宽度把答案推偏 2px
@@ -135,9 +161,12 @@ async function dragSlider(page: Page, fraction: number) {
   const startX = handleBox.x + handleBox.width / 2;
   const y = handleBox.y + handleBox.height / 2;
   const targetX = startX + Math.max(0, Math.min(fraction, 1)) * maxMove;
+  // 先 hover 让指针进入手柄并等待其稳定，再按下：
+  // Linux webkit 高负载下直接 move+down 偶发 pointerdown 落空（拼块原地不动，偏差 ~0.5）
+  await handle.hover();
   await page.mouse.move(startX, y);
   await page.mouse.down();
-  await page.waitForTimeout(120);
+  await page.waitForTimeout(180);
   // 分段慢速移动：相邻采样速度必须低于服务端 4px/ms 的瞬移阈值
   const steps = 24;
   for (let index = 1; index <= steps; index += 1) {
@@ -200,17 +229,27 @@ async function solveChallenge(
   }
   const points = meta.answer.points as { x: number; y: number }[];
   const stage = page.locator(".re-word-click__stage");
-  const box = await stage.boundingBox();
+  // 画布动画/布局未收敛时绝对坐标点击会落空（确认按钮保持 disabled）；
+  // 等位置稳定后改用元素相对坐标点击，避免 webkit 高负载下三次点选少点
+  const box = await stableBox(stage);
   if (!box) throw new Error("点选图画布未渲染");
   for (const point of points) {
-    await page.mouse.click(
-      box.x + (point.x / meta.width) * box.width,
-      box.y + (point.y / meta.height) * box.height
-    );
+    await stage.click({
+      position: {
+        x: (point.x / meta.width) * box.width,
+        y: (point.y / meta.height) * box.height
+      }
+    });
     // 三次点击总时长必须落在服务端 80ms~10s 窗口内
     await page.waitForTimeout(60);
   }
-  await page.getByRole("button", { name: "确认", exact: true }).click();
+  const confirm = page.getByRole("button", { name: "确认", exact: true });
+  await expect(confirm, "三次点选应全部被画布接收（确认按钮可用）").toBeEnabled(
+    {
+      timeout: 5_000
+    }
+  );
+  await confirm.click();
 }
 
 test("交互式验证码：三种题型均可通过真实 UI 登录", async ({ page }) => {
@@ -242,8 +281,9 @@ test("交互式验证码：三种题型均可通过真实 UI 登录", async ({ p
         expect(meta.type).toBe(type);
         await solveChallenge(page, meta);
 
-        // 挑战通过 → 自动提交登录 → 离开登录页
-        await expect(page).not.toHaveURL(/#\/login/, { timeout: 30_000 });
+        // 挑战通过 → 自动提交登录 → 离开登录页进入应用壳
+        // （webkit 高负载下路由可能挂起：会话已建立时会硬跳兜底，见 waitForAppShell）
+        await waitForAppShell(page);
       });
     }
   } finally {

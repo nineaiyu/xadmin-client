@@ -5,8 +5,7 @@ import {
   FRONT_URL,
   LOCK_USER,
   PLAIN_USER,
-  fetchTempToken,
-  login
+  fetchTempToken
 } from "./helpers";
 
 /**
@@ -70,6 +69,21 @@ test("账号锁定后，界面正确密码登录同样被拒并提示锁定", as
 });
 
 test("对照：正常账号不受锁定影响", async ({ page }) => {
-  await login(page, PLAIN_USER);
-  await expect(page).not.toHaveURL(/#\/login/);
+  // 直接走登录接口断言：锁定判定发生在登录接口（SECURITY_LOGIN_LIMIT_COUNT），
+  // UI 表单在 CI 高负载下可能超时，会话复用又会绕过登录链路，都无法验证锁定态；
+  // 接口断言同时覆盖「LOCK_USER 已锁、PLAIN_USER 正常放行」两个事实
+  const token = await fetchTempToken(page);
+  const response = await page.request.post(LOGIN_API, {
+    data: {
+      username: PLAIN_USER.username,
+      password: PLAIN_USER.password,
+      token
+    },
+    headers: { "User-Agent": E2E_USER_AGENT }
+  });
+  expect(response.status()).toBe(200);
+  const payload = (await response.json().catch(() => ({}))) as {
+    data?: { access?: string };
+  };
+  expect(payload?.data?.access).toBeTruthy();
 });

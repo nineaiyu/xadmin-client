@@ -1,8 +1,8 @@
 import {
   expect,
-  type BrowserContext,
   type Locator,
-  type Page
+  type Page,
+  type Response
 } from "@playwright/test";
 import { isDeepStrictEqual } from "node:util";
 
@@ -162,6 +162,8 @@ type CachedAdminAuth = {
   refresh: string;
   accessLifetime: number;
   refreshLifetime: number;
+  /** access JWT 里的 user_id（识别 context 已有会话是否属于目标账号） */
+  userId?: number;
   at: number;
 };
 /**
@@ -173,11 +175,41 @@ type CachedAdminAuth = {
  * 缓存后每个用例拿到独立会话；同一 context 内重复 login() 仍复用，不增加
  * 登录请求数量级。
  */
-const adminAuthCache = new WeakMap<BrowserContext, CachedAdminAuth>();
+/**
+ * 取号缓存在 worker 进程内按账号共享。
+ *
+ * 历史实现按 context 缓存（WeakMap），而每个用例都是新 context —— 等于每个用例
+ * 仍要付「临时令牌 + 登录」两次请求，且非管理员账号完全没走复用（每次真实表单
+ * 登录 1.6~3.2s）。改为进程级按账号缓存后：整片只取号一次，45 分钟或 access
+ * 将过期时重新取号，其余用例零登录开销。
+ *
+ * refresh token 轮换黑名单：进程级共享时任一会话触发刷新会轮换并拉黑旧 refresh，
+ * 但其余 context 注入的是仍有效的 access（单片时长 < access 1h），只有各自
+ * access 过期才会用到 refresh；matrix 分片每片独立 runner/库，风险窗口更窄。
+ */
+const authCache = new Map<string, CachedAdminAuth>();
 
-async function acquireAdminAuth(page: Page) {
-  const cached = adminAuthCache.get(page.context());
-  if (cached && Date.now() - cached.at < SESSION_CACHE_MS) {
+/** 解码 JWT payload 的 user_id：用于识别 context 里已有会话是否属于目标账号 */
+function jwtUserId(token: string): number | undefined {
+  try {
+    const payload = JSON.parse(
+      Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf-8")
+    ) as { user_id?: unknown };
+    return typeof payload.user_id === "number" ? payload.user_id : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function acquireAuth(page: Page, creds: Credentials) {
+  const now = Date.now();
+  const cached = authCache.get(creds.username);
+  if (
+    cached &&
+    now - cached.at < SESSION_CACHE_MS &&
+    // access 临近过期（余量 <2 分钟）时重新取号，避免注入一枚立刻失效的 token
+    cached.at + cached.accessLifetime * 1000 - now > 120_000
+  ) {
     return cached;
   }
   // 临时令牌与登录两步的客户端指纹必须完全一致（UA + Accept + IP 参与 ident 计算），
@@ -202,8 +234,8 @@ async function acquireAdminAuth(page: Page) {
     {
       headers,
       data: {
-        username: ADMIN.username,
-        password: ADMIN.password,
+        username: creds.username,
+        password: creds.password,
         token: tempToken
       }
     }
@@ -227,22 +259,33 @@ async function acquireAdminAuth(page: Page) {
     refresh: data.refresh,
     accessLifetime: data.access_token_lifetime ?? 3600,
     refreshLifetime: data.refresh_token_lifetime ?? 15 * 24 * 3600,
+    userId: jwtUserId(data.access),
     at: Date.now()
   };
-  adminAuthCache.set(page.context(), auth);
+  authCache.set(creds.username, auth);
   return auth;
 }
 
 /** 注入登录 Cookie 并引导至应用壳；会话不可用返回 false（由调用方回落表单登录） */
-async function trySessionLogin(page: Page): Promise<boolean> {
+async function trySessionLogin(
+  page: Page,
+  creds: Credentials
+): Promise<boolean> {
   try {
     const cookies = await page.context().cookies();
-    const hasAccess = cookies.some(cookie => cookie.name === "X-Token");
+    const accessCookie = cookies.find(cookie => cookie.name === "X-Token");
+    const hasAccess = Boolean(accessCookie);
     const hasRefresh = cookies.some(
       cookie => cookie.name === "X-Refresh-Token"
     );
-    if (!hasAccess || !hasRefresh) {
-      const auth = await acquireAdminAuth(page);
+    // context 里已有会话时必须确认属于目标账号：同一用例内切换身份（admin →
+    // 普通用户）不能沿用旧会话，身份不符先清 cookie 再注入目标账号。
+    const auth = await acquireAuth(page, creds);
+    const currentId = accessCookie ? jwtUserId(accessCookie.value) : undefined;
+    const identityMismatch =
+      hasAccess && hasRefresh && currentId !== auth.userId;
+    if (!hasAccess || !hasRefresh || identityMismatch) {
+      if (identityMismatch) await page.context().clearCookies();
       const now = Math.floor(Date.now() / 1000);
       await page.context().addCookies([
         {
@@ -321,8 +364,25 @@ export async function loginWithForm(page: Page, creds: Credentials = ADMIN) {
     await submitButton.click();
   };
 
+  // 登录接口的非 2xx 是「未建立会话」的真实原因（账号锁定 / 验证码 / 限流），
+  // 失败时附进错误信息，避免只看得到 45s 超时断言
+  let lastLoginError = "";
+  const onLoginResponse = (response: Response) => {
+    if (!response.url().includes("/api/identity/login/basic")) return;
+    if (response.ok()) return;
+    void response
+      .text()
+      .then(text => {
+        lastLoginError = `HTTP ${response.status()} ${text.slice(0, 200)}`;
+      })
+      .catch(() => {
+        lastLoginError = `HTTP ${response.status()}`;
+      });
+  };
+  page.on("response", onLoginResponse);
+
   await fillAndSubmit();
-  // hash 路由：登录成功后离开 #/login。上限给足 45s：并行分片（e2e-parallel）
+  // hash 路由：登录成功后离开 #/login。上限给足 60s：并行分片（e2e-parallel）
   // 高负载下登录 POST + 路由拉取可能超过 15s（auto-retry 断言的上界，非盲等）。
   //
   // 登录页可能在「填表」与「提交」之间被整页重载（站点配置/路由快照版本校验、
@@ -339,11 +399,13 @@ export async function loginWithForm(page: Page, creds: Credentials = ADMIN) {
     if (!accountValue || !passwordValue || formReset) await fillAndSubmit();
     await expect(page).not.toHaveURL(/#\/login/, { timeout: 3_000 });
   })
-    .toPass({ timeout: 45_000 })
+    .toPass({ timeout: 60_000 })
     .then(
       () => true,
       () => false
     );
+
+  page.off("response", onLoginResponse);
 
   if (!loginSettled) {
     // 会话已建立但路由仍卡在登录页（webkit 并行高负载下的路由挂起）：
@@ -352,7 +414,10 @@ export async function loginWithForm(page: Page, creds: Credentials = ADMIN) {
     const hasSession = cookies.some(
       cookie => cookie.name === "X-Token" || cookie.name === "multiple-tabs"
     );
-    if (!hasSession) throw new Error("登录失败：表单提交后未建立会话");
+    if (!hasSession)
+      throw new Error(
+        `登录失败：表单提交后未建立会话${lastLoginError ? `（登录接口 ${lastLoginError}）` : ""}`
+      );
     await page.goto("/");
     await expect(page).not.toHaveURL(/#\/login/, { timeout: 15_000 });
   }
@@ -360,14 +425,57 @@ export async function loginWithForm(page: Page, creds: Credentials = ADMIN) {
 }
 
 /**
- * 登录入口：默认走会话复用快路径（仅管理员账号），失败或指定其它账号时回落表单登录。
- * 用例语义不变（调用后即为已登录且处于应用壳），登录链路自身的用例请直调 loginWithForm。
+ * 真实 UI 登录后进入应用壳（表单 / 验证码等自提交路径的用例共用）。
+ *
+ * webkit 在并行高负载下偶发「登录已成功但 SPA 路由卡在登录页」：登录 POST 已 200、
+ * 会话 Cookie 已建立，路由 push 迟迟不落地（表现为登录页表单还在、后端无 4xx）。
+ * 与 loginWithForm 的兜底同口径——会话已建立时硬跳应用壳一次再断言菜单；
+ * 会话不存在则保持原状，由最终断言把真实登录失败暴露出来。
  */
-export async function login(page: Page, creds: Credentials = ADMIN) {
+export async function waitForAppShell(page: Page, timeout = 30_000) {
+  const leftLogin = await expect(page)
+    .not.toHaveURL(/#\/login/, { timeout: 10_000 })
+    .then(
+      () => true,
+      () => false
+    );
+  if (!leftLogin) {
+    // Cookie 可能晚于跳转落地：短暂轮询会话标记，避免把「已登录」误判成失败
+    const hasSession = await expect
+      .poll(
+        async () => {
+          const cookies = await page.context().cookies();
+          return cookies.some(
+            cookie =>
+              cookie.name === "X-Token" || cookie.name === "multiple-tabs"
+          );
+        },
+        { timeout: 5_000 }
+      )
+      .toBe(true)
+      .then(
+        () => true,
+        () => false
+      );
+    if (hasSession) await page.goto("/");
+  }
+  await expect(page.locator(".el-menu").first()).toBeVisible({ timeout });
+}
+
+/**
+ * 登录入口：默认走会话复用快路径（覆盖全部身份，进程内按账号缓存 token），
+ * 失败时回落表单登录。用例语义不变（调用后即为已登录且处于应用壳）；
+ * 登录链路自身的用例请直调 loginWithForm，需要真实表单登录的场景传 fresh。
+ */
+export async function login(
+  page: Page,
+  creds: Credentials = ADMIN,
+  options?: { fresh?: boolean }
+) {
   if (
+    !options?.fresh &&
     SESSION_REUSE_ENABLED &&
-    creds.username === ADMIN.username &&
-    (await trySessionLogin(page))
+    (await trySessionLogin(page, creds))
   ) {
     return;
   }
@@ -407,6 +515,8 @@ export async function logout(page: Page) {
     await confirm.click();
   }
   await expect(page).toHaveURL(/#\/login/, { timeout: 15_000 });
+  // 登出会拉黑本轮 token：进程级取号缓存必须失效，否则同片后续用例注入已失效会话
+  authCache.clear();
 }
 
 /**
