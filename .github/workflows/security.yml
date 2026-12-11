@@ -10,10 +10,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install pnpm
-        uses: pnpm/action-setup@v3
+        uses: pnpm/action-setup@v6
         with:
           # 与 engines（pnpm>=11）及 Dockerfile-base 的 npm 钉版对齐；钉 patch 防 CI 与
           # 本地/容器口径漂移

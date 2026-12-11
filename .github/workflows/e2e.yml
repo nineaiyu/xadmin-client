@@ -42,7 +42,7 @@ jobs:
       CI: "1"
     steps:
       - name: Checkout client repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup E2E environment
         uses: ./.github/actions/e2e-setup
@@ -52,7 +52,7 @@ jobs:
         # 拉起 tests.settings_e2e 后端 → vite dev
         run: pnpm test:e2e:smoke
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         name: Upload smoke report
         with:
@@ -96,7 +96,7 @@ jobs:
       AUTH_COOKIE_HTTPONLY: "true"
     steps:
       - name: Checkout client repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup E2E environment
         uses: ./.github/actions/e2e-setup
@@ -105,7 +105,7 @@ jobs:
         # 定向单 spec：路径与 playwright 选项平铺在 mode 后（不要走 pnpm test:e2e --）
         run: node scripts/e2e-run.mjs run e2e/auth-cookie-mode.e2e.ts --project=chromium
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         name: Upload cookie-mode report
         with:
@@ -146,7 +146,7 @@ jobs:
       CI: "1"
     steps:
       - name: Checkout client repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # 快照按平台后缀存放（-linux / -darwin），linux 基线只能在 ubuntu 生成。
       # 基线缺失不能静默成功：main / schedule / 手动触发的发布链路直接失败；
@@ -181,7 +181,7 @@ jobs:
         # 直调 playwright（不走 pnpm script + `--` 透传，避免 “-- --project” 叠写歧义）
         run: E2E_VISUAL=1 E2E_API_PORT=18896 pnpm exec playwright test e2e/visual.e2e.ts --project=chromium
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && steps.baseline.outputs.available == 'true'
         name: Upload visual report
         with:
@@ -232,7 +232,7 @@ jobs:
       E2E_JSON_REPORT: "1"
     steps:
       - name: Checkout client repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           # 抖动历史轨道由 bot 提交（git pull --rebase 需要完整历史，浅克隆会拒绝 rebase）
           fetch-depth: 0
@@ -254,7 +254,7 @@ jobs:
             --run "${{ github.run_id }}-${{ github.run_attempt }}" \
             --history e2e-reports/flaky-history.jsonl
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         name: Upload full report
         with:

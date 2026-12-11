@@ -37,7 +37,7 @@ jobs:
       CI: "1"
     steps:
       - name: Checkout client repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Validate quarantine manifest
         # 过期 / 缺 owner / 缺 issue 在此失败（lint-code.yml 亦有一道，双保险）
@@ -77,7 +77,7 @@ jobs:
         if: steps.detect.outputs.count == '0'
         run: echo "::notice title=隔离清单为空::e2e/quarantine.json 无隔离条目，本次单跑跳过。"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         name: Upload quarantine report
         with:

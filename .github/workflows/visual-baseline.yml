@@ -45,7 +45,7 @@ jobs:
       CI: "1"
     steps:
       - name: Checkout client repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup E2E environment
         uses: ./.github/actions/e2e-setup
@@ -59,7 +59,7 @@ jobs:
             E2E_VISUAL=1 E2E_API_PORT=18896 pnpm exec playwright test e2e/visual.e2e.ts --update-snapshots --project=${{ inputs.project }}
           fi
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         name: Upload baseline snapshots
         with:
