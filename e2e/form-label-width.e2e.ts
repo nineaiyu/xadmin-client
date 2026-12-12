@@ -155,7 +155,7 @@ test("表单标签宽度：带帮助图标的标签不折行（间隔调度弹�
   await login(page);
   await openMenuPath(
     page,
-    ["系统管理", "任务管理"],
+    ["系统管理", "安全与运维", "任务管理"],
     "/system/celery/interval/index"
   );
   await expect(page.locator(".el-table").first()).toBeVisible({

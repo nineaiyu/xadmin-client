@@ -78,7 +78,7 @@ test("命令面板：Ctrl+K 唤起、↑↓ 移动指针、Enter 执行快捷动
 }) => {
   await login(page);
   // 先离开首页：Enter 执行「返回首页」后地址变化可判定
-  await openMenuPath(page, ["系统管理"], "/system/user/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
 
   await page.keyboard.press("Control+k");
   const palette = page.getByTestId("command-palette");

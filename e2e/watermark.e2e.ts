@@ -100,7 +100,7 @@ test.describe("站点水印（敏感页面范围）", () => {
     await reloadApp(page);
 
     // 命中范围：用户管理页出现水印层，且背景为 canvas 生成的图
-    await openMenuPath(page, ["系统管理"], "/system/user/index");
+    await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
     const watermark = page.locator(WATERMARK_NODE).first();
     await expect(watermark).toBeAttached({ timeout: 15_000 });
     await expect(watermark).toHaveAttribute("style", /data:image\/png/);
@@ -120,7 +120,7 @@ test.describe("站点水印（敏感页面范围）", () => {
       FRONT_END_WEB_WATERMARK_PATHS: ""
     });
     await reloadApp(page);
-    await openMenuPath(page, ["系统管理"], "/system/user/index");
+    await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
     await expect(page.locator(WATERMARK_NODE).first()).toBeAttached({
       timeout: 15_000
     });

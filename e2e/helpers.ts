@@ -666,22 +666,39 @@ export async function filterList(
 }
 
 /**
- * 进入「用户管理」页，兼容两种菜单形态（受限角色仅授权单页时的形态差异）：
- * - 管理员：「系统管理」是 el-sub-menu（无 href），需展开目录后点页面链接；
- * - 受限角色（如 e2e_dp / e2e_fp）：被提升为顶级真链接（href=#/system），直接点击。
+ * 进入「用户管理」页，兼容两种侧栏形态：
+ * - 管理员：完整三级目录（系统管理 → 组织与权限 → 用户管理），逐级展开后点链接；
+ * - 受限角色（e2e_dp / e2e_ro / e2e_fp）：单子级目录被侧栏折叠，「组织与权限」
+ *   不单独出现，直接显示「用户管理」项且链接指向父目录（`#/system/org`），
+ *   由目录路由的 redirect 落到用户管理页。
  */
 export async function openUserManagement(page: Page) {
   const dir = page
     .locator(".el-sub-menu__title", { hasText: "系统管理" })
     .first();
-  const table = page.locator(".el-table").first();
-  if (await dir.isVisible().catch(() => false)) {
-    await dir.click();
-    await page.locator(`a[href="#/system/user/index"]`).first().click();
+  await dir.waitFor({ state: "visible", timeout: 15_000 });
+  const opened = await dir
+    .locator("xpath=ancestor::li[contains(@class,'el-sub-menu')][1]")
+    .getAttribute("class")
+    .then(className => className?.includes("is-opened") ?? false)
+    .catch(() => false);
+  if (!opened) await dir.click();
+
+  const leaf = page
+    .getByRole("menuitem", { name: "用户管理", exact: true })
+    .first();
+  const leafVisible = await leaf
+    .waitFor({ state: "visible", timeout: 3_000 })
+    .then(() => true)
+    .catch(() => false);
+  if (leafVisible) {
+    await leaf.click();
   } else {
-    await page.locator(`a[href="#/system"]`).first().click();
+    await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
   }
-  await expect(table).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator(".el-table").first()).toBeVisible({
+    timeout: 15_000
+  });
 }
 
 /**

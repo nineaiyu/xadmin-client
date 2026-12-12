@@ -94,7 +94,7 @@ test.afterEach(async () => {
 test("分栏拖拽持久化、刷新保持与重置", async ({ page }) => {
   await login(page);
   await captureSplitPanes(page);
-  await openMenuPath(page, ["系统管理"], "/system/user/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
 
   const resizer = page.locator(".splitter-pane-resizer");
   // 重置按钮（分隔条中央 18px 图标）：点击必须命中它，mousedown 起点才会被判为
@@ -221,7 +221,7 @@ test("分栏拖拽持久化、刷新保持与重置", async ({ page }) => {
 test("跨设备：本机旧缓存不压制服务器值", async ({ page }) => {
   await login(page);
   await captureSplitPanes(page);
-  await openMenuPath(page, ["系统管理"], "/system/user/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
 
   const resizer = page.locator(".splitter-pane-resizer");
   await expect(resizer).toBeVisible({ timeout: 15_000 });

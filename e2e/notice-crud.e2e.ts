@@ -75,7 +75,11 @@ test("通知公告：新增（富文本 + 字典级别）→ 列表可见含字�
     }
   });
   await login(page);
-  await openMenuPath(page, ["系统管理", "通知公告"], "/system/notice/index");
+  await openMenuPath(
+    page,
+    ["系统管理", "平台配置", "通知公告"],
+    "/system/notice/index"
+  );
 
   const table = page.locator(".el-table").first();
   await expect(table).toBeVisible({ timeout: 15_000 });
@@ -194,7 +198,11 @@ test("通知公告：Markdown 正文创建 → 列表 → 详情渲染 → 编�
   ].join("\n");
 
   await login(page);
-  await openMenuPath(page, ["系统管理", "通知公告"], "/system/notice/index");
+  await openMenuPath(
+    page,
+    ["系统管理", "平台配置", "通知公告"],
+    "/system/notice/index"
+  );
   await expect(page.locator(".el-table").first()).toBeVisible({
     timeout: 15_000
   });

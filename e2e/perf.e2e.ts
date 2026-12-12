@@ -172,7 +172,11 @@ const PAGES: Array<{
     name: "system-user",
     open: async page => {
       await login(page);
-      await openMenuPath(page, ["系统管理"], "/system/user/index");
+      await openMenuPath(
+        page,
+        ["系统管理", "组织与权限"],
+        "/system/user/index"
+      );
     }
   },
   {
@@ -180,7 +184,11 @@ const PAGES: Array<{
     name: "system-monitor",
     open: async page => {
       await login(page);
-      await openMenuPath(page, ["系统管理"], "/system/monitor/index");
+      await openMenuPath(
+        page,
+        ["系统管理", "安全与运维"],
+        "/system/monitor/index"
+      );
     }
   },
   {
@@ -190,7 +198,7 @@ const PAGES: Array<{
       await login(page);
       await openMenuPath(
         page,
-        ["系统管理", "日志管理"],
+        ["系统管理", "安全与运维", "日志管理"],
         "/system/logs/operation/index"
       );
     }

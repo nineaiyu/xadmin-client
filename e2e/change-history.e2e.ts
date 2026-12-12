@@ -48,7 +48,7 @@ test("变更历史：编辑用户后行按钮弹窗展示字段级 diff", async 
   const userPk = created.data.pk;
   expect(userPk).toBeTruthy();
 
-  await openMenuPath(page, ["系统管理"], "/system/user/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
   await expect(page.locator(".el-table").first()).toBeVisible({
     timeout: 15_000
   });

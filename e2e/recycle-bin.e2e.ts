@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { BACKEND_URL, getAccessToken, login } from "./helpers";
+import { BACKEND_URL, getAccessToken, login, openMenuPath } from "./helpers";
 import {
   cleanupResourceIsolation,
   resetResourceIsolation,
@@ -34,14 +34,12 @@ test("角色回收站：删除 → 回收站恢复 → 列表重现", async ({ p
   });
   expect(created.ok()).toBeTruthy();
 
-  // 角色管理位于三级目录：系统管理 → 权限管理 → 角色权限
-  await page.getByRole("menuitem", { name: "系统管理" }).first().click();
-  const perm = page.getByRole("menuitem", { name: "权限管理" }).first();
-  await perm.waitFor({ state: "visible" });
-  await perm.click();
-  const roleItem = page.getByRole("menuitem", { name: "角色权限" }).first();
-  await roleItem.waitFor({ state: "visible" });
-  await roleItem.click();
+  // 角色管理位于三级目录：系统管理 → 组织与权限 → 权限管理
+  await openMenuPath(
+    page,
+    ["系统管理", "组织与权限", "权限管理"],
+    "/system/role/index"
+  );
   const table = page.locator(".el-table");
   await expect(table).toBeVisible({ timeout: 15_000 });
 

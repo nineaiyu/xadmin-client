@@ -24,7 +24,7 @@ const row = (page: Page, name: string): Locator =>
 
 async function openPage(page: Page) {
   await login(page);
-  await openMenuPath(page, ["系统管理"], "/system/menu/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/menu/index");
   await expect(page.locator(".el-tree").first()).toBeVisible({
     timeout: 15_000
   });
@@ -201,7 +201,12 @@ test("菜单管理：搜索命中深层节点（自动展开定位）", async ({
 
 test("菜单管理：生成权限码为干跑预览（可关闭且不落库）", async ({ page }) => {
   await openPage(page);
-  // 生成权限码只对页面菜单开放（目录/权限点不可作为父级）：直接选种子里的「用户管理」页
+  // 生成权限码只对页面菜单开放（目录/权限点不可作为父级）：直接选种子里的「用户管理」页。
+  // 页面已下沉到三级（系统管理 → 组织与权限 → 用户管理），树默认只展开两级：
+  // 先按关键词筛选，命中链会自动展开，避免点击落到被折叠的行上。
+  const search = page.getByPlaceholder("搜索菜单名称 / 路由 / 权限码");
+  await search.fill("用户管理");
+  await expect(row(page, "用户管理")).toBeVisible({ timeout: 15_000 });
   await row(page, "用户管理").locator(".menu-row__title").click();
   await expect(page.locator(".el-drawer:visible").first()).toBeVisible({
     timeout: 15_000

@@ -23,7 +23,11 @@ test("登录策略：元数据表单渲染与保存", async ({ page }) => {
   let pk = "";
 
   try {
-    await openMenuPath(page, ["系统设置"], "/settings/login-policy/index");
+    await openMenuPath(
+      page,
+      ["系统设置", "登录与安全"],
+      "/settings/login-policy/index"
+    );
     await page.getByRole("button", { name: "新增", exact: true }).click();
     const dialog = page.locator(".el-dialog:visible").first();
     const item = (label: string) =>

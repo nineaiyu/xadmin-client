@@ -71,7 +71,7 @@ test("a11y 基线：验证码登录页记住我组件有可访问名", async ({ 
 
 test("a11y 基线：用户管理页无 critical/serious 违规", async ({ page }) => {
   await login(page);
-  await openMenuPath(page, ["系统管理"], "/system/user/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
   await expect(page.locator(".el-table").first()).toBeVisible({
     timeout: 15_000
   });
@@ -89,7 +89,7 @@ test("a11y 扩面：流程配置抽屉（表单密集场景）无 critical/serio
   page
 }) => {
   await login(page);
-  await openMenuPath(page, ["审批"], "/approval/flow/index");
+  await openMenuPath(page, ["审批", "流程配置"], "/approval/flow/index");
   await expect(page.locator(".el-table").first()).toBeVisible({
     timeout: 15_000
   });
@@ -111,7 +111,7 @@ test("a11y 扩面：菜单管理页（树行 + 编辑抽屉）无 critical/serio
   page
 }) => {
   await login(page);
-  await openMenuPath(page, ["系统管理"], "/system/menu/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/menu/index");
   await expect(page.locator(".el-tree").first()).toBeVisible({
     timeout: 15_000
   });
@@ -184,7 +184,7 @@ test("a11y 扩面：用户新增弹窗（元数据密集表单）无 critical/se
   page
 }) => {
   await login(page);
-  await openMenuPath(page, ["系统管理"], "/system/user/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
   await expect(page.locator(".el-table").first()).toBeVisible({
     timeout: 15_000
   });
@@ -292,7 +292,7 @@ test("a11y 扩面：AI 控制台（左右分栏会话面）无 critical/serious 
     );
     expect(activated.ok(), await activated.text()).toBeTruthy();
 
-    await openMenuPath(page, ["集成管理"], "/integration/ai/index");
+    await openMenuPath(page, ["集成管理", "AI 能力"], "/integration/ai/index");
     await expect(page.getByTestId("ai-console")).toBeVisible({
       timeout: 15_000
     });
@@ -361,7 +361,7 @@ test("a11y 交互：数据表有可访问名，弹窗/抽屉关闭后焦点归�
   page
 }) => {
   await login(page);
-  await openMenuPath(page, ["系统管理"], "/system/user/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
   await expect(page.locator(".el-table").first()).toBeVisible({
     timeout: 15_000
   });

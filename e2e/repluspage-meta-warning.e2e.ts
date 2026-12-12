@@ -49,7 +49,11 @@ test("RePlusPage：元数据缺失时 DEV 出现显式警示", async ({ page }) 
   );
 
   await login(page);
-  await openMenuPath(page, ["系统管理", "日志管理"], "/system/online/index");
+  await openMenuPath(
+    page,
+    ["系统管理", "安全与运维", "日志管理"],
+    "/system/online/index"
+  );
 
   // 警示条文案经 i18n（plus.metaMissingTitle/Detail，d89e25fd 起）：
   // 面向用户的是「页面列配置加载失败 + 处置提示」；面向开发者的排查清单
@@ -68,7 +72,11 @@ test("RePlusPage：元数据缺失时 DEV 出现显式警示", async ({ page }) 
 
 test("RePlusPage：元数据正常时不出警示（负对照）", async ({ page }) => {
   await login(page);
-  await openMenuPath(page, ["系统管理", "日志管理"], "/system/online/index");
+  await openMenuPath(
+    page,
+    ["系统管理", "安全与运维", "日志管理"],
+    "/system/online/index"
+  );
   await expect(page.locator(".el-table, .pure-table").first()).toBeVisible({
     timeout: 15_000
   });

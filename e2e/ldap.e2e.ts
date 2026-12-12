@@ -23,7 +23,7 @@ test("LDAP 设置：渲染 → 保存 → 连接测试失败可读 → 本地登
   page
 }) => {
   await login(page);
-  await openMenuPath(page, ["系统设置"], "/settings/ldap");
+  await openMenuPath(page, ["系统设置", "登录与安全"], "/settings/ldap");
 
   // 表单渲染（标签由后端 search-columns 下发，服务端翻译为中文）
   const serverUri = page
@@ -66,7 +66,7 @@ test("LDAP 设置：未保存离开提示使用站点文案（不回显 i18n key
   page
 }) => {
   await login(page);
-  await openMenuPath(page, ["系统设置"], "/settings/ldap");
+  await openMenuPath(page, ["系统设置", "登录与安全"], "/settings/ldap");
 
   const serverUri = page
     .locator(`.el-form-item:has-text('${LDAP_LABEL.serverUri}') input`)
@@ -94,7 +94,7 @@ test("LDAP 设置：未保存离开提示使用站点文案（不回显 i18n key
 
 test("LDAP 设置：未修改离开不弹未保存确认", async ({ page }) => {
   await login(page);
-  await openMenuPath(page, ["系统设置"], "/settings/ldap");
+  await openMenuPath(page, ["系统设置", "登录与安全"], "/settings/ldap");
 
   const serverUri = page
     .locator(`.el-form-item:has-text('${LDAP_LABEL.serverUri}') input`)

@@ -37,7 +37,7 @@ test("文件中心：上传刷新统计卡片 + 分类下拉筛选", async ({ pa
   expect(Array.isArray(basePayload.data.category_stats)).toBe(true);
   expect(basePayload.data.recent_trend).toHaveLength(7);
 
-  await openMenuPath(page, ["系统管理"], "/system/file/index");
+  await openMenuPath(page, ["系统管理", "平台配置"], "/system/file/index");
   await expect(page.locator(".el-table").first()).toBeVisible({
     timeout: 15_000
   });
@@ -180,7 +180,7 @@ test("文件中心：重复上传同一文件复用磁盘副本", async ({ page 
   );
 
   // 第二次：走 UI 上传同一文件 → 成功后提示「已复用」
-  await openMenuPath(page, ["系统管理"], "/system/file/index");
+  await openMenuPath(page, ["系统管理", "平台配置"], "/system/file/index");
   await expect(page.locator(".el-table").first()).toBeVisible({
     timeout: 15_000
   });
@@ -235,7 +235,7 @@ async function uploadViaApi(
 test("文件中心：图片在线预览（行内按钮 → 抽屉大图）", async ({ page }) => {
   await login(page);
   await startResourceIsolation(page);
-  await openMenuPath(page, ["系统管理"], "/system/file/index");
+  await openMenuPath(page, ["系统管理", "平台配置"], "/system/file/index");
   await expect(page.locator(".el-table").first()).toBeVisible({
     timeout: 15_000
   });
@@ -274,7 +274,7 @@ test("文件中心：不支持预览的类型不显示预览按钮", async ({ pa
     Buffer.from("PK\x03\x04zip")
   );
 
-  await openMenuPath(page, ["系统管理"], "/system/file/index");
+  await openMenuPath(page, ["系统管理", "平台配置"], "/system/file/index");
   await expect(page.locator(".el-table").first()).toBeVisible({
     timeout: 15_000
   });
@@ -309,7 +309,7 @@ test("文件中心：大文件上传走分片协议并落库", async ({ page }) 
 
   await login(page);
   await startResourceIsolation(page);
-  await openMenuPath(page, ["系统管理"], "/system/file/index");
+  await openMenuPath(page, ["系统管理", "平台配置"], "/system/file/index");
   await expect(page.locator(".el-table").first()).toBeVisible({
     timeout: 15_000
   });
@@ -393,7 +393,7 @@ test.describe("文件中心布局", () => {
   test("统计区收敛为指标条，列表高度不再被统计图表挤压", async ({ page }) => {
     await login(page);
     await startResourceIsolation(page);
-    await openMenuPath(page, ["系统管理"], "/system/file/index");
+    await openMenuPath(page, ["系统管理", "平台配置"], "/system/file/index");
     await expect(page.locator(".el-table").first()).toBeVisible({
       timeout: 15_000
     });

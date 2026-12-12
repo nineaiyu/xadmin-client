@@ -80,7 +80,7 @@ test.describe("数据权限配置（抽屉式新增/编辑）", () => {
     await startResourceIsolation(page);
     await openMenuPath(
       page,
-      ["系统管理", "权限管理"],
+      ["系统管理", "组织与权限", "权限管理"],
       "/system/permission/index"
     );
     const name = `E2E-数据权限-${Date.now()}`;
@@ -225,7 +225,7 @@ test.describe("数据权限配置（抽屉式新增/编辑）", () => {
     await startResourceIsolation(page);
     await openMenuPath(
       page,
-      ["系统管理", "权限管理"],
+      ["系统管理", "组织与权限", "权限管理"],
       "/system/permission/index"
     );
     const name = `E2E-生效范围回显-${Date.now()}`;

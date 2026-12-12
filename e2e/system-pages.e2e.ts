@@ -20,7 +20,7 @@ import {
 
 test("菜单管理：菜单树与表单区渲染", async ({ page }) => {
   await login(page);
-  await openMenuPath(page, ["系统管理"], "/system/menu/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/menu/index");
   // 菜单管理为「左侧菜单树 + 右侧表单」布局，不是列表页
   const tree = page.locator(".el-tree").first();
   await expect(tree).toBeVisible({ timeout: 15_000 });
@@ -30,7 +30,11 @@ test("菜单管理：菜单树与表单区渲染", async ({ page }) => {
 
 test("在线用户：页面渲染", async ({ page }) => {
   await login(page);
-  await openMenuPath(page, ["系统管理", "日志管理"], "/system/online/index");
+  await openMenuPath(
+    page,
+    ["系统管理", "安全与运维", "日志管理"],
+    "/system/online/index"
+  );
   // 当前管理员自身应出现在在线列表（WebSocket 会话）
   await expect(page.locator(".el-table, .pure-table").first()).toBeVisible({
     timeout: 15_000
@@ -41,7 +45,7 @@ test("登录日志：存在当前登录记录", async ({ page }) => {
   await login(page);
   await openMenuPath(
     page,
-    ["系统管理", "日志管理"],
+    ["系统管理", "安全与运维", "日志管理"],
     "/system/logs/login/index"
   );
   await expect(page.locator(".el-table")).toBeVisible({ timeout: 15_000 });
@@ -59,7 +63,7 @@ test("访问日志：页面可打开且有记录", async ({ page }) => {
   await login(page);
   await openMenuPath(
     page,
-    ["系统管理", "日志管理"],
+    ["系统管理", "安全与运维", "日志管理"],
     "/system/logs/operation/index"
   );
   await expect(page.locator(".el-table")).toBeVisible({ timeout: 15_000 });
@@ -67,7 +71,11 @@ test("访问日志：页面可打开且有记录", async ({ page }) => {
 
 test("消息公告：页面可打开", async ({ page }) => {
   await login(page);
-  await openMenuPath(page, ["系统管理", "通知公告"], "/system/notice/index");
+  await openMenuPath(
+    page,
+    ["系统管理", "平台配置", "通知公告"],
+    "/system/notice/index"
+  );
   await expect(page.locator(".el-table, .el-empty").first()).toBeVisible({
     timeout: 15_000
   });
@@ -77,7 +85,7 @@ test("模块管理：清单渲染与裁剪配置片段", async ({ page }) => {
   await login(page);
   // 后台覆盖会改变生效态断言，先恢复为部署配置，保证用例可重复执行
   await page.request.post("/api/system/modules/reset");
-  await openMenuPath(page, ["系统管理"], "/system/module/index");
+  await openMenuPath(page, ["系统管理", "平台配置"], "/system/module/index");
 
   const table = page.getByTestId("module-table");
   await expect(table).toBeVisible({ timeout: 15_000 });
@@ -110,7 +118,7 @@ test("模块管理：清单渲染与裁剪配置片段", async ({ page }) => {
 test("模块管理：保存后台覆盖并展示待重启差异", async ({ page }) => {
   await login(page);
   await page.request.post("/api/system/modules/reset");
-  await openMenuPath(page, ["系统管理"], "/system/module/index");
+  await openMenuPath(page, ["系统管理", "平台配置"], "/system/module/index");
 
   await expect(page.getByTestId("module-table")).toBeVisible({
     timeout: 15_000
@@ -156,7 +164,7 @@ test("账户设置：头像下拉可进入个人信息页", async ({ page }) => 
 
 test("用户管理：管理抽屉展示最近登录时间线", async ({ page }) => {
   await login(page);
-  await openMenuPath(page, ["系统管理"], "/system/user/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
   const table = page.locator(".el-table").first();
   await expect(table).toBeVisible({ timeout: 15_000 });
 
@@ -177,7 +185,7 @@ test("用户管理：管理抽屉展示最近登录时间线", async ({ page }) 
 test("用户管理：新增 → 搜索可见 → 删除", async ({ page }) => {
   const username = `e2e_u_${Date.now()}`;
   await login(page);
-  await openMenuPath(page, ["系统管理"], "/system/user/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
   const table = page.locator(".el-table");
   await expect(table).toBeVisible();
 
@@ -221,7 +229,7 @@ test("用户管理：新增 → 搜索可见 → 删除", async ({ page }) => {
 
 test("用户管理：部门树选中整行高亮", async ({ page }) => {
   await login(page);
-  await openMenuPath(page, ["系统管理"], "/system/user/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
   const panel = page.locator(".user-tree-panel");
   await expect(panel).toBeVisible({ timeout: 15_000 });
   const node = panel.locator(".el-tree-node__content").first();
@@ -241,7 +249,7 @@ test("用户管理：部门树选中整行高亮", async ({ page }) => {
 test("岗位管理：新增 → 分配成员 → 搜索可见 → 删除", async ({ page }) => {
   const postName = `E2E岗位${Date.now()}`;
   await login(page);
-  await openMenuPath(page, ["系统管理"], "/system/post/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/post/index");
   const table = page.locator(".el-table");
   await expect(table).toBeVisible({ timeout: 20_000 });
 
@@ -317,13 +325,13 @@ test("岗位管理：新增 → 分配成员 → 搜索可见 → 删除", async
  */
 test("系统设置：打开后切其他页面不白屏（单元素根守护）", async ({ page }) => {
   await login(page);
-  await openMenuPath(page, ["系统设置"], "/settings/ledger/index");
+  await openMenuPath(page, ["系统设置", "基础配置"], "/settings/ledger/index");
   await expect(page.getByText("设置台账").first()).toBeVisible({
     timeout: 15_000
   });
 
   // 切到用户管理：必须真实渲染内容（白屏时 #main-content 仅剩注释占位）
-  await openMenuPath(page, ["系统管理"], "/system/user/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
   await expect(page.getByText("用户管理").first()).toBeVisible({
     timeout: 15_000
   });
@@ -341,7 +349,7 @@ test("系统设置：打开后切其他页面不白屏（单元素根守护）",
  */
 test("系统设置：页签卡片右侧保留页面边距（不贴边不裁切）", async ({ page }) => {
   await login(page);
-  await openMenuPath(page, ["系统设置"], "/settings/message");
+  await openMenuPath(page, ["系统设置", "基础配置"], "/settings/message");
 
   const card = page.locator(".setting-page").first();
   await expect(card).toBeVisible({ timeout: 15_000 });
@@ -395,7 +403,11 @@ test("模块停用整页提示：渲染与返回入口", async ({ page }) => {
 
 test("通讯录：按部门/按岗位视角渲染", async ({ page }) => {
   await login(page);
-  await openMenuPath(page, ["系统管理"], "/system/directory/index");
+  await openMenuPath(
+    page,
+    ["系统管理", "组织与权限"],
+    "/system/directory/index"
+  );
   // 成员名录渲染（卡片视图默认，管理员自身在列）
   await expect(page.locator(".member-card").first()).toBeVisible({
     timeout: 20_000

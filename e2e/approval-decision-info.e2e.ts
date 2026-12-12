@@ -45,7 +45,11 @@ test("敏感操作审批：详情弹窗展示目标对象快照", async ({ page 
     rolePk = ((await roleResp.json()) as { data: { pk: string } }).data.pk;
 
     // UI 删除 → 412 建单（业务未执行）
-    await openMenuPath(page, ["系统管理", "权限管理"], "/system/role/index");
+    await openMenuPath(
+      page,
+      ["系统管理", "组织与权限", "权限管理"],
+      "/system/role/index"
+    );
     const row = page.locator(".el-table__row", { hasText: roleName }).first();
     await row.waitFor({ state: "visible", timeout: 30_000 });
     await row.getByRole("button", { name: "删除" }).first().click();
@@ -61,7 +65,7 @@ test("敏感操作审批：详情弹窗展示目标对象快照", async ({ page 
 
     // 审批中心：「我发起的」页签（申请人是 xadmin 本人，不能出现在待我审批），
     // 按 object_pk（角色主键）定位该单，点「审批人」列链接打开详情
-    await openMenuPath(page, ["审批"], "/approval/index");
+    await openMenuPath(page, ["审批", "审批办理"], "/approval/index");
     await page
       .locator(".el-tabs__item", { hasText: "我发起的" })
       .first()
@@ -228,7 +232,7 @@ test("流程审批详情：展示关联业务对象（请假单）", async ({ pa
 
     // UI：流程审批列表（申请人视角在「我的申请」页签）→ 行「详情」抽屉 →
     // 关联业务对象卡片
-    await openMenuPath(page, ["审批"], "/approval/instance/index");
+    await openMenuPath(page, ["审批", "审批办理"], "/approval/instance/index");
     await page
       .locator(".el-tabs__item", { hasText: "我的申请" })
       .first()

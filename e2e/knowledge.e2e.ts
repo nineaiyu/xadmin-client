@@ -18,7 +18,11 @@ test("知识库：批量启用停用 + 批量删除", async ({ page }) => {
   const stamp = Date.now();
   const titles = [`E2E批量甲-${stamp}`, `E2E批量乙-${stamp}`];
   await login(page);
-  await openMenuPath(page, ["集成管理"], "/integration/knowledge/index");
+  await openMenuPath(
+    page,
+    ["集成管理", "AI 能力"],
+    "/integration/knowledge/index"
+  );
   await expect(page.locator(".el-table").first()).toBeVisible({
     timeout: 15_000
   });
@@ -87,7 +91,11 @@ test("知识库：上传 → 预览 → 停用启用 → 删除", async ({ page 
   const title = `E2E知识-${stamp}`;
   await login(page);
 
-  await openMenuPath(page, ["集成管理"], "/integration/knowledge/index");
+  await openMenuPath(
+    page,
+    ["集成管理", "AI 能力"],
+    "/integration/knowledge/index"
+  );
   const table = page.locator(".el-table").first();
   await expect(table).toBeVisible({ timeout: 15_000 });
 

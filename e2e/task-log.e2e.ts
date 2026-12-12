@@ -56,7 +56,7 @@ test("任务日志：记录类型过滤 + 重跑 + 日志入口", async ({ page 
 
   await openMenuPath(
     page,
-    ["系统管理", "任务管理"],
+    ["系统管理", "安全与运维", "任务管理"],
     "/system/celery/logs/index"
   );
   const table = page.locator(".el-table:visible").first();

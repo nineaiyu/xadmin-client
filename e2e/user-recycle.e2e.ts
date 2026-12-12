@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { AesEncrypted } from "../src/utils/aes";
 
-import { BACKEND_URL, getAccessToken, login } from "./helpers";
+import { BACKEND_URL, getAccessToken, login, openMenuPath } from "./helpers";
 import {
   cleanupResourceIsolation,
   resetResourceIsolation,
@@ -50,8 +50,7 @@ test("用户回收站：删除 → 回收站恢复 → 列表重现", async ({ p
   expect(deleted.ok(), await deleted.text()).toBeTruthy();
 
   // 菜单导航（直跳 hash 会在动态路由就绪前被重定向回首页）
-  await page.getByRole("menuitem", { name: "系统管理" }).first().click();
-  await page.locator(`a[href="#/system/user/index"]`).first().click();
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
   await expect(page.locator(".el-table").first()).toBeVisible({
     timeout: 15_000
   });

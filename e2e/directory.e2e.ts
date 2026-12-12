@@ -26,7 +26,7 @@ async function waitDirectoryReady(page: import("@playwright/test").Page) {
 test.describe("通讯录", () => {
   test("部门视角：树筛选、全部成员与视图切换", async ({ page }) => {
     await login(page);
-    await openMenuPath(page, ["系统管理"], DIRECTORY_PATH);
+    await openMenuPath(page, ["系统管理", "组织与权限"], DIRECTORY_PATH);
     await waitDirectoryReady(page);
 
     const cards = page.locator(".member-card");
@@ -77,7 +77,7 @@ test.describe("通讯录", () => {
 
   test("成员详情抽屉：只读资料与联系方式", async ({ page }) => {
     await login(page);
-    await openMenuPath(page, ["系统管理"], DIRECTORY_PATH);
+    await openMenuPath(page, ["系统管理", "组织与权限"], DIRECTORY_PATH);
     await waitDirectoryReady(page);
 
     await page.locator(".member-card").first().click();
@@ -95,7 +95,7 @@ test.describe("通讯录", () => {
 
   test("岗位视角：岗位清单筛选持岗成员", async ({ page }) => {
     await login(page);
-    await openMenuPath(page, ["系统管理"], DIRECTORY_PATH);
+    await openMenuPath(page, ["系统管理", "组织与权限"], DIRECTORY_PATH);
     await waitDirectoryReady(page);
 
     // 切到按岗位视角：岗位清单（E2E种子：E2E研发岗 2 人）

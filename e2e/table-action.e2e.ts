@@ -72,7 +72,7 @@ test("通用操作列：版本历史里历史版本行显示危险样式的「�
   const token = await getAccessToken(page);
   const flowName = await seedFlowWithTwoVersions(page, token);
 
-  await openMenuPath(page, ["审批"], FLOW_DEF_URL);
+  await openMenuPath(page, ["审批管理", "流程配置"], FLOW_DEF_URL);
   const flowRow = page.locator(".el-table__row", { hasText: flowName }).first();
   await expect(flowRow).toBeVisible({ timeout: 20_000 });
   await flowRow.getByRole("button", { name: "版本历史" }).first().click();

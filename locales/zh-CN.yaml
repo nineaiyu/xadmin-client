@@ -1242,6 +1242,18 @@ menus:
   login: 登录
   sysManagement: 系统管理
   systemSettings: 系统设置
+  orgPermission: 组织与权限
+  platformConfig: 平台配置
+  opsSecurity: 安全与运维
+  devTools: 开发工具
+  approvalHandling: 审批办理
+  approvalConfig: 流程配置
+  integrationAi: AI 能力
+  integrationApp: 应用接入
+  settingsGeneral: 基础配置
+  settingsAccess: 登录与安全
+  demo: 示例
+  demoBook: 图书管理（示例）
   basicSettings: 基本设置
   messageSettings: 消息通知
   channelSettings: 通知渠道

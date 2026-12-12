@@ -34,19 +34,19 @@ const PAGES: Array<{
 }> = [
   {
     name: "celery-task（列最多）",
-    dirs: ["系统管理", "任务管理"],
+    dirs: ["系统管理", "安全与运维", "任务管理"],
     path: "/system/celery/task/index",
     opWidth: 440
   },
   {
     name: "leave",
-    dirs: ["审批"],
+    dirs: ["审批管理", "审批办理"],
     path: "/approval/leave/index",
     opWidth: 300
   },
   {
     name: "logs-operation",
-    dirs: ["系统管理", "日志管理"],
+    dirs: ["系统管理", "安全与运维", "日志管理"],
     path: "/system/logs/operation/index",
     opWidth: 140,
     // 该页操作列只有一个图标按钮（内容约 52px，远小于配置 140）：
@@ -55,19 +55,19 @@ const PAGES: Array<{
   },
   {
     name: "config-system",
-    dirs: ["系统管理", "配置管理"],
+    dirs: ["系统管理", "平台配置", "配置管理"],
     path: "/system/config/system/index",
     opWidth: 250
   },
   {
     name: "user（含左侧树）",
-    dirs: ["系统管理"],
+    dirs: ["系统管理", "组织与权限"],
     path: "/system/user/index",
     opWidth: 260
   },
   {
     name: "role",
-    dirs: ["系统管理", "权限管理"],
+    dirs: ["系统管理", "组织与权限", "权限管理"],
     path: "/system/role/index",
     // 页面配置宽度见 useRoleButtons.ts（编辑/删除/预览三个按钮单行需要 260）
     opWidth: 260
@@ -214,7 +214,7 @@ for (const viewport of VIEWPORTS) {
 
 test("表格工具栏：全屏铺满与退出还原", async ({ page }) => {
   await login(page);
-  await openMenuPath(page, ["系统管理"], "/system/user/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
 
   const card = page.locator(".re-plus-table-card");
   await expect(card.first()).toBeVisible({ timeout: 15_000 });

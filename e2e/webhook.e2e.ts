@@ -16,7 +16,11 @@ test("Webhook 订阅与投递审计主链路", async ({ page }) => {
   const subName = `E2E外部系统-${Math.random().toString(36).slice(2, 8)}`;
 
   // ---- 建订阅（指向不可达端口，触发失败路径） ----
-  await openMenuPath(page, ["集成管理"], "/integration/subscription/index");
+  await openMenuPath(
+    page,
+    ["集成管理", "应用接入"],
+    "/integration/subscription/index"
+  );
   // RePlusPage 列表以工具栏按钮为加载锚点（表格行需等种子/新建数据）
   await expect(
     page.getByRole("button", { name: "新增", exact: true })
@@ -42,7 +46,11 @@ test("Webhook 订阅与投递审计主链路", async ({ page }) => {
   await expect(page.getByText("测试事件已派发").first()).toBeVisible();
 
   // ---- 投递审计页：失败记录可见（指数退避重试中） ----
-  await openMenuPath(page, ["集成管理"], "/integration/delivery/index");
+  await openMenuPath(
+    page,
+    ["集成管理", "应用接入"],
+    "/integration/delivery/index"
+  );
   const deliveryRow = page.getByRole("row", { name: subName }).first();
   await expect(deliveryRow).toBeVisible({ timeout: 20_000 });
   // 状态列为 LabeledChoiceField：渲染中文 label。必须用锚定正则精确匹配 tag 文本——

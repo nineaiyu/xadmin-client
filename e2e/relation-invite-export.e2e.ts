@@ -76,7 +76,11 @@ test("角色列表用户数可点击，跳转到按角色筛选的用户列表",
     expect(bindResp.ok(), await bindResp.text()).toBeTruthy();
   }
 
-  await openMenuPath(page, ["系统管理", "权限管理"], "/system/role/index");
+  await openMenuPath(
+    page,
+    ["系统管理", "组织与权限", "权限管理"],
+    "/system/role/index"
+  );
   const row = page.locator(".el-table__row", { hasText: roleName }).first();
   await row.waitFor({ state: "visible", timeout: 20_000 });
 
@@ -112,7 +116,7 @@ test("邀请激活：发送邀请后状态列显示待接受", async ({ page }) 
   const userBody = (await userResp.json()) as ApiBody;
   expect(userBody.code, JSON.stringify(userBody)).toBe(1000);
 
-  await openMenuPath(page, ["系统管理"], "/system/user/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
   const row = page.locator(".el-table__row", { hasText: username }).first();
   await row.waitFor({ state: "visible", timeout: 20_000 });
 

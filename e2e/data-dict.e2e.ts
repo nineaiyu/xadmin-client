@@ -48,7 +48,7 @@ test("数据字典：类型/字典项创建、页面展示与 items 消费", asy
   }
 
   // 打开页面：类型与字典项均可见（parent 列显示类型名）
-  await openMenuPath(page, ["系统管理"], "/system/dict/index");
+  await openMenuPath(page, ["系统管理", "平台配置"], "/system/dict/index");
   await expect(page.locator(".el-table").first()).toBeVisible({
     timeout: 15_000
   });
@@ -141,7 +141,7 @@ test("数据字典：树表新增子项与工具栏按钮", async ({ page }) => 
   });
   expect((await itemResp.json()).code, "create seed item").toBe(1000);
 
-  await openMenuPath(page, ["系统管理"], "/system/dict/index");
+  await openMenuPath(page, ["系统管理", "平台配置"], "/system/dict/index");
   const table = page.locator(".el-table").first();
   await expect(table).toBeVisible({ timeout: 15_000 });
 

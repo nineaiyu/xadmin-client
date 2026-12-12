@@ -109,7 +109,7 @@ test("文件中心：Office 在线预览（docx 转换后 PDF 内嵌渲染）", 
   );
   expect((await uploadResp.json()).code).toBe(1000);
 
-  await openMenuPath(page, ["系统管理"], "/system/file/index");
+  await openMenuPath(page, ["系统管理", "平台配置"], "/system/file/index");
   await expect(page.locator(".el-table").first()).toBeVisible({
     timeout: 15_000
   });

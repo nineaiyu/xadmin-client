@@ -84,7 +84,7 @@ test("AI 配置：全局开关 + 档案创建激活 + 助手页引导", async ({
 
   // ---- 助手页：双浏览器共享同一 E2E 库，先跑的浏览器可能已开启开关——
   // 「未启用引导」与「可用问答页」都算合法初始态（toPass 轮询两者其一） ----
-  await openMenuPath(page, ["集成管理"], "/integration/ai/index");
+  await openMenuPath(page, ["集成管理", "AI 能力"], "/integration/ai/index");
   await expect(async () => {
     const enabled = await page.getByTestId("ai-ask-input").isVisible();
     const guided = await page
@@ -96,7 +96,7 @@ test("AI 配置：全局开关 + 档案创建激活 + 助手页引导", async ({
   // ---- 配置页：全局开关确保「开启」 ----
   // 配置中心为三分栏（配置档案 / 功能开关 / 运行观测），默认落在档案面板；
   // 全局开关在「功能开关」面板，先切页签（面板懒挂载，不切不可见）
-  await openMenuPath(page, ["集成管理"], "/integration/ai/config");
+  await openMenuPath(page, ["集成管理", "AI 能力"], "/integration/ai/config");
   await page.getByRole("tab", { name: "功能开关" }).click();
   await ensureSwitchOn(page, "ai-assistant-enabled");
   await page.getByRole("button", { name: "保存", exact: true }).click();
@@ -137,7 +137,7 @@ test("AI 配置：全局开关 + 档案创建激活 + 助手页引导", async ({
   await expect(row.getByText("使用中")).toBeVisible({ timeout: 15_000 });
 
   // ---- 助手页：已启用但 LLM 不可达 → 提问得到可读错误（非崩溃） ----
-  await openMenuPath(page, ["集成管理"], "/integration/ai/index");
+  await openMenuPath(page, ["集成管理", "AI 能力"], "/integration/ai/index");
   await expect(page.getByTestId("ai-ask-input")).toBeVisible({
     timeout: 15_000
   });
@@ -193,7 +193,7 @@ test("NL 查数：灰度开启后解释卡片渲染", async ({ page }) => {
 
   // 配置页：全局开关开启 AI 助手 + NL 查数（不配真实 LLM，解释动作将得到可读错误）
   // 配置中心三分栏，开关在「功能开关」面板（默认落在档案面板）
-  await openMenuPath(page, ["集成管理"], "/integration/ai/config");
+  await openMenuPath(page, ["集成管理", "AI 能力"], "/integration/ai/config");
   await page.getByRole("tab", { name: "功能开关" }).click();
   await expect(page.getByTestId("ai-assistant-enabled")).toBeVisible({
     timeout: 15_000
@@ -207,7 +207,7 @@ test("NL 查数：灰度开启后解释卡片渲染", async ({ page }) => {
   // 开关保存经 pub/sub 异步回写 settings，留缓冲并刷新页面读最新状态；
   // 左栏入口由权限点组装，等锚点稳定后再点
   await page.waitForTimeout(1_500);
-  await openMenuPath(page, ["集成管理"], "/integration/ai/index");
+  await openMenuPath(page, ["集成管理", "AI 能力"], "/integration/ai/index");
   await page.reload();
   await expect(page.getByTestId("ai-ask-input")).toBeVisible({
     timeout: 20_000
@@ -240,7 +240,7 @@ test("未启用空态：前往配置按钮直达配置页", async ({ page }) => 
   });
   expect(saved.code).toBe(1000);
 
-  await openMenuPath(page, ["集成管理"], "/integration/ai/index");
+  await openMenuPath(page, ["集成管理", "AI 能力"], "/integration/ai/index");
   const stateCard = page.getByTestId("ai-status-state");
   await expect(stateCard).toBeVisible({ timeout: 20_000 });
   await expect(
@@ -282,7 +282,7 @@ test("文档问答：多会话管理（新建/切换/重命名/删除）+ 复制
     `/api/ai/profiles/${String(created.data?.pk ?? "")}/activate`
   );
 
-  await openMenuPath(page, ["集成管理"], "/integration/ai/index");
+  await openMenuPath(page, ["集成管理", "AI 能力"], "/integration/ai/index");
   await expect(page.getByTestId("ai-ask-input")).toBeVisible({
     timeout: 15_000
   });
@@ -394,7 +394,7 @@ test("文档问答：流式回答 + 思考过程展示（指向桩 LLM）", asyn
   expect(activated.code).toBe(1000);
 
   // 助手页提问：思考面板先出现（桩产出 reasoning 帧），回答流式上屏
-  await openMenuPath(page, ["集成管理"], "/integration/ai/index");
+  await openMenuPath(page, ["集成管理", "AI 能力"], "/integration/ai/index");
   await expect(page.getByTestId("ai-ask-input")).toBeVisible({
     timeout: 15_000
   });
@@ -463,7 +463,7 @@ test("指令执行：草稿确认卡片 + 确认执行（指向桩 LLM）", asyn
     expect((body.data?.actions ?? []).length).toBeGreaterThan(0);
   }).toPass({ timeout: 20_000 });
 
-  await openMenuPath(page, ["集成管理"], "/integration/ai/index");
+  await openMenuPath(page, ["集成管理", "AI 能力"], "/integration/ai/index");
   await expect(page.getByTestId("ai-ask-input")).toBeVisible({
     timeout: 15_000
   });
@@ -515,7 +515,7 @@ test("AI 配置：档案管理抽屉渲染资料与动作", async ({ page }) => 
   });
   expect(created.code).toBe(1000);
 
-  await openMenuPath(page, ["集成管理"], "/integration/ai/config");
+  await openMenuPath(page, ["集成管理", "AI 能力"], "/integration/ai/config");
   // 档案列表按 (-is_active, name) 排序：新建档案按名字排不保证在第一页，
   // 全量跑数据累积后 webkit 阶段必挂（见 e2e/README 列表断言陷阱）——按唯一
   // 名称服务端搜索钉住目标行。

@@ -942,8 +942,8 @@ test.describe("布局偏好（面板实时生效）", () => {
     await expect.poll(() => openedSubMenus(page)).toBe(1);
 
     // 中键关闭开关：关掉后中键点击页签不再关闭
-    await openMenuPath(page, ["系统管理"], "/system/user/index");
-    await openMenuPath(page, ["系统管理"], "/system/menu/index");
+    await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
+    await openMenuPath(page, ["系统管理", "组织与权限"], "/system/menu/index");
     const tabs = page.locator(".tags-view .scroll-item");
     await expect(tabs).toHaveCount(3, { timeout: 15_000 }); // 首页 + 用户管理 + 菜单管理
 
@@ -972,7 +972,7 @@ test.describe("布局偏好（面板实时生效）", () => {
     await setSwitch(page, "动态标题", false, "DynamicTitle");
     const titleBefore = await page.title();
     await closePanel(page);
-    await openMenuPath(page, ["系统管理"], "/system/user/index");
+    await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
     await expect
       .poll(() => page.title(), { timeout: 10_000 })
       .toBe(titleBefore);
@@ -982,7 +982,7 @@ test.describe("布局偏好（面板实时生效）", () => {
     await switchSettingTab(page, "通用");
     await setSwitch(page, "动态标题", true, "DynamicTitle");
     await closePanel(page);
-    await openMenuPath(page, ["系统管理"], "/system/menu/index");
+    await openMenuPath(page, ["系统管理", "组织与权限"], "/system/menu/index");
     await expect
       .poll(() => page.title(), { timeout: 10_000 })
       .not.toBe(titleBefore);
@@ -1285,13 +1285,13 @@ test.describe("布局偏好（面板实时生效）", () => {
     const tabs = page.locator(".tags-view .scroll-item");
     await expect(tabs.first()).toBeVisible({ timeout: 15_000 });
 
-    await openMenuPath(page, ["系统管理"], "/system/user/index");
+    await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
     await expect(tabs.filter({ hasText: /用户管理|Users/ })).toHaveCount(1, {
       timeout: 15_000
     });
 
     // 第二次打开：总数超限，最早打开的用户管理被自动关闭
-    await openMenuPath(page, ["系统管理"], "/system/menu/index");
+    await openMenuPath(page, ["系统管理", "组织与权限"], "/system/menu/index");
     await expect(tabs.filter({ hasText: /菜单管理|Menus/ })).toHaveCount(1, {
       timeout: 15_000
     });
@@ -1601,8 +1601,8 @@ test.describe("布局偏好（面板实时生效）", () => {
   });
 
   test("布局：页签可拖拽排序，首页固定位不参与", async ({ page }) => {
-    await openMenuPath(page, ["系统管理"], "/system/user/index");
-    await openMenuPath(page, ["系统管理"], "/system/menu/index");
+    await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
+    await openMenuPath(page, ["系统管理", "组织与权限"], "/system/menu/index");
 
     const tabs = page.locator(".tags-view .scroll-item");
     await expect(tabs).toHaveCount(3, { timeout: 15_000 });
@@ -1768,7 +1768,7 @@ test.describe("布局偏好（面板实时生效）", () => {
   });
 
   test("布局：页签图标、刷新与更多按钮开关", async ({ page }) => {
-    await openMenuPath(page, ["系统管理"], "/system/user/index");
+    await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
     const tabs = page.locator(".tags-view .scroll-item");
     await expect(tabs).toHaveCount(2, { timeout: 15_000 }); // 首页 + 用户管理
     const userTab = tabs.filter({ hasText: /用户管理|Users/ }).first();
@@ -1803,7 +1803,7 @@ test.describe("布局偏好（面板实时生效）", () => {
   });
 
   test("布局：面包屑图标、首页项、单层隐藏与浅底样式", async ({ page }) => {
-    await openMenuPath(page, ["系统管理"], "/system/user/index");
+    await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
     // `.breadcrumb-container` 即 el-breadcrumb 根（父级传入的类合并到组件根上）
     const crumb = page.locator(".breadcrumb-container");
     await expect(crumb).toBeVisible({ timeout: 15_000 });
@@ -1830,7 +1830,7 @@ test.describe("布局偏好（面板实时生效）", () => {
     await page.goto("/#/welcome");
     await expect(page.locator(".breadcrumb-container")).toHaveCount(0);
     // 深层页面仍显示
-    await openMenuPath(page, ["系统管理"], "/system/user/index");
+    await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
     await expect(crumb).toBeVisible();
 
     // 复位
@@ -1898,7 +1898,7 @@ test.describe("布局偏好（面板实时生效）", () => {
 
     // 默认（进度条开 / loading 关）：首次访问某页时进度条被点亮
     await startSampling();
-    await openMenuPath(page, ["系统管理"], "/system/user/index");
+    await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
     // 覆盖 done 后的淡出窗口（200ms 推进 + 200ms 淡出）
     await page.waitForTimeout(700);
     const first = await stopSampling();
@@ -1934,7 +1934,7 @@ test.describe("布局偏好（面板实时生效）", () => {
 
   test("顶栏：刷新、折叠与明暗切换按钮开关与行为", async ({ page }) => {
     await ensureLightTheme(page);
-    await openMenuPath(page, ["系统管理"], "/system/user/index");
+    await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
     const html = page.locator("html");
 
     // 默认：刷新可见，折叠与明暗切换隐藏
@@ -2089,7 +2089,7 @@ test.describe("布局偏好（面板实时生效）", () => {
     const floating = page.locator(".setting-fab");
 
     // 默认：顶栏齿轮可见，无悬浮球
-    await openMenuPath(page, ["系统管理"], "/system/user/index");
+    await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
     await expect(headerGear).toBeVisible();
     await expect(floating).toHaveCount(0);
 
@@ -2159,7 +2159,7 @@ test.describe("布局偏好（面板实时生效）", () => {
     const headerGear = page.locator(".navbar .set-icon");
     const floating = page.locator(".setting-fab");
 
-    await openMenuPath(page, ["系统管理"], "/system/user/index");
+    await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
     await openSettingPanel(page);
     await switchSettingTab(page, "通用");
     await setPrefChoice(
@@ -2204,7 +2204,7 @@ test.describe("布局偏好（面板实时生效）", () => {
   test("悬浮球：可拖到任意位置、记忆位置且不误触面板", async ({ page }) => {
     const floating = page.locator(".setting-fab");
 
-    await openMenuPath(page, ["系统管理"], "/system/user/index");
+    await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
     await openSettingPanel(page);
     await switchSettingTab(page, "通用");
     await setPrefChoice(
@@ -2525,8 +2525,8 @@ test.describe("布局偏好（面板实时生效）", () => {
     await closePanel(page);
 
     // 关闭历史后：关闭当前页签仍回落相邻页签（回落路径不回归）
-    await openMenuPath(page, ["系统管理"], "/system/user/index");
-    await openMenuPath(page, ["系统管理"], "/system/menu/index");
+    await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
+    await openMenuPath(page, ["系统管理", "组织与权限"], "/system/menu/index");
     const tags = page.locator(".tags-view .scroll-item");
     const total = await tags.count();
     expect(total).toBeGreaterThan(1);
@@ -3544,7 +3544,7 @@ test.describe("布局：内容区回顶", () => {
 
   test("滚动后出现回顶按钮，点击回到顶部并隐藏", async ({ page }) => {
     await login(page);
-    await openMenuPath(page, ["系统管理"], "/system/user/index");
+    await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
 
     const wrap = page.locator(".app-main .el-scrollbar__wrap").first();
     await wrap.waitFor({ state: "visible", timeout: 15_000 });
@@ -3687,7 +3687,7 @@ test.describe("布局：侧栏菜单装饰与激活联动", () => {
     await login(page);
     await openMenuPath(
       page,
-      ["系统管理", "权限管理"],
+      ["系统管理", "组织与权限", "权限管理"],
       "/system/permission/index"
     );
 

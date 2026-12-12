@@ -75,7 +75,7 @@ async function startInstance(
 }
 
 async function openInstanceCenter(page: Page) {
-  await openMenuPath(page, ["审批"], INSTANCE_URL);
+  await openMenuPath(page, ["审批管理", "审批办理"], INSTANCE_URL);
   await expect(page.getByRole("tab", { name: /待我审批/ }).first()).toBeVisible(
     {
       timeout: 20_000

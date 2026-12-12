@@ -104,7 +104,7 @@ test("定时任务：立即执行 → 实时日志弹窗 → 执行历史闭环"
   // 进入定时任务页，列表出现新任务
   await openMenuPath(
     page,
-    ["系统管理", "任务管理"],
+    ["系统管理", "安全与运维", "任务管理"],
     "/system/celery/task/index"
   );
   const table = page.locator(".el-table");
@@ -147,7 +147,7 @@ test("执行历史：手动执行产生记录，状态成功、触发人可见",
   // 执行历史页：新执行记录（任务路径为名），状态「成功」、触发人 xadmin
   await openMenuPath(
     page,
-    ["系统管理", "任务管理"],
+    ["系统管理", "安全与运维", "任务管理"],
     "/system/celery/logs/index"
   );
   const row = page.locator(".el-table__row", { hasText: TASK_PATH }).first();
@@ -180,7 +180,7 @@ test("定时任务：批量执行 → 执行历史产生多条成功记录", asy
   // 定时任务页：逐行勾选 → 表头「批量执行」→ 确认
   await openMenuPath(
     page,
-    ["系统管理", "任务管理"],
+    ["系统管理", "安全与运维", "任务管理"],
     "/system/celery/task/index"
   );
   const table = page.locator(".el-table");
@@ -208,7 +208,7 @@ test("定时任务：批量执行 → 执行历史产生多条成功记录", asy
   // 执行历史页：两条新记录均「成功」（所属定时任务列显示任务名）
   await openMenuPath(
     page,
-    ["系统管理", "任务管理"],
+    ["系统管理", "安全与运维", "任务管理"],
     "/system/celery/logs/index"
   );
   for (const name of names) {
@@ -237,7 +237,7 @@ test("执行历史：行删除与批量删除后记录消失", async ({ page }) 
 
   await openMenuPath(
     page,
-    ["系统管理", "任务管理"],
+    ["系统管理", "安全与运维", "任务管理"],
     "/system/celery/logs/index"
   );
   // 限定可见表格：keep-alive 缓存了定时任务页 DOM，避免跨页 hasText 串扰
@@ -286,7 +286,7 @@ test("定时任务：克隆 → 生成停用副本", async ({ page }) => {
 
   await openMenuPath(
     page,
-    ["系统管理", "任务管理"],
+    ["系统管理", "安全与运维", "任务管理"],
     "/system/celery/task/index"
   );
   // 列表按名称倒序且堆积后可能多页：先按唯一名称检索，收敛目标行到第一页。
@@ -331,7 +331,7 @@ test("定时任务：批量停用 → 批量启用", async ({ page }) => {
 
   await openMenuPath(
     page,
-    ["系统管理", "任务管理"],
+    ["系统管理", "安全与运维", "任务管理"],
     "/system/celery/task/index"
   );
   // 列表按任务名称倒序排列：任务名是 e2e-batchen-<时间戳>-a/-b，时间戳最大，
@@ -407,7 +407,7 @@ test("定时表达式页：crontab 列表渲染", async ({ page }) => {
 
   await openMenuPath(
     page,
-    ["系统管理", "任务管理"],
+    ["系统管理", "安全与运维", "任务管理"],
     "/system/celery/crontab/index"
   );
   const table = page.locator(".el-table");
@@ -432,7 +432,7 @@ test("间隔调度页：新增间隔 → 周期任务引用后列表显示可读
   // 1) 间隔调度页 UI 新增：周期数 + 间隔周期=分钟
   await openMenuPath(
     page,
-    ["系统管理", "任务管理"],
+    ["系统管理", "安全与运维", "任务管理"],
     "/system/celery/interval/index"
   );
   const table = page.locator(".el-table").first();
@@ -487,7 +487,7 @@ test("间隔调度页：新增间隔 → 周期任务引用后列表显示可读
   // 3) 周期任务列表「执行间隔」列显示可读标签（每 N 分钟）
   await openMenuPath(
     page,
-    ["系统管理", "任务管理"],
+    ["系统管理", "安全与运维", "任务管理"],
     "/system/celery/task/index"
   );
   await searchTaskByName(page, taskName);

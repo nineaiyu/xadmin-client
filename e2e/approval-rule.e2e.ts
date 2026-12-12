@@ -26,7 +26,7 @@ const RULE_LIST_URL = "/approval/rule/index";
 
 /** 打开规则页并等待列表就绪 */
 async function openRulePage(page: Page) {
-  await openMenuPath(page, ["审批"], RULE_LIST_URL);
+  await openMenuPath(page, ["审批管理", "流程配置"], RULE_LIST_URL);
   await expect(page.locator(".el-table").first()).toBeVisible({
     timeout: 20_000
   });

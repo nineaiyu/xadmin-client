@@ -35,7 +35,11 @@ test("角色列表：批量更新启用状态（通用弹窗端到端）", async
   expect(created.ok(), await created.text()).toBeTruthy();
   const rolePk = ((await created.json()) as { data: { pk: string } }).data.pk;
 
-  await openMenuPath(page, ["系统管理", "权限管理"], "/system/role/index");
+  await openMenuPath(
+    page,
+    ["系统管理", "组织与权限", "权限管理"],
+    "/system/role/index"
+  );
   const row = page.locator(".el-table__row", { hasText: roleName }).first();
   await expect(row).toBeVisible({ timeout: 15_000 });
   // 新建角色默认启用：作为「变更前」基线

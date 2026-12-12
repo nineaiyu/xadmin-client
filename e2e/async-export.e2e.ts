@@ -11,7 +11,7 @@ import { DOWNLOAD_TIMEOUT, HIGH_LOAD, login, openMenuPath } from "./helpers";
 
 async function openUserManagement(page: import("@playwright/test").Page) {
   await login(page);
-  await openMenuPath(page, ["系统管理"], "/system/user/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
   await expect(page.locator(".el-table").first()).toBeVisible({
     timeout: 15_000
   });
@@ -48,7 +48,7 @@ test("异步导出：提交任务并在下载中心出现记录可下载", async
   await expect(dialog).not.toBeVisible({ timeout: 15_000 });
 
   // 下载中心：记录存在且状态为成功（导出文件名为 <model_name>_<时间戳>，用户模型即 userinfo_）
-  await openMenuPath(page, ["系统管理"], "/system/export/index");
+  await openMenuPath(page, ["系统管理", "平台配置"], "/system/export/index");
   const row = page.locator(".el-table__row", { hasText: "userinfo_" }).first();
   await expect(row).toBeVisible({ timeout: 30_000 });
   await expect(row).toContainText("成功");

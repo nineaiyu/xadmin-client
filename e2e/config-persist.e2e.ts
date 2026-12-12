@@ -23,7 +23,7 @@ test("用户配置：新增配置项 → 刷新后仍存在", async ({ page }) =
   // 三级菜单：系统管理 → 配置管理 → 用户配置
   await openMenuPath(
     page,
-    ["系统管理", "配置管理"],
+    ["系统管理", "平台配置", "配置管理"],
     "/system/config/user/index"
   );
   const table = page.locator(".el-table").first();

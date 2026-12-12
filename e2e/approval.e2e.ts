@@ -60,7 +60,7 @@ test("敏感操作审批：删除用户 → 提交审批 → 审批中心通过 
     expect(created.ok(), await created.text()).toBeTruthy();
 
     // 用户管理页行删除 → popconfirm 确认
-    await openMenuPath(page, ["系统管理"], "/system/user/index");
+    await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
     const table = page.locator(".el-table").first();
     await expect(table).toBeVisible({ timeout: 15_000 });
     const row = page.locator(".el-table__row", { hasText: username }).first();
@@ -93,7 +93,7 @@ test("敏感操作审批：删除用户 → 提交审批 → 审批中心通过 
     });
     const pageB = await contextB.newPage();
     await login(pageB, APPROVER);
-    await openMenuPath(pageB, ["审批"], "/approval/index");
+    await openMenuPath(pageB, ["审批", "审批办理"], "/approval/index");
     const approvalTable = pageB.locator(".el-table").first();
     await expect(approvalTable).toBeVisible({ timeout: 15_000 });
     const approvalRow = pageB
@@ -209,7 +209,7 @@ test("审批中心：待办角标 → 批量驳回 → 角标归零", async ({ p
     });
     const pageB = await contextB.newPage();
     await login(pageB, APPROVER);
-    await openMenuPath(pageB, ["审批"], "/approval/index");
+    await openMenuPath(pageB, ["审批", "审批办理"], "/approval/index");
     const table = pageB.locator(".el-table").first();
     await expect(table).toBeVisible({ timeout: 15_000 });
 

@@ -110,7 +110,11 @@ test("强制下线：服务端令牌立即失效且可重新登录", async ({ pa
 test("在线用户页面渲染", async ({ page }) => {
   await login(page);
   // 在线用户菜单挂在「系统管理 → 日志管理」目录下
-  await openMenuPath(page, ["系统管理", "日志管理"], "/system/online/index");
+  await openMenuPath(
+    page,
+    ["系统管理", "安全与运维", "日志管理"],
+    "/system/online/index"
+  );
   // 表格渲染即可（在线快照 5s 缓存 + 30s 心跳，行内容有延迟，不作为断言项）
   await expect(
     page

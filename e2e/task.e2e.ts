@@ -53,7 +53,7 @@ test("Cron 表达式：页面渲染", async ({ page }) => {
   await login(page);
   await openMenuPath(
     page,
-    ["系统管理", "任务管理"],
+    ["系统管理", "安全与运维", "任务管理"],
     "/system/celery/crontab/index"
   );
   await expect(page.locator(".el-table, .el-empty").first()).toBeVisible({

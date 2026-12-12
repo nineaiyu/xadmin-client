@@ -23,7 +23,11 @@ test.afterEach(async ({ page }) => cleanupResourceIsolation(page));
 test("API 应用：新建应用并展示一次性密钥", async ({ page }) => {
   await login(page);
   await startResourceIsolation(page);
-  await openMenuPath(page, ["集成管理"], "/integration/api-app/index");
+  await openMenuPath(
+    page,
+    ["集成管理", "应用接入"],
+    "/integration/api-app/index"
+  );
   await expect(
     page.getByRole("button", { name: "新增", exact: true })
   ).toBeVisible({
@@ -74,7 +78,11 @@ test("API 应用：新建应用并展示一次性密钥", async ({ page }) => {
 test("API 应用：接口范围勾选后列表显示条数", async ({ page }) => {
   await login(page);
   await startResourceIsolation(page);
-  await openMenuPath(page, ["集成管理"], "/integration/api-app/index");
+  await openMenuPath(
+    page,
+    ["集成管理", "应用接入"],
+    "/integration/api-app/index"
+  );
   await expect(
     page.getByRole("button", { name: "新增", exact: true })
   ).toBeVisible({
@@ -127,7 +135,11 @@ test("API 应用：资源授权配置保存并回显", async ({ page }) => {
   expect(created.ok()).toBeTruthy();
   const appPk = (await created.json()).data.pk as number;
 
-  await openMenuPath(page, ["集成管理"], "/integration/api-app/index");
+  await openMenuPath(
+    page,
+    ["集成管理", "应用接入"],
+    "/integration/api-app/index"
+  );
   const row = page.locator(".el-table__row", { hasText: name }).first();
   await expect(row).toBeVisible({ timeout: 15_000 });
   await row.getByRole("button", { name: "编辑", exact: true }).click();
@@ -194,7 +206,11 @@ test("API 应用：管理抽屉内打开用量报表", async ({ page }) => {
   expect(created.ok()).toBeTruthy();
   const appPk = String((await created.json()).data?.pk ?? "");
 
-  await openMenuPath(page, ["集成管理"], "/integration/api-app/index");
+  await openMenuPath(
+    page,
+    ["集成管理", "应用接入"],
+    "/integration/api-app/index"
+  );
   const row = page.locator(".el-table__row", { hasText: name }).first();
   await expect(row).toBeVisible({ timeout: 15_000 });
 
@@ -247,7 +263,11 @@ test("API 应用：管理抽屉资料与密钥重置确认", async ({ page }) =>
   });
   expect(created.ok()).toBeTruthy();
 
-  await openMenuPath(page, ["集成管理"], "/integration/api-app/index");
+  await openMenuPath(
+    page,
+    ["集成管理", "应用接入"],
+    "/integration/api-app/index"
+  );
   const row = page.locator(".el-table__row", { hasText: name }).first();
   await expect(row).toBeVisible({ timeout: 15_000 });
 

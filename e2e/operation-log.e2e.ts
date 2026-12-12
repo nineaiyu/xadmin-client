@@ -80,7 +80,7 @@ test("操作日志页面渲染", async ({ page }) => {
   // 访问日志挂在「系统管理 → 日志管理」目录下
   await openMenuPath(
     page,
-    ["系统管理", "日志管理"],
+    ["系统管理", "安全与运维", "日志管理"],
     "/system/logs/operation/index"
   );
   await expect(page.locator(".el-table").first()).toBeVisible({

@@ -7,7 +7,6 @@ import {
   login,
   logout,
   openList,
-  openMenu,
   openMenuPath
 } from "./helpers";
 
@@ -23,15 +22,15 @@ import {
 test("登录成功并渲染侧边菜单 @smoke", async ({ page }) => {
   await login(page);
   await expect(page.getByRole("menuitem", { name: "系统管理" })).toBeVisible();
-  // 子菜单需展开后渲染
-  await openMenu(page, "系统管理", "部门管理");
+  // 子菜单需逐级展开后渲染（部门管理位于「系统管理 → 组织与权限」下）
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/dept/index");
   await expect(page.locator(".el-table")).toBeVisible();
 });
 
 test("部门管理：新增 → 列表可见 → 删除 → 列表消失 @smoke", async ({ page }) => {
   const deptName = `E2E测试部门-${Date.now()}`;
   await login(page);
-  await openMenu(page, "系统管理", "部门管理");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/dept/index");
 
   const table = page.locator(".el-table");
   await expect(table).toBeVisible();
@@ -79,14 +78,12 @@ test("角色权限：列表与搜索区渲染，新增弹层渲染授权树 @smo
   page
 }) => {
   await login(page);
-  // 角色权限位于 系统管理 → 权限管理 二级目录下
-  await page.getByRole("menuitem", { name: "系统管理" }).first().click();
-  const perm = page.getByRole("menuitem", { name: "权限管理" }).first();
-  await perm.waitFor({ state: "visible" });
-  await perm.click();
-  const roleItem = page.getByRole("menuitem", { name: "角色权限" }).first();
-  await roleItem.waitFor({ state: "visible" });
-  await roleItem.click();
+  // 角色权限位于 系统管理 → 组织与权限 → 权限管理 三级目录下
+  await openMenuPath(
+    page,
+    ["系统管理", "组织与权限", "权限管理"],
+    "/system/role/index"
+  );
   const table = page.locator(".el-table");
   await expect(table).toBeVisible();
   // RePlusPage 搜索区渲染器链路（搜索项多时默认折叠，展开后重置按钮才显示）
@@ -117,7 +114,11 @@ test("角色权限：列表与搜索区渲染，新增弹层渲染授权树 @smo
 test("角色权限：新增保存 → 列表可见 → 删除 @smoke", async ({ page }) => {
   const roleName = `e2e新增角色_${Date.now()}`;
   await login(page);
-  await openMenuPath(page, ["系统管理", "权限管理"], "/system/role/index");
+  await openMenuPath(
+    page,
+    ["系统管理", "组织与权限", "权限管理"],
+    "/system/role/index"
+  );
   await expect(page.locator(".el-table").first()).toBeVisible({
     timeout: 15_000
   });
@@ -195,7 +196,11 @@ test("角色权限：编辑弹层回显授权树勾选 @smoke", async ({ page })
   const rolePk = (await created.json())?.data?.pk;
 
   try {
-    await openMenuPath(page, ["系统管理", "权限管理"], "/system/role/index");
+    await openMenuPath(
+      page,
+      ["系统管理", "组织与权限", "权限管理"],
+      "/system/role/index"
+    );
     const row = page.locator(".el-table__row", { hasText: roleName }).first();
     await expect(row).toBeVisible({ timeout: 15_000 });
     await row.getByRole("button", { name: "编辑" }).first().click();

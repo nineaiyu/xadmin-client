@@ -21,7 +21,7 @@ test.afterEach(async ({ page }) => cleanupResourceIsolation(page));
 async function openUserManagement(page: import("@playwright/test").Page) {
   await login(page);
   await startResourceIsolation(page);
-  await openMenuPath(page, ["系统管理"], "/system/user/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
   await expect(page.locator(".el-table").first()).toBeVisible({
     timeout: 15_000
   });
@@ -121,7 +121,7 @@ test("异步导入：提交任务并在下载中心「导入记录」出现记�
   await expect(dialog).not.toBeVisible({ timeout: 30_000 });
 
   // 下载中心 → 「导入记录」页签：记录存在、成功（部分失败也终态 SUCCESS）
-  await openMenuPath(page, ["系统管理"], "/system/export/index");
+  await openMenuPath(page, ["系统管理", "平台配置"], "/system/export/index");
   await page.getByRole("tab", { name: "导入记录" }).first().click();
   const row = page.locator(".el-table__row", { hasText: "import_" }).first();
   await expect(row).toBeVisible({ timeout: 30_000 });

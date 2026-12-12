@@ -1242,6 +1242,18 @@ menus:
   login: Login
   sysManagement: System Manage
   systemSettings: System Settings
+  orgPermission: Organization & Permissions
+  platformConfig: Platform Configuration
+  opsSecurity: Security & Operations
+  devTools: Developer Tools
+  approvalHandling: Approval Handling
+  approvalConfig: Process Configuration
+  integrationAi: AI Capabilities
+  integrationApp: App Integrations
+  settingsGeneral: Basic Configuration
+  settingsAccess: Sign-in & Security
+  demo: Example
+  demoBook: Books (Demo)
   basicSettings: Basic Settings
   messageSettings: Message Settings
   channelSettings: Notification Channels

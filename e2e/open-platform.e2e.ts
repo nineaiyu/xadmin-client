@@ -10,7 +10,11 @@ test("开放平台设置：SCIM / 第三方登录 / 已授权应用三页签渲�
   page
 }) => {
   await login(page);
-  await openMenuPath(page, ["系统设置"], "/settings/open-platform");
+  await openMenuPath(
+    page,
+    ["系统设置", "登录与安全"],
+    "/settings/open-platform"
+  );
 
   const scimTab = page.getByRole("tab", { name: "SCIM 目录同步" });
   const oauthTab = page.getByRole("tab", { name: "第三方登录" });

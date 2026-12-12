@@ -23,7 +23,7 @@ const DEPT_NAME = "E2E-主管测试部";
 
 test("部门抽屉：管理入口、分组动作与二级弹层", async ({ page }) => {
   await login(page);
-  await openMenuPath(page, ["系统管理"], "/system/dept/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/dept/index");
   const row = page
     .locator(".el-table__row")
     .filter({ hasText: DEPT_NAME })
@@ -62,7 +62,7 @@ test("部门抽屉：管理入口、分组动作与二级弹层", async ({ page 
 
 test("部门抽屉：变更历史经抽屉入口打开", async ({ page }) => {
   await login(page);
-  await openMenuPath(page, ["系统管理"], "/system/dept/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/dept/index");
   const row = page
     .locator(".el-table__row")
     .filter({ hasText: DEPT_NAME })

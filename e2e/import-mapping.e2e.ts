@@ -25,7 +25,7 @@ const CSV_HEADERS = "用户名列,昵称列,密码列";
 
 /** 已在用户管理页时直接打开导入弹窗（同一用例内第二次导入复用） */
 async function openDialogOnUserPage(page: Page) {
-  await openMenuPath(page, ["系统管理"], "/system/user/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
   await expect(page.locator(".el-table").first()).toBeVisible({
     timeout: 15_000
   });

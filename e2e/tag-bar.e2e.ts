@@ -9,8 +9,8 @@ import { login, openMenuPath } from "./helpers";
 
 /** 打开两个动态标签，返回二者的标题文本 */
 async function openTwoTabs(page: Page) {
-  await openMenuPath(page, ["系统管理"], "/system/user/index");
-  await openMenuPath(page, ["系统管理"], "/system/menu/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/menu/index");
   const tabs = page.locator(".tags-view .scroll-item");
   await expect(tabs).toHaveCount(3, { timeout: 15_000 }); // 首页 + 用户管理 + 菜单管理
   return tabs;

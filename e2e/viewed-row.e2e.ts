@@ -25,7 +25,11 @@ test("表格已读行：打开详情后行挂 is-viewed 且刷新保持", async 
   test.slow();
   const title = `E2E已读-${Date.now()}`;
   await login(page);
-  await openMenuPath(page, ["系统管理", "通知公告"], "/system/notice/index");
+  await openMenuPath(
+    page,
+    ["系统管理", "平台配置", "通知公告"],
+    "/system/notice/index"
+  );
 
   const table = page.locator(".el-table").first();
   await expect(table).toBeVisible({ timeout: 15_000 });

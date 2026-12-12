@@ -10,7 +10,7 @@ import { login, openMenuPath } from "./helpers";
  */
 test("消息模板：编辑覆盖 → 预览 → 保存 → 重置为默认", async ({ page }) => {
   await login(page);
-  await openMenuPath(page, ["系统设置"], "/settings/message");
+  await openMenuPath(page, ["系统设置", "基础配置"], "/settings/message");
   await page.getByRole("tab", { name: "消息模板" }).click();
 
   const table = page.getByTestId("template-table");

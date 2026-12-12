@@ -29,7 +29,7 @@ const BACKEND = FRONT_URL;
 async function openUserManagement(page: import("@playwright/test").Page) {
   await login(page);
   await startResourceIsolation(page);
-  await openMenuPath(page, ["系统管理"], "/system/user/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
   await expect(page.locator(".el-table").first()).toBeVisible({
     timeout: 15_000
   });

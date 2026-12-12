@@ -12,7 +12,7 @@ import { login, openMenuPath } from "./helpers";
  */
 test("系统监控：面板各区块渲染", async ({ page }) => {
   await login(page);
-  await openMenuPath(page, ["系统管理"], "/system/monitor/index");
+  await openMenuPath(page, ["系统管理", "安全与运维"], "/system/monitor/index");
 
   // 主机资源概览卡
   await expect(page.getByText("CPU 使用率").first()).toBeVisible({
@@ -46,7 +46,7 @@ test("系统监控：面板各区块渲染", async ({ page }) => {
 
 test("系统监控：健康总览、趋势筛选与告警事件区块", async ({ page }) => {
   await login(page);
-  await openMenuPath(page, ["系统管理"], "/system/monitor/index");
+  await openMenuPath(page, ["系统管理", "安全与运维"], "/system/monitor/index");
 
   // 健康总览横幅（api overview 的 health 字段；seed 造了一条未恢复磁盘告警）
   const banner = page.getByTestId("monitor-health-banner");

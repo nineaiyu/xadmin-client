@@ -83,14 +83,22 @@ const readViolations = (page: Page) =>
 /** 核心页面清单：覆盖外壳资源、列表页、图表、WS、富文本、设计器 */
 const PAGES: Array<{ name: string; dirs: string[]; path: string }> = [
   { name: "welcome", dirs: [], path: "/" },
-  { name: "system-user", dirs: ["系统管理"], path: "/system/user/index" },
+  {
+    name: "system-user",
+    dirs: ["系统管理", "组织与权限"],
+    path: "/system/user/index"
+  },
   {
     name: "analysis-dashboard",
     dirs: ["数据分析"],
     path: "/analysis/dashboard/index"
   },
   { name: "chat", dirs: [], path: "/default/chat/index" },
-  { name: "ai-knowledge", dirs: ["集成管理"], path: "/integration/ai/index" },
+  {
+    name: "ai-knowledge",
+    dirs: ["集成管理", "AI 能力"],
+    path: "/integration/ai/index"
+  },
   {
     name: "dform-designer",
     dirs: ["表单采集"],
@@ -101,7 +109,7 @@ const PAGES: Array<{ name: string; dirs: string[]; path: string }> = [
 /** 富文本编辑器所在页（编辑器在新增弹窗内初始化，单独一步） */
 const EDITOR_PAGE = {
   name: "notice-editor",
-  dirs: ["系统管理", "通知公告"],
+  dirs: ["系统管理", "平台配置", "通知公告"],
   path: "/system/notice/index"
 };
 
@@ -188,7 +196,7 @@ test("页面层 CSP：核心页面零违规 + 探针负对照命中", async ({ p
   // 严格 CSP（script-src 'self'）下能渲染即证明选择器也走离线本地图标集。
   // 菜单新增/编辑统一走右侧抽屉（ReDrawer），选择器渲染在抽屉内。
   await page.keyboard.press("Escape");
-  await openMenuPath(page, ["系统管理"], "/system/menu/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/menu/index");
   await page.waitForTimeout(800);
   await page.getByRole("button", { name: "新增", exact: true }).first().click();
   const menuDrawer = page.locator(".el-drawer:visible").first();

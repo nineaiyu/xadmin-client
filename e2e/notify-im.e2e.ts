@@ -20,7 +20,7 @@ const TAB = {
 
 test("通知渠道：IM 三页签字段隔离与独立测试按钮", async ({ page }) => {
   await login(page);
-  await openMenuPath(page, ["系统设置"], "/settings/channel");
+  await openMenuPath(page, ["系统设置", "基础配置"], "/settings/channel");
 
   const tab = (name: string) => page.getByRole("tab", { name, exact: true });
   const pane = (name: string) => page.getByRole("tabpanel", { name });

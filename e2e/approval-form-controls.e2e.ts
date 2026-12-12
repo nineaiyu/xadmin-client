@@ -92,7 +92,7 @@ test("流程表单扩展控件：日期范围 / 上传 / 选人提交并回读",
   let instancePk = "";
 
   try {
-    await openMenuPath(page, ["审批管理"], FLOW_LIST_URL);
+    await openMenuPath(page, ["审批管理", "审批办理"], FLOW_LIST_URL);
     await expect(
       page.getByRole("tab", { name: /待我审批/ }).first()
     ).toBeVisible({ timeout: 20_000 });

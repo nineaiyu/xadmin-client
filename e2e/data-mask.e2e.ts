@@ -55,7 +55,7 @@ test("脱敏规则：创建、列表展示、预览（行内预填 + 批量样�
   const pk = payload.data.pk;
 
   // 打开脱敏规则页：规则行可见
-  await openMenuPath(page, ["系统管理"], "/system/mask/index");
+  await openMenuPath(page, ["系统管理", "安全与运维"], "/system/mask/index");
   await expect(page.locator(".el-table").first()).toBeVisible({
     timeout: 15_000
   });

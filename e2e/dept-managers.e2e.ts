@@ -69,7 +69,7 @@ test("部门管理员任命与回收（UI 闭环）", async ({ page }) => {
   // 初始态清理：保证「添加」分支可执行（幂等，双浏览器第二段同样成立）
   await assign(page, pk, { remove: [userPk] });
 
-  await openMenuPath(page, ["系统管理"], "/system/dept/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/dept/index");
   const row = page
     .locator(".el-table__row")
     .filter({ hasText: DEPT_NAME })
@@ -124,7 +124,11 @@ test("我的管辖页展示任命范围", async ({ page }) => {
   // 直接建立任命（当前登录用户即管理员），避免依赖上一个用例的副作用
   await assign(page, pk, { add: [userPk] });
 
-  await openMenuPath(page, ["系统管理"], "/system/my-scope/index");
+  await openMenuPath(
+    page,
+    ["系统管理", "组织与权限"],
+    "/system/my-scope/index"
+  );
   await expect(page.getByText("管辖部门数")).toBeVisible({ timeout: 10_000 });
 
   const card = page

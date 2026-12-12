@@ -10,6 +10,7 @@ import {
   login,
   openList,
   openMenuPath,
+  openUserManagement,
   openUserPanel,
   PANEL_ACTION_TIMEOUT,
   PLAIN_USER
@@ -26,7 +27,7 @@ import {
  *
  * 环境注意（种子 scripts/e2e_seed.py）：
  * - e2e_dp 的用户列表仅可见本人 → 预览自己的行即表格首行
- * - 受限账号的单页菜单被 pure-admin 提升为顶级链接 a[href="#/system"]
+ * - 受限账号同样持有完整父链（系统管理 → 组织与权限 → 用户管理）
  * - 超管全量菜单超出默认 720px 视口，需加高 viewport（角色页挂在二级目录）
  * - el-dropdown 存在多个隐藏 popup 实例，选项断言必须按可见过滤
  */
@@ -73,20 +74,10 @@ async function openUserPreviewAsAdmin(page: Page, username: string) {
   return drawer;
 }
 
-/** e2e_dp：单页顶级菜单直达用户管理，打开（唯一）本人行的预览抽屉 */
+/** e2e_dp：进入用户管理页（侧栏折叠形态由 openUserManagement 兼容），打开本人行的预览抽屉 */
 async function openSelfPreviewAsDpUser(page: Page) {
   await login(page, DP_USER);
-  const dir = page
-    .locator(".el-sub-menu__title", { hasText: "系统管理" })
-    .first();
-  if (await dir.isVisible().catch(() => false)) {
-    await dir.click();
-    await page.locator(`a[href="#/system/user/index"]`).first().click();
-  } else {
-    await page.locator(`a[href="#/system"]`).first().click();
-  }
-  const table = page.locator(".el-table").first();
-  await expect(table).toBeVisible({ timeout: 15_000 });
+  await openUserManagement(page);
   const row = page.locator(".el-table__row").first();
   await clickUserAction(await openUserPanel(page, row), "preview");
   const drawer = page.locator(".el-drawer").filter({ hasText: "用户权限预览" });
@@ -223,7 +214,7 @@ test.describe("数据权限配置页即时试算", () => {
     await login(page);
     await openMenuPath(
       page,
-      ["系统管理", "权限管理"],
+      ["系统管理", "组织与权限", "权限管理"],
       "/system/permission/index"
     );
     await page.getByRole("button", { name: "新增" }).first().click();
@@ -255,7 +246,11 @@ test.describe("角色授权预览（超管）", () => {
     test.slow();
     await login(page);
     // 角色管理页面菜单挂在「系统管理 → 权限管理」二级目录下（种子 menu.json）
-    await openMenuPath(page, ["系统管理", "权限管理"], "/system/role/index");
+    await openMenuPath(
+      page,
+      ["系统管理", "组织与权限", "权限管理"],
+      "/system/role/index"
+    );
     const row = page.locator(".el-table__row").first();
     await expect(row).toBeVisible({ timeout: 10_000 });
     await clickRowButton(page, row, "授权预览");
@@ -280,7 +275,7 @@ test.describe("角色授权预览（超管）", () => {
 test.describe("部门授权预览（超管）", () => {
   test("部门信息、挂载角色与成员采样", async ({ page }) => {
     await login(page);
-    await openMenuPath(page, ["系统管理"], "/system/dept/index");
+    await openMenuPath(page, ["系统管理", "组织与权限"], "/system/dept/index");
     const row = page.locator(".el-table__row").first();
     await expect(row).toBeVisible({ timeout: 10_000 });
     // 预览入口收敛进行操作「管理」抽屉（与用户管理页同口径）：开抽屉 → 点动作组
@@ -360,7 +355,7 @@ test("岗位维度预览：抽屉渲染（基本信息 + 持有用户采样）",
   expect(pk).toBeTruthy();
 
   try {
-    await openMenuPath(page, ["系统管理"], "/system/post/index");
+    await openMenuPath(page, ["系统管理", "组织与权限"], "/system/post/index");
     const row = page
       .locator(".el-table__row")
       .filter({ hasText: postName })

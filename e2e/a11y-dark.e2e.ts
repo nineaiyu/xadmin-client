@@ -33,7 +33,7 @@ test("a11y 暗色：用户管理页（搜索重置/展开链接/表格）无 cri
   page
 }) => {
   await login(page);
-  await openMenuPath(page, ["系统管理"], "/system/user/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
   await expect(page.locator(".el-table").first()).toBeVisible({
     timeout: 15_000
   });
@@ -49,7 +49,7 @@ test("a11y 暗色：系统设置页（分组页签 + 表单卡）无 critical/se
   page
 }) => {
   await login(page);
-  await openMenuPath(page, ["系统设置"], "/settings/basic");
+  await openMenuPath(page, ["系统设置", "基础配置"], "/settings/basic");
   await expect(page.locator(".setting-page").first()).toBeVisible({
     timeout: 15_000
   });
@@ -81,7 +81,7 @@ test("a11y 暗色：代码生成页（单选/方案下拉）无 critical/serious
   page
 }) => {
   await login(page);
-  await openMenuPath(page, ["系统管理"], "/system/codegen/index");
+  await openMenuPath(page, ["系统管理", "开发工具"], "/system/codegen/index");
   await expect(page.locator(".el-radio-group").first()).toBeVisible({
     timeout: 15_000
   });

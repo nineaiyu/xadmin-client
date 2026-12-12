@@ -31,7 +31,7 @@ test("表头排序：点击可排序列把 ordering 写入请求，再点切降�
   page
 }) => {
   await login(page);
-  await openMenuPath(page, ["系统管理"], "/system/user/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
   // 等待表格渲染（工具栏按钮为加载锚点，RePlusPage 表格容器无 testid）
   await expect(
     page.getByRole("button", { name: "新增" }).first()
@@ -60,7 +60,7 @@ test("表头排序：点击可排序列把 ordering 写入请求，再点切降�
 
 test("高级筛选：受控 lookup 条件写入请求并过滤列表", async ({ page }) => {
   await login(page);
-  await openMenuPath(page, ["系统管理"], "/system/user/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
   await expect(
     page.getByRole("button", { name: "新增" }).first()
   ).toBeVisible();
@@ -110,7 +110,7 @@ test("高级筛选：选择字段后条件与取值自动联动（性别 → 等
   page
 }) => {
   await login(page);
-  await openMenuPath(page, ["系统管理"], "/system/user/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
   await expect(
     page.getByRole("button", { name: "新增" }).first()
   ).toBeVisible();

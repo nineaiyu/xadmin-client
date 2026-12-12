@@ -82,13 +82,21 @@ const CORE_PAGES: CorePage[] = [
   {
     name: "system-user",
     open: async page => {
-      await openMenuPath(page, ["系统管理"], "/system/user/index");
+      await openMenuPath(
+        page,
+        ["系统管理", "组织与权限"],
+        "/system/user/index"
+      );
     }
   },
   {
     name: "system-menu",
     open: async page => {
-      await openMenuPath(page, ["系统管理"], "/system/menu/index");
+      await openMenuPath(
+        page,
+        ["系统管理", "组织与权限"],
+        "/system/menu/index"
+      );
     }
   },
   {
@@ -109,7 +117,11 @@ const CORE_PAGES: CorePage[] = [
     // 第二个典型列表页（system 域）：搜索卡 + 工具栏 + 表格（角色数据随种子固定）
     name: "system-role",
     open: async page => {
-      await openMenuPath(page, ["系统管理", "权限管理"], "/system/role/index");
+      await openMenuPath(
+        page,
+        ["系统管理", "组织与权限", "权限管理"],
+        "/system/role/index"
+      );
     }
   },
   {
@@ -168,7 +180,7 @@ for (const core of CORE_PAGES) {
 test("视觉基线：system-user-add-dialog-invalid", async ({ page }) => {
   test.setTimeout(120_000);
   await login(page);
-  await openMenuPath(page, ["系统管理"], "/system/user/index");
+  await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
   await expect(page.locator(".el-table").first()).toBeVisible({
     timeout: 20_000
   });
@@ -195,7 +207,11 @@ test("视觉基线：system-user-add-dialog-invalid", async ({ page }) => {
 test("视觉基线：system-directory-member-detail", async ({ page }) => {
   test.setTimeout(120_000);
   await login(page);
-  await openMenuPath(page, ["系统管理"], "/system/directory/index");
+  await openMenuPath(
+    page,
+    ["系统管理", "组织与权限"],
+    "/system/directory/index"
+  );
   const card = page.locator(".member-card").first();
   await expect(card).toBeVisible({ timeout: 20_000 });
   await card.click();

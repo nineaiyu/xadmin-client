@@ -64,7 +64,7 @@ async function createFlow(
 
 /** 打开「流程审批」页并等待页签渲染 */
 async function openInstanceCenter(page: Page) {
-  await openMenuPath(page, ["审批"], FLOW_LIST_URL);
+  await openMenuPath(page, ["审批管理", "审批办理"], FLOW_LIST_URL);
   await expect(page.getByRole("tab", { name: /待我审批/ }).first()).toBeVisible(
     { timeout: 20_000 }
   );
@@ -75,7 +75,7 @@ test("审批中心：操作审批 / 流程审批经侧栏切换，页面内无�
 }) => {
   await login(page);
   await startApprovalIsolation(page);
-  await openMenuPath(page, ["审批管理"], "/approval/index");
+  await openMenuPath(page, ["审批管理", "审批办理"], "/approval/index");
   await expect(page.getByText("统计口径：最近 30 天")).toBeVisible({
     timeout: 20_000
   });
@@ -91,7 +91,7 @@ test("审批中心：操作审批 / 流程审批经侧栏切换，页面内无�
       .filter({ hasText: "流程审批" })
   ).toHaveCount(0);
   // 侧栏切到流程审批（独立资源页），落地即渲染「待我审批」列表页签
-  await openMenuPath(page, ["审批管理"], FLOW_LIST_URL);
+  await openMenuPath(page, ["审批管理", "审批办理"], FLOW_LIST_URL);
   await expect(page).toHaveURL(/\/approval\/instance\/index/);
   await expect(page.getByRole("tab", { name: /待我审批/ }).first()).toBeVisible(
     { timeout: 20_000 }
@@ -316,7 +316,7 @@ test("流程定义：列表可见 + 编辑配置抽屉展示节点", async ({ pa
     }
   ]);
 
-  await openMenuPath(page, ["审批"], FLOW_DEF_URL);
+  await openMenuPath(page, ["审批管理", "流程配置"], FLOW_DEF_URL);
   const row = page.locator(".el-table__row", { hasText: flowName }).first();
   await expect(row).toBeVisible({ timeout: 20_000 });
   await expect(
@@ -394,7 +394,7 @@ test("流程定义：有在途实例时可改版，在途单按自身版本走�
   const instancePk = createdPayload.data.pk as string;
 
   // 改版：抽屉内给节点改名并保存——有在途实例时不再被拒（后端按版本推进）
-  await openMenuPath(page, ["审批"], FLOW_DEF_URL);
+  await openMenuPath(page, ["审批管理", "流程配置"], FLOW_DEF_URL);
   const row = page.locator(".el-table__row", { hasText: flowName }).first();
   await expect(row).toBeVisible({ timeout: 20_000 });
   await row.getByRole("button", { name: "编辑配置" }).first().click();

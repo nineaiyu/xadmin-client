@@ -20,7 +20,7 @@ const PLAN_DELETE = '[data-testid="codegen-plan-delete"]';
 /** 打开代码生成页并选定模型（demo.Book 在 e2e 种子内） */
 async function openCodegenWithModel(page: Page) {
   await login(page);
-  await openMenuPath(page, ["系统管理"], "/system/codegen/index");
+  await openMenuPath(page, ["系统管理", "开发工具"], "/system/codegen/index");
   const modelSelect = page.locator(MODEL_SELECT);
   await expect(modelSelect).toBeVisible({ timeout: 15_000 });
   await modelSelect.click();

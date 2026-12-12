@@ -213,7 +213,7 @@ test("AI 配置页展示 AI 动作灰度开关", async ({ page }) => {
   test.setTimeout(120_000);
   await login(page);
   await startAiIsolation(page);
-  await openMenuPath(page, ["集成管理"], "/integration/ai/config");
+  await openMenuPath(page, ["集成管理", "AI 能力"], "/integration/ai/config");
   // 配置页已改为 Tab 骨架（默认停在「配置档案」）；全局开关在「功能开关」页签
   await page.getByRole("tab", { name: "功能开关" }).click();
   await expect(page.getByTestId("ai-action-enabled")).toBeVisible({

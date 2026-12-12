@@ -41,7 +41,11 @@ test("删除有引用的角色：影响面弹窗展示绑定用户，取消则�
   expect(userResp.ok(), await userResp.text()).toBeTruthy();
 
   try {
-    await openMenuPath(page, ["系统管理", "权限管理"], "/system/role/index");
+    await openMenuPath(
+      page,
+      ["系统管理", "组织与权限", "权限管理"],
+      "/system/role/index"
+    );
     const row = page.locator(".el-table__row", { hasText: roleName }).first();
     await row.waitFor({ state: "visible", timeout: 30_000 });
 
@@ -140,7 +144,7 @@ test("删除有子部门的部门：确认后返回引用提示（998/HTTP 400�
     .pk;
 
   try {
-    await openMenuPath(page, ["系统管理"], "/system/dept/index");
+    await openMenuPath(page, ["系统管理", "组织与权限"], "/system/dept/index");
     const row = page
       .locator(".el-table__row")
       .filter({ hasText: parentName })

@@ -171,7 +171,7 @@ test("并行网关 + 扩展表单 + 自选审批人 + 分支进度", async ({ pa
   await createParallelFlow(page, token, code);
 
   // ---- 流程审批独立页：发起申请（扩展控件 + 自选审批人） ----
-  await openMenuPath(page, ["审批管理"], FLOW_LIST_URL);
+  await openMenuPath(page, ["审批管理", "审批办理"], FLOW_LIST_URL);
   await expect(page.getByRole("tab", { name: /待我审批/ }).first()).toBeVisible(
     { timeout: 20_000 }
   );
@@ -221,7 +221,7 @@ test("并行网关 + 扩展表单 + 自选审批人 + 分支进度", async ({ pa
   });
   const approverPage = await approverContext.newPage();
   await login(approverPage, APPROVER);
-  await openMenuPath(approverPage, ["审批"], FLOW_LIST_URL);
+  await openMenuPath(approverPage, ["审批管理", "审批办理"], FLOW_LIST_URL);
   const confirmApprove = async () => {
     const approveDialog = approverPage
       .locator(".el-dialog:visible")
@@ -296,7 +296,7 @@ test("并行网关 + 扩展表单 + 自选审批人 + 分支进度", async ({ pa
   expect(detail.status).toMatchObject({ value: "APPROVED" });
 
   // ---- 流程定义抽屉：并行网关 / 汇聚节点回显 ----
-  await openMenuPath(page, ["审批"], FLOW_DEF_URL);
+  await openMenuPath(page, ["审批管理", "流程配置"], FLOW_DEF_URL);
   const defRow = page.locator(".el-table__row", { hasText: flowName }).first();
   await expect(defRow).toBeVisible({ timeout: 20_000 });
   await defRow.getByRole("button", { name: "编辑配置" }).first().click();

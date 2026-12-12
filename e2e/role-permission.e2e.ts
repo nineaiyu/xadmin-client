@@ -27,7 +27,11 @@ const SEED_ROLE = "管理员";
 
 async function openRolePage(page: Page, role: string = SEED_ROLE) {
   // 角色管理是三级菜单：系统管理 → 权限管理 → 角色管理
-  await openMenuPath(page, ["系统管理", "权限管理"], "/system/role/index");
+  await openMenuPath(
+    page,
+    ["系统管理", "组织与权限", "权限管理"],
+    "/system/role/index"
+  );
   await expect(page.getByRole("button", { name: "新增" }).first()).toBeVisible({
     timeout: 15_000
   });

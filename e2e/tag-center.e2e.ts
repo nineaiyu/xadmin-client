@@ -29,7 +29,7 @@ test.afterEach(async ({ page }) => cleanupResourceIsolation(page));
  */
 
 async function openTagCenter(page: import("@playwright/test").Page) {
-  await openMenuPath(page, ["系统管理"], "/system/tag/index");
+  await openMenuPath(page, ["系统管理", "平台配置"], "/system/tag/index");
   await expect(page.locator(".el-table").first()).toBeVisible({
     timeout: 15_000
   });

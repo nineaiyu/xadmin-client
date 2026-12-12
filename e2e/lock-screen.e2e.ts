@@ -12,7 +12,7 @@ import { ADMIN, login, openMenuPath } from "./helpers";
 test.describe("锁屏与解锁", () => {
   test.beforeEach(async ({ page }) => {
     await login(page);
-    await openMenuPath(page, ["系统管理"], "/system/user/index");
+    await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
   });
 
   test("顶栏锁屏：错误口令保持锁定，正确口令解锁", async ({ page }) => {
