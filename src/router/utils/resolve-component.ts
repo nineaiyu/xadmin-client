@@ -62,3 +62,17 @@ export function resolveComponentKey(
   }
   return matches.length ? keys.indexOf(matches[0]) : -1;
 }
+
+/**
+ * 空目录判定：没有子路由且未配置组件。
+ *
+ * 目录节点自身不渲染页面；角色只被授予目录、没有任何可访问子页面时，`component`
+ * 为空会退化为 path 并被子串兜底绑到同名前缀的任意页面（历史缺陷：演示角色的
+ * 「通知公告」被解析成 Markdown 编辑器）。这类节点应隐藏菜单入口并渲染安全兜底页。
+ */
+export function isEmptyDirectory(
+  component: unknown,
+  hasChildren: boolean
+): boolean {
+  return !hasChildren && !(typeof component === "string" && component.trim());
+}

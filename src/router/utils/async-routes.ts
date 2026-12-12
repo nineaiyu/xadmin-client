@@ -14,7 +14,7 @@ import { clearRouteSnapshot } from "@/utils/routeSnapshot";
 
 import { router } from "../router";
 import { reconcileRoutesVersionOnce } from "./routeSnapshotReconcile";
-import { resolveComponentKey } from "./resolve-component";
+import { isEmptyDirectory, resolveComponentKey } from "./resolve-component";
 import { ascending, formatFlatteningRoutes } from "./route-tree";
 
 const IFrame = () => import("@/layout/frame.vue");
@@ -223,8 +223,16 @@ function addAsyncRoutes(
       // 挂着 system/notify/index），两种情况都不是「组件漏配」，且不应参与路径解析
       // （空 component 会退化为 path，被包含匹配误绑到目录内第一个文件）
       const hasChildren = Boolean(v.children?.length);
-      const index = resolveComponentKey(target, modulesRoutesKeys, hasChildren);
-      if (index === -1 && !hasChildren) {
+      // 无子页面且无 component：角色只被授予了空目录（没有任何可访问子页面），
+      // 不是页面。绝不能按 path 猜组件（会渲染成同名前缀的任意页面：演示角色的
+      // 「通知公告」曾因此变成 Markdown 编辑器）；隐藏入口，直达地址走安全兜底页。
+      const emptyDirectory = isEmptyDirectory(rawComponent, hasChildren);
+      const index = emptyDirectory
+        ? -1
+        : resolveComponentKey(target, modulesRoutesKeys, hasChildren);
+      if (emptyDirectory) {
+        (v.meta as RouteMeta).showLink = false;
+      } else if (index === -1 && !hasChildren) {
         // 叶子菜单组件未匹配：生产态也要留痕（否则用户只看到空白页，无任何诊断线索）
         console.error(
           `[xadmin] 动态路由组件未匹配：component=${String(rawComponent ?? "")} path=${String(v.path ?? "")}——` +

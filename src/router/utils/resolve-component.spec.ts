@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { resolveComponentKey } from "./resolve-component";
+import { isEmptyDirectory, resolveComponentKey } from "./resolve-component";
 
 const KEYS = [
   "/src/views/settings/message/components/MessageTemplatePanel.vue",
@@ -75,5 +75,27 @@ describe("resolveComponentKey", () => {
     expect(resolveComponentKey("system/notify/index", KEYS)).toBe(-1);
     expect(resolveComponentKey("", KEYS)).toBe(-1);
     expect(resolveComponentKey(undefined, KEYS)).toBe(-1);
+  });
+});
+
+describe("isEmptyDirectory", () => {
+  it("无子路由且无 component 视为空目录（不能按 path 猜页面）", () => {
+    expect(isEmptyDirectory(undefined, false)).toBe(true);
+    expect(isEmptyDirectory("", false)).toBe(true);
+    expect(isEmptyDirectory("   ", false)).toBe(true);
+  });
+
+  it("配了 component 的叶子页面不是空目录", () => {
+    expect(isEmptyDirectory("system/notice", false)).toBe(false);
+  });
+
+  it("有子路由的目录不是空目录（页面交给子路由渲染）", () => {
+    expect(isEmptyDirectory(undefined, true)).toBe(false);
+    expect(isEmptyDirectory("", true)).toBe(false);
+  });
+
+  it("非字符串 component 按未配置处理", () => {
+    expect(isEmptyDirectory(null, false)).toBe(true);
+    expect(isEmptyDirectory({}, false)).toBe(true);
   });
 });
