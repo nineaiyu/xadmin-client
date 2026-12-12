@@ -107,7 +107,10 @@ export default defineConfig({
       // 默认不复用已存在服务：历史上复用旧后端进程会造成「改了后端却跑旧行为」的假失败。
       // 确需复用（本地反复跑、后端无改动）时显式设置 E2E_REUSE_SERVER=1。
       reuseExistingServer: !process.env.CI && !!process.env.E2E_REUSE_SERVER,
-      timeout: 120_000
+      // 该 webServer 命令包含「重置库 + migrate + 全量种子 + daphne 启动」：CI 冷
+      // runner 上实测可超过 120s（6 分片各自独立 seed，偶发慢盘/慢镜像即整片失败）。
+      // 放宽到 180s 只影响启动等待上限，成功路径无额外耗时。
+      timeout: 180_000
     },
     {
       // 桩 LLM（scripts/stub_llm.py）：E2E 无真实模型，AI 动作草稿等链路
