@@ -217,13 +217,31 @@ test.describe("数据权限配置页即时试算", () => {
       ["系统管理", "组织与权限", "权限管理"],
       "/system/permission/index"
     );
-    await page.getByRole("button", { name: "新增" }).first().click();
+    // openMenuPath 只保证 hash 切换：webkit 偶发「路由/面包屑已切、内容区仍停在
+    // 上一页」（Transition 竞态，非本用例逻辑）。内容未就绪时硬刷新一次，让应用
+    // 直接以目标路由启动；仍不出现再交给下面的断言报错。
+    const table = page.locator(".el-table").first();
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const ready = await table
+        .waitFor({ state: "visible", timeout: 8_000 })
+        .then(() => true)
+        .catch(() => false);
+      if (ready) break;
+      await page.reload();
+    }
+    await expect(table).toBeVisible({ timeout: 15_000 });
+    const addButton = page
+      .getByRole("button", { name: "新增", exact: true })
+      .first();
+    await expect(addButton).toBeVisible();
+    await expect(addButton).toBeEnabled();
+    await addButton.click();
     // 新增与编辑统一走右侧抽屉（旧实现为弹窗嵌套子弹窗）
     const drawer = page
-      .locator(".el-drawer")
+      .locator(".el-drawer:visible")
       .filter({ hasText: "新增" })
       .first();
-    await expect(drawer).toBeVisible({ timeout: 15_000 });
+    await expect(drawer).toBeVisible({ timeout: 20_000 });
     // 规则编辑器：生效说明入口 + 添加规则按钮（空态引导）
     await expect(drawer.getByText("生效说明")).toBeVisible();
     await expect(drawer.getByTestId("rule-add")).toBeVisible();

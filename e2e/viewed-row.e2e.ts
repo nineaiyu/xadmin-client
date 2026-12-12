@@ -36,7 +36,11 @@ test("表格已读行：打开详情后行挂 is-viewed 且刷新保持", async 
 
   // 建一条测试数据（通知类型默认「用户通知」必须选择用户）
   await page.getByRole("button", { name: "新增" }).first().click();
-  const dialog = page.locator(".el-dialog:visible");
+  // 只盯「创建公告」弹窗：选择器弹层也是 dialog，数所有 dialog 会让残留节点误判
+  const dialog = page
+    .locator(".el-dialog:visible")
+    .filter({ has: page.getByPlaceholder("请输入标题") })
+    .first();
   await expect(dialog).toBeVisible({ timeout: 10_000 });
   await dialog.getByPlaceholder("请输入标题").first().fill(title);
   // 通知级别（notice_level 字典下发）
@@ -64,17 +68,22 @@ test("表格已读行：打开详情后行挂 is-viewed 且刷新保持", async 
     .first()
     .waitFor({ state: "hidden", timeout: 15_000 })
     .catch(() => undefined);
-  await pickerTable
+  const pickerCheckbox = pickerTable
     .locator(".el-table__row")
     .first()
     .locator(".el-checkbox")
-    .first()
-    .click();
+    .first();
+  await pickerCheckbox.click();
+  // 勾选必须真正落库到选择器状态：webkit 上点击可能早于行选择器接线，
+  // 未选中时保存会被「用户必填」拦截，弹窗永远不关（历史 flaky 根因）
+  await expect(pickerCheckbox.locator("input")).toBeChecked();
+  const pickerFooter = page.locator(".search-picker__footer:visible").first();
+  await expect(pickerFooter).toContainText(/已选\s*[1-9]\d*\s*项/);
   // 限定选择器底栏：全局「确定」在 webkit 会命中页面搜索区的同名按钮
-  await page
-    .locator(".search-picker__footer:visible .el-button")
-    .first()
-    .click();
+  await pickerFooter.getByRole("button", { name: "确定" }).click();
+  await expect(page.locator(".search-picker-popper:visible")).toHaveCount(0, {
+    timeout: 10_000
+  });
   const editor = dialog.locator("[contenteditable='true']").first();
   await editor.click();
   await page.keyboard.type("已读行 E2E 正文");
@@ -82,9 +91,9 @@ test("表格已读行：打开详情后行挂 is-viewed 且刷新保持", async 
     .getByRole("button", { name: /保存|确定/ })
     .first()
     .click();
-  await expect(page.locator(".el-dialog:visible")).toHaveCount(0, {
-    timeout: 15_000
-  });
+  // 等「创建公告」弹窗自身关闭：保存被校验拦截时它不会关，计数所有 dialog 会
+  // 把选择器弹层的残留算进来（两种失败都指向同一句，排障分不清）
+  await expect(dialog).toBeHidden({ timeout: 15_000 });
 
   // 未读：新行无 is-viewed
   const row = page.locator(".el-table__row", { hasText: title }).first();
@@ -97,9 +106,7 @@ test("表格已读行：打开详情后行挂 is-viewed 且刷新保持", async 
   const detailDialog = page.locator(".el-dialog:visible");
   await expect(detailDialog).toBeVisible({ timeout: 10_000 });
   await detailDialog.locator(".el-dialog__headerbtn").first().click();
-  await expect(page.locator(".el-dialog:visible")).toHaveCount(0, {
-    timeout: 10_000
-  });
+  await expect(detailDialog).toBeHidden({ timeout: 10_000 });
 
   // 已读：行挂 is-viewed（操作命中即标记）
   await expect(row).toHaveClass(/is-viewed/, { timeout: 10_000 });
