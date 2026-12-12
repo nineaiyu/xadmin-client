@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   ADMIN,
   type SiteConfigSnapshot,
@@ -39,6 +39,28 @@ import {
 } from "./layout-preferences-shared";
 
 let siteConfig: SiteConfigSnapshot | null = null;
+
+/**
+ * 侧栏开合收敛：点侧栏底部的折叠控件切换，不依赖 Alt+S 快捷键——
+ * 快捷键在输入态（el-switch 内部的 checkbox 也算 input）聚焦时不生效，
+ * 前序用例也可能改键位或关掉总开关，按键会静默失效（侧栏迟迟不动）。
+ * 点击位置落在侧栏内：折叠态悬停展开会把折叠类临时去掉，故切换后把鼠标移开复位。
+ */
+async function setSidebarFolded(
+  page: Page,
+  collapsed: Locator,
+  folded: boolean
+) {
+  if ((await collapsed.count()) === (folded ? 1 : 0)) return;
+  await page
+    .locator(".sidebar-container .left-collapse [role='button']")
+    .first()
+    .click();
+  await page.mouse.move(900, 300);
+  await expect
+    .poll(() => collapsed.count(), { timeout: 20_000 })
+    .toBe(folded ? 1 : 0);
+}
 
 test.describe("布局偏好（面板实时生效）· 面板与外观", () => {
   test.beforeEach(async ({ page }) => {
@@ -1295,9 +1317,8 @@ test.describe("布局偏好（面板实时生效）· 面板与外观", () => {
       page.locator(".sidebar-container .el-menu").first()
     ).toBeVisible({ timeout: 20_000 });
 
-    // 折叠侧栏（Alt+S 默认快捷键）：按当前实际状态收敛，
-    // 上一条用例的侧栏开合状态会残留，盲按会把折叠态按成展开
-    if ((await collapsed.count()) === 0) await page.keyboard.press("Alt+s");
+    // 折叠侧栏：按当前实际状态收敛，上一条用例的侧栏开合状态会残留
+    await setSidebarFolded(page, collapsed, true);
     await expect(collapsed).toHaveCount(1, { timeout: 20_000 });
 
     // 悬停侧栏：临时展开（折叠类消失）
@@ -1316,11 +1337,9 @@ test.describe("布局偏好（面板实时生效）· 面板与外观", () => {
     await setSwitch(page, "悬停展开", false, "SidebarExpandOnHover");
     await closePanel(page);
 
-    // 负断言的基线必须是「用户手动折叠」（isClickCollapse）：折叠态来自上面的
-    // 手动折叠，宽屏布局的 ResizeObserver 不会把它自动回填成展开；面板交互
-    // 若因残留把侧栏带成展开，先折叠回来再取基线。
+    // 负断言的基线是折叠态：面板交互若因残留把侧栏带成展开，先折叠回来再取基线
     await page.mouse.move(900, 300);
-    if ((await collapsed.count()) === 0) await page.keyboard.press("Alt+s");
+    await setSidebarFolded(page, collapsed, true);
     await expect(collapsed).toHaveCount(1, { timeout: 20_000 });
 
     const boxAfter = await sidebar.boundingBox();
@@ -1330,7 +1349,7 @@ test.describe("布局偏好（面板实时生效）· 面板与外观", () => {
 
     // 复位：移开鼠标 → 展开侧栏 → 打开开关
     await page.mouse.move((boxAfter?.x ?? 0) + 700, (boxAfter?.y ?? 0) + 300);
-    await page.keyboard.press("Alt+s");
+    await setSidebarFolded(page, collapsed, false);
     await expect(collapsed).toHaveCount(0, { timeout: 20_000 });
     await openSettingPanel(page);
     await switchSettingTab(page, "布局");
