@@ -35,4 +35,11 @@ describe("SafeFrame 受控 iframe", () => {
     expect(frame.attributes("referrerpolicy")).toBe("no-referrer");
     expect(frame.attributes("title")).toBe("file-preview");
   });
+
+  it("调用方传 null 时摘除 sandbox（布局内嵌第一方同源页面）", () => {
+    const wrapper = mount(SafeFrame, {
+      props: { src: "/inner-page", sandbox: null }
+    });
+    expect(wrapper.find("iframe").attributes("sandbox")).toBeUndefined();
+  });
 });

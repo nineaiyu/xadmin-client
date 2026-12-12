@@ -22,7 +22,7 @@ const currentRoute = useRoute();
 const frameSrc = ref<string>("");
 const frameRef = ref<InstanceType<typeof SafeFrame> | null>(null);
 const fallbackTimer = ref<number | null>(null);
-// 同源 frameSrc 不下发 allow-same-origin（该组合对同源文档等于无沙箱）
+// 同源 frameSrc 是第一方内容：不施加 sandbox（内部请求需要同源 Cookie 与 API 能力）
 const sandbox = computed(() =>
   resolveFrameSandbox(frameSrc.value, window.location.origin)
 );
