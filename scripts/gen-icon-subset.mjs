@@ -33,7 +33,7 @@ import {
   readFileSync,
   writeFileSync
 } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -41,6 +41,8 @@ const OUT_DIR = join(ROOT, "src/components/ReIcon/data/subsets");
 const DATA_DIR = join(ROOT, "src/components/ReIcon/data");
 const DATA_TS = join(ROOT, "src/components/ReIcon/data.ts");
 const CURATED_FILE = join(ROOT, "scripts/icon-candidates.curated.json");
+//: 服务端种子图标清单（本地构建自动随种子更新，入库供容器构建回退读取）
+const SEED_MANIFEST = join(ROOT, "scripts/icon-seed-icons.json");
 const SETS = ["ep", "ri", "fa-solid"];
 const reportOnly = process.argv.includes("--report");
 // 精选候选面为默认档（产品口径 2026-11-06 定稿）；
@@ -130,7 +132,7 @@ function codeNames() {
   return names;
 }
 
-/** 3. 服务端种子菜单元数据（平台层 + 各应用 seeds/；跨仓缺失时给出可复现入口） */
+/** 3. 服务端种子菜单元数据（平台层 + 各应用 seeds/；跨仓缺失时用入库清单兜底） */
 function seedNames() {
   const names = { ep: new Set(), ri: new Set(), "fa-solid": new Set() };
   // 与 check_doc_facts / check-version-sync 等跨仓门禁统一口径：XADMIN_SERVER_DIR 可覆盖
@@ -138,11 +140,23 @@ function seedNames() {
     process.env.XADMIN_SERVER_DIR ?? join(ROOT, "../xadmin-server")
   );
   if (!existsSync(serverRoot)) {
+    // Docker 构建上下文只含客户端源码：回退到本地生成时落盘的种子图标清单，
+    // 保证镜像里的子集与「有服务端种子」的本地构建一致（否则种子图标渲染空白）。
+    const cached = readSeedManifest();
+    if (cached) {
+      for (const [set, list] of Object.entries(cached)) {
+        for (const name of list) names[set].add(name);
+      }
+      console.log(
+        `[icon-subset] 未找到 xadmin-server（${serverRoot}），回退到入库种子清单 ` +
+          `${relative(ROOT, SEED_MANIFEST)}（ep ${names.ep.size} / ri ${names.ri.size} / fa-solid ${names["fa-solid"].size}）。`
+      );
+      return names;
+    }
     console.warn(
-      `[icon-subset] 未找到 xadmin-server（${serverRoot}），本次不收集种子图标。\n` +
-        "             Docker 构建上下文只含客户端源码，这是预期行为；\n" +
+      `[icon-subset] 未找到 xadmin-server（${serverRoot}），且无入库种子清单，本次不收集种子图标。\n` +
         "             本地/发布前请用 `XADMIN_SERVER_DIR=/path/to/xadmin-server pnpm gen:icon-subset`\n" +
-        "             核对种子图标是否已进入子集（缺失会在选择器里渲染空白）。"
+        "             生成 scripts/icon-seed-icons.json 并提交（缺失会在选择器里渲染空白）。"
     );
     return names;
   }
@@ -167,7 +181,40 @@ function seedNames() {
       }
     }
   }
+  writeSeedManifest(names);
   return names;
+}
+
+/** 种子图标清单：随服务端种子变化由本地构建自动更新（供容器构建读取） */
+function readSeedManifest() {
+  if (!existsSync(SEED_MANIFEST)) return null;
+  try {
+    const parsed = JSON.parse(readFileSync(SEED_MANIFEST, "utf-8"));
+    const result = {};
+    for (const set of SETS)
+      result[set] = Array.isArray(parsed[set]) ? parsed[set] : [];
+    return result;
+  } catch (error) {
+    console.warn(
+      `[icon-subset] 种子清单解析失败（${SEED_MANIFEST}）：${error.message}`
+    );
+    return null;
+  }
+}
+
+function writeSeedManifest(names) {
+  const payload = {};
+  for (const set of SETS) payload[set] = [...names[set]].sort();
+  const text = `${JSON.stringify(payload, null, 2)}\n`;
+  if (
+    existsSync(SEED_MANIFEST) &&
+    readFileSync(SEED_MANIFEST, "utf-8") === text
+  )
+    return;
+  writeFileSync(SEED_MANIFEST, text);
+  console.log(
+    `[icon-subset] 已更新种子图标清单 ${relative(ROOT, SEED_MANIFEST)}（提交后容器构建可复现）`
+  );
 }
 
 // 依赖层环境（Dockerfile-base 只进 scripts 与锁文件、无 src/）没有可子集化的
@@ -225,11 +272,14 @@ for (const set of SETS) {
   const fullAliases = full.aliases ?? {};
   const inFull = name => name in fullIcons || name in fullAliases;
 
-  const wanted = new Set([
-    ...effectivePicker[set],
-    ...(code[set] ?? []),
-    ...(seeds[set] ?? [])
-  ]);
+  // 排序后构造：同一引用面无论来自「服务端种子」还是「入库清单」都产出字节一致的子集
+  const wanted = new Set(
+    [
+      ...effectivePicker[set],
+      ...(code[set] ?? []),
+      ...(seeds[set] ?? [])
+    ].sort()
+  );
   if (wanted.size === 0) {
     console.error(
       `[icon-subset] ${set} 子集为空——引用面解析异常（data.ts / 代码引用 / 种子均未命中），` +
