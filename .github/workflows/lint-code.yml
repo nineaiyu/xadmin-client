@@ -13,7 +13,7 @@ on:
 env:
   # 契约/文档门禁依赖的服务端检出源（仓库与分支收口在此，切换上游只改这里）
   XADMIN_SERVER_REPO: nineaiyu/xadmin-server
-  XADMIN_SERVER_REF: dev
+  XADMIN_SERVER_REF: main
 
 jobs:
   build:
@@ -202,7 +202,7 @@ jobs:
         run: pnpm check:contract-usage
 
       - name: Checkout contract source (xadmin-server)
-        # 服务端是契约唯一真源：检出其开发分支用于校验镜像是否漂移
+        # 服务端是契约唯一真源：检出其默认分支（main）用于校验镜像是否漂移
         uses: actions/checkout@v7
         with:
           repository: ${{ env.XADMIN_SERVER_REPO }}
