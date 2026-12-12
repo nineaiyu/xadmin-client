@@ -105,7 +105,7 @@
 3. 组件分支：按需接入 `lay-navbar` / `NavVertical` / `lay-content` 的判定函数；
 4. 设置面板：`SettingMenuLayout.vue` 选项 + `.layout-preview--*` 预览图；
 5. i18n：`layout.menuLayout*` / `layout.menuLayout*Tip`（zh / en 成对）；
-6. 测试：`layoutModes.spec.ts`（特征位）＋ `e2e/layout-preferences.e2e.ts`（切换与形态断言）。
+6. 测试：`layoutModes.spec.ts`（特征位）＋ `e2e/layout-preferences-*.e2e.ts`（panel / behavior / decor，切换与形态断言）。
 
 ## 六、视觉规格
 
@@ -149,7 +149,7 @@
 - 单测：`src/layout/hooks/__tests__/layoutModes.spec.ts`（模式特征位、导航切割、移动端回落）、
   `src/layout/hooks/__tests__/preferencesEntry.spec.ts`（入口形态矩阵 + 「至少一个入口可用」不变式）、
   `src/layout/components/lay-setting/utils/__tests__/fabPosition.spec.ts`（位置钳制与本地存储往返）；
-- E2E：`e2e/layout-preferences.e2e.ts`——7 种模式的切换与形态断言（含全屏内容的
+- E2E：`e2e/layout-preferences-*.e2e.ts`——7 种模式的切换与形态断言（含全屏内容的
   外壳隐藏 + 悬浮球兜底入口）、入口兜底通道（隐藏后的快捷键与头像菜单项）、
   悬浮球拖拽与位置记忆、导航切割开 / 关的菜单范围、双列 / 通栏等几何断言。
 

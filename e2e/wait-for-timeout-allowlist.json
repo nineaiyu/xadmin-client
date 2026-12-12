@@ -23,9 +23,17 @@
     "max": 2,
     "reason": "统计/趋势尾随请求与列表高度收敛窗口"
   },
-  "e2e/layout-preferences.e2e.ts": {
-    "max": 14,
+  "e2e/layout-preferences-panel.e2e.ts": {
+    "max": 10,
     "reason": "站点配置自动保存防抖（PATCH 防抖本身是时间域行为；含快照写回前等待在途保存落地）"
+  },
+  "e2e/layout-preferences-behavior.e2e.ts": {
+    "max": 2,
+    "reason": "站点配置自动保存防抖与动画收敛窗口（原 layout-preferences 拆分）"
+  },
+  "e2e/layout-preferences-decor.e2e.ts": {
+    "max": 3,
+    "reason": "菜单自动滚动/展开动画的采样节奏（时间域观察窗，原 layout-preferences 拆分）"
   },
   "e2e/mobile.e2e.ts": {
     "max": 2,

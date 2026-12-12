@@ -166,7 +166,7 @@ function checkDurationBudget(seconds) {
 
 /**
  * 时长均衡分片：Playwright 的 `--shard` 按「用例条数」均分，而 spec 之间的耗时差
- * 可达一个数量级（layout-preferences 一个文件占全量 16%），实测三片负载
+ * 可达一个数量级（拆分前 layout-preferences 一个文件占全量 16%），实测三片负载
  * 3406 / 4058 / 4115s —— 最慢的一片决定跑批总时长。
  *
  * 权重表（e2e/shard-weights.json，由 scripts/e2e-weights.mjs 从上次全量报告生成）
