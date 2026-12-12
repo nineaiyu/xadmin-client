@@ -74,6 +74,12 @@ const openToolCatalog = () => {
   });
 };
 
+/** 工具目录入口只在「指令执行」入口出现：问答 / 数据查询不消费工具清单 */
+const showToolCatalog = computed(
+  () =>
+    aiConsole.feature.value === "action" && Boolean(tools.value?.tools.length)
+);
+
 const loadStatus = async () => {
   toolsFailed.value = false;
   // 状态与工具清单并行拉取（两者独立渲染，串行只是历史写法的两段 RTT）
@@ -319,15 +325,6 @@ onActivated(() => {
         </el-button>
       </el-alert>
       <div
-        v-if="tools?.tools.length"
-        class="mb-2 flex justify-end"
-        data-testid="ai-tool-catalog-trigger"
-      >
-        <el-button size="small" @click="openToolCatalog">
-          {{ t("ai.toolCatalog", { count: tools.tools.length }) }}
-        </el-button>
-      </div>
-      <div
         class="ai-console flex overflow-hidden"
         :style="{
           height: `${panelHeight}px`,
@@ -401,6 +398,17 @@ onActivated(() => {
           @feedback="(id, value) => aiConsole.setFeedback(id, value)"
         >
           <template #actions>
+            <!-- 工具目录：与聊天室的头部动作同口径（面板右上角，link 轻量按钮），
+                 只在「指令执行」入口出现 -->
+            <el-button
+              v-if="showToolCatalog"
+              link
+              size="small"
+              data-testid="ai-tool-catalog-trigger"
+              @click="openToolCatalog"
+            >
+              {{ t("ai.toolCatalog", { count: tools?.tools.length ?? 0 }) }}
+            </el-button>
             <!-- 宽屏新对话入口在左栏导航；窄屏（左栏折叠）在右栏头部补一个 -->
             <el-button
               v-if="ready && activeEntry && isNarrow"

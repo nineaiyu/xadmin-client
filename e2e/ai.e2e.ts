@@ -398,6 +398,8 @@ test("文档问答：流式回答 + 思考过程展示（指向桩 LLM）", asyn
   await expect(page.getByTestId("ai-ask-input")).toBeVisible({
     timeout: 15_000
   });
+  // 工具目录入口只属于「指令执行」：问答入口不渲染（默认入口 = 文档问答）
+  await expect(page.getByTestId("ai-tool-catalog-trigger")).toHaveCount(0);
   const uniqueQuestion = `数据集如何做数据权限过滤？(E2E-${Date.now()})`;
   await page.getByTestId("ai-ask-input").fill(uniqueQuestion);
   await page.getByTestId("ai-send").click();
@@ -471,6 +473,19 @@ test("指令执行：草稿确认卡片 + 确认执行（指向桩 LLM）", asyn
   const actionEntry = page.getByTestId("ai-feature-action");
   await expect(actionEntry).toBeVisible({ timeout: 20_000 });
   await actionEntry.click();
+
+  // 工具目录入口：只在「指令执行」入口的头部出现（link 轻量按钮）→ 只读抽屉
+  const toolTrigger = page.getByTestId("ai-tool-catalog-trigger");
+  await expect(toolTrigger).toBeVisible({ timeout: 20_000 });
+  await expect(toolTrigger).toContainText("工具目录");
+  await toolTrigger.click();
+  const catalog = page.getByTestId("ai-tool-catalog");
+  await expect(catalog).toBeVisible({ timeout: 10_000 });
+  // 目录内容 = 当前用户可执行的动作声明（leave.submit 来自审批域）
+  await expect(catalog).toContainText("leave.submit");
+  // 抽屉遮罩会拦住输入区：关闭后继续走问答链路
+  await page.locator(".el-drawer__close-btn").last().click();
+  await expect(catalog).not.toBeVisible({ timeout: 10_000 });
 
   // 桩 LLM：请求携带动作目录标记 → 返回 leave.submit 草稿（日期取消息内唯一日期）。
   // 日期取「远期随机日」：既有请假单按区间查重，固定日期在重试时会撞区间重叠
