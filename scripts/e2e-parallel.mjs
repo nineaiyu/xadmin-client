@@ -71,6 +71,8 @@ const jsonReportDir = process.env.E2E_JSON_REPORT_DIR ?? "e2e-reports";
 
 // 启动前清理本次并行将独占的端口：上一次串行/并行 e2e 若有残留 daphne/vite，
 // webServer 的 reuseExistingServer=false 探活会命中旧进程直接报 "already used"。
+// 清理动作放在下方「只打印分片计划」之后执行：plan-only 是纯只读诊断，不能顺手
+// 杀掉本地 dev server（baseFront + i*2 会覆盖 8848 等常用端口）。
 function freePort(port) {
   try {
     execSync(`lsof -ti :${port} | xargs kill 2>/dev/null || true`, {
@@ -79,14 +81,6 @@ function freePort(port) {
   } catch {
     // lsof 不存在 / 端口空闲均忽略
   }
-}
-if (process.env.E2E_NO_KILL !== "1") {
-  for (const i of activeShards) {
-    freePort(baseApi + i * 2);
-    freePort(baseFront + i * 2);
-    freePort(baseStub + i * 2);
-  }
-  await new Promise(r => setTimeout(r, 500)); // 等杀掉的进程释放端口
 }
 
 /**
@@ -249,7 +243,8 @@ if (shardGroups) {
   );
 }
 
-// 只打印分片计划（不启动服务/浏览器）：用于核对权重表与新增加的文件落在哪一片
+// 只打印分片计划（不启动服务/浏览器）：用于核对权重表与新增加的文件落在哪一片。
+// 必须早于端口清理：plan-only 只读，不能把本地 dev server 一起杀掉。
 if (process.env.E2E_PLAN_ONLY === "1") {
   shardGroups?.forEach((group, i) => {
     console.log(
@@ -260,6 +255,15 @@ if (process.env.E2E_PLAN_ONLY === "1") {
     console.log("[e2e-plan] 无权重表，将使用 Playwright 原生 --shard 分片");
   }
   process.exit(0);
+}
+
+if (process.env.E2E_NO_KILL !== "1") {
+  for (const i of activeShards) {
+    freePort(baseApi + i * 2);
+    freePort(baseFront + i * 2);
+    freePort(baseStub + i * 2);
+  }
+  await new Promise(r => setTimeout(r, 500)); // 等杀掉的进程释放端口
 }
 
 const startedAt = Date.now();
