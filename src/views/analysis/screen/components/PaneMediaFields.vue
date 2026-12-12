@@ -32,6 +32,10 @@ const urlError = computed(() => {
 const posterError = computed(() =>
   isValidPaneImageUrl(props.pane.poster) ? "" : t("dataScreen.imageUrlInvalid")
 );
+/** HTML 快照封面：与图片同口径（http(s) 或站内根相对路径），空值表示不配 */
+const coverError = computed(() =>
+  isValidPaneImageUrl(props.pane.cover) ? "" : t("dataScreen.imageUrlInvalid")
+);
 
 /** 布尔开关缺省视为 true（静音 / 循环 / 自动播放），只有显式关掉才下发 */
 const flag = (key: "muted" | "loop" | "autoplay") =>
@@ -94,9 +98,23 @@ const autoplay = flag("autoplay");
       <div class="pane-media__hint">{{ t("dataScreen.videoHint") }}</div>
     </template>
 
-    <div v-if="isHtml" class="pane-media__hint">
-      {{ t("dataScreen.embedHint") }}
-    </div>
+    <template v-if="isHtml">
+      <el-form-item :label="t('dataScreen.paneCover')">
+        <el-input
+          :model-value="pane.cover ?? ''"
+          :placeholder="t('dataScreen.urlPlaceholder')"
+          data-testid="inspector-html-cover"
+          @update:model-value="emit('update', { cover: $event })"
+        />
+        <div v-if="pane.cover && coverError" class="pane-media__error">
+          {{ coverError }}
+        </div>
+      </el-form-item>
+      <div class="pane-media__hint">{{ t("dataScreen.paneCoverHint") }}</div>
+      <div class="pane-media__hint">
+        {{ t("dataScreen.embedHint") }}
+      </div>
+    </template>
   </div>
 </template>
 

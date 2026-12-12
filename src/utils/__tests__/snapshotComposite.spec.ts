@@ -31,6 +31,27 @@ describe("snapshotComposite flow 布局计算", () => {
     expect(boxes[0].height).toBe(34 + 200);
   });
 
+  it("文本数值卡（指标卡）：固定高度承载大号数值", () => {
+    const { boxes } = layoutFlowTiles(
+      [{ title: "用户总数", aspect: null, text: "1,024", textKind: "value" }],
+      1080
+    );
+    expect(boxes[0].height).toBe(34 + 150);
+  });
+
+  it("文本正文卡：短文本取最小高度，长文本按行数增高（内容不被裁掉）", () => {
+    const short = layoutFlowTiles(
+      [{ title: "说明", aspect: null, text: "一句话", textKind: "body" }],
+      1080
+    );
+    expect(short.boxes[0].height).toBe(34 + 160);
+    const long = layoutFlowTiles(
+      [{ title: "说明", aspect: null, text: "长".repeat(400) }],
+      1080
+    );
+    expect(long.boxes[0].height).toBeGreaterThan(short.boxes[0].height);
+  });
+
   it("高图（宽高比极小）按等比放大（占位高度只是下限，不裁剪）", () => {
     const { boxes } = layoutFlowTiles([{ title: "高图", aspect: 0.1 }], 1080);
     expect(boxes[0].height).toBe(34 + Math.round(1080 / 0.1));

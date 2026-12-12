@@ -117,12 +117,14 @@ describe("chartFontFamily 字体栈注入", () => {
     });
   });
 
-  it("变量存在时取实际值并折叠换行与多余空白", () => {
+  it("变量存在时取实际值、折叠空白并去掉字体名引号", () => {
     document.documentElement.style.setProperty(
       "--font-family-base",
       '-apple-system,\n    "PingFang SC",\n    sans-serif'
     );
-    expect(chartFontFamily()).toBe('-apple-system, "PingFang SC", sans-serif');
+    // 引号必须去掉：zrender 会原样写进 SVG 属性，未转义的 " 让 SVG 非法、导出失败
+    expect(chartFontFamily()).toBe("-apple-system, PingFang SC, sans-serif");
+    expect(chartFontFamily()).not.toContain('"');
   });
 });
 

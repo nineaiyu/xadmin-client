@@ -70,11 +70,14 @@ describe("echarts 加载与主题重注册", () => {
     window.dispatchEvent(new Event(plugin.CHART_THEME_PREFERENCE_EVENT));
     await vi.advanceTimersByTimeAsync(200);
 
+    // 引号在注入 zrender 前去掉：zrender 原样写进 SVG 属性，未转义的引号会让
+    // 导出图变成非法 XML（图表导出失败、快照只剩占位符）
+    const injected = "Courier New, monospace";
     expect(coreMock.registerTheme).toHaveBeenCalledWith("light", {
-      textStyle: { fontFamily: family }
+      textStyle: { fontFamily: injected }
     });
     expect(coreMock.registerTheme).toHaveBeenCalledWith("dark", {
-      textStyle: { fontFamily: family }
+      textStyle: { fontFamily: injected }
     });
     const afterChange = coreMock.registerTheme.mock.calls.length;
     expect(afterChange).toBe(4);
@@ -104,7 +107,7 @@ describe("echarts 加载与主题重注册", () => {
     );
     await vi.advanceTimersByTimeAsync(200);
     expect(coreMock.registerTheme).toHaveBeenCalledWith("light", {
-      textStyle: { fontFamily: family }
+      textStyle: { fontFamily: "Fira Code, monospace" }
     });
   });
 });

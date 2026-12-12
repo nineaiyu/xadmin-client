@@ -37,14 +37,20 @@ export const CHART_ACCENT = "#9a66e4";
 /**
  * 图表文字字体栈回退值：与 tokens/primitives.scss 的 `--font-family-base` 同源
  * （CSS 变量缺失时使用，保证图表文字不落回浏览器默认 sans-serif）。
+ * 不含引号：见 `chartFontFamily` 的 SVG 合法性说明。
  */
 export const CHART_FALLBACK_FONT_FAMILY =
-  '-apple-system, "Segoe UI", roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif';
+  "-apple-system, Segoe UI, roboto, PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans SC, sans-serif";
 
 /**
  * 图表文字字体栈：zrender 把 font-family 写进 SVG `<text>` 的行内样式（或 canvas
  * 字体串），外部 CSS（含 `--el-font-family` 桥接）覆盖不到，只能在 init 的主题层注入。
  * 运行时读取 `--font-family-base` 并折叠 SCSS 多行值里的换行/空白。
+ *
+ * **必须去掉字体名外的引号**：zrender 原样拼进 `style="font-family:..."` 属性且不做
+ * 转义，`"PingFang SC"` 这类带引号的值会让整段 SVG 变成非法 XML——`<img>` 加载失败，
+ * 图表导出 PNG 失败后退回 SVG、快照长图只能画占位符。无引号的多词字体名是合法 CSS，
+ * 解析到同一字体，视觉不变。
  */
 export function chartFontFamily(): string {
   if (typeof window === "undefined" || typeof document === "undefined") {
@@ -54,7 +60,7 @@ export function chartFontFamily(): string {
     .getPropertyValue("--font-family-base")
     .replace(/\s+/g, " ")
     .trim();
-  return value || CHART_FALLBACK_FONT_FAMILY;
+  return (value || CHART_FALLBACK_FONT_FAMILY).replace(/["']/g, "");
 }
 
 /** 图表主题对象类型：字体栈 + 可选的全局动画开关（reduced-motion 时关闭） */

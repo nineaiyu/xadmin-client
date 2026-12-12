@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { cardRenderHeight } from "@/utils/cardHeight";
 import { ChartCardAsync as ChartCard } from "@/views/dashboard/components/ChartCardAsync";
@@ -13,6 +13,7 @@ import {
 import { renderRichText } from "../utils/richText";
 import { injectScreenDark } from "../utils/screenTheme";
 import { usePaneCards } from "../utils/paneCards";
+import { buildPaneSnapshotTiles } from "../utils/paneMediaSnapshot";
 import PaneMediaView from "./PaneMediaView.vue";
 
 /**
@@ -66,15 +67,50 @@ const hasContent = computed(
   () => props.pane.type !== "dashboard" || (props.cards ?? []).length > 0
 );
 
-/** 卡片句柄与数据动作（指标卡合成 / 刷新 / 帧注入 / 图片导出，见 utils/paneCards.ts） */
-const { setCardRef, innerCards, refresh, applyCardData, renderImages } =
-  usePaneCards({
-    pane: computed(() => props.pane),
-    cards: computed(() => props.cards),
-    paneTitle
-  });
+/** 卡片句柄与数据动作（指标卡合成 / 刷新 / 帧注入 / 图片与快照内容导出，见 utils/paneCards.ts） */
+const {
+  setCardRef,
+  innerCards,
+  refresh,
+  applyCardData,
+  renderImages,
+  renderTiles: renderCardTiles
+} = usePaneCards({
+  pane: computed(() => props.pane),
+  cards: computed(() => props.cards),
+  paneTitle
+});
 
-defineExpose({ refresh, applyCardData, renderImages });
+const rootRef = ref<HTMLElement>();
+
+/**
+ * 快照内容：文本 / 时钟 / 图片 / 视频 / HTML 由 paneMediaSnapshot 生成
+ * （视频取当前帧、HTML 只能占位）；仪表盘 / 指标窗格逐卡导出并保留窗格标题。
+ */
+const renderTiles = async () => {
+  const media = await buildPaneSnapshotTiles({
+    pane: props.pane,
+    paneTitle: paneTitle.value,
+    clock: props.clock,
+    root: rootRef.value,
+    labels: {
+      imageMissing: t("dataScreen.imageMissing"),
+      video: t("dataScreen.snapshotVideoPlaceholder"),
+      html: t("dataScreen.snapshotHtmlPlaceholder")
+    }
+  });
+  if (media) return media;
+  const tiles = await renderCardTiles();
+  return tiles.map(tile => ({
+    ...tile,
+    title:
+      paneTitle.value && tile.title && tile.title !== paneTitle.value
+        ? `${paneTitle.value} · ${tile.title}`
+        : tile.title || paneTitle.value
+  }));
+};
+
+defineExpose({ refresh, applyCardData, renderImages, renderTiles });
 
 /**
  * 栅格定位：x/y 为列/行下标（+1 转 CSS 的 1 起编号）；自由模式由外层盒模型定位。
@@ -149,6 +185,7 @@ const onPaneKeydown = (event: KeyboardEvent) => {
 
 <template>
   <div
+    ref="rootRef"
     class="screen-pane"
     :class="[
       { 'is-editable': editable, 'is-selected': selected },
@@ -223,6 +260,7 @@ const onPaneKeydown = (event: KeyboardEvent) => {
         v-for="card in innerCards"
         :key="card.id"
         class="screen-card"
+        :data-card-id="card.id"
         :class="{
           'col-span-3': (card.span ?? 6) === 3,
           'col-span-6': (card.span ?? 6) === 6,

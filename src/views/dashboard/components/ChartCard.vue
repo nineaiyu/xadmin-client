@@ -296,9 +296,11 @@ watch(
 
 /**
  * 图片导出：返回可下载图片（PNG 优先，转换失败回退 SVG）；
- * number 卡（无 ECharts 实例）返回 null，由调用方跳过并提示。
+ * number / metric 卡（无 ECharts 实例）返回 null，由调用方改用快照文本。
  */
-async function renderImage(): Promise<ExportedImage | null> {
+async function renderImage(options?: {
+  backgroundColor?: string;
+}): Promise<ExportedImage | null> {
   // 数字/指标卡没有 ECharts 实例：图表容器 v-show=false（0 尺寸），
   // getInstance() 会懒初始化出一个 0 尺寸实例并返回非空 dataURL → 空白 PNG
   if (props.card.chart_type === "number" || props.card.chart_type === "metric")
@@ -306,12 +308,18 @@ async function renderImage(): Promise<ExportedImage | null> {
   const { renderEchartsImage } = await import("@/utils/imageExport");
   return renderEchartsImage(getInstance() as EChartsLike | null, {
     pixelRatio: 2,
-    // 透明底在深色面板/暗色主题下不可读：按当前配色方案取不透明底色
-    backgroundColor: schemeOf().exportBg
+    // 透明底在深色面板/暗色主题下不可读：按当前配色方案取不透明底色；
+    // 快照长图要叠在大屏画布上，调用方传 transparent 让图表与页面同底
+    backgroundColor: options?.backgroundColor ?? schemeOf().exportBg
   });
 }
 
-defineExpose({ loadData, applyData, renderImage });
+/** 快照文本：数字 / 指标卡没有图表位图，取当前展示值（失败态展示错误文案）供长图绘制 */
+function snapshotValue(): string {
+  return errorMsg.value ? errorMsg.value : String(total.value);
+}
+
+defineExpose({ loadData, applyData, renderImage, snapshotValue });
 </script>
 
 <template>

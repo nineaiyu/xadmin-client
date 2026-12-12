@@ -10,12 +10,14 @@ import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { useScreenDisplay } from "./utils/useScreenDisplay";
 import { useScreenExport } from "./utils/useScreenExport";
+import { useScreenPageExport } from "./utils/useScreenPageExport";
 import { useScreenLoader } from "./utils/useScreenLoader";
 import { useScreenCards } from "./utils/useScreenCards";
 import { useFreeStage } from "./utils/useFreeStage";
 import { useDisplayTheme } from "./utils/useDisplayTheme";
 import { visiblePanes } from "./utils/paneVisibility";
 import { cardRenderHeight } from "@/utils/cardHeight";
+import { chartColorScheme, cssVarColor } from "@/utils/chartTheme";
 import { canvasGridVars } from "./utils/layout";
 import { ChartCardAsync as ChartCard } from "@/views/dashboard/components/ChartCardAsync";
 import ScreenPane from "./components/ScreenPane.vue";
@@ -27,6 +29,7 @@ import PlayIcon from "~icons/ep/video-play";
 import FullscreenIcon from "~icons/ep/full-screen";
 import DownloadIcon from "~icons/ep/download";
 import CameraIcon from "~icons/ep/camera";
+import PictureIcon from "~icons/ep/picture";
 import BackIcon from "~icons/ep/back";
 
 defineOptions({
@@ -96,6 +99,19 @@ const currentCards = computed<DashboardCard[]>(
 const screenCards = useScreenCards({ isStage, currentCards, currentDashboard });
 const { cardRefs, setCardRef, paneRefs, setPaneRef } = screenCards;
 
+/** 快照底色：取大屏根节点的画布令牌（氛围底渐变 + 玻璃卡片表面），与页面观感一致 */
+const snapshotCanvasColors = () => {
+  const root = themeRoot.value;
+  const fallback = chartColorScheme(screenDark.value).exportBg;
+  if (!root) return { background: fallback };
+  const top = cssVarColor("--screen-canvas-top", fallback, root);
+  return {
+    background: top,
+    bottom: cssVarColor("--screen-canvas", top, root),
+    surface: cssVarColor("--screen-surface-raised", top, root)
+  };
+};
+
 /** 导出当前屏：逐卡渲染图片并按 ZIP 打包（实现见 utils/useScreenExport.ts，行数门禁抽出） */
 const { exporting, exportScreen, exportScreenSnapshot } = useScreenExport({
   isCanvas: isStage,
@@ -105,7 +121,34 @@ const { exporting, exportScreen, exportScreenSnapshot } = useScreenExport({
   layoutPanes: activePanes,
   paneCards,
   screenTitle: () => String(screen.value?.name ?? ""),
-  isDark: () => screenDark.value
+  isDark: () => screenDark.value,
+  canvasColors: snapshotCanvasColors
+});
+
+/** 页面截图的采样原点：轮播 / 栅格画布 / 自由画布各取自己的舞台根元素 */
+const snapshotStageEl = () => {
+  const root = themeRoot.value;
+  if (!root) return null;
+  if (isFree.value) {
+    return root.querySelector<HTMLElement>(".free-board__canvas");
+  }
+  if (isCanvas.value) {
+    return root.querySelector<HTMLElement>('[data-testid="screen-canvas"]');
+  }
+  return root.querySelector<HTMLElement>('[data-testid="screen-grid"]');
+};
+
+/** 页面截图：按窗格 / 卡片实际矩形还原页面布局（实现见 utils/useScreenPageExport.ts） */
+const { exporting: pageExporting, exportScreenPage } = useScreenPageExport({
+  isCanvas: () => isStage.value,
+  currentCards: () => currentCards.value,
+  cardRefs: () => cardRefs.value,
+  paneRefs: () => paneRefs.value,
+  layoutPanes: () => activePanes.value,
+  stageEl: snapshotStageEl,
+  screenTitle: () => String(screen.value?.name ?? ""),
+  isDark: () => screenDark.value,
+  canvasColors: snapshotCanvasColors
 });
 
 const toggleFullscreen = () => {
@@ -237,6 +280,16 @@ onMounted(loadScreen);
         {{ t("dataScreen.exportSnapshot") }}
       </el-button>
       <el-button
+        size="small"
+        :icon="PictureIcon"
+        :loading="pageExporting"
+        data-testid="screen-export-page"
+        :title="t('dataScreen.exportPageSnapshotTip')"
+        @click="exportScreenPage"
+      >
+        {{ t("dataScreen.exportPageSnapshot") }}
+      </el-button>
+      <el-button
         v-if="!isStage"
         size="small"
         :icon="paused ? PlayIcon : PauseIcon"
@@ -303,11 +356,12 @@ onMounted(loadScreen);
       />
     </div>
 
-    <div v-else class="screen-grid">
+    <div v-else class="screen-grid" data-testid="screen-grid">
       <section
         v-for="card in currentCards"
         :key="`${currentDashboard?.pk}-${card.id}`"
         class="screen-card"
+        :data-card-id="card.id"
         :class="{
           'col-span-3': (card.span ?? 6) === 3,
           'col-span-6': (card.span ?? 6) === 6,
@@ -344,6 +398,19 @@ onMounted(loadScreen);
 /* 大屏投屏页：明暗由大屏主题决定（深色缺省 / 浅色成对覆写），色值一律走 --screen-* 令牌 */
 .screen-root {
   background: var(--screen-canvas);
+}
+
+/* 栅格画布：与设计器同一套几何变量（layout.ts），投屏才与编辑态所见即所得。
+   此前该容器没有任何栅格样式，窗格会退化成整宽纵向堆叠。 */
+.screen-canvas {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--screen-grid-cols), minmax(0, 1fr));
+  grid-auto-rows: var(--screen-row-height);
+  gap: var(--screen-gap-y) var(--screen-gap-x);
+  align-content: start;
+  padding: var(--screen-canvas-padding);
+  overflow: auto;
 }
 
 /* 自由画布：舞台按设计画幅固定尺寸后整体缩放，页面转为纵向弹性布局

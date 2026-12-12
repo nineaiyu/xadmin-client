@@ -49,6 +49,8 @@ export type ScreenLayoutPane = {
   fit?: "cover" | "contain" | "fill";
   /** type=video：封面地址（http(s) 或站内根相对路径） */
   poster?: string;
+  /** type=html：快照封面地址（iframe 无法前端截图，导出时用这张图代替） */
+  cover?: string;
   /** type=video：播放行为（缺省「静音 + 循环 + 自动播放」，只有显式关掉才下发） */
   muted?: boolean;
   loop?: boolean;

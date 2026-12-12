@@ -3816,6 +3816,8 @@ dataScreen:
   paneHtml: 自定义 HTML
   paneUrl: 地址
   panePoster: 封面
+  paneCover: 快照封面图
+  paneCoverHint: 自定义 HTML 无法直接截图，导出快照时会用这张图代替（可留空）。
   urlPlaceholder: https://…
   videoMuted: 静音
   videoLoop: 循环
@@ -4023,6 +4025,11 @@ dataScreen:
   exportScreen: 导出当前屏
   exportSnapshot: 快照长图
   exportSnapshotTip: 逐卡合成为单张 PNG 长图（含标题、时间戳与水印）
+  exportPageSnapshot: 页面截图
+  exportPageSnapshotTip: 按窗格 / 卡片的实际位置合成为一张整屏图（含标题、时间戳与水印）
+  exportSnapshotNote: 有 { count } 个卡片未含图表，已按占位导出
+  snapshotHtmlPlaceholder: 自定义 HTML 无法写入快照
+  snapshotVideoPlaceholder: 视频画面无法写入快照
   exportNoChart: 当前屏没有可导出的图表
   exportSkipped: 有 { count } 个指标卡未导出
   pause: 暂停轮播

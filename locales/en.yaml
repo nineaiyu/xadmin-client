@@ -3816,6 +3816,8 @@ dataScreen:
   paneHtml: Custom HTML
   paneUrl: URL
   panePoster: Poster
+  paneCover: Snapshot cover
+  paneCoverHint: Custom HTML cannot be captured directly; this image is used in snapshots (optional).
   urlPlaceholder: https://…
   videoMuted: Muted
   videoLoop: Loop
@@ -4023,6 +4025,11 @@ dataScreen:
   exportScreen: Export screen
   exportSnapshot: Snapshot PNG
   exportSnapshotTip: Compose all charts into one PNG image (with title, timestamp and watermark)
+  exportPageSnapshot: Page snapshot
+  exportPageSnapshotTip: Compose panes and cards by their on-page positions into one screen image
+  exportSnapshotNote: "{count} cards have no chart and were exported as placeholders"
+  snapshotHtmlPlaceholder: Custom HTML cannot be captured in a snapshot
+  snapshotVideoPlaceholder: Video frame cannot be captured in a snapshot
   exportNoChart: The current screen has no chart to export
   exportSkipped: "{count} metric cards were not exported"
   pause: Pause rotation

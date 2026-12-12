@@ -294,7 +294,7 @@ describe("视频与自定义 HTML 窗格", () => {
     });
   });
 
-  it("html 落库：只留 pk / type / url", () => {
+  it("html 落库：保留 url 与可选的快照封面", () => {
     const pane = {
       pk: "h1",
       type: "html",
@@ -303,12 +303,14 @@ describe("视频与自定义 HTML 窗格", () => {
       w: 6,
       h: 4,
       url: "https://a.com/embed",
+      cover: "/media/cover.png",
       fit: "cover"
     } as ScreenLayoutPane;
     expect(paneBody(pane)).toEqual({
       pk: "h1",
       type: "html",
-      url: "https://a.com/embed"
+      url: "https://a.com/embed",
+      cover: "/media/cover.png"
     });
   });
 });

@@ -222,6 +222,7 @@ export function paneBody(pane: ScreenLayoutPane): PaneBody {
   }
   if (pane.type === "html") {
     base.url = pane.url ?? "";
+    if (pane.cover) base.cover = pane.cover;
   }
   return base;
 }

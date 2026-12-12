@@ -9,7 +9,9 @@ import type ScreenPane from "../components/ScreenPane.vue";
 type CardHandle = {
   loadData?: () => void;
   applyData?: (_entry: CardDataEntry) => Promise<void> | void;
-  renderImage?: () => Promise<ExportedImage | null>;
+  renderImage?: (_options?: {
+    backgroundColor?: string;
+  }) => Promise<ExportedImage | null>;
 };
 
 /** screen_data 帧的卡片级条目（cards[] 原样 / errors[] 转错误提示口径） */
