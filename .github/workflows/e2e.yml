@@ -46,6 +46,11 @@ jobs:
 
       - name: Setup E2E environment
         uses: ./.github/actions/e2e-setup
+        with:
+          # 前后端同分支：main 的 E2E 检出 server main，dev/PR 检出 server dev。
+          # 固定检出 server dev 会让 main 上的客户端改动去测落后的后端：菜单/权限
+          # 结构不一致时每次导航都白等目录超时，全量分片从 ~30 分钟拖到 60+ 分钟。
+          server-ref: ${{ github.ref_name == 'main' && 'main' || 'dev' }}
 
       - name: Run smoke E2E
         # playwright.config.ts 的 webServer 会自动：种子重置（e2e_seed.py）→
@@ -100,6 +105,11 @@ jobs:
 
       - name: Setup E2E environment
         uses: ./.github/actions/e2e-setup
+        with:
+          # 前后端同分支：main 的 E2E 检出 server main，dev/PR 检出 server dev。
+          # 固定检出 server dev 会让 main 上的客户端改动去测落后的后端：菜单/权限
+          # 结构不一致时每次导航都白等目录超时，全量分片从 ~30 分钟拖到 60+ 分钟。
+          server-ref: ${{ github.ref_name == 'main' && 'main' || 'dev' }}
 
       - name: Run auth cookie-mode E2E
         # 定向单 spec：路径与 playwright 选项平铺在 mode 后（不要走 pnpm test:e2e --）
@@ -175,6 +185,9 @@ jobs:
       - name: Setup E2E environment
         if: steps.baseline.outputs.available == 'true'
         uses: ./.github/actions/e2e-setup
+        with:
+          # 与其余 job 同口径：main 检出 server main，dev/PR 检出 server dev
+          server-ref: ${{ github.ref_name == 'main' && 'main' || 'dev' }}
 
       - name: Run visual regression
         if: steps.baseline.outputs.available == 'true'
@@ -251,6 +264,11 @@ jobs:
 
       - name: Setup E2E environment
         uses: ./.github/actions/e2e-setup
+        with:
+          # 前后端同分支：main 的 E2E 检出 server main，dev/PR 检出 server dev。
+          # 固定检出 server dev 会让 main 上的客户端改动去测落后的后端：菜单/权限
+          # 结构不一致时每次导航都白等目录超时，全量分片从 ~30 分钟拖到 60+ 分钟。
+          server-ref: ${{ github.ref_name == 'main' && 'main' || 'dev' }}
 
       - name: Run full E2E (shard ${{ matrix.shard }})
         run: pnpm test:e2e:parallel --reporter=list,json
