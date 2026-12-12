@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { readFile } from "node:fs/promises";
+
 import { FRONT_URL, getAccessToken, login, openMenuPath } from "./helpers";
 import {
   cleanupResourceIsolation,
@@ -151,6 +153,25 @@ test("报表与大屏主链路", async ({ page }) => {
   ).toBeVisible({ timeout: 15_000 });
   // 轮播页渲染卡片标题与数字
   await expect(screenRoot.getByText("投屏用户总数")).toBeVisible();
+
+  // ---- 导出：快照长图 / 页面截图各下载一张有效 PNG ----
+  // 守护 canvas 合成链路（指标卡文本、图表位图、页眉/水印），空文件或非 PNG 即失败
+  for (const [testId, suffix] of [
+    ["screen-export-snapshot", "-snapshot"],
+    ["screen-export-page", "-page"]
+  ] as const) {
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.locator(`[data-testid="${testId}"]`).click()
+    ]);
+    expect(download.suggestedFilename()).toContain(suffix);
+    const filePath = await download.path();
+    expect(filePath).toBeTruthy();
+    const bytes = await readFile(filePath!);
+    // PNG 魔数 + 非空体积（页眉/卡片/水印已画出）
+    expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+    expect(bytes.length).toBeGreaterThan(5_000);
+  }
 });
 
 test("大屏远程控制：管理端下发切换，展示端实时跟随", async ({ page }) => {
