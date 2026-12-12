@@ -39,17 +39,21 @@ jobs:
       - name: Checkout client repository
         uses: actions/checkout@v7
 
-      - name: Validate quarantine manifest
-        # 过期 / 缺 owner / 缺 issue 在此失败（lint-code.yml 亦有一道，双保险）
-        run: node scripts/check-quarantine.mjs
-
       - name: Detect quarantined tests
         id: detect
+        # --count 与完整校验共用「字段 / 到期」检查，但不枚举用例标题：此时依赖
+        # 尚未安装，枚举需要 Playwright CLI（node_modules/@playwright/test）；
+        # 完整校验（spec 存在 + title 命中）放到 Setup E2E environment 之后。
         run: echo "count=$(node scripts/check-quarantine.mjs --count)" >> "$GITHUB_OUTPUT"
 
       - name: Setup E2E environment
         if: steps.detect.outputs.count != '0'
         uses: ./.github/actions/e2e-setup
+
+      - name: Validate quarantine manifest
+        # 依赖就位后完整校验：spec 存在 + title 能命中该 spec 的用例标题
+        if: steps.detect.outputs.count != '0'
+        run: node scripts/check-quarantine.mjs
 
       - name: Run quarantined tests
         # 单跑只跑清单内用例（--grep）；失败不阻断（隔离项可能仍不稳定）

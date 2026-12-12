@@ -1289,9 +1289,15 @@ test.describe("布局偏好（面板实时生效）· 面板与外观", () => {
   test("侧栏：折叠态悬停临时展开，关闭开关后不展开", async ({ page }) => {
     const sidebar = page.locator(".sidebar-container");
     const collapsed = page.locator(".sidebar-container .el-menu--collapse");
+    // 先等侧栏菜单渲染完成：折叠类与菜单同帧生成，未渲染时读 count 会把
+    // 「还没画出来」误判成展开态（随后按键会把折叠按成展开）
+    await expect(
+      page.locator(".sidebar-container .el-menu").first()
+    ).toBeVisible({ timeout: 20_000 });
 
-    // 折叠侧栏（Alt+S 默认快捷键）
-    await page.keyboard.press("Alt+s");
+    // 折叠侧栏（Alt+S 默认快捷键）：按当前实际状态收敛，
+    // 上一条用例的侧栏开合状态会残留，盲按会把折叠态按成展开
+    if ((await collapsed.count()) === 0) await page.keyboard.press("Alt+s");
     await expect(collapsed).toHaveCount(1, { timeout: 20_000 });
 
     // 悬停侧栏：临时展开（折叠类消失）
@@ -1309,10 +1315,14 @@ test.describe("布局偏好（面板实时生效）· 面板与外观", () => {
     await switchSettingTab(page, "布局");
     await setSwitch(page, "悬停展开", false, "SidebarExpandOnHover");
     await closePanel(page);
-    // closePanel 的遮罩点击落在侧栏区域内（x≈120），会先触发一次悬停展开；
-    // 先把鼠标移出侧栏并等折叠态稳定，再做负断言（否则状态残留导致 flaky）
+
+    // 负断言的基线必须是「用户手动折叠」（isClickCollapse）：折叠态来自上面的
+    // 手动折叠，宽屏布局的 ResizeObserver 不会把它自动回填成展开；面板交互
+    // 若因残留把侧栏带成展开，先折叠回来再取基线。
     await page.mouse.move(900, 300);
+    if ((await collapsed.count()) === 0) await page.keyboard.press("Alt+s");
     await expect(collapsed).toHaveCount(1, { timeout: 20_000 });
+
     const boxAfter = await sidebar.boundingBox();
     await page.mouse.move((boxAfter?.x ?? 0) + 20, (boxAfter?.y ?? 0) + 300);
     await page.waitForTimeout(300);

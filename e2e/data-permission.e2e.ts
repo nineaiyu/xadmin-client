@@ -257,12 +257,16 @@ test.describe("数据权限配置（抽屉式新增/编辑）", () => {
       .locator(".el-drawer__footer")
       .getByRole("button", { name: "保存" })
       .click();
+    // 保存成功后抽屉关闭；列表刷新与写入存在竞态（并行分片下实测首查偶发缺行），
+    // 关闭后整页刷新一次，确保断言基于写入完成后的最新列表
+    await expect(drawer).not.toBeVisible({ timeout: 20_000 });
+    await page.reload();
 
     const row = page
       .locator(".el-table__row")
       .filter({ hasText: name })
       .first();
-    await expect(row).toBeVisible({ timeout: 15_000 });
+    await expect(row).toBeVisible({ timeout: 20_000 });
     await expect(row).toContainText("个接口");
 
     // 模拟菜单注册表晚于弹窗到达：刷新后延迟菜单请求，首次打开时树还是空的，

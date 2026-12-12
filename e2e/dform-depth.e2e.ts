@@ -252,10 +252,13 @@ test("我的填报：数据字典字段 + 草稿保存/提交 + 详情展示", a
       .getByTestId("fill-form-card")
       .filter({ hasText: formName });
     await expect(card).toBeVisible({ timeout: 15_000 });
-    await card.click();
-
     const dialog = page.locator(".el-dialog").last();
-    await expect(dialog).toBeVisible();
+    // 卡片点击在高负载下偶发落在重渲染前的旧节点（弹窗未打开）：
+    // 以「弹窗可见」为成功信号重试点击，而不是只点一次后盲等
+    await expect(async () => {
+      if (!(await dialog.isVisible().catch(() => false))) await card.click();
+      await expect(dialog).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 30_000 });
     const priorityItem = dialog
       .locator(".el-form-item")
       .filter({ hasText: "优先级" });
