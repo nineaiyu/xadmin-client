@@ -23,6 +23,9 @@ export function usePlusPageForm({
   addOrEditColumns,
   addOrEditRules,
   addOrEditDefaultValue,
+  dataList,
+  searchFields,
+  tablePagination,
   selectedNum,
   onSelectionCancel,
   getSelectPks,
@@ -35,6 +38,9 @@ export function usePlusPageForm({
   addOrEditColumns: BaseColumnsReturn["addOrEditColumns"];
   addOrEditRules: BaseColumnsReturn["addOrEditRules"];
   addOrEditDefaultValue: BaseColumnsReturn["addOrEditDefaultValue"];
+  dataList: Ref<unknown[]>;
+  searchFields: Ref<{ page?: number }>;
+  tablePagination: Ref<{ currentPage?: number; pageSize?: number }>;
   selectedNum: Ref<number>;
   onSelectionCancel: () => void;
   getSelectPks: (key?: string) => (string | number)[];
@@ -50,6 +56,9 @@ export function usePlusPageForm({
       rawApi: rawApi as BaseApi,
       api,
       t,
+      dataList,
+      searchFields,
+      tablePagination,
       selectedNum,
       getSelectPks,
       onSelectionCancel,

@@ -8,11 +8,53 @@ import type { useI18n } from "vue-i18n";
 
 type TFunction = ReturnType<typeof useI18n>["t"];
 
+type PageDeleteContext = {
+  dataList: Ref<unknown[]>;
+  searchFields: Ref<{ page?: number }>;
+  tablePagination: Ref<{ currentPage?: number; pageSize?: number }>;
+};
+
+/**
+ * 删空当前页后页码回落：删除前当前页数据量不超过本次删除量、且不在第一页时，
+ * 先回到上一页再刷新。否则请求仍带原页码，后端对越界页返回 404，
+ * 列表会停在「加载失败」错误态且重试仍是同一越界页。
+ */
+function rollbackPageIfEmptied(
+  { dataList, searchFields, tablePagination }: PageDeleteContext,
+  removed: number
+) {
+  const currentPage = Number(tablePagination.value.currentPage) || 1;
+  if (currentPage <= 1 || dataList.value.length > removed) return;
+  const page = currentPage - 1;
+  tablePagination.value.currentPage = page;
+  searchFields.value.page = page;
+}
+
+/** 批量删除部分失败的汇总提示（最多展示前 3 条明细） */
+function notifyBatchPartial(
+  t: TFunction,
+  failures: Array<{ pk: string; detail: string }>
+) {
+  message(
+    t("results.batchPartial", {
+      n: failures.length,
+      detail: failures
+        .slice(0, 3)
+        .map(item => `${String(item.pk).slice(0, 8)}: ${item.detail}`)
+        .join("；")
+    }),
+    { type: "warning" }
+  );
+}
+
 /** 删除与批量删除（自 usePlusPageForm.ts 抽出），均含影响面预检 */
 export function createDeleteActions({
   rawApi,
   api,
   t,
+  dataList,
+  searchFields,
+  tablePagination,
   selectedNum,
   getSelectPks,
   onSelectionCancel,
@@ -21,11 +63,20 @@ export function createDeleteActions({
   rawApi: Partial<BaseApi>;
   api: PlusPageFormApi;
   t: TFunction;
+  dataList: Ref<unknown[]>;
+  searchFields: Ref<{ page?: number }>;
+  tablePagination: Ref<{ currentPage?: number; pageSize?: number }>;
   selectedNum: Ref<number>;
   getSelectPks: (key?: string) => (string | number)[];
   onSelectionCancel: () => void;
   handleGetData: (queryParams?: object) => void;
 }) {
+  const pageContext: PageDeleteContext = {
+    dataList,
+    searchFields,
+    tablePagination
+  };
+
   const handleDelete = async (
     row: { pk?: string | number; id?: string | number },
     requestEnd?: (options?: object) => void
@@ -40,6 +91,7 @@ export function createDeleteActions({
       t,
       apiReq: api.destroy(pk, { impact_confirmed: true }),
       success() {
+        rollbackPageIfEmptied(pageContext, 1);
         handleGetData();
       },
       requestEnd
@@ -72,18 +124,9 @@ export function createDeleteActions({
         const failures =
           (res?.data as { failures?: Array<{ pk: string; detail: string }> })
             ?.failures ?? [];
-        if (failures.length) {
-          message(
-            t("results.batchPartial", {
-              n: failures.length,
-              detail: failures
-                .slice(0, 3)
-                .map(item => `${String(item.pk).slice(0, 8)}: ${item.detail}`)
-                .join("；")
-            }),
-            { type: "warning" }
-          );
-        }
+        if (failures.length) notifyBatchPartial(t, failures);
+        // 部分失败时按实际删除量判断是否删空当前页
+        rollbackPageIfEmptied(pageContext, pks.length - failures.length);
         onSelectionCancel();
         handleGetData();
       }

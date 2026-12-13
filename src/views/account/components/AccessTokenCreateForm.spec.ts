@@ -6,6 +6,10 @@ import { ElForm, ElFormItem, ElInput, ElSwitch } from "element-plus";
 vi.mock("vue-i18n", () => ({
   useI18n: () => ({ t: (key: string) => key })
 }));
+// http 传输层错误文案依赖 plugins/i18n（顶层创建 i18n 实例）：组件测试桩掉取词
+vi.mock("@/plugins/i18n", () => ({
+  transformI18n: (key: string) => key
+}));
 
 const message = vi.hoisted(() => vi.fn());
 vi.mock("@/utils/message", () => ({ message }));

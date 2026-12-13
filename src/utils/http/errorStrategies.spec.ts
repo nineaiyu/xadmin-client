@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { elMessageMock, hasSessionMock, isCookieAuthSessionMock, refreshMock } =
   vi.hoisted(() => ({
@@ -41,6 +41,10 @@ const { clearRouteSnapshotMock } = vi.hoisted(() => ({
 }));
 vi.mock("@/utils/routeSnapshot", () => ({
   clearRouteSnapshot: clearRouteSnapshotMock
+}));
+// http 层的用户可见文案走词条：mock 成 key 便于断言（不耦合具体译文）
+vi.mock("@/plugins/i18n", () => ({
+  transformI18n: (key: string) => `i18n:${key}`
 }));
 
 import { SEND_ERROR_STRATEGIES } from "./errorStrategies";
@@ -429,5 +433,52 @@ describe("401+40001 access 过期策略（双模式）", () => {
   it("header 模式 code=401（缺凭证）不命中本策略（本地无 token 由请求拦截器先行刷新兜底）", () => {
     const ctx = makeCtx({ status: 401, data: { code: 401, detail: "未授权" } });
     expect(tokenExpired!.match(ctx)).toBe(false);
+  });
+});
+
+describe("401 无业务 detail 的兜底文案", () => {
+  const unauthorized = SEND_ERROR_STRATEGIES.find(candidate =>
+    candidate.match(makeCtx({ status: 401, data: {} }))
+  );
+
+  beforeEach(() => {
+    elMessageMock.mockClear();
+    redirectToLoginMock.mockClear();
+    isCookieAuthSessionMock.mockReturnValue(false);
+    hasSessionMock.mockReturnValue(false);
+  });
+
+  it("响应体为空（网关/Cookie 会话 401）：按词条兜底，不弹零字提示", () => {
+    expect(unauthorized).toBeDefined();
+    const ctx = makeCtx({ status: 401, data: {} });
+
+    expect(unauthorized!.handle(ctx)).toBe(true);
+    expect(elMessageMock).toHaveBeenCalledWith("i18n:http.sessionExpired", {
+      type: "error"
+    });
+    expect(redirectToLoginMock).toHaveBeenCalled();
+    expect(ctx.reject).toHaveBeenCalled();
+  });
+
+  it("有后端 detail 时仍用后端文案（不被兜底覆盖）", () => {
+    const ctx = makeCtx({ status: 401, data: { detail: "令牌已过期" } });
+
+    unauthorized!.handle(ctx);
+    expect(elMessageMock).toHaveBeenCalledWith("令牌已过期", {
+      type: "error"
+    });
+  });
+
+  it("重试后仍 40001 且无 detail：同样按词条兜底", () => {
+    const ctx = makeCtx({ status: 401, data: { code: 40001 } });
+    (ctx.config as Record<string, unknown>)._tokenRetried = true;
+    const tokenExpired = SEND_ERROR_STRATEGIES.find(candidate =>
+      candidate.match(makeCtx({ status: 401, data: { code: 40001 } }))
+    );
+
+    expect(tokenExpired!.handle(ctx)).toBe(true);
+    expect(elMessageMock).toHaveBeenCalledWith("i18n:http.sessionExpired", {
+      type: "error"
+    });
   });
 });

@@ -177,6 +177,20 @@ describe("RePureTableBar 列显隐 / 列序应用", () => {
     expect(applyTablePrefs({ hidden: ["x"] }, [])).toEqual({});
   });
 
+  it("函数式 hide 不被已存偏好覆写成布尔（否则由元数据动态隐藏的列会重新出现）", () => {
+    const columns: TableColumnLike[] = [
+      { label: "名称" },
+      { label: "盐值", hide: () => true },
+      { label: "备注" }
+    ];
+
+    // 已存偏好里同时含该列：旧实现会把 () => true 改写成 false → 列重新可见
+    applyTablePrefs({ hidden: ["盐值", "备注"] }, columns);
+
+    expect(typeof columns[1].hide).toBe("function");
+    expect(columns[2].hide).toBe(true);
+  });
+
   it("初始密度：未手动切换的页面跟随全局界面密度，切换过的保持各自选择", () => {
     expect(resolveInitialTableSize(undefined, "small")).toBe("small");
     expect(resolveInitialTableSize(undefined, "default")).toBe("default");

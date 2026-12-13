@@ -76,6 +76,11 @@ vi.mock("../progress", () => ({
   default: { start: vi.fn(), done: vi.fn() }
 }));
 
+// http 层的用户可见文案走词条：mock 成 key 便于断言（不耦合具体译文）
+vi.mock("@/plugins/i18n", () => ({
+  transformI18n: (key: string) => `i18n:${key}`
+}));
+
 vi.mock("@pureadmin/utils", () => ({
   buildUUID: buildUUIDMock,
   downloadByData: downloadByDataMock

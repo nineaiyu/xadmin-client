@@ -1,3 +1,4 @@
+import { isFunction } from "@pureadmin/utils";
 import type { TableColumnLike } from "./utils";
 import type { TablePrefs } from "./tablePrefsStorage";
 
@@ -30,6 +31,9 @@ export function applyTablePrefs(
     columns.forEach(column => {
       const label = labelOf(column);
       if (!label) return;
+      // 函数式 hide 由元数据按运行状态决定（列设置面板 filterColumns 同口径），
+      // 偏好不得把它改写成布尔：改写成 false 会让「本应始终隐藏」的列重新出现
+      if (isFunction(column?.hide)) return;
       column.hide = saved.hidden?.includes(label) ?? false;
     });
   }

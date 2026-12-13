@@ -40,6 +40,9 @@ export function createSearchEvents({
   const handleSizeChange = (val: number) => {
     searchFields.value.page = 1;
     searchFields.value.size = val;
+    // 分页器同步回到第一页：切页大小后旧页码可能越界（如第 3 页切到 100 条/页），
+    // 只改搜索字段会让高亮页码与真实数据窗口错位
+    tablePagination.value.currentPage = 1;
     handleGetData();
   };
 

@@ -834,6 +834,12 @@ error:
   diagDetailLabel: 详情
   diagRequestIdLabel: 请求 ID
 
+http:
+  networkError: 网络连接失败，请检查网络后重试
+  timeout: 请求超时，请稍后重试
+  requestFailed: 请求失败，请稍后重试
+  sessionExpired: 登录状态已失效，请重新登录
+
 password:
   veryWeak: 很弱
   weak: 弱

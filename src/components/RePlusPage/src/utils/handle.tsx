@@ -163,7 +163,14 @@ const onSwitchChange = (changeOptions: changeOptions) => {
         }
       },
       success,
-      failed,
+      // 业务码失败（HTTP 200 + code != 1000）时接口并未落库：行内开关必须回滚，
+      // 否则停在失败态直到刷新（与 exception 分支同口径），随后仍交给调用方 failed
+      failed(res) {
+        row[field] = row[field] === false;
+        if (failed) {
+          failed(res);
+        }
+      },
       exception() {
         row[field] = row[field] === false;
       }

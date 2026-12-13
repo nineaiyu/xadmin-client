@@ -21,6 +21,10 @@ import ChatTextBubble from "@/components/ChatTextBubble";
 import { formatMessageTime } from "@/utils/messageView";
 
 vi.mock("vue-i18n", () => ({ useI18n: () => ({ t: (key: string) => key }) }));
+// http 传输层错误文案依赖 plugins/i18n（顶层创建 i18n 实例）：组件测试桩掉取词
+vi.mock("@/plugins/i18n", () => ({
+  transformI18n: (key: string) => key
+}));
 // 复制按钮依赖剪贴板模块（内部耦合 plugins/i18n，需真实 i18n 初始化）：测试只断言按钮行为
 vi.mock("@/utils/clipboard", () => ({ copyText: vi.fn() }));
 

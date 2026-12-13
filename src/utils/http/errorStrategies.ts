@@ -15,6 +15,7 @@ import {
 } from "./pendingApproval";
 import { redirectToLogin, redirectToModuleDisabled } from "./redirect";
 import { sanitizeDetail } from "./detailGuard";
+import { resolveDetailOrFallback } from "./transportError";
 import type { PureHttpRequestConfig } from "./types.d";
 import { clearRouteSnapshot } from "@/utils/routeSnapshot";
 
@@ -22,7 +23,7 @@ import { clearRouteSnapshot } from "@/utils/routeSnapshot";
  * `send()` 统一错误处理的策略表（自 index.ts 的状态码 if-chain 收敛而来）。
  *
  * 按声明顺序匹配，命中且处理完成即落定 Promise（resolve/reject 恰好一次）；
- * 全部未命中走默认兜底（`data?.detail ?? statusText` 提示 + reject）。
+ * 全部未命中走默认兜底（`data?.detail` 缺失时按 `http.requestFailed` 词条提示 + reject）。
  * 各策略的注释保留了原分支的行为语义与契约说明，改动需对照 http spec。
  */
 
@@ -74,7 +75,13 @@ const tokenExpiredStrategy: SendErrorStrategy = {
   handle: ({ config, data, reissue, resolve, reject }) => {
     if (config._tokenRetried) {
       // 重试后仍 40001（如刷新失败），跳登录防止死循环
-      message(sanitizeDetail(String(data?.detail ?? "")), { type: "error" });
+      message(
+        resolveDetailOrFallback(
+          sanitizeDetail(String(data?.detail ?? "")),
+          "http.sessionExpired"
+        ),
+        { type: "error" }
+      );
       removeToken();
       redirectToLogin();
       reject(data);
@@ -109,7 +116,15 @@ const tokenExpiredStrategy: SendErrorStrategy = {
 const unauthorizedStrategy: SendErrorStrategy = {
   match: ({ status }) => status === 401,
   handle: ({ data, reject }) => {
-    message(sanitizeDetail(String(data?.detail ?? "")), { type: "error" });
+    // 网关 / Cookie 会话的 401 响应体常为空，detail 为空串时按词条兜底，
+    // 避免弹出零字文案的提示框（用户看不到任何可行动信息）
+    message(
+      resolveDetailOrFallback(
+        sanitizeDetail(String(data?.detail ?? "")),
+        "http.sessionExpired"
+      ),
+      { type: "error" }
+    );
     removeToken();
     // 跳转登录页并携带回跳地址，替代整页 reload（保留路由上下文）
     redirectToLogin();

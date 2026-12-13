@@ -64,6 +64,11 @@ vi.mock("@pureadmin/utils", () => ({
   downloadByData: vi.fn()
 }));
 
+// http 层文案走词条（transportError 引用 transformI18n）：mock 掉避免拉入 i18n 装配
+vi.mock("@/plugins/i18n", () => ({
+  transformI18n: (key: string) => key
+}));
+
 vi.mock("./refreshToken", () => ({
   refreshAccessToken: refreshAccessTokenMock
 }));

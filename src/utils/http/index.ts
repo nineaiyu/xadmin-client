@@ -39,6 +39,7 @@ import {
 import { registerPending, unregisterPending } from "./routeCancel";
 import { redirectToLogin } from "./redirect";
 import { sanitizeDetail } from "./detailGuard";
+import * as transportError from "./transportError";
 import {
   SEND_ERROR_STRATEGIES,
   type SendErrorContext
@@ -224,9 +225,10 @@ class PureHttp {
               if (strategy.match(ctx) && strategy.handle(ctx)) return;
             }
             // detail 展示前过统一防线（脱敏 + 截断，原文留在控制台），
-            // 后端一旦把堆栈/内部路径放进 detail 不会原样直达终端用户
-            const detail = sanitizeDetail(
-              String(data?.detail ?? error.response.statusText ?? "")
+            // 缺失时按词条兜底，不透出 axios 的英文 statusText（Bad Request 等）
+            const detail = transportError.resolveDetailOrFallback(
+              sanitizeDetail(String(data?.detail ?? "")),
+              "http.requestFailed"
             );
             message(detail, { type: "error" });
             // 读屏播报：全局兜底错误提示同步播报到 aria-live 区域
@@ -234,8 +236,8 @@ class PureHttp {
             // router.push("/error/500");
             reject(error.response.data);
           } else {
-            message(String(error.message ?? ""), { type: "error" });
-            announce(String(error.message ?? ""));
+            // 无 HTTP 响应（网络中断 / 超时）：axios 的英文原文不直接展示给用户
+            transportError.notifyTransportError(error);
             reject(error);
           }
         });

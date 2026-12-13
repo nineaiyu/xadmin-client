@@ -834,6 +834,12 @@ error:
   diagDetailLabel: Detail
   diagRequestIdLabel: Request ID
 
+http:
+  networkError: Network connection failed. Check your network and try again
+  timeout: Request timed out. Please try again later
+  requestFailed: Request failed. Please try again later
+  sessionExpired: Your session has expired. Please sign in again
+
 password:
   veryWeak: Very weak
   weak: Weak
