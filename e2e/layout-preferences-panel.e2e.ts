@@ -35,7 +35,8 @@ import {
   setTransitionCard,
   sidebarWidthVar,
   topMenuTitles,
-  waitForSiteConfigPatch
+  waitForSiteConfigPatch,
+  waitForTagsHit
 } from "./layout-preferences-shared";
 
 let siteConfig: SiteConfigSnapshot | null = null;
@@ -941,6 +942,8 @@ test.describe("布局偏好（面板实时生效）· 面板与外观", () => {
     await expect(tabs).toHaveCount(3, { timeout: 15_000 });
     const before = await tabs.allTextContents();
     expect(before.length).toBe(3);
+    // 内容区 loading 遮罩淡出期会覆盖页签条，先等坐标真正命中页签再拖拽
+    await waitForTagsHit(page, 2);
 
     // 把最后一个页签拖到最前：首页固定位不动，拖动项落到第二位
     const last = await tabs.nth(2).boundingBox();
@@ -1229,7 +1232,7 @@ test.describe("布局偏好（面板实时生效）· 面板与外观", () => {
         return { progress: w.__progressSamples, loading: w.__loadingSeen };
       });
 
-    // 默认（进度条开 / loading 关）：首次访问某页时进度条被点亮
+    // 默认（进度条开 / loading 开）：首次访问某页时进度条被点亮
     await startSampling();
     await openMenuPath(page, ["系统管理", "组织与权限"], "/system/user/index");
     // 覆盖 done 后的淡出窗口（200ms 推进 + 200ms 淡出）
@@ -1239,7 +1242,7 @@ test.describe("布局偏好（面板实时生效）· 面板与外观", () => {
       first.progress.some(o => parseFloat(o) > 0),
       "默认应点亮顶部进度条"
     ).toBe(true);
-    expect(first.loading, "默认不显示内容区 loading").toBe(false);
+    expect(first.loading, "默认显示内容区 loading").toBe(true);
 
     // 关进度条 + 开内容区 loading：再访问一个未加载的重页面
     await openSettingPanel(page);
@@ -1262,7 +1265,7 @@ test.describe("布局偏好（面板实时生效）· 面板与外观", () => {
     await openSettingPanel(page);
     await switchSettingTab(page, "通用");
     await setSwitch(page, "顶部进度条", true, "TransitionProgress");
-    await setSwitch(page, "内容区 loading", false, "TransitionLoading");
+    await setSwitch(page, "内容区 loading", true, "TransitionLoading");
   });
 
   test("顶栏：刷新、折叠与明暗切换按钮开关与行为", async ({ page }) => {

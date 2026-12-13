@@ -29,7 +29,7 @@ export function useTagActions(ctx: TagActionsContext) {
     buttonTop,
     buttonLeft,
     currentSelect,
-    pureSetting,
+    contentMaximized,
     closeMenu,
     onContentFullScreen,
     dynamicTagView,
@@ -63,7 +63,7 @@ export function useTagActions(ctx: TagActionsContext) {
       router,
       multiTags,
       tagsViews,
-      pureSetting,
+      contentMaximized,
       onContentFullScreen
     },
     topPath,

@@ -117,3 +117,21 @@ export function createTagCommandHandler(
     onClickDrop(key, item);
   };
 }
+
+/**
+ * 「更多」下拉打开时以当前路由重算菜单态。
+ *
+ * tagsViews 由右键菜单与「更多」下拉共用：右键过**非当前**页签后，
+ * 各项的 show / disabled 指向的是被右键的那一项，直接展开下拉会看到
+ * 与实际页签位置不符的「关闭左侧 / 关闭右侧」可用性。
+ */
+export function syncMoreMenuForRoute(
+  showMenuModel: (path: string, query?: object, params?: object) => void,
+  route: {
+    fullPath: string;
+    query: Record<string, unknown>;
+    params: Record<string, unknown>;
+  }
+) {
+  showMenuModel(route.fullPath, route.query, route.params);
+}

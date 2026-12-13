@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useSiteConfigStoreHook } from "./siteConfig";
 import { useAppStoreHook } from "./app";
+import { emitter } from "@/utils/mitt";
 
 /** vi.mock 工厂共享桩：PATCH 调用 / 提示调用 / 内存 storage */
 const mocks = vi.hoisted(() => ({
@@ -241,6 +242,38 @@ describe("siteConfig 跨标签偏好同步", () => {
       sidebarStatus: false
     });
     expect(store.syncedSnapshot?.locale).toEqual({ locale: "zh" });
+  });
+
+  it("页签条偏好跨标签变更时补发 mitt 事件（本地 ref 不跟存储）", () => {
+    const store = useSiteConfigStoreHook();
+    const emit = vi.spyOn(emitter, "emit");
+    const configure = mocks.storage.get("responsive-configure") as Record<
+      string,
+      unknown
+    >;
+    mocks.storage.set("responsive-configure", {
+      ...configure,
+      hideTabs: true,
+      tagsStyle: "plain"
+    });
+
+    store.applyRemotePreferences(["HideTabs", "TagsStyle"]);
+
+    expect(emit).toHaveBeenCalledWith("tagViewsChange", true);
+    expect(emit).toHaveBeenCalledWith("tagViewsTagsStyle", "plain");
+  });
+
+  it("未涉及页签条的偏好不触发页签条事件", () => {
+    const store = useSiteConfigStoreHook();
+    const emit = vi.spyOn(emitter, "emit");
+
+    store.applyRemotePreferences(["Grey", "Weak"]);
+
+    expect(emit).not.toHaveBeenCalledWith("tagViewsChange", expect.anything());
+    expect(emit).not.toHaveBeenCalledWith(
+      "tagViewsTagsStyle",
+      expect.anything()
+    );
   });
 });
 

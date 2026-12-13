@@ -1,5 +1,6 @@
 import { isSuccess } from "@/api/types";
 import { normalizeError } from "@/utils/apiError";
+import { createRequestSeqGuard } from "@/utils/requestSeq";
 import { message } from "@/utils/message";
 import { transformI18n } from "@/plugins/i18n";
 import { monitorApi } from "@/api/system/monitor";
@@ -50,13 +51,17 @@ export function createMonitorFetchers(state: MonitorState) {
   /**
    * 取数落位的通用流程：成功写状态，业务码失败提示，请求异常静默
    * （含切页 / 连点筛选被路由层取消的场景），两种失败都保留旧值。
+   *
+   * @param isLatest 可选的新鲜度判定：过期响应（已有更新的请求）不落位也不提示
    */
   const loadQuietly = async <T>(
     request: Promise<MonitorResult<T>>,
-    apply: (data: T) => void
+    apply: (data: T) => void,
+    isLatest: () => boolean = () => true
   ) => {
     try {
       const res = await request;
+      if (!isLatest()) return;
       if (isSuccess(res)) apply(res.data);
       else warnBusinessFailure(res);
     } catch {
@@ -64,15 +69,23 @@ export function createMonitorFetchers(state: MonitorState) {
     }
   };
 
+  /** 历史趋势请求序号：快速切区间/指标时旧曲线不得覆盖新筛选 */
+  const historySeq = createRequestSeqGuard();
+
   /** 历史趋势：筛选条件由页面持有，按需拉取（无短缓存，多窗口不互相污染） */
   const fetchHistory = async (params: MonitorHistoryParams) => {
+    const ticket = historySeq.start();
     state.historyLoading.value = true;
     try {
-      await loadQuietly(monitorApi.history(params), data => {
-        state.history.value = data;
-      });
+      await loadQuietly(
+        monitorApi.history(params),
+        data => {
+          state.history.value = data;
+        },
+        () => historySeq.isLatest(ticket)
+      );
     } finally {
-      state.historyLoading.value = false;
+      if (historySeq.isLatest(ticket)) state.historyLoading.value = false;
     }
   };
 

@@ -12,7 +12,7 @@ export type TagActionsContext = Pick<
   | "buttonTop"
   | "buttonLeft"
   | "currentSelect"
-  | "pureSetting"
+  | "contentMaximized"
   | "closeMenu"
   | "onContentFullScreen"
 > & {

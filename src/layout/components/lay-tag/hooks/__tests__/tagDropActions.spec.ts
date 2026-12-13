@@ -74,7 +74,7 @@ async function setup({
       router,
       multiTags: computed(() => tags.value),
       tagsViews,
-      pureSetting: useSettingStoreHook(),
+      contentMaximized: computed(() => useSettingStoreHook().hiddenSideBar),
       onContentFullScreen: deps.onContentFullScreen
     },
     topPath,

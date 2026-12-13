@@ -1,8 +1,14 @@
-import { type CSSProperties, getCurrentInstance, ref, computed } from "vue";
+import {
+  type CSSProperties,
+  type ComputedRef,
+  getCurrentInstance,
+  ref,
+  computed
+} from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { $t, transformI18n } from "@/plugins/i18n";
-import { useSettingStoreHook } from "@/store/modules/settings";
 import { useMultiTagsStoreHook } from "@/store/modules/multiTags";
+import { useSidebarHidden } from "./useSidebarHidden";
 import Close from "~icons/ep/close";
 import { createTagsPreferences, createTagsViews } from "./tagViewsConfig";
 import { createTagActiveState } from "./tagActiveState";
@@ -14,7 +20,9 @@ export function useTags() {
   const route = useRoute();
   const router = useRouter();
   const instance = getCurrentInstance();
-  const pureSetting = useSettingStoreHook();
+  const { sidebarHidden, toggleMaximize } = useSidebarHidden();
+  /** 最大化态对外只读：写入统一走 toggleMaximize / 设置面板 */
+  const contentMaximized: ComputedRef<boolean> = sidebarHidden;
 
   const buttonTop = ref(0);
   const buttonLeft = ref(0);
@@ -57,11 +65,8 @@ export function useTags() {
   });
 
   function onContentFullScreen() {
-    if (pureSetting.hiddenSideBar) {
-      pureSetting.changeSetting({ key: "hiddenSideBar", value: false });
-    } else {
-      pureSetting.changeSetting({ key: "hiddenSideBar", value: true });
-    }
+    // 与设置面板「隐藏侧栏」同一状态机：两处状态同时确定，避免一侧开关失效
+    toggleMaximize();
   }
 
   return {
@@ -78,7 +83,7 @@ export function useTags() {
     buttonLeft,
     translateX,
     isFixedTag,
-    pureSetting,
+    contentMaximized,
     activeIndex,
     getTabStyle,
     isScrolling,

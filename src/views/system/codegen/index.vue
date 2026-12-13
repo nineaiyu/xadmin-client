@@ -32,6 +32,7 @@ import {
 } from "./utils/payload";
 import { useCodegenPlans } from "./utils/useCodegenPlans";
 import { useCodegenPlanLoader } from "./utils/useCodegenPlanLoader";
+import { useCodegenPreview } from "./utils/useCodegenPreview";
 import { useCodegenDownload } from "./utils/useCodegenDownload";
 import BaseConfig from "./components/BaseConfig.vue";
 import OptionSwitches from "./components/OptionSwitches.vue";
@@ -108,12 +109,9 @@ function applyAiDraft(overrides: CodegenFieldOverride[]) {
 
 const modelsError = ref("");
 const planError = ref("");
-const previewLoading = ref(false);
-const previewError = ref("");
 const artifacts = ref<CodegenArtifact[]>([]);
 /** 实时预览：首次手动预览后，表单/字段变更自动防抖刷新右侧产物 */
 const autoPreview = ref(true);
-const hasPreviewed = ref(false);
 
 const canPreview = computed(
   () => Boolean(state.model) && hasAuth("preview:SystemCodeGen")
@@ -128,7 +126,20 @@ const canRemovePlan = hasAuth("destroy:CodegenPlan");
 const payloadSignature = computed(() => JSON.stringify(buildSinglePayload()));
 /** 当前模型计划装配完成时的载荷快照：与实时载荷比较判定草稿是否改动 */
 const baselineSignature = ref("");
-const { loadPlan } = useCodegenPlanLoader({
+const {
+  previewLoading,
+  previewError,
+  hasPreviewed,
+  runPreview,
+  handlePreview,
+  invalidatePreview
+} = useCodegenPreview({
+  t,
+  buildPayload: () => buildSinglePayload(),
+  isReady: () => Boolean(state.model),
+  artifacts
+});
+const { loadPlan: loadModelPlan } = useCodegenPlanLoader({
   t,
   state,
   planData,
@@ -142,6 +153,11 @@ const { loadPlan } = useCodegenPlanLoader({
   canLoadFields,
   fieldTableRef
 });
+/** 切模型 / 载入方案：先作废在途预览，旧产物与错误条不得留到新模型 */
+const loadPlan = (label: string) => {
+  invalidatePreview();
+  return loadModelPlan(label);
+};
 const canDownload = computed(() =>
   mode.value === "batch" ? batchModels.value.length > 0 : Boolean(state.model)
 );
@@ -187,35 +203,6 @@ const {
 
 function buildSinglePayload(): CodegenPayload {
   return buildPayload(state);
-}
-
-async function runPreview() {
-  if (!state.model) return;
-  previewLoading.value = true;
-  previewError.value = "";
-  try {
-    const res = await systemCodeGenApi
-      .preview(buildSinglePayload())
-      .catch(error => {
-        previewError.value =
-          normalizeError(error).detail || t("results.failed");
-        return null;
-      });
-    if (!res) return;
-    if (!isSuccess(res)) {
-      previewError.value = String(res.detail ?? t("results.failed"));
-      return;
-    }
-    artifacts.value = res.data ?? [];
-  } finally {
-    previewLoading.value = false;
-  }
-}
-
-async function handlePreview() {
-  if (!state.model) return;
-  hasPreviewed.value = true;
-  await runPreview();
 }
 
 /** 实时预览：载荷签名变化 → 600ms 防抖静默刷新（模型切换由 loadPlan 清场，不触发） */

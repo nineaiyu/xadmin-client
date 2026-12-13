@@ -16,7 +16,7 @@ type TagContext = Pick<
   | "router"
   | "multiTags"
   | "tagsViews"
-  | "pureSetting"
+  | "contentMaximized"
   | "onContentFullScreen"
 >;
 
@@ -83,7 +83,7 @@ export function createTagDropActions({
     router,
     multiTags,
     tagsViews,
-    pureSetting,
+    contentMaximized,
     onContentFullScreen
   } = ctx;
 
@@ -105,7 +105,7 @@ export function createTagDropActions({
 
   /** 全屏态变化后同步菜单项：进入全屏显示「还原」，退出恢复「最大化」 */
   function syncFullscreenMenuItem() {
-    const maximized = pureSetting.hiddenSideBar;
+    const maximized = contentMaximized.value;
     tagsViews[6].icon = maximized ? ExitFullscreen : Fullscreen;
     tagsViews[6].text = $t(
       maximized ? "buttons.restoreMaximize" : "buttons.maximize"

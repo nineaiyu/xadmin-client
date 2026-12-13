@@ -559,8 +559,32 @@ export async function setWidgetPosition(
   );
 }
 
+/** 等坐标真正命中目标页签：EP loading 遮罩淡出期仍会拦截 pointer events（见 README 陷阱表）。 */
+export async function waitForTagsHit(page: Page, index: number) {
+  const tag = page.locator(".tags-view .scroll-item").nth(index);
+  await expect
+    .poll(
+      async () => {
+        const box = await tag.boundingBox();
+        if (!box) return false;
+        return page.evaluate(
+          ({ x, y }) =>
+            Boolean(
+              document
+                .elementFromPoint(x, y)
+                ?.closest(".tags-view .scroll-item")
+            ),
+          { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+        );
+      },
+      { timeout: 10_000 }
+    )
+    .toBe(true);
+}
+
 /** 按坐标中键点击（页签条带过渡动画，webkit 下 click 会卡在稳定性等待） */
 export async function middleClick(page: Page, index: number) {
+  await waitForTagsHit(page, index);
   const box = await page
     .locator(".tags-view .scroll-item")
     .nth(index)

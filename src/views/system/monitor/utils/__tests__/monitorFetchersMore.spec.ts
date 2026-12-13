@@ -204,6 +204,29 @@ describe("监控历史趋势", () => {
     expect(messageMock).not.toHaveBeenCalled();
     expect(state.historyLoading.value).toBe(false);
   });
+
+  it("快速切区间：旧请求后到的响应不覆盖新曲线，也不提前收口加载态", async () => {
+    const resolvers: Array<(value: unknown) => void> = [];
+    apiMock.history.mockImplementation(
+      () => new Promise(resolve => resolvers.push(resolve))
+    );
+    const state = createMonitorState();
+    const fetchers = createMonitorFetchers(state);
+
+    const slow = fetchers.fetchHistory({ range: "24h" });
+    const fast = fetchers.fetchHistory({ range: "7d" });
+
+    resolvers[1]({ code: 1000, data: { rows: [{ day: "new" }] } });
+    await fast;
+    expect(state.history.value).toEqual({ rows: [{ day: "new" }] });
+    expect(state.historyLoading.value).toBe(false);
+
+    resolvers[0]({ code: 1000, data: { rows: [{ day: "old" }] } });
+    await slow;
+    expect(state.history.value).toEqual({ rows: [{ day: "new" }] });
+    expect(state.historyLoading.value).toBe(false);
+    expect(messageMock).not.toHaveBeenCalled();
+  });
 });
 
 describe("监控阈值与告警记录", () => {

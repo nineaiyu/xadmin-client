@@ -16,6 +16,7 @@ import {
   type PreferenceSections
 } from "./siteConfigFields";
 import { publishCrossTab, subscribeCrossTab } from "@/utils/crossTabSync";
+import { emitter } from "@/utils/mitt";
 import { CHART_THEME_PREFERENCE_EVENT } from "@/plugins/echarts";
 import { useAppStoreHook } from "./app";
 
@@ -235,7 +236,8 @@ export const useSiteConfigStore = defineStore("pure-site-config", {
       const base = this.syncedSnapshot
         ? cloneDeep(this.syncedSnapshot)
         : cloneDeep(current);
-      for (const field of preferenceFieldsFor(keys)) {
+      const changedFields = preferenceFieldsFor(keys);
+      for (const field of changedFields) {
         base[field.section][field.localKey] =
           current[field.section][field.localKey];
       }
@@ -243,7 +245,7 @@ export const useSiteConfigStore = defineStore("pure-site-config", {
       const baseline = this.preferenceBaseline
         ? cloneDeep(this.preferenceBaseline)
         : cloneDeep(base);
-      for (const field of preferenceFieldsFor(keys)) {
+      for (const field of changedFields) {
         baseline[field.section][field.localKey] =
           current[field.section][field.localKey];
       }
@@ -255,6 +257,18 @@ export const useSiteConfigStore = defineStore("pure-site-config", {
         useAppStoreHook().sidebar.opened = current.layout.sidebarStatus;
       }
       this.notifyChartThemeChanged();
+      // 页签条的显隐 / 风格是组件本地 ref，只跟同标签的 mitt 事件回落：
+      // 跨标签只改存储时页签条仍是旧形态，故对受影响键补发同一事件
+      for (const field of changedFields) {
+        if (field.localKey === "hideTabs") {
+          emitter.emit("tagViewsChange", Boolean(current.configure.hideTabs));
+        } else if (field.localKey === "tagsStyle") {
+          emitter.emit(
+            "tagViewsTagsStyle",
+            String(current.configure.tagsStyle ?? "smart")
+          );
+        }
+      }
     },
     /**
      * 布局层自动保存的「无差异跳过」判据。

@@ -15,6 +15,7 @@ import {
   normalizeSidebarWidth
 } from "@/layout/hooks/usePreferenceAttributes";
 import { useConfigureStorage } from "../hooks/useConfigureStorage";
+import { useSidebarHidden } from "@/layout/hooks/useSidebarHidden";
 import PrefBlock from "./PrefBlock.vue";
 import PrefRow from "./PrefRow.vue";
 // 品牌位（Logo）设置行自本组件拆出：内容较多且承载站点级只读态
@@ -86,11 +87,8 @@ const sidebarMixedWidth = computed<number>({
     )
 });
 
-/** 隐藏侧栏（内容区最大化）/ 钉住按钮 / 混合布局额外收起 */
-const sidebarHidden = computed({
-  get: () => $storage?.configure?.sidebarHidden ?? false,
-  set: value => storageConfigureChange("sidebarHidden", value)
-});
+/** 隐藏侧栏（内容区最大化）：与页签右键「内容最大化」共用一个读写口径 */
+const { sidebarHidden } = useSidebarHidden();
 const sidebarFixedButton = computed({
   get: () => $storage?.configure?.sidebarFixedButton ?? false,
   set: value => storageConfigureChange("sidebarFixedButton", value)

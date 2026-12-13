@@ -25,7 +25,9 @@ const keep = computed(() => {
 const normalComp = computed(() => !keep.value && props.currComp);
 
 // getter 取最新数组：`handleTags("equal")` 会整体替换 store 字段，直接传数组
-// 引用会让 watch 继续观察旧数组，后续 push/splice 不再触发清理
+// 引用会让 watch 继续观察旧数组，后续 push/splice 不再触发清理。
+// 必须 deep：关闭页签走的是原地 `splice`，数组引用不变、getter 返回值也相等，
+// 非 deep 的 watch 不会重跑，被关闭 iframe 的缓存与远端资源会一直驻留
 watch(
   () => useMultiTagsStoreHook().multiTags,
   (tags: RouteConfigs[]) => {
@@ -48,7 +50,8 @@ watch(
       }
     }
     if (changed) compList.value = getMap() as [string, unknown][];
-  }
+  },
+  { deep: true }
 );
 
 watch(

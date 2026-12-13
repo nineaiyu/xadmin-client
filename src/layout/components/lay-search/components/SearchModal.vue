@@ -9,6 +9,7 @@ import { createRequestSeqGuard } from "@/utils/requestSeq";
 import { useRouter } from "vue-router";
 import { PALETTE_LISTBOX_ID, paletteOptionId } from "../paletteA11y";
 import { applyPaletteComboboxRole } from "../paletteA11y";
+import { shouldShowPaletteEmpty } from "../paletteEmpty";
 import SearchResult from "./SearchResult.vue";
 import SearchFooter from "./SearchFooter.vue";
 import { useNav } from "@/layout/hooks/useNav";
@@ -27,6 +28,7 @@ import SearchGlobalResults from "./SearchGlobalResults.vue";
 import { useRenderIcon } from "@/components/ReIcon/src/hooks";
 import SearchIcon from "~icons/ri/search-line";
 import AskAiIcon from "~icons/ri/robot-2-line";
+import LoadingIcon from "~icons/ri/loader-4-line";
 
 interface Props {
   /** 弹窗显隐 */
@@ -135,18 +137,18 @@ const showSearchHistory = computed(() => {
   return !keyword.value && historyOptions.value.length > 0;
 });
 
-const showEmpty = computed(() => {
-  return (
-    (!keyword.value &&
-      historyOptions.value.length === 0 &&
-      commandItems.value.length === 0) ||
-    (keyword.value &&
-      resultOptions.value.length === 0 &&
-      globalGroups.value.length === 0 &&
-      // 「问 AI」可见时即使零命中也有可执行出口，不算空态
-      !(askAiAuth.value && keyword.value.trim() !== ""))
-  );
-});
+const showEmpty = computed(() =>
+  shouldShowPaletteEmpty({
+    keyword: keyword.value,
+    historyCount: historyOptions.value.length,
+    commandCount: commandItems.value.length,
+    resultCount: resultOptions.value.length,
+    globalGroupCount: globalGroups.value.length,
+    globalLoading: globalLoading.value,
+    // 「问 AI」可见时即使零命中也有可执行出口，不算空态
+    hasAskAiEntry: askAiAuth.value && keyword.value.trim() !== ""
+  })
+);
 
 const getStorageItem = (key: string) =>
   storageLocal().getItem<optionsItem[]>(key) || [];
@@ -414,6 +416,17 @@ function handleDrag(item: dragItem) {
           </div>
         </div>
         <ReEmpty v-if="showEmpty" :description="t('layout.noData')" />
+        <!-- 全局检索在途：跨实体结果未到，先给加载反馈（此时不判定为空态） -->
+        <div
+          v-if="keyword && globalLoading"
+          data-testid="search-loading"
+          role="status"
+          aria-live="polite"
+          class="mx-5 my-2 flex items-center gap-2 text-xs text-fg-muted"
+        >
+          <IconifyIconOffline :icon="LoadingIcon" class="size-4 animate-spin" />
+          {{ t("labels.loading") }}
+        </div>
         <SearchHistory
           v-if="showSearchHistory"
           ref="historyRef"

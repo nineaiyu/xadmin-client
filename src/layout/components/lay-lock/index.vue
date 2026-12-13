@@ -4,9 +4,10 @@
 // 口令核验走后端 `POST /api/identity/userinfo/verify-password`——服务端只校验本人口令，
 // 不签发凭证、不改动状态（与「敏感操作二次确认」刻意区分）；前端按既有链路用
 // AESCipherV2(username) 加密后提交。解锁只翻本地开关，刷新页面即解锁（遮挡而非鉴权）。
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, ref } from "vue";
 import { useNav } from "@/layout/hooks/useNav";
 import { useLockScreen } from "@/layout/hooks/useLockScreen";
+import { useLockClock } from "./useLockClock";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { userInfoApi } from "@/api/user/userinfo";
 import { AesEncrypted } from "@/utils/aes";
@@ -24,8 +25,8 @@ const userStore = useUserStoreHook();
 const password = ref("");
 const loading = ref(false);
 const errorText = ref("");
-const now = ref(new Date());
-let timer: ReturnType<typeof setInterval> | null = null;
+// 走时只在锁屏期间进行（未锁屏不常驻定时器，见 useLockClock）
+const { now } = useLockClock(() => isLocked.value);
 
 const username = computed(() => userStore.username ?? "");
 const nickname = computed(() => userStore.nickname || username.value);
@@ -70,14 +71,6 @@ async function submit() {
 useFocusTrap(lockRoot, isLocked, {
   initialFocus: "#lock-screen-password",
   onEscape: () => document.getElementById("lock-screen-password")?.focus()
-});
-
-onMounted(() => {
-  timer = setInterval(() => (now.value = new Date()), 1000);
-});
-
-onBeforeUnmount(() => {
-  if (timer) clearInterval(timer);
 });
 
 /** 兜底出口：口令不可用时退出登录回到登录页 */

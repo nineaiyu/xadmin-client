@@ -25,12 +25,13 @@ export function useRiskQuickFilter(tableRef: Ref) {
         ([key, value]) => quickFilter.value[key] === value
       );
     quickFilter.value = same ? {} : next;
-    tableRef.value?.handleGetData?.();
+    // 条件变了就回第一页：停在第 3 页可能一条都匹配不到，看起来像筛选失效
+    tableRef.value?.handleGetData?.({ page: 1 });
   };
   const clearQuickFilter = () => {
     if (!Object.keys(quickFilter.value).length) return;
     quickFilter.value = {};
-    tableRef.value?.handleGetData?.();
+    tableRef.value?.handleGetData?.({ page: 1 });
   };
   return { beforeSearchSubmit, onStatsChip, quickFilter, clearQuickFilter };
 }

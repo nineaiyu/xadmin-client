@@ -10,6 +10,7 @@ import { delay, useGlobal, useResizeObserver } from "@pureadmin/utils";
 import { useTagScroll } from "./hooks/useTagScroll";
 import { useTagActions } from "./hooks/useTagActions";
 import { useTagDrag } from "./hooks/useTagDrag";
+import { syncMoreMenuForRoute } from "./hooks/tagContextMenu";
 import { useListAppendAnimation } from "@/hooks/useListAppendAnimation";
 import type { RouteConfigs } from "@/layout/types";
 
@@ -40,7 +41,7 @@ const {
   buttonLeft,
   translateX,
   isFixedTag,
-  pureSetting,
+  contentMaximized,
   activeIndex,
   getTabStyle,
   isScrolling,
@@ -81,7 +82,8 @@ const tagsShowMore = computed(() => $storage?.configure?.tagsShowMore ?? true);
 const tagsShowMaximize = computed(
   () => $storage?.configure?.tagsShowMaximize ?? false
 );
-const maximizeOn = computed(() => Boolean(pureSetting.hiddenSideBar));
+/** 最大化态：面板「隐藏侧栏」与页签「内容最大化」共用一个读取口径 */
+const maximizeOn = contentMaximized;
 /**
  * 最大化 / 还原按钮显隐：偏好开启时常态显示；已处于最大化态时强制显示，
  * 否则偏好关闭的用户进入最大化后顶栏消失、页签栏又没有还原入口。
@@ -135,7 +137,7 @@ const {
   buttonTop,
   buttonLeft,
   currentSelect,
-  pureSetting,
+  contentMaximized,
   closeMenu,
   onContentFullScreen,
   dynamicTagView,
@@ -160,6 +162,14 @@ watch(
   () => multiTags.value.length,
   () => showMenuModel(route.fullPath)
 );
+
+/**
+ * 「更多」下拉展开时以当前路由重算：菜单项状态与右键菜单共用一份 tagsViews，
+ * 右键过其它页签后直接展开下拉，禁用态会指向被右键的页签而非当前路由。
+ */
+function onMoreMenuVisible(opened: boolean) {
+  if (opened) syncMoreMenuForRoute(showMenuModel, route);
+}
 
 onMounted(() => {
   if (!instance) return;
@@ -394,6 +404,7 @@ onBeforeUnmount(() => {
       trigger="click"
       placement="bottom-end"
       @command="handleCommand"
+      @visible-change="onMoreMenuVisible"
     >
       <span class="arrow-down" :aria-label="transformI18n('layout.more')">
         <IconifyIconOffline
