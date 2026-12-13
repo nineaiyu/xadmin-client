@@ -3057,6 +3057,22 @@ settingCommon:
 settingLdap:
   title: LDAP Directory
   desc: Configure the directory connection, user/department sync and group-role mapping; "Test connection" only checks connection/search and does not write users
+  syncStatus: Sync Status
+  syncDesc: Sync task state, recent results and manual trigger
+  syncEnabled: Sync enabled
+  syncDisabled: Sync disabled
+  taskState: "Scheduled task: {state}"
+  taskScheduled: scheduled
+  taskDisabled: paused
+  taskUnscheduled: not registered
+  lastRun: "Last run: {time}"
+  neverRun: Never run
+  syncNow: Sync now
+  syncConfirm: This will start a user and department sync immediately. Continue?
+  syncSubmitted: Sync submitted
+  syncFailed: Failed to submit sync
+  syncDetail: Summary
+  syncEmpty: No sync records
 
 settingCaptcha:
   general: Captcha General
@@ -3103,6 +3119,33 @@ settingCaptcha:
   riskRulesSaved: Rules saved
   riskRulesFailed: Failed to save rules
   riskCompliance: "Privacy notice: only environment digests and behavior hashes are collected; passwords, input content and cookies are never collected or sent to third parties. Logs are kept for 30 days by default and IPs only as network-prefix hashes."
+  policyTitle: Effective Policy Snapshot
+  policyDesc: Mode, score bands and enabled rules from the same source as runtime; use the simulator to verify decisions before tuning
+  policyMode: Mode
+  policyThresholds: "Thresholds (allow / light / hard / deny)"
+  policyDecisions: Decision ranges
+  policyRulesCount: "{count} enabled rules"
+  policyLoadFailed: Failed to load policy
+  policyRetry: Retry
+  policyModeOff: Off
+  policyModeShadow: Shadow
+  policyModeEnforce: Enforce
+  policyDecisionAllow: Allow
+  policyDecisionLight: Light
+  policyDecisionChallenge: Challenge
+  policyDecisionHard: Hard
+  policyDecisionDeny: Deny
+  policySimulateTitle: Score Simulator
+  policySimulateHits: Hit rules
+  policySimulateHitsPlaceholder: Select hit rules (multiple)
+  policySimulateScore: Direct score
+  policySimulateRun: Simulate
+  policySimulateNeedInput: Select hit rules or enter a score
+  policySimulateFailed: Simulation failed
+  policySimulateScoreLabel: Score
+  policySimulateDecision: Decision
+  policySimulateReasons: Reasons
+  policyNoReasons: None
   data: Verification Data
   dataDesc: Verification volume, pass rate, type and decision distribution; logs keep 30 days with hashes and categories only (no plain IP / UA)
   dataWindow: Time window
@@ -4194,6 +4237,23 @@ dataReport:
   versionHistory: Version history
   versionRolledBack: Rolled back to version {n}
   versionComponents: "{n} components"
+  schedule: Delivery Schedule
+  scheduleTitle: Report Delivery Schedule
+  scheduleInvalid: The schedule cannot be parsed; this report will not be delivered
+  scheduleInactive: The report is disabled and will not be delivered
+  scheduleLoadFailed: Failed to load the delivery schedule
+  scheduleNever: Not yet
+  scheduleNextRun: Next delivery
+  scheduleLastRun: Last delivery
+  scheduleRecipients: Recipients
+  scheduleMode: Schedule mode
+  scheduleModeCron: Cron expression
+  scheduleModeFrequency: Fixed frequency
+  scheduleWeekday: Weekday
+  scheduleMonthDay: Day of month
+  scheduleStatusSuccess: Success
+  scheduleStatusDeliveryError: Some channels failed
+  scheduleStatusFailure: Failed
 
 versionHistory:
   version: Version
@@ -5352,6 +5412,9 @@ settingScim:
   syncPath: Path
   syncResult: Result
   syncIp: IP
+  sampleCall: Sample Call
+  sampleTitle: SCIM Sample Call
+  sampleFailed: Failed to fetch sample
 oauthProvider:
   desc: Supports OAuth2, OIDC and enterprise IM login. Secrets are encrypted; leave blank to keep the current value.
   add: Add Provider
@@ -5364,6 +5427,8 @@ oauthProvider:
   saveFailed: Save failed
   testFailed: Discovery test failed
   testOk: Discovery Result
+  testConnectivity: Test Connectivity
+  testOkConnectivity: Connectivity Test Result
   empty: No third-party login provider configured
   unnamed: Unnamed provider
   name: Name

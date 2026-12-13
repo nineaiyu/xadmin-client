@@ -31,6 +31,7 @@ export function useReport(tableRef: Ref) {
   const canCreate = hasAuth("create:DataReport");
   const canEdit = hasAuth("partialUpdate:DataReport");
   const canRun = hasAuth("run:DataReport");
+  const canPreviewSchedule = hasAuth("schedulePreview:DataReport");
 
   /** 数据集清单：列名映射 + 表单下拉共用 */
   const datasets = ref<DatasetItem[]>([]);
@@ -48,7 +49,10 @@ export function useReport(tableRef: Ref) {
   // routeParams 装配（route.query → 搜索默认值）自动生效，页面无需再注入。
 
   const { listColumnsFormat } = useReportColumns({ datasets });
-  const { openDialog } = useReportDialogs({ datasets, tableRef });
+  const { openDialog, openSchedule } = useReportDialogs({
+    datasets,
+    tableRef
+  });
   const pollControllers = new Set<AbortController>();
   onUnmounted(() => {
     pollControllers.forEach(controller => controller.abort());
@@ -89,9 +93,11 @@ export function useReport(tableRef: Ref) {
     canCreate,
     canEdit,
     canRun,
+    canPreviewSchedule,
     run,
     design,
-    openDialog
+    openDialog,
+    openSchedule
   });
 
   return {

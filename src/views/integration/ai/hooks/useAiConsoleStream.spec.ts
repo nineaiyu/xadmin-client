@@ -124,4 +124,44 @@ describe("useAiConsoleStream 手动中断保留已收增量", () => {
     expect(message).toHaveBeenCalledWith("ai.askFailed", { type: "warning" });
     expect(store.streaming.value).toBeNull();
   });
+
+  it("断流前已到达的增量固化为局部消息（不因缺 done 帧丢失已上屏内容）", async () => {
+    vi.mocked(message).mockClear();
+    const store = build();
+    store.send("断流保留问题");
+    mocks.emit("onDelta", "断流前的内容");
+    await nextTick();
+
+    mocks.settle();
+    await flushPromises();
+
+    const partial = store.upsertMessage.mock.calls.find(
+      ([incoming]) => (incoming as AiConsoleMessage).role === "assistant"
+    )?.[0] as AiConsoleMessage | undefined;
+    expect(partial).toMatchObject({
+      role: "assistant",
+      content: "断流前的内容",
+      extra: { partial: "ai.streamInterrupted" }
+    });
+    expect(message).toHaveBeenCalledWith("ai.askFailed", { type: "warning" });
+  });
+
+  it("流内异常（请求 reject）时同样保留已到达增量", async () => {
+    vi.mocked(message).mockClear();
+    mocks.askStream.mockImplementationOnce(
+      (_text: string, events: Record<string, (data?: unknown) => void>) => {
+        events.onDelta?.("异常前的增量");
+        return Promise.reject(new Error("network down"));
+      }
+    );
+    const store = build();
+    store.send("异常问题");
+    await flushPromises();
+
+    const partial = store.upsertMessage.mock.calls.find(
+      ([incoming]) => (incoming as AiConsoleMessage).role === "assistant"
+    )?.[0] as AiConsoleMessage | undefined;
+    expect(partial).toMatchObject({ content: "异常前的增量" });
+    expect(store.streaming.value).toBeNull();
+  });
 });

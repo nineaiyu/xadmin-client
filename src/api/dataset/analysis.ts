@@ -204,6 +204,38 @@ export type ReportItem = {
   last_status: string;
 };
 
+/**
+ * 定时报表投递计划（只读）：「配置是否正确、下次什么时候发、投给谁」。
+ *
+ * `valid=false` 表示调度配置不可解析（非法 cron / send_time），该报表不会投递；
+ * `next_run_at` 是严格未来的下一次投递时刻（cron 优先于三档频次）。
+ */
+export type ReportSchedulePlan = {
+  mode: "cron" | "frequency";
+  cron_expression: string;
+  frequency: string;
+  send_time: string;
+  weekday: number;
+  month_day: number;
+  is_active: boolean;
+  valid: boolean;
+  next_run_at: string;
+  last_run_at: string;
+  last_status: string;
+  channels: string[];
+  recipients_count: number;
+  im_recipients_count: number;
+};
+
+/** 读取报表投递计划（调度配置 + 下次投递时刻 + 投递对象） */
+export const reportSchedulePreview = (pk: string | number) =>
+  reportApi.request<DetailResult<ReportSchedulePlan>>(
+    "get",
+    {},
+    {},
+    `/api/dataset/reports/${pk}/schedule-preview`
+  );
+
 /** IM 接收人候选（报表管理权限内的关键字搜索） */
 export type ReportUserOption = {
   pk: number;

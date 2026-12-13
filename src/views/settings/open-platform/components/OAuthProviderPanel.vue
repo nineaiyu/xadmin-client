@@ -95,7 +95,11 @@ const onTest = async (provider: OAuthProvider) => {
       { class: "whitespace-pre-wrap break-all" },
       JSON.stringify(result.data, null, 2)
     ),
-    t("oauthProvider.testOk"),
+    t(
+      provider.flavor === "oidc"
+        ? "oauthProvider.testOk"
+        : "oauthProvider.testOkConnectivity"
+    ),
     { confirmButtonText: t("buttons.close") }
   );
 };

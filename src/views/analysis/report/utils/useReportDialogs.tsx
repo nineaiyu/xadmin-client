@@ -7,6 +7,7 @@ import { useDialogForm } from "@/hooks/useDialogForm";
 import { reportApi, type ReportItem } from "@/api/dataset/analysis";
 import type { DatasetItem } from "@/api/dataset/datasets";
 import ReportForm from "../components/ReportForm.vue";
+import ReportScheduleDialog from "../components/ReportScheduleDialog.vue";
 
 /**
  * 报表新建/编辑弹窗（自 hook.tsx 抽出，行数门禁）：ReDialog + ReportForm，
@@ -48,5 +49,17 @@ export function useReportDialogs({
     });
   };
 
-  return { openDialog };
+  /** 投递计划：只读快照，不提供保存按钮（调度配置仍在编辑弹窗修改） */
+  const openSchedule = (row: ReportItem) => {
+    addDialog({
+      title: t("dataReport.scheduleTitle"),
+      width: dialogSize("md"),
+      draggable: true,
+      destroyOnClose: true,
+      hideFooter: true,
+      contentRenderer: () => h(ReportScheduleDialog, { pk: row.pk })
+    });
+  };
+
+  return { openDialog, openSchedule };
 }

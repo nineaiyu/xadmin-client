@@ -17,9 +17,13 @@ vi.mock("vue-i18n", async importOriginal => {
 
 import PreviewDescriptions from "../src/PreviewDescriptions.vue";
 import PreviewMenuTree from "../src/PreviewMenuTree.vue";
+import PreviewRuleGroupTable from "../src/PreviewRuleGroupTable.vue";
 import PreviewStatusTag from "../src/PreviewStatusTag.vue";
 import { translateMenuTitle } from "../src/title";
-import type { PreviewMenuItem } from "@/api/types/permission-preview";
+import type {
+  PreviewMenuItem,
+  PreviewRule
+} from "@/api/types/permission-preview";
 
 /** el-tag 替身：透传 type 并渲染文本 */
 const ElTagStub = {
@@ -132,5 +136,79 @@ describe("PreviewDescriptions（预览信息块外壳）", () => {
     expect(wrapper.find(".descriptions-stub").attributes("data-title")).toBe(
       "基本信息"
     );
+  });
+});
+
+/** el-table 替身：DataTable 只透传 data 与插槽，这里暴露行数供断言 */
+const ElTableStub = {
+  name: "ElTable",
+  props: {
+    data: { type: Array, default: () => [] },
+    size: { type: String, default: "" },
+    border: { type: Boolean, default: false }
+  },
+  template: '<div class="table-stub" :data-rows="data.length"><slot /></div>'
+};
+
+/** el-table-column 替身：attrs 落在根节点，按 prop/label 断言列声明 */
+const ElTableColumnStub = {
+  name: "ElTableColumn",
+  template: '<div class="col-stub"><slot :row="{}" /></div>'
+};
+
+describe("PreviewRuleGroupTable（数据权限规则组表格）", () => {
+  const rules: PreviewRule[] = [
+    {
+      table: "system_userinfo",
+      table_label: "用户",
+      field: "dept",
+      field_label: "部门",
+      type: "dept",
+      type_text: "本部门",
+      match: "in",
+      match_text: "等于",
+      value: [],
+      value_text: "研发部",
+      exclude: false
+    },
+    {
+      table: "system_userinfo",
+      table_label: "用户",
+      field: "creator",
+      field_label: "创建人",
+      type: "personal",
+      type_text: "个人",
+      match: "exact",
+      match_text: "等于",
+      value: "xadmin",
+      value_text: "xadmin",
+      exclude: true
+    }
+  ];
+
+  const stubs = {
+    "el-table": ElTableStub,
+    "el-table-column": ElTableColumnStub,
+    "el-tag": ElTagStub
+  };
+
+  it("迁移到 DataTable 后仍渲染六列固定口径（表/字段/类型/匹配/值/排除）", () => {
+    const wrapper = mount(PreviewRuleGroupTable, {
+      props: { rules },
+      global: { stubs }
+    });
+    expect(wrapper.find(".table-stub").attributes("data-rows")).toBe("2");
+    const columns = wrapper.findAll(".col-stub");
+    expect(columns).toHaveLength(6);
+    expect(columns.map(column => column.attributes("prop"))).toEqual([
+      "table_label",
+      "field_label",
+      "type_text",
+      "match_text",
+      "value_text",
+      undefined
+    ]);
+    expect(columns[0].attributes("label")).toBe("permissionPreview.colTable");
+    expect(columns[5].attributes("label")).toBe("permissionPreview.colExclude");
   });
 });

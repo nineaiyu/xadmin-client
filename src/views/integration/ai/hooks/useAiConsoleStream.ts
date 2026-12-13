@@ -8,7 +8,7 @@ import {
   runConsoleEntry
 } from "./aiConsoleStreamHandlers";
 import {
-  buildPartialMessage,
+  keepPartialMessage,
   notifyStreamError,
   type StreamState
 } from "./useAiConsoleFrames";
@@ -74,6 +74,7 @@ export function useAiConsoleStream({
       );
       if (!settled && !signal.aborted) {
         failedDraft.value = { seq: ++draftSeq, text };
+        keepPartialMessage(streaming.value, t, upsertMessage);
         notifyStreamError(
           new Error("unexpected EOF"),
           t(FAILED_KEY[kind]),
@@ -84,6 +85,7 @@ export function useAiConsoleStream({
     } catch (error) {
       if (!isAbortError(error)) {
         failedDraft.value = { seq: ++draftSeq, text };
+        keepPartialMessage(streaming.value, t, upsertMessage);
       }
       notifyStreamError(error, t(FAILED_KEY[kind]), text, removeOptimistic);
     } finally {
@@ -98,10 +100,7 @@ export function useAiConsoleStream({
   };
 
   function abortStream() {
-    const partial = streaming.value;
-    if (partial?.content || partial?.reasoning) {
-      upsertMessage(buildPartialMessage(partial, t));
-    }
+    keepPartialMessage(streaming.value, t, upsertMessage);
     streamAbort?.abort();
     streamAbort = null;
     streaming.value = null;

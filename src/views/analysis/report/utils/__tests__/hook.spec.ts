@@ -79,6 +79,8 @@ describe("useReport 行操作按钮显隐（创建者口径）", () => {
     expect(showOf(buttons, "run", row)).toBe(false);
     expect(showOf(buttons, "design", row)).toBe(false);
     expect(showOf(buttons, "edit", row)).toBe(false);
+    // 投递计划是只读快照，不受创建者归属限制
+    expect(showOf(buttons, "schedule", row)).toBe(true);
   });
 
   it("创建者行与历史行（缺 is_owner）显示立即运行/设计/编辑", () => {
@@ -88,6 +90,7 @@ describe("useReport 行操作按钮显隐（创建者口径）", () => {
       expect(Boolean(showOf(buttons, "run", row))).toBe(true);
       expect(Boolean(showOf(buttons, "design", row))).toBe(true);
       expect(Boolean(showOf(buttons, "edit", row))).toBe(true);
+      expect(Boolean(showOf(buttons, "schedule", row))).toBe(true);
     }
   });
 });

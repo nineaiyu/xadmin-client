@@ -39,6 +39,22 @@ let disposed = false;
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
+/**
+ * 业务错误体（HTTP 200 + JSON）：服务端在「不支持预览 / Office 转换不可用」时
+ * 回 JSON 而不是二进制，这里取出 detail 作为提示——Office 缺转换器 / 超限 /
+ * 开关关闭三种原因的处置方式不同，不能统一显示「预览失败」。
+ */
+async function readBusinessDetail(blob: Blob | undefined): Promise<string> {
+  const type = String(blob?.type || "").toLowerCase();
+  if (!type.includes("json")) return "";
+  try {
+    const payload = JSON.parse(await blob!.text()) as { detail?: unknown };
+    return typeof payload?.detail === "string" ? payload.detail : "";
+  } catch {
+    return "";
+  }
+}
+
 async function fetchPreview(kind: string) {
   return await systemUploadFileApi.preview(
     props.row.pk,
@@ -86,10 +102,12 @@ async function load() {
       text.value = await blob.text();
     } else {
       // 内容类型白名单：服务端固定 image/jpeg 与 application/pdf，
-      // 类型不符说明响应被替换（如上传 mime 回显），不进入 iframe/img 渲染
+      // 类型不符说明响应是业务错误体（JSON + detail）或响应被替换，不进入渲染
       const expected = kind === "image" ? "image/jpeg" : "application/pdf";
       if (String(blob?.type || "").toLowerCase() !== expected) {
-        error.value = t("systemUploadFile.previewFailed");
+        error.value =
+          (await readBusinessDetail(blob)) ||
+          t("systemUploadFile.previewFailed");
         return;
       }
       if (disposed) return;

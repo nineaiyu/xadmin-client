@@ -44,3 +44,18 @@ export function buildPartialMessage(
     created_time: new Date().toISOString()
   };
 }
+
+/**
+ * 已到达增量的本地保留（手动取消与断流共用）：
+ *
+ * 断流（网络中断/服务端异常退出）时服务端不一定感知断开（未触发取消语义），
+ * 刷新后历史里可能没有这段回答——本地先固化，避免已上屏内容凭空消失。
+ */
+export function keepPartialMessage(
+  partial: StreamState | null,
+  t: TFunction,
+  upsertMessage: (incoming: AiConsoleMessage) => void
+): void {
+  if (!partial?.content && !partial?.reasoning) return;
+  upsertMessage(buildPartialMessage(partial, t));
+}

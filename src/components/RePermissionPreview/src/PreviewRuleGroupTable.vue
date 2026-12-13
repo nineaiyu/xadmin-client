@@ -2,6 +2,7 @@
 // 数据权限规则组表格：六列固定口径（表/字段/类型/匹配/值/排除），
 // 用户预览的「个人授权」「部门链授权」两处共用。
 import { useI18n } from "vue-i18n";
+import DataTable from "@/components/DataTable";
 import type { PreviewRule } from "@/api/types/permission-preview";
 
 defineOptions({ name: "PreviewRuleGroupTable" });
@@ -12,7 +13,12 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <el-table :data="rules" size="small" border>
+  <DataTable
+    :data="rules"
+    size="small"
+    border
+    :label="t('permissionPreview.dataPermission')"
+  >
     <el-table-column
       prop="table_label"
       :label="t('permissionPreview.colTable')"
@@ -50,5 +56,5 @@ const { t } = useI18n();
         </el-tag>
       </template>
     </el-table-column>
-  </el-table>
+  </DataTable>
 </template>

@@ -291,3 +291,110 @@ describe("字段类型能力清单 ⇄ 契约词表 对账", () => {
     });
   });
 });
+
+/** 契约登记的「无内置渲染器、依赖回退语义呈现」类型（与服务端 FALLBACK_RENDERED_INPUT_TYPES 同口径） */
+const FALLBACK_RENDERED = new Set(["email", "input"]);
+
+/** search-fields 可达的 input_type（django_filters widget 的 input_type / 覆写合成面） */
+const SEARCH_FACE_REQUIRED = [
+  "text",
+  "number",
+  "date",
+  "datetime",
+  "time",
+  "datetimerange",
+  "select",
+  "select-multiple",
+  "select-ordering"
+];
+
+describe("字段类型能力清单：五面覆盖（新页面零组件开发口径）", () => {
+  it("词表内每个类型都至少声明一个面，或显式归入回退渲染", () => {
+    const uncovered = [...vocabulary].filter(type => {
+      if (type.startsWith("api-")) return false;
+      if (FALLBACK_RENDERED.has(type)) return false;
+      const spec = FIELD_TYPES[type];
+      if (!spec) return true;
+      return ![
+        spec.search,
+        spec.form,
+        spec.detail,
+        spec.rule,
+        spec.filterKind
+      ].some(Boolean);
+    });
+    expect(
+      uncovered,
+      `词表类型既无任何面实现、也未归入回退渲染：${uncovered.join("、")}——补渲染 / 校验 / 筛选形态，或按契约登记为回退类型`
+    ).toEqual([]);
+  });
+
+  it("回退渲染类型不得有内置渲染器（与契约 x-fallback-rendered 一致）", () => {
+    const search = pickRenderers("search");
+    const form = pickRenderers("form");
+    const detail = pickRenderers("detail");
+    FALLBACK_RENDERED.forEach(type => {
+      expect(
+        search[type],
+        `${type} 已登记为回退渲染，不应有搜索渲染器`
+      ).toBeUndefined();
+      expect(
+        form[type],
+        `${type} 已登记为回退渲染，不应有表单渲染器`
+      ).toBeUndefined();
+      expect(
+        detail[type],
+        `${type} 已登记为回退渲染，不应有详情渲染器`
+      ).toBeUndefined();
+    });
+  });
+
+  it("search-fields 可达类型都有内置搜索渲染器（不再退化为文本框）", () => {
+    const search = pickRenderers("search");
+    const missing = SEARCH_FACE_REQUIRED.filter(type => !search[type]);
+    expect(
+      missing,
+      `搜索区缺渲染器：${missing.join("、")}——在 renderers-search.tsx 补实现体并在清单登记 search 面`
+    ).toEqual([]);
+  });
+
+  it("date：搜索通道为 date-picker 且值格式与 DateField 同口径", () => {
+    const column: Record<string, unknown> = {
+      key: "publish_date",
+      label: "发布日期",
+      prop: "publish_date",
+      input_type: "date"
+    };
+    pickRenderers("search").date(column as never, {
+      column: column as never,
+      t: (key: string) => key,
+      te: () => false,
+      localeName: "zh",
+      apiSearchComponents: {}
+    });
+    expect(column.valueType).toBe("date-picker");
+    expect((column.fieldProps as Record<string, unknown>).valueFormat).toBe(
+      "YYYY-MM-DD"
+    );
+  });
+
+  it("time：搜索通道为 time-picker 且值格式与 TimeField 同口径", () => {
+    const column: Record<string, unknown> = {
+      key: "start_time",
+      label: "开始时间",
+      prop: "start_time",
+      input_type: "time"
+    };
+    pickRenderers("search").time(column as never, {
+      column: column as never,
+      t: (key: string) => key,
+      te: () => false,
+      localeName: "zh",
+      apiSearchComponents: {}
+    });
+    expect(column.valueType).toBe("time-picker");
+    const fieldProps = column.fieldProps as Record<string, unknown>;
+    expect(fieldProps.valueFormat).toBe("HH:mm:ss");
+    expect(fieldProps.format).toBe("HH:mm:ss");
+  });
+});

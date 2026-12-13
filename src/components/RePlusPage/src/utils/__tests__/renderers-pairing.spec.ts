@@ -89,6 +89,8 @@ const DETAIL_EXEMPT_TYPES: Record<string, string> = {
 const SEARCH_REGISTRY_TYPES = [
   "text",
   "datetime",
+  "date",
+  "time",
   "datetimerange",
   "number",
   "select",

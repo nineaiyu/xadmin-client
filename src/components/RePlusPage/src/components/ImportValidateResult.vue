@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import DataTable from "@/components/DataTable";
 
 defineOptions({ name: "ImportValidateResult" });
 
@@ -68,7 +69,13 @@ const rows = computed(() =>
         })
       }}
     </el-alert>
-    <el-table :data="rows" max-height="360" size="small" border>
+    <DataTable
+      :data="rows"
+      max-height="360"
+      size="small"
+      border
+      :label="t('exportImport.validateResult')"
+    >
       <el-table-column
         prop="row"
         :label="t('exportImport.validateRow')"
@@ -84,6 +91,6 @@ const rows = computed(() =>
         prop="message"
         :label="t('exportImport.validateError')"
       />
-    </el-table>
+    </DataTable>
   </div>
 </template>

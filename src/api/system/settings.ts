@@ -19,8 +19,21 @@ export const settingsLoginAuthApi = new ViewBaseApi("/api/settings/login/auth");
 // 邮箱配置
 export const settingsEmailApi = new ViewBaseApi("/api/settings/email");
 
-// LDAP 目录配置
-export const settingsLdapApi = new ViewBaseApi("/api/settings/ldap");
+// LDAP 目录配置（连接测试 / 同步状态 / 手动触发同步）
+class SettingsLdapApi extends ViewBaseApi {
+  syncStatus = () => {
+    return this.request<DetailResult>(
+      "get",
+      {},
+      {},
+      `${this.baseApi}/sync-status`
+    );
+  };
+  sync = () => {
+    return this.request<DetailResult>("post", {}, {}, `${this.baseApi}/sync`);
+  };
+}
+export const settingsLdapApi = new SettingsLdapApi("/api/settings/ldap");
 
 // SCIM 目录同步配置（SystemConfig typed 设置）
 class SettingsScimApi extends ViewBaseApi {
@@ -38,6 +51,14 @@ class SettingsScimApi extends ViewBaseApi {
       {},
       {},
       `${this.baseApi}/sync-status`
+    );
+  };
+  sampleCall = () => {
+    return this.request<DetailResult>(
+      "get",
+      {},
+      {},
+      `${this.baseApi}/sample-call`
     );
   };
 }
@@ -262,6 +283,50 @@ export type CaptchaRuleResult = {
   data: CaptchaRule[];
 };
 
+/** 生效规则行（策略快照内）：code 对应固定信号判据，运营只能调分 / 开关 / 优先级 */
+export type CaptchaPolicyRule = {
+  code: string;
+  score: number;
+  priority: number;
+  scope: string;
+};
+
+/** 决策区间：某决策对应的分数下界 / 上界（与阈值同源） */
+export type CaptchaPolicyRange = {
+  decision: string;
+  min_score: number;
+  max_score: number;
+};
+
+/** 风险策略生效快照：档位 + 阈值与区间 + 当前启用规则（与运行期同源） */
+export type CaptchaRiskPolicy = {
+  mode: "off" | "shadow" | "enforce";
+  enabled: boolean;
+  thresholds: Record<string, number>;
+  decisions: CaptchaPolicyRange[];
+  rules: CaptchaPolicyRule[];
+};
+
+export type CaptchaRiskPolicyResult = {
+  code: number;
+  detail: string;
+  data: CaptchaRiskPolicy;
+};
+
+/** 风险评分演练结果：来源（rules / score）、总分、命中原因与决策 */
+export type CaptchaRiskSimulation = {
+  source: "rules" | "score";
+  score: number;
+  reasons: string[];
+  decision: string;
+};
+
+export type CaptchaRiskSimulationResult = {
+  code: number;
+  detail: string;
+  data: CaptchaRiskSimulation;
+};
+
 class SettingsCaptchaRiskApi extends ViewBaseApi {
   rules = () =>
     this.request<CaptchaRuleResult>("get", {}, {}, `${this.baseApi}/rules`);
@@ -271,6 +336,22 @@ class SettingsCaptchaRiskApi extends ViewBaseApi {
       {},
       { rules },
       `${this.baseApi}/rules`
+    );
+  /** 生效快照：页面看到的档位 / 阈值 / 规则即实际拦截口径 */
+  policy = () =>
+    this.request<CaptchaRiskPolicyResult>(
+      "get",
+      {},
+      {},
+      `${this.baseApi}/policy`
+    );
+  /** 评分演练：命中规则加权或直接给分 → 决策（调阈值后可立即验证） */
+  simulate = (params: { hits?: string[]; score?: number }) =>
+    this.request<CaptchaRiskSimulationResult>(
+      "post",
+      {},
+      params,
+      `${this.baseApi}/simulate`
     );
 }
 

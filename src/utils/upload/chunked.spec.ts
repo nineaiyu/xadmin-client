@@ -109,6 +109,34 @@ describe("uploadFileChunked", () => {
     expect(result.session).toBe("clamp");
   });
 
+  it("秒传命中：init 即返回文件记录，不上传任何分片也不合并", async () => {
+    chunkInit.mockResolvedValue(
+      OK({
+        session: "",
+        chunk_size: MIN_CHUNK_SIZE,
+        received: [],
+        created: true,
+        instant: true,
+        upload: { pk: 42, filename: "big.bin", filesize: 3 * MIN_CHUNK_SIZE }
+      })
+    );
+    const progress: number[] = [];
+    const onSession = vi.fn();
+
+    const result = await uploadFileChunked(makeFile(), {
+      chunkSize: MIN_CHUNK_SIZE,
+      onProgress: p => progress.push(p),
+      onSession
+    });
+
+    expect(chunkPart).not.toHaveBeenCalled();
+    expect(chunkComplete).not.toHaveBeenCalled();
+    // 秒传没有服务端会话：不触发 onSession（调用方的取消句柄无从挂接）
+    expect(onSession).not.toHaveBeenCalled();
+    expect(progress.at(-1)).toBe(100);
+    expect(result).toMatchObject({ pk: 42, filename: "big.bin", session: "" });
+  });
+
   it("续传命中：跳过已收分片并上报 resumed", async () => {
     chunkInit.mockResolvedValue(
       OK({

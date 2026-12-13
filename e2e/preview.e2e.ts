@@ -13,7 +13,8 @@ import {
   openUserManagement,
   openUserPanel,
   PANEL_ACTION_TIMEOUT,
-  PLAIN_USER
+  PLAIN_USER,
+  waitForLoadingMaskGone
 } from "./helpers";
 
 /**
@@ -68,6 +69,9 @@ async function openUserPreviewAsAdmin(page: Page, username: string) {
     .first();
   await expect(row).toBeVisible({ timeout: 10_000 });
   // 行操作收敛进用户抽屉：先开「管理」抽屉，再点抽屉里的「权限预览」
+  // 搜索触发的列表刷新可能仍在 el-loading 遮罩内，遮罩会吞掉行内按钮点击
+  // （webkit 上更久，历史抖动根因之一）——等遮罩退场再开抽屉
+  await waitForLoadingMaskGone(page);
   await clickUserAction(await openUserPanel(page, row), "preview");
   const drawer = page.locator(".el-drawer").filter({ hasText: "用户权限预览" });
   await expect(drawer).toBeVisible({ timeout: 15_000 });
@@ -79,6 +83,9 @@ async function openSelfPreviewAsDpUser(page: Page) {
   await login(page, DP_USER);
   await openUserManagement(page);
   const row = page.locator(".el-table__row").first();
+  await expect(row).toBeVisible({ timeout: 15_000 });
+  // 同超管路径：等列表刷新遮罩退场再点行内「管理」（受限账号首屏数据更慢）
+  await waitForLoadingMaskGone(page);
   await clickUserAction(await openUserPanel(page, row), "preview");
   const drawer = page.locator(".el-drawer").filter({ hasText: "用户权限预览" });
   await expect(drawer).toBeVisible({ timeout: 15_000 });
@@ -91,7 +98,9 @@ async function runTrial(page: Page, drawer: Locator, modelKeyword: string) {
     .locator(".el-collapse-item")
     .filter({ hasText: "数据权限试算" });
   // el-plus select 的 placeholder 渲染为 generic 文本而非 input placeholder 属性，按容器定位；
-  // 抽屉分区是异步渲染，稳定等待按高负载档放宽（见 helpers.PANEL_ACTION_TIMEOUT）
+  // 抽屉分区是异步渲染，稳定等待按高负载档放宽（见 helpers.PANEL_ACTION_TIMEOUT）。
+  // 另外抽屉内的表格/面板刷新会挂 el-loading 遮罩，遮罩在时点击会被吞（webkit 更久）
+  await waitForLoadingMaskGone(page);
   await trial
     .locator(".el-select")
     .filter({ hasText: "试算模型" })
@@ -104,6 +113,8 @@ async function runTrial(page: Page, drawer: Locator, modelKeyword: string) {
   await expect(option).toBeVisible({ timeout: 10_000 });
   await expect(option).toContainText("有规则");
   await option.click();
+  // 试算请求会点亮抽屉内遮罩：等退场再读结果区，避免断言落在上一轮渲染上
+  await waitForLoadingMaskGone(page);
   await trial.getByRole("button", { name: "试算", exact: true }).click();
   // 结果区：命中行数 + SQL 只读 textarea
   await expect(trial.locator("textarea").first()).toBeVisible({
@@ -218,11 +229,13 @@ test.describe("数据权限配置页即时试算", () => {
       "/system/permission/index"
     );
     // openMenuPath 只保证 hash 切换：webkit 偶发「路由/面包屑已切、内容区仍停在
-    // 上一页」（Transition 竞态，非本用例逻辑）。内容未就绪时硬刷新一次，让应用
-    // 直接以目标路由启动；仍不出现再交给下面的断言报错。
+    // 上一页」（Transition 竞态，非本用例逻辑）。就绪信号取「数据行可见」（表壳
+    // 会先渲染出来，只等 .el-table 会把未拉完数据的空态当就绪）；未就绪时硬刷新
+    // 一次，让应用直接以目标路由启动；仍不出现再交给下面的断言报错。
     const table = page.locator(".el-table").first();
+    const firstRow = table.locator(".el-table__row").first();
     for (let attempt = 0; attempt < 2; attempt++) {
-      const ready = await table
+      const ready = await firstRow
         .waitFor({ state: "visible", timeout: 8_000 })
         .then(() => true)
         .catch(() => false);
@@ -230,6 +243,7 @@ test.describe("数据权限配置页即时试算", () => {
       await page.reload();
     }
     await expect(table).toBeVisible({ timeout: 15_000 });
+    await waitForLoadingMaskGone(page);
     const addButton = page
       .getByRole("button", { name: "新增", exact: true })
       .first();
@@ -271,6 +285,7 @@ test.describe("角色授权预览（超管）", () => {
     );
     const row = page.locator(".el-table__row").first();
     await expect(row).toBeVisible({ timeout: 10_000 });
+    await waitForLoadingMaskGone(page);
     await clickRowButton(page, row, "授权预览");
 
     const drawer = page
@@ -297,6 +312,7 @@ test.describe("部门授权预览（超管）", () => {
     const row = page.locator(".el-table__row").first();
     await expect(row).toBeVisible({ timeout: 10_000 });
     // 预览入口收敛进行操作「管理」抽屉（与用户管理页同口径）：开抽屉 → 点动作组
+    await waitForLoadingMaskGone(page);
     await row.getByRole("button", { name: "管理" }).first().click();
     const panel = page.locator(".el-drawer").filter({ hasText: "管理部门" });
     await expect(panel).toBeVisible({ timeout: 10_000 });
@@ -381,6 +397,7 @@ test("岗位维度预览：抽屉渲染（基本信息 + 持有用户采样）",
     await expect(row).toBeVisible({ timeout: 15_000 });
 
     // 行操作「预览」→ 抽屉（岗位维度：基本信息 + 持有用户采样，无权限树段）
+    await waitForLoadingMaskGone(page);
     await row.getByRole("button", { name: "预览" }).first().click();
     const drawer = page
       .locator(".el-drawer")

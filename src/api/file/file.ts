@@ -23,6 +23,10 @@ export type ChunkInitResult = {
   chunk_size: number;
   received: number[];
   created: boolean;
+  /** 秒传命中：同内容文件已存在，无需上传任何分片（此时 session 为空） */
+  instant?: boolean;
+  /** 秒传命中时直接返回的文件记录（与单请求 upload 同构） */
+  upload?: UploadFileRecord;
 };
 
 /** 文件访问记录项（action 为 {value,label} 字典化形态） */

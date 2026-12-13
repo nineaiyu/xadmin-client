@@ -2,14 +2,17 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { message } from "@/utils/message";
-import type { UploadPayload } from "../utils/knowledgePayload";
+import type {
+  KnowledgeBinaryType,
+  UploadPayload
+} from "../utils/knowledgePayload";
 
 /**
  * 上传知识库文档：文本入库，不落文件系统。
  *
- * - .md/.markdown/.txt：浏览器 FileReader 读取为文本填充到编辑区，用户可再编辑
+ * - .md/.markdown/.txt/.csv：浏览器 FileReader 读取为文本填充到编辑区，用户可再编辑
  *   后提交——与直接粘贴文本走同一接口（同名覆盖更新）；
- * - .pdf/.docx（7.3 文档解析扩展）：浏览器无法读文本，走 base64 二进制载荷，
+ * - .pdf/.docx/.xlsx（7.3 文档解析扩展）：浏览器无法读文本，走 base64 二进制载荷，
  *   服务端解析为纯文本入库（解析失败/扫描件给可读报错）。二进制文件**不可编辑**，
  *   编辑区展示「已选择文件」状态；
  * - **批量上传**：一次选择多个文件时进入批量队列（逐个按单文档接口提交），
@@ -25,13 +28,13 @@ const { t } = useI18n();
 
 const MAX_CONTENT = 200_000;
 const MAX_BINARY_BYTES = 2 * 1024 * 1024;
-const BINARY_TYPES = { pdf: "pdf", docx: "docx" } as const;
+const BINARY_TYPES = { pdf: "pdf", docx: "docx", xlsx: "xlsx" } as const;
 
 const name = ref("");
 const category = ref("");
 const content = ref("");
-/** 二进制文件态：选择 pdf/docx 后填充（编辑区随之禁用） */
-const binary = ref<{ type: "pdf" | "docx"; base64: string } | null>(null);
+/** 二进制文件态：选择 pdf/docx/xlsx 后填充（编辑区随之禁用） */
+const binary = ref<{ type: KnowledgeBinaryType; base64: string } | null>(null);
 /** 批量队列：多选文件时逐个收集（编辑区让位给列表） */
 const batchFiles = ref<UploadPayload[]>([]);
 const fileInput = ref<HTMLInputElement>();
@@ -72,7 +75,10 @@ const extensionOf = (file: File) =>
 /** 单个文件 → 上传载荷（文本校验体积；二进制校验大小） */
 async function fileToPayload(file: File): Promise<UploadPayload | null> {
   const extension = extensionOf(file);
-  const baseName = file.name.replace(/\.(pdf|docx|md|markdown|txt)$/i, "");
+  const baseName = file.name.replace(
+    /\.(pdf|docx|xlsx|md|markdown|txt|csv)$/i,
+    ""
+  );
   if (extension in BINARY_TYPES) {
     if (file.size > MAX_BINARY_BYTES) {
       message(`${file.name}：${t("aiKnowledge.binaryTooLarge")}`, {
@@ -82,7 +88,7 @@ async function fileToPayload(file: File): Promise<UploadPayload | null> {
     }
     return {
       name: baseName,
-      file_type: extension as "pdf" | "docx",
+      file_type: extension as KnowledgeBinaryType,
       file_b64: await readAsBase64(file)
     };
   }
@@ -111,18 +117,18 @@ async function onFileChange(event: Event) {
         return;
       }
       binary.value = {
-        type: extension as "pdf" | "docx",
+        type: extension as KnowledgeBinaryType,
         base64: await readAsBase64(file)
       };
       content.value = "";
       if (!name.value.trim())
-        name.value = file.name.replace(/\.(pdf|docx)$/i, "");
+        name.value = file.name.replace(/\.(pdf|docx|xlsx)$/i, "");
       return;
     }
     binary.value = null;
     content.value = await readAsText(file);
     if (!name.value.trim()) {
-      name.value = file.name.replace(/\.(md|markdown|txt)$/i, "");
+      name.value = file.name.replace(/\.(md|markdown|txt|csv)$/i, "");
     }
     return;
   }
@@ -226,7 +232,7 @@ defineExpose({ getPayload, getBatchPayloads, isBinaryPicked, setSubmitting });
             <input
               ref="fileInput"
               type="file"
-              accept=".md,.markdown,.txt,.pdf,.docx"
+              accept=".md,.markdown,.txt,.csv,.pdf,.docx,.xlsx"
               multiple
               class="hidden"
               data-testid="knowledge-file-input"

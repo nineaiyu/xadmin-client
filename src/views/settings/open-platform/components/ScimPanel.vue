@@ -36,7 +36,9 @@ const alert = useAlert();
 const auth = settingAuth("ScimSetting", true);
 const canRotate = hasAuth("rotateToken:ScimSetting");
 const canSyncStatus = hasAuth("syncStatus:ScimSetting");
+const canSample = hasAuth("sampleCall:ScimSetting");
 const rotating = ref(false);
+const sampling = ref(false);
 const syncLoading = ref(false);
 const syncRows = ref<SyncRow[]>([]);
 const syncTotal = ref(0);
@@ -107,6 +109,31 @@ const rotateToken = async () => {
   }
 };
 
+const sampleCall = async () => {
+  if (sampling.value) return;
+  sampling.value = true;
+  try {
+    const res = await settingsScimApi.sampleCall();
+    if (!isSuccess(res)) {
+      message(res.detail || t("settingScim.sampleFailed"), { type: "error" });
+      return;
+    }
+    void alert(
+      h(
+        "pre",
+        { class: "whitespace-pre-wrap break-all" },
+        JSON.stringify(res.data, null, 2)
+      ),
+      t("settingScim.sampleTitle"),
+      { confirmButtonText: t("buttons.close") }
+    );
+  } catch (error) {
+    message(normalizeError(error).detail, { type: "error" });
+  } finally {
+    sampling.value = false;
+  }
+};
+
 const loadSyncStatus = async () => {
   if (!canSyncStatus) return;
   syncLoading.value = true;
@@ -143,10 +170,21 @@ onMounted(loadSyncStatus);
 <template>
   <div class="space-y-4">
     <SettingItem v-bind="item" />
-    <div v-if="canRotate || canSyncStatus" class="space-y-3">
-      <div v-if="canRotate" class="flex items-center gap-3">
-        <el-button :loading="rotating" type="warning" @click="rotateToken">
+    <div v-if="canRotate || canSyncStatus || canSample" class="space-y-3">
+      <div
+        v-if="canRotate || canSample"
+        class="flex flex-wrap items-center gap-3"
+      >
+        <el-button
+          v-if="canRotate"
+          :loading="rotating"
+          type="warning"
+          @click="rotateToken"
+        >
           {{ t("settingScim.rotateToken") }}
+        </el-button>
+        <el-button v-if="canSample" :loading="sampling" @click="sampleCall">
+          {{ t("settingScim.sampleCall") }}
         </el-button>
         <span class="text-sm text-(--el-text-color-secondary)">
           {{ t("settingScim.rotateHint") }}

@@ -1,7 +1,8 @@
 /**
  * 分片上传 / 断点续传客户端（协议见服务端 system/utils/upload_chunk.py）。
  *
- * - init：创建会话或命中未完成会话（同名同大小 → 服务端返回已收分片索引，断点续传）；
+ * - init：创建会话或命中未完成会话（同内容指纹 → 服务端返回已收分片索引，断点续传）；
+ *   服务端若判定「同内容文件已存在」则回 `instant` 载荷，本模块直接返回文件记录（秒传，免传分片）；
  * - part：逐片上传（已收分片跳过），单片 onUploadProgress 汇总为整体进度；
  * - complete：合并落库，返回与单请求 upload 同构的文件记录；
  * - abort：放弃会话（清理服务端分片）。
@@ -81,6 +82,8 @@ interface ChunkSession {
   serverChunkSize: number;
   received: Set<number>;
   resumed: boolean;
+  /** 秒传命中：init 阶段已落库，直接返回文件记录（无会话、无分片传输） */
+  instant?: ChunkUploadResult;
 }
 
 /**
@@ -109,6 +112,23 @@ async function initChunkSession(
       initRes.code,
       initRes.detail || "init upload session failed"
     );
+  }
+  // 秒传命中：服务端已按内容指纹复用既有文件并落库，无需传分片也不需要会话
+  if (initRes.data.instant && initRes.data.upload) {
+    const record = initRes.data.upload;
+    return {
+      session: "",
+      serverChunkSize: plan.chunkSize,
+      received: new Set<number>(),
+      resumed: false,
+      instant: {
+        pk: record.pk,
+        filename: record.filename,
+        filesize: record.filesize ?? file.size,
+        session: "",
+        resumed: true
+      }
+    };
   }
   const session = initRes.data.session;
   // 会话命中（created=false）即按服务端会话口径续传：已收分片直接跳过
@@ -287,9 +307,15 @@ export async function uploadFileChunked(
     contentHash,
     md5
   });
-  onSession?.(session.session);
 
   const report = createProgressReporter(file, onProgress);
+  // 秒传命中：全部字节视为已完成（服务端已复用既有文件），不打开会话也不传分片
+  if (session.instant) {
+    report(file.size);
+    return session.instant;
+  }
+  onSession?.(session.session);
+
   await uploadMissingParts({ file, session, partRetries, signal, report });
   if (signal?.aborted) throw new ChunkUploadAbortedError(session.session);
 

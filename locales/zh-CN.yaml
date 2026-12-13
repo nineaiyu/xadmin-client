@@ -3057,6 +3057,22 @@ settingCommon:
 settingLdap:
   title: LDAP 目录
   desc: 配置目录连接、用户/部门同步与组角色映射；「测试连接」只验证连接与搜索，不写入用户
+  syncStatus: 同步状态
+  syncDesc: 同步任务状态、最近执行结果与手动触发
+  syncEnabled: 同步已启用
+  syncDisabled: 同步已关闭
+  taskState: 周期任务：{state}
+  taskScheduled: 已排程
+  taskDisabled: 已暂停
+  taskUnscheduled: 未注册
+  lastRun: 最近执行：{time}
+  neverRun: 尚未执行
+  syncNow: 立即同步
+  syncConfirm: 将立即向目录发起一轮用户与部门同步，确定继续吗？
+  syncSubmitted: 已提交同步
+  syncFailed: 同步投递失败
+  syncDetail: 摘要
+  syncEmpty: 暂无同步记录
 
 settingCaptcha:
   general: 验证码总配置
@@ -3103,6 +3119,33 @@ settingCaptcha:
   riskRulesSaved: 规则已保存
   riskRulesFailed: 规则保存失败
   riskCompliance: 合规告知：仅采集环境摘要与行为特征（哈希），不采集密码、输入内容或 Cookie，不向第三方发送；日志默认保留 30 天，IP 只保留网段哈希。
+  policyTitle: 生效策略快照
+  policyDesc: 与运行期同源的档位、阈值区间与启用规则；评分演练可在调整前验证决策
+  policyMode: 运行档位
+  policyThresholds: 阈值（放行 / 轻验证 / 难题 / 拒绝）
+  policyDecisions: 决策区间
+  policyRulesCount: 共 {count} 条启用规则
+  policyLoadFailed: 策略加载失败
+  policyRetry: 重试
+  policyModeOff: 关闭
+  policyModeShadow: 观察
+  policyModeEnforce: 强制
+  policyDecisionAllow: 放行
+  policyDecisionLight: 轻验证
+  policyDecisionChallenge: 常规题
+  policyDecisionHard: 难题
+  policyDecisionDeny: 拒绝
+  policySimulateTitle: 评分演练
+  policySimulateHits: 命中规则
+  policySimulateHitsPlaceholder: 选择命中规则（可多选）
+  policySimulateScore: 直接给分
+  policySimulateRun: 演练
+  policySimulateNeedInput: 请选择命中规则或填写分数
+  policySimulateFailed: 演练失败
+  policySimulateScoreLabel: 得分
+  policySimulateDecision: 决策
+  policySimulateReasons: 命中原因
+  policyNoReasons: 无
   data: 验证数据
   dataDesc: 验证量、通过率、题型与决策分布；日志保留 30 天，仅存哈希与类别（不含明文 IP / UA）
   dataWindow: 统计时间窗
@@ -4194,6 +4237,23 @@ dataReport:
   versionHistory: 历史版本
   versionRolledBack: 已回滚到第 {n} 版
   versionComponents: "{n} 个组件"
+  schedule: 投递计划
+  scheduleTitle: 报表投递计划
+  scheduleInvalid: 调度配置不可解析，该报表不会投递
+  scheduleInactive: 报表已停用，不会投递
+  scheduleLoadFailed: 投递计划加载失败
+  scheduleNever: 暂无
+  scheduleNextRun: 下次投递
+  scheduleLastRun: 最近投递
+  scheduleRecipients: 收件人数
+  scheduleMode: 调度方式
+  scheduleModeCron: Cron 表达式
+  scheduleModeFrequency: 固定频次
+  scheduleWeekday: 星期
+  scheduleMonthDay: 每月日期
+  scheduleStatusSuccess: 成功
+  scheduleStatusDeliveryError: 部分渠道投递失败
+  scheduleStatusFailure: 失败
 
 versionHistory:
   version: 版本
@@ -5348,6 +5408,9 @@ settingScim:
   syncPath: 路径
   syncResult: 结果
   syncIp: IP
+  sampleCall: 示例调用
+  sampleTitle: SCIM 示例调用
+  sampleFailed: 获取示例失败
 oauthProvider:
   desc: 支持 OAuth2、OIDC 与企业 IM 扫码登录；密钥加密存储，留空表示沿用已存值。
   add: 添加提供商
@@ -5360,6 +5423,8 @@ oauthProvider:
   saveFailed: 保存失败
   testFailed: discovery 测试失败
   testOk: discovery 结果
+  testConnectivity: 测试连通性
+  testOkConnectivity: 连通性测试结果
   empty: 尚未配置第三方登录提供商
   unnamed: 未命名提供商
   name: 名称

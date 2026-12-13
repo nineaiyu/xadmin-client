@@ -491,14 +491,21 @@ docker run --rm -v "$PWD/..:/workspace" -w /workspace/xadmin-client \
 
 **体验基线**（首测 2026-09-17：登录页 LCP 1224ms / 列表页 CLS 0.05~0.24；**2026-09-18 列表页 CLS 收口至 0.0214**，根因与修复见文末陷阱表）：
 
-| 场景              | 命令                                                   |
-| ----------------- | ------------------------------------------------------ |
-| 采集 + 与基线比对 | `pnpm test:e2e:perf`（chromium；无基线时只打印不比对） |
-| 刷新基线          | `pnpm test:e2e:perf:update`                            |
+| 场景                  | 命令 / 入口                                                    |
+| --------------------- | -------------------------------------------------------------- |
+| 采集 + 与基线比对     | `pnpm test:e2e:perf`（chromium；无基线时只打印不比对）         |
+| 刷新基线              | `pnpm test:e2e:perf:update`                                    |
+| CI 常态档（linux-ci） | `.github/workflows/e2e-perf.yml`（夜间 compare / 手动 update） |
 
 - 指标：TTFB / FCP / LCP / CLS（PerformanceObserver 缓冲 LCP/layout-shift），页面稳定等待 `E2E_PERF_SETTLE`（默认 2s）；
 - 基线文件 `e2e/perf-baseline.json` 按「平台-CI」分组（`darwin-local` / `linux-ci`），**跨环境数字不可比、只看同环境趋势**；
-- 现阶段只做「离谱回归」兜底（TTFB ≤ 2s / LCP ≤ 5s / CLS ≤ 0.5）；正式预算待数据积累后评审；
+- 判定两层：① 固定上限兜底「离谱回归」（TTFB ≤ 2s / LCP ≤ 5s / CLS ≤ 0.25）；
+  ② **同环境基线存在时按断崖档比对**——TTFB ×3（且 ≥400ms）、LCP ×2.5（且 ≥800ms）、CLS +0.05，
+  并 cap 到固定上限（共享 runner 噪声可达数倍，只拦数量级劣化；口径与 server 的 `perf.yml` 断崖档一致）。
+  无基线时首跑只立基线不判定；
+- `linux-ci` 档的建档纪律与视觉基线一致：`e2e-perf.yml`（`mode=update`）录制 → 下载 `perf-baseline`
+  artifact → 人工确认后提交 `e2e/perf-baseline.json`，CI 不直接改仓库文件；
+- 每轮原始指标经 `E2E_PERF_OUT` 落 `perf-metrics` artifact（夜间档看跨轮趋势，不必为留档改基线）；
 - 采集口径为 dev 链路（vite + 种子后端），与生产构建存在差异，仅用于趋势与回归。
 
 **跑批时长预算**（`scripts/e2e-parallel.mjs`）：每次跑批打印各 shard 与总用时，并按同环境基线

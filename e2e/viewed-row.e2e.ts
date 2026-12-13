@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { login, openMenuPath } from "./helpers";
+import { login, openMenuPath, waitForLoadingMaskGone } from "./helpers";
 
 /**
  * 表格已读行 E2E（RePlusPage 的 viewedRow 开关，系统消息页已开启）：
@@ -33,6 +33,9 @@ test("表格已读行：打开详情后行挂 is-viewed 且刷新保持", async 
 
   const table = page.locator(".el-table").first();
   await expect(table).toBeVisible({ timeout: 15_000 });
+  // 首屏列表刷新时挂 el-loading 遮罩，遮罩覆盖「新增」入口会吞掉点击
+  // （高负载 / webkit 下更久）；等遮罩退场再操作，不用固定延时
+  await waitForLoadingMaskGone(page);
 
   // 建一条测试数据（通知类型默认「用户通知」必须选择用户）
   await page.getByRole("button", { name: "新增" }).first().click();
@@ -101,12 +104,23 @@ test("表格已读行：打开详情后行挂 is-viewed 且刷新保持", async 
   await expect(row).not.toHaveClass(/is-viewed/);
 
   // 打开详情（按可访问名定位；行内按钮顺序变化不影响）→ 关闭弹窗
+  // 行内按钮 hover 才可见：先滚进视口并等遮罩退场，再 hover → 等按钮就位 → 点击
+  // （webkit 上「行刚可见就 hover/点」会撞 el-loading 遮罩或按钮尚未挂载，
+  // 曾表现为点击成功但详情未打开、后续 is-viewed 断言失败）
+  await row.scrollIntoViewIfNeeded();
+  await waitForLoadingMaskGone(page);
   await row.hover();
-  await row.getByRole("button", { name: /详情|查看|Detail|View/ }).click();
+  const detailButton = row
+    .getByRole("button", { name: /详情|查看|Detail|View/ })
+    .first();
+  await expect(detailButton).toBeVisible({ timeout: 10_000 });
+  await detailButton.click();
   const detailDialog = page.locator(".el-dialog:visible");
   await expect(detailDialog).toBeVisible({ timeout: 10_000 });
   await detailDialog.locator(".el-dialog__headerbtn").first().click();
   await expect(detailDialog).toBeHidden({ timeout: 10_000 });
+  // 关闭动画期间遮罩仍可能拦截后续 hover；等它退场再断言已读标记
+  await waitForLoadingMaskGone(page);
 
   // 已读：行挂 is-viewed（操作命中即标记）
   await expect(row).toHaveClass(/is-viewed/, { timeout: 10_000 });
@@ -120,6 +134,8 @@ test("表格已读行：打开详情后行挂 is-viewed 且刷新保持", async 
   await expect(rowAfterReload).toHaveClass(/is-viewed/, { timeout: 10_000 });
 
   // 自清理：删除测试数据（双浏览器共享库下保持幂等）
+  // 刷新后列表仍在重新拉取，遮罩未退场时 hover / 点击会被吞
+  await waitForLoadingMaskGone(page);
   await rowAfterReload.hover();
   await rowAfterReload.getByRole("button", { name: "删除" }).first().click();
   const confirm = page

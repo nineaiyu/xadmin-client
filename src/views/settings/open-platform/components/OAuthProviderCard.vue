@@ -123,13 +123,17 @@ const showSecretHint = computed(() =>
         </div>
         <div class="flex items-center gap-2">
           <el-button
-            v-if="canTest && provider.flavor === 'oidc'"
+            v-if="canTest"
             size="small"
             :loading="Boolean(testing)"
             :disabled="Boolean(testing)"
             @click="runTest"
           >
-            {{ t("oauthProvider.testDiscovery") }}
+            {{
+              provider.flavor === "oidc"
+                ? t("oauthProvider.testDiscovery")
+                : t("oauthProvider.testConnectivity")
+            }}
           </el-button>
           <el-button
             v-if="canEdit"

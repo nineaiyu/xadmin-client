@@ -1,0 +1,142 @@
+name: E2E Perf Baseline
+
+# 前端体验基线（`e2e/perf.e2e.ts`：TTFB/FCP/LCP/CLS）的 linux CI 档，把「按需本机抽查」
+# 变成可持续回归的夜间档：
+#   - update（手动）：在 ubuntu 上录制 `linux-ci` 档 → 上传 artifact，人工确认后提交
+#     `e2e/perf-baseline.json`（与 visual-baseline.yml 同一纪律：基线是人工确认的仓库事实，
+#     CI 不直接改仓库文件）；
+#   - compare（夜间 / 手动）：按断崖档比对（基线存在时；相对倍率 + 绝对地板，cap 到固定上限），
+#     并把本轮原始指标落 `perf-metrics` artifact 供跨轮趋势。
+#
+# 为什么不是「精确预算」：共享 runner 的计时噪声可达数倍（与本仓 server 的 perf.yml
+# 断崖档同源结论：P95 差 4.2-16.9 倍）。这里只拦数量级劣化，精确回归仍在固定环境执行。
+# 无 `linux-ci` 档时 compare 只立基线不判定（首跑不红），先跑 update 建档再启用比对。
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: update=录制 linux-ci 基线；compare=按基线比对（缺档时不判定）
+        required: false
+        default: compare
+        type: choice
+        options:
+          - compare
+          - update
+  schedule:
+    # 每日 UTC 21:00（北京时间 05:00）：错开全量 18:00 与隔离复核 20:00
+    - cron: "0 21 * * *"
+
+concurrency:
+  group: e2e-perf-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  perf:
+    name: Perf baseline (${{ github.event.inputs.mode || 'compare' }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        # 与 e2e.yml 同构：tests.settings_e2e 硬编码 DB_ENGINE=postgresql，连接参数走其缺省
+        # （127.0.0.1:55433 / server / pgtest）
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: server
+          POSTGRES_PASSWORD: pgtest
+          POSTGRES_DB: postgres
+        ports:
+          - 55433:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      E2E_PYTHON: python3
+      E2E_SERVER_DIR: xadmin-server
+      CI: "1"
+      # 每轮原始指标落 artifact（与基线文件分离：基线只由人工确认更新）
+      E2E_PERF_OUT: e2e-reports/perf-metrics.json
+      PERF_MODE: ${{ github.event.inputs.mode || 'compare' }}
+    steps:
+      - name: Checkout client repository
+        uses: actions/checkout@v7
+
+      - name: Detect linux-ci baseline
+        id: baseline
+        shell: bash
+        run: |
+          if node -e 'const b = require("./e2e/perf-baseline.json"); process.exit(Object.prototype.hasOwnProperty.call(b, "linux-ci") ? 0 : 1)'; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup E2E environment
+        uses: ./.github/actions/e2e-setup
+        with:
+          # 与其余 E2E job 同口径：main 检出 server main，dev/PR 检出 server dev。
+          # 定时触发的 ref_name 是默认分支名，因此这里落到该分支对应的后端。
+          server-ref: ${{ github.ref_name == 'main' && 'main' || 'dev' }}
+
+      - name: Record linux-ci baseline
+        if: env.PERF_MODE == 'update'
+        # 直调编排脚本（mode 与 playwright 选项由 e2e-run.mjs 注入，避免 `--` 叠写歧义）
+        run: pnpm test:e2e:perf:update
+
+      - name: Compare against baseline (cliff tier)
+        if: env.PERF_MODE == 'compare'
+        run: pnpm test:e2e:perf
+
+      - name: Note when baseline is missing
+        if: env.PERF_MODE == 'compare' && steps.baseline.outputs.available == 'false'
+        run: |
+          echo "::notice title=linux-ci 体验基线缺失::本次只采集指标不判定（首跑立基线）。需要常态比对时先手动触发本 workflow（mode=update），下载 perf-baseline artifact 解压覆盖 e2e/perf-baseline.json 后提交。"
+          {
+            echo "### linux-ci 体验基线缺失"
+            echo "本次只采集指标、不做判定。建档：手动触发本 workflow 并选 \`update\`，"
+            echo "下载 \`perf-baseline\` artifact，替换 \`e2e/perf-baseline.json\` 后提交。"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Write metrics summary
+        if: always()
+        run: |
+          if [ -f "$E2E_PERF_OUT" ]; then
+            {
+              echo "### 前端体验指标（$PERF_MODE，${{ github.run_id }}-${{ github.run_attempt }}）"
+              echo '```json'
+              cat "$E2E_PERF_OUT"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning title=无指标文件::$E2E_PERF_OUT 未产出（采集步骤可能未执行到读数）"
+          fi
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        name: Upload perf metrics
+        with:
+          name: perf-metrics
+          path: e2e-reports/perf-metrics.json
+          retention-days: 30
+          if-no-files-found: warn
+
+      - uses: actions/upload-artifact@v7
+        if: env.PERF_MODE == 'update'
+        name: Upload perf baseline
+        with:
+          # 下载后解压覆盖 e2e/perf-baseline.json 并由人工确认提交（勿由 CI 直接改仓库）
+          name: perf-baseline
+          path: e2e/perf-baseline.json
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        name: Upload playwright report
+        with:
+          name: playwright-report-perf
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: warn

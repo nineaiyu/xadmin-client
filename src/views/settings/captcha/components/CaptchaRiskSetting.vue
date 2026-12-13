@@ -13,6 +13,7 @@ import { normalizeError } from "@/utils/apiError";
 import { message } from "@/utils/message";
 import { hasAuth } from "@/router/utils";
 import { useDesignerGuard } from "@/hooks/useDesignerGuard";
+import CaptchaRiskPolicyPanel from "./CaptchaRiskPolicyPanel.vue";
 
 defineOptions({ name: "CaptchaRiskSetting" });
 
@@ -125,6 +126,8 @@ onMounted(load);
         <li>{{ t("settingCaptcha.riskGuide3") }}</li>
       </ul>
     </el-alert>
+
+    <CaptchaRiskPolicyPanel />
 
     <section
       v-loading="loading"

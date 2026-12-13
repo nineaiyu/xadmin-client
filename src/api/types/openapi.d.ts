@@ -4453,6 +4453,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dataset/reports/{id}/schedule-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description 报表投递计划预览
+         *
+         *     调度配置 + 下次投递时刻 + 最近一次结果 + 投递对象（渠道 / 收件人数）。
+         *
+         *     分发判定是「最近一次应执行时刻是否已过」，本动作算「下一次应执行时刻」，
+         *     让「配置是否正确、下次什么时候发、投给谁」在管理端可见——不必等一期投递
+         *     才能验证。``valid=false`` 表示调度配置不可解析（非法 cron / send_time），
+         *     该报表不会投递。只读动作，不做创建者隔离（报表定义对全员共享只读）。
+         */
+        get: operations["api_dataset_reports_schedule_preview_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dataset/reports/{id}/versions": {
         parameters: {
             query?: never;
@@ -10260,6 +10286,23 @@ export interface paths {
         patch: operations["api_settings_captcha_risk_partial_update"];
         trace?: never;
     };
+    "/api/settings/captcha/risk/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 风险策略生效快照 */
+        get: operations["api_settings_captcha_risk_policy_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings/captcha/risk/rules": {
         parameters: {
             query?: never;
@@ -10289,6 +10332,23 @@ export interface paths {
         get: operations["api_settings_captcha_risk_search_columns_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/captcha/risk/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description 风险评分演练 */
+        post: operations["api_settings_captcha_risk_simulate_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10488,6 +10548,50 @@ export interface paths {
         };
         /** @description 获取{cls}的展示字段 */
         get: operations["api_settings_ldap_search_columns_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/ldap/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description 立即执行目录同步
+         *
+         *     异步投递给 celery worker（不阻塞请求），摘要落 ``LDAP:sync`` 审计后
+         *     由 sync-status 回读；同步开关关闭或目录未配置时直接拒绝。
+         */
+        post: operations["api_settings_ldap_sync_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/ldap/sync-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description LDAP 同步状态
+         *
+         *     同步开关 / 缺失成员策略 / 周期任务调度状态 + 最近若干轮同步摘要
+         *     （``LDAP:sync`` 审计），用于确认目录同步是否真在跑。
+         */
+        get: operations["api_settings_ldap_sync_status_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10763,9 +10867,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * @description 测试 OIDC discovery
+         * @description 测试提供方连通性
          *
-         *     仅标准 OIDC provider 支持；返回授权 / 换码 / JWKS 端点，便于保存前确认。
+         *     OIDC 走 discovery（返回授权 / 换码 / JWKS 端点）；其余 flavor 探测
+         *     授权端点可达性并回传状态码，便于保存前确认。
          */
         post: operations["api_settings_oauth_providers_test_create"];
         delete?: never;
@@ -10921,6 +11026,28 @@ export interface paths {
          *     Returns the plaintext token once; the previous token becomes invalid immediately.
          */
         post: operations["api_settings_scim_rotate_token_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/scim/sample-call": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description SCIM 示例调用
+         *
+         *     返回 Base URL、鉴权头形态与常用请求示例（令牌只占位、不回显明文），
+         *     供 IdP 侧配置与脚本联调逐条对拍。
+         */
+        get: operations["api_settings_scim_sample_call_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -16449,6 +16576,55 @@ export interface components {
             readonly ua_class: string;
             /** 影子决策 */
             readonly would_decision: string;
+        };
+        /** @description 风险策略生效快照（只读）：档位、阈值区间与当前启用规则。 */
+        CaptchaRiskPolicy: {
+            /** Decision ranges */
+            decisions: components["schemas"]["CaptchaRiskPolicyDecision"][];
+            /** 启用 */
+            enabled: boolean;
+            /** 风险模式 */
+            mode: string;
+            /** Active rules */
+            rules: components["schemas"]["CaptchaRiskPolicyRule"][];
+            thresholds: {
+                [key: string]: number;
+            };
+        };
+        /** @description 策略区间：某决策对应的分数下界 / 上界。 */
+        CaptchaRiskPolicyDecision: {
+            /** 决策 */
+            decision: string;
+            max_score: number;
+            min_score: number;
+        };
+        /** @description 生效规则行（只读）：code 对应固定信号判据，运营只能调分/开关/优先级。 */
+        CaptchaRiskPolicyRule: {
+            /** 规则编码 */
+            code: string;
+            /** 优先级 */
+            priority: number;
+            /** 作用域 */
+            scope: string;
+            /** 分值 */
+            score: number;
+        };
+        /** @description 风险评分演练入参：命中规则清单（按当前规则加权）或直接给分。 */
+        CaptchaRiskSimulateIn: {
+            /** Hit rule codes */
+            hits?: string[];
+            /** 风险分 */
+            score?: number;
+        };
+        /** @description 风险评分演练结果：来源（rules / score）、总分、命中原因与决策。 */
+        CaptchaRiskSimulateOut: {
+            /** 决策 */
+            decision: string;
+            reasons: string[];
+            /** 分值 */
+            score: number;
+            /** 来源 */
+            source: string;
         };
         /** @description 风险规则（只读展示 + 可调分/开关/优先级）。 */
         CaptchaRule: {
@@ -35178,6 +35354,33 @@ export interface operations {
             };
         };
     };
+    api_dataset_reports_schedule_preview_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 标识此 报表 的 UUID 字符串。 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
     api_dataset_reports_versions_retrieve: {
         parameters: {
             query?: never;
@@ -48010,6 +48213,25 @@ export interface operations {
             };
         };
     };
+    api_settings_captcha_risk_policy_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaptchaRiskPolicy"];
+                };
+            };
+        };
+    };
     api_settings_captcha_risk_rules_retrieve: {
         parameters: {
             query?: never;
@@ -48100,6 +48322,33 @@ export interface operations {
                         requestId?: string;
                         timestamp?: string;
                     };
+                };
+            };
+        };
+    };
+    api_settings_captcha_risk_simulate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CaptchaRiskSimulateIn"];
+                "application/x-www-form-urlencoded": components["schemas"]["CaptchaRiskSimulateIn"];
+                "multipart/form-data": components["schemas"]["CaptchaRiskSimulateIn"];
+                "text/csv": components["schemas"]["CaptchaRiskSimulateIn"];
+                "text/xlsx": components["schemas"]["CaptchaRiskSimulateIn"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaptchaRiskSimulateOut"];
                 };
             };
         };
@@ -48654,6 +48903,54 @@ export interface operations {
                             table_show?: number;
                             write_only?: boolean;
                         }[];
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_settings_ldap_sync_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_settings_ldap_sync_status_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
                         detail?: string;
                         requestId?: string;
                         timestamp?: string;
@@ -49997,6 +50294,30 @@ export interface operations {
         };
     };
     api_settings_scim_rotate_token_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_settings_scim_sample_call_retrieve: {
         parameters: {
             query?: never;
             header?: never;

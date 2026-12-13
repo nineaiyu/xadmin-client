@@ -1,5 +1,5 @@
 {
-  "_note": "档位键 = 平台-CI（perf.e2e.ts ENV_KEY）。当前仅 darwin-local：本门禁按需本地运行（pnpm test:e2e:perf），CI 不设 E2E_PERF，共享 runner 计时噪声大故不预录 linux 档。建档触发：专用稳定 runner + 体验回归进 CI 需求，先 E2E_PERF_UPDATE=1 录 linux-ci 档再启用比对；无档环境首跑只立基线不判定。",
+  "_note": "档位键 = 平台-CI（perf.e2e.ts ENV_KEY）：darwin-local 为本机按需档；linux-ci 是 CI 常态档，由 .github/workflows/e2e-perf.yml 的 update 模式生成（artifact 下载后人工确认提交，与 visual 基线同一纪律），compare 模式在夜间比对。判定分两层：固定上限兜底（TTFB 2s / LCP 5s / CLS 0.25）+ 同环境基线存在时的断崖档（ttfb ×3 且 ≥400ms、lcp ×2.5 且 ≥800ms、cls +0.05；cap 到固定上限）。共享 runner 的绝对值噪声大，故不设精确预算；无档环境首跑只立基线不判定。每轮原始指标另经 E2E_PERF_OUT 落 perf-metrics artifact（供跨轮趋势）。",
   "darwin-local": {
     "login": {
       "ttfb": 143,

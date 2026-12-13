@@ -22,6 +22,22 @@ export const builtinSearchRenderers: PlusColumnRegistry = {
       valueFormat: "YYYY-MM-DD HH:mm:ss"
     };
   },
+  // 日期型过滤（django_filters.DateFilter 的 DateInput 下发 input_type="date"）：
+  // 未登记会走回退分支把 valueType 透传成 "date"，plus-pro 无该控件→退化为文本框
+  date: item => {
+    item.valueType = "date-picker";
+    item.fieldProps = {
+      valueFormat: "YYYY-MM-DD"
+    };
+  },
+  // 时间型过滤（TimeFilter 的 TimeInput）：值格式与后端 TimeField 同口径
+  time: item => {
+    item.valueType = "time-picker";
+    item.fieldProps = {
+      format: "HH:mm:ss",
+      valueFormat: "HH:mm:ss"
+    };
+  },
   datetimerange: item => {
     item.valueType = "date-picker";
     item.fieldProps = {

@@ -12,15 +12,17 @@ export function useReportButtons(deps: {
   canCreate: boolean;
   canEdit: boolean;
   canRun: boolean;
+  canPreviewSchedule: boolean;
   run: (row: ReportItem, loading?: { value: boolean }) => void;
   design: (row: ReportItem) => void;
   openDialog: (row: ReportItem | null) => void;
+  openSchedule: (row: ReportItem) => void;
 }) {
   const { t } = useI18n();
 
   const operationButtonsProps = shallowRef<OperationProps>({
-    showNumber: 5,
-    width: 300,
+    showNumber: 4,
+    width: 360,
     buttons: [
       {
         text: t("dataReport.run"),
@@ -45,6 +47,14 @@ export function useReportButtons(deps: {
         onClick: ({ row }) => deps.openDialog(row as ReportItem),
         index: 20,
         show: row => deps.canEdit && row?.is_owner !== false
+      },
+      {
+        text: t("dataReport.schedule"),
+        code: "schedule",
+        props: { link: true },
+        onClick: ({ row }) => deps.openSchedule(row as ReportItem),
+        index: 25,
+        show: () => deps.canPreviewSchedule
       }
     ]
   });

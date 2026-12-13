@@ -207,6 +207,7 @@ export const FIELD_TYPES: Record<string, FieldTypeSpec> = {
     filterKind: "text"
   },
   date: {
+    search: builtinSearchRenderers.date,
     form: builtinFormRenderers.date,
     filterKind: "date"
   },
@@ -349,6 +350,7 @@ export const FIELD_TYPES: Record<string, FieldTypeSpec> = {
   },
   // DRF TimeField（登录策略生效时段等）：表单用 time-picker，值格式 HH:mm:ss
   time: {
+    search: builtinSearchRenderers.time,
     form: builtinFormRenderers.time,
     filterKind: "time"
   },

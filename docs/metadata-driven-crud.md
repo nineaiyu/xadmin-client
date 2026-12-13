@@ -76,7 +76,59 @@
   替换成自定义（尤其多根节点）组件时要清空，否则触发 Vue 的非 prop 属性告警；
 - 本方案覆盖「标准 CRUD 列表页」；非列表形态（看板、画布、聊天等）不适用。
 
-## 六、相关文档
+## 六、字段类型能力矩阵（五面）
+
+`input_type` 的完整能力在**一处声明**：[`src/components/RePlusPage/src/utils/fieldTypeRegistry.ts`](../src/components/RePlusPage/src/utils/fieldTypeRegistry.ts)
+的 `FIELD_TYPES`。一个类型最多五个面，缺面即该面走兜底（兜底行为对页面透明，不需要页面补代码）：
+
+| 面          | 键           | 实现体 / 消费方                                   | 缺面时的兜底                                     |
+| ----------- | ------------ | ------------------------------------------------- | ------------------------------------------------ |
+| 搜索区      | `search`     | `renderers-search.tsx` → `registry.ts` 搜索渲染表 | 回退渲染器透传 `valueType`（无对应控件即文本框） |
+| 表单        | `form`       | `renderers-form.tsx` → 表单渲染表                 | 同上                                             |
+| 详情 / 列表 | `detail`     | `renderers-detail.tsx` → 详情渲染表               | 纯文本；对象 / 数组值降级为 JSON（DEV 告警）     |
+| 校验规则    | `rule`       | `columnRules.ts::buildColumnRule`                 | 通用 `required` 规则                             |
+| 高级筛选    | `filterKind` | `advancedFilter.ts::buildLookupFields`            | 自由文本（`icontains` 等文本条件）               |
+
+当前覆盖口径（新增类型时以此为对照）：
+
+- **搜索**：内置渲染器覆盖 `text` / `number` / `date` / `datetime` / `datetimerange` / `time` / `select` /
+  `select-multiple` / `select-ordering`（即 django_filters widget 的 `input_type` 主面；`date` / `time` 分别落
+  `date-picker` / `time-picker`，值格式 `YYYY-MM-DD` / `HH:mm:ss`）；`email` / `url` / `textarea` /
+  `password` 这类文本族过滤按回退渲染为文本框；
+- **表单**：契约词表内除回退渲染类型外全部有专属控件（日期、时间、数值、选择、关联、文件、JSON、富文本…）；
+- **回退渲染**：`email` / `input` 按契约的 `x-fallback-rendered` 语义透传，**不注册内置渲染器**
+  （误加会被守护用例拦下）；
+- **高级筛选取值形态**：文本 / 数值 / 布尔 / 日期 / 日期时间 / 时间 / 选择七种，取值控件见
+  `LookupValueInput.vue`。
+
+扩展一个新的 `input_type`（顺序即正确性）：
+
+1. 服务端 `packages/xadmin-common/common/core/modelset/input_types.py` 登记（词表单一事实源）；
+2. `pnpm sync:contract` 同步 Schema 镜像并重生成类型；
+3. 按需在 `renderers-*.tsx` 补实现体（对象 / 数组值必须同时给详情 `render` 与列表 `cellRenderer`）；
+4. 在 `FIELD_TYPES` 补登记（三个渲染面的键必须与实现集合**逐键一致**）；
+5. 搜索侧新增键同步 `renderers-pairing.spec.ts` 的 `SEARCH_REGISTRY_TYPES`；
+6. 跑 `npx vitest run src/components/RePlusPage/__tests__/fieldTypeRegistry.spec.ts`
+   ——自动对账「清单 ⊇ 契约词表」「三面投影 ≡ 实现集合」「筛选形态冻结快照」「五面覆盖」四类不变量。
+
+## 七、弹层与表单选型
+
+弹层与表单是两套独立选择，**先定表单形态、再定弹层形态**：
+
+| 场景                                                | 选型                                          | 落点 / 约束                                                                                                                                              |
+| --------------------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 新增 / 编辑（标准模型 CRUD）                        | **元数据表单**：`addOrEditOptions`            | 字段、必填、`max_length`、只读过滤全部来自 `search-columns`；页面只写 `props.columns` / `formProps` / `beforeSubmit` / `apiReq`                          |
+| 一次性弹层（动作确认、单字段、自定义内容）          | `addDialog` / `addDrawer`                     | `src/components/ReDialog`、`src/components/ReDrawer`；列表页内部经 `openDialogDrawer` 复用同一内核                                                       |
+| 随组件生命周期存续的常驻面板                        | `OverlayDialog` / `OverlayDrawer`（声明式壳） | `src/components/overlay`，与上一行同一 overlay 内核；内联 `<el-dialog>` / `<el-drawer>` 会被 `pnpm check:overlays` 拦下                                  |
+| 无模型元数据（认证动作 / schema 不同源 / 内存草稿） | 手写 `XxxForm.vue` + `getPayload()`           | 必须登记 `scripts/handwritten-forms-exempt.json`，校验失败返回 `null` 以保持弹层；选型判定见 xadmin-server `docs/architecture/component-handbook.md` §六 |
+
+与实现一致性的两个要点（改文档时同步核对）：
+
+- `openDialogDrawer` 的 `columns` 是**键 → 列对象或解析器**的映射，解析器返回 `undefined` 表示该列不参与表单
+  （只读列被框架过滤后不在表单列集合内时无需判空）；
+- 元数据生成的 `rules` 与页面声明的 `rules` 按字段**合并**（同名覆盖、其余保留），页面不必重抄必填规则。
+
+## 八、相关文档
 
 | 文档                                                                                                                                                | 内容                                                                    |
 | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |

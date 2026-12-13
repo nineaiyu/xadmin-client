@@ -89,12 +89,13 @@ export type KnowledgeBuildStatus = {
 };
 
 class KnowledgeApi extends BaseApi {
-  /** 上传文档：文本直传（content）或二进制解析（file_type + file_b64，pdf/docx）；
+  /** 上传文档：文本直传（content）或二进制解析（file_type + file_b64，pdf/docx/xlsx）；
    * 同名视为覆盖更新，上传后立即参与问答检索 */
   upload = (
     name: string,
     payload:
-      { content: string } | { file_type: "pdf" | "docx"; file_b64: string }
+      | { content: string }
+      | { file_type: "pdf" | "docx" | "xlsx"; file_b64: string }
   ) => {
     return this.request<DetailResult>("post", {}, { name, ...payload });
   };
