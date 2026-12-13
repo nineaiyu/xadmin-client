@@ -93,9 +93,9 @@ const { VITE_HIDE_HOME } = import.meta.env;
 const progressEnabled = () =>
   readConfigurePreferences().transitionProgress !== false;
 
-/** 内容区 loading 开关（同区块「内容区 loading」，默认关） */
+/** 内容区 loading 开关（同区块「内容区 loading」）：默认开，显式关闭才不点亮 */
 const contentLoadingEnabled = () =>
-  readConfigurePreferences().transitionLoading === true;
+  readConfigurePreferences().transitionLoading !== false;
 
 /** 页签缓存总开关（设置面板 →「布局」→「页签缓存」）：关闭后不再登记页面缓存 */
 const keepAliveEnabled = () =>

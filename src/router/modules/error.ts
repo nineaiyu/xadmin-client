@@ -4,7 +4,8 @@ export default {
   path: "/error",
   redirect: "/error/403",
   meta: {
-    icon: "informationLine",
+    // 必须带图标集前缀：裸名不进离线子集，异常页会渲染空白并在开发态告警
+    icon: "ri:information-line",
     title: $t("menus.abnormal"),
     showLink: false,
     rank: 9

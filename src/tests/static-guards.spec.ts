@@ -84,6 +84,26 @@ describe("静态范式守护", () => {
       []
     );
   });
+
+  it("路由 meta 图标名必须带图标集前缀（裸名不进离线子集，渲染空白）", () => {
+    const violations: string[] = [];
+    for (const file of walk(path.join(SRC, "router"))) {
+      if (!file.endsWith(".ts")) continue;
+      fs.readFileSync(file, "utf8")
+        .split(/\r?\n/)
+        .forEach((line, index) => {
+          const match = line.match(/\bicon\s*:\s*["']([^"']+)["']/);
+          if (!match) return;
+          const name = match[1];
+          // 合法形态：ep:add-location / ep/add-location（前缀两种写法等价）
+          if (name.includes(":") || name.includes("/")) return;
+          violations.push(
+            `${path.relative(process.cwd(), file)}:${index + 1} -> ${name}`
+          );
+        });
+    }
+    expect(violations).toEqual([]);
+  });
 });
 
 describe("无障碍静态守护", () => {

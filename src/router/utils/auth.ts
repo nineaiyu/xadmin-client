@@ -16,7 +16,9 @@ function hasAuth(value: string): boolean {
   /** 从当前路由的`meta`字段里获取按钮级别的所有自定义`code`值 */
   const permissionAuths = usePermissionStoreHook().permissionAuths;
   if (!permissionAuths) return false;
-  return permissionAuths[value];
+  // 未授权的码不在字典里：必须归一到 false，不能把 undefined 透给调用方
+  // （声明 boolean 却返回 undefined 会让布尔 prop / 严格比较拿到错值）
+  return permissionAuths[value] === true;
 }
 
 type Auths = {

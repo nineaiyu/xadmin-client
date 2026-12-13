@@ -83,13 +83,14 @@ pnpm test:run             # vitest（含 locale-keys / 渲染器配对等守护�
 
 ## 六、常见问题（快速定位）
 
-| 现象                                         | 先查                                                                                                                                                                       |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 列表有数据但列为空 / 新增字段不显示          | 后端元数据未下发（`search-columns`）——[dev-pitfalls #1](https://github.com/nineaiyu/xadmin-server/blob/dev/docs/dev-pitfalls.md)；DEV 页面有元数据缺失警示条               |
-| 非超管页面不渲染 / 按钮全消失                | 权限码未授权（`hasAuth("动作:组件名")`，组件名取自 `defineOptions({ name })`）——[dev-pitfalls #2](https://github.com/nineaiyu/xadmin-server/blob/dev/docs/dev-pitfalls.md) |
-| 自定义渲染器不生效                           | 注册必须早于页面首渲染（模块顶层）——[dev-pitfalls #12](https://github.com/nineaiyu/xadmin-server/blob/dev/docs/dev-pitfalls.md)                                            |
-| 新增 `el-*` 报 `Failed to resolve component` | 在 `src/plugins/elementPlus.ts` 登记——[dev-pitfalls #13](https://github.com/nineaiyu/xadmin-server/blob/dev/docs/dev-pitfalls.md)                                          |
-| 图标不显示                                   | 图标全离线，只有 `ep` / `ri` / `fa-solid` 集可用——[dev-pitfalls #14](https://github.com/nineaiyu/xadmin-server/blob/dev/docs/dev-pitfalls.md)                              |
-| 切路由后请求莫名失败                         | 路由切换会取消来源页在途请求（`skipRouteCancel` 豁免）——[dev-pitfalls #16](https://github.com/nineaiyu/xadmin-server/blob/dev/docs/dev-pitfalls.md)                        |
-| 需要直连 fetch / SSE                         | 仅允许启动探测（`utils/versionCheck.ts`）与 SSE 流（`utils/sse.ts`）；其余统一走 `BaseApi` / `utils/http`，新增逃逸需在评审中说明理由                                      |
-| WebKit 偶发失败                              | 先隔离单跑该 spec；通过即负载瞬态——[../e2e/README.md](../e2e/README.md)                                                                                                    |
+| 现象                                         | 先查                                                                                                                                                                                             |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 列表有数据但列为空 / 新增字段不显示          | 后端元数据未下发（`search-columns`）——[dev-pitfalls #1](https://github.com/nineaiyu/xadmin-server/blob/dev/docs/dev-pitfalls.md)；DEV 页面有元数据缺失警示条                                     |
+| 非超管页面不渲染 / 按钮全消失                | 权限码未授权（`hasAuth("动作:组件名")`，组件名取自 `defineOptions({ name })`）——[dev-pitfalls #2](https://github.com/nineaiyu/xadmin-server/blob/dev/docs/dev-pitfalls.md)                       |
+| 自定义渲染器不生效                           | 注册必须早于页面首渲染（模块顶层）——[dev-pitfalls #12](https://github.com/nineaiyu/xadmin-server/blob/dev/docs/dev-pitfalls.md)                                                                  |
+| 新增 `el-*` 报 `Failed to resolve component` | 在 `src/plugins/elementPlus.ts` 登记——[dev-pitfalls #13](https://github.com/nineaiyu/xadmin-server/blob/dev/docs/dev-pitfalls.md)                                                                |
+| 图标不显示                                   | 图标全离线，只有 `ep` / `ri` / `fa-solid` 集可用——[dev-pitfalls #14](https://github.com/nineaiyu/xadmin-server/blob/dev/docs/dev-pitfalls.md)                                                    |
+| 切路由后请求莫名失败                         | 路由切换会取消来源页在途请求（`skipRouteCancel` 豁免）——[dev-pitfalls #16](https://github.com/nineaiyu/xadmin-server/blob/dev/docs/dev-pitfalls.md)                                              |
+| 需要直连 fetch / SSE                         | 仅允许启动探测（`utils/versionCheck.ts`）与 SSE 流（`utils/sse.ts`）；其余统一走 `BaseApi` / `utils/http`，新增逃逸需在评审中说明理由                                                            |
+| 首次打开某页面内容区空白，刷新后正常         | 开发态 Vite 按需编译：首次访问该路由 chunk 需 5~10 秒，非页面缺陷；内容区 loading 默认已开，若仍空白请确认未被本地偏好关闭（设置 → 切换动画 → 内容区 loading）。生产构建为预编译 chunk，无此延迟 |
+| WebKit 偶发失败                              | 先隔离单跑该 spec；通过即负载瞬态——[../e2e/README.md](../e2e/README.md)                                                                                                                          |

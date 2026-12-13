@@ -131,7 +131,7 @@ const CONFIGURE_FIELDS: PreferenceRow[] = [
   ["EnableCopyPreferences", "enableCopyPreferences", true],
   ["PageTransition", "pageTransition", "fade-transform"],
   ["TransitionProgress", "transitionProgress", true],
-  ["TransitionLoading", "transitionLoading", false],
+  ["TransitionLoading", "transitionLoading", true],
   ["ShortcutSearch", "shortcutSearch", true],
   ["ShortcutLock", "shortcutLock", true],
   ["ShortcutSidebar", "shortcutSidebar", true],
