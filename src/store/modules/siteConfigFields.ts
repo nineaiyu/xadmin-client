@@ -187,20 +187,45 @@ function resolveDefault(
     : field.defaultValue;
 }
 
+/** 可变缺省（数组 / 对象）每次取用都返回新实例，避免调用方改动污染注册表。 */
+function cloneDefaultValue(value: unknown): unknown {
+  if (Array.isArray(value) || (value !== null && typeof value === "object")) {
+    return structuredClone(value);
+  }
+  return value;
+}
+
+/** 单个偏好的缺省值：函数缺省按当前配置求值，可变缺省返回新实例。 */
+export function resolvePreferenceDefault(
+  field: PreferenceField,
+  config: Record<string, unknown>
+): unknown {
+  return cloneDefaultValue(resolveDefault(field, config));
+}
+
+/** 按命名空间构建缺省值对象（保持注册表顺序，缺键回落注册表缺省）。 */
+export function preferenceDefaults(
+  section: PreferenceSection,
+  config: Record<string, unknown>
+): Record<string, unknown> {
+  const defaults: Record<string, unknown> = {};
+  for (const field of PREFERENCE_FIELDS) {
+    if (field.section !== section) continue;
+    defaults[field.localKey] =
+      config[field.serverKey] ?? resolvePreferenceDefault(field, config);
+  }
+  return defaults;
+}
+
 /** 服务端扁平配置 → 本地存储三段，缺键回落注册表缺省值。 */
 export function localPreferenceSections(
   config: Record<string, unknown>
 ): PreferenceSections {
-  const sections: PreferenceSections = {
-    locale: {},
-    layout: {},
-    configure: {}
+  return {
+    locale: preferenceDefaults("locale", config),
+    layout: preferenceDefaults("layout", config),
+    configure: preferenceDefaults("configure", config)
   };
-  for (const field of PREFERENCE_FIELDS) {
-    const value = config[field.serverKey] ?? resolveDefault(field, config);
-    sections[field.section][field.localKey] = value;
-  }
-  return sections;
 }
 
 /** 本地存储三段 → 服务端扁平配置（保持注册表顺序；不修改入参）。 */

@@ -296,36 +296,20 @@ describe("响应式存储注入：界面偏好缺省值表", () => {
     }
   });
 
-  it("源码中每个字段都取自同名的平台配置键", () => {
-    // 布尔字段的标记值只能取反：两个同缺省的布尔字段之间写错取值源，靠取值查不出来。
-    // 缺省值表已收敛到 layoutPreferences.ts（注入链路复用同一张表）。
-    const defaultsSource = readFileSync(
-      resolve(__dirname, "../../layout/hooks/layoutPreferences.ts"),
-      "utf-8"
-    );
-    const pairs = Array.from(
-      defaultsSource.matchAll(/^\s+(\w+): config\??\.(\w+) \?\?/gm),
-      match => [match[1], match[2]] as const
-    );
-    const registered = new Set(KEYS_IN_ORDER);
-
-    const configurePairs = pairs.filter(([key]) => registered.has(key));
-    expect(configurePairs).toHaveLength(KEYS_IN_ORDER.length);
-    for (const [key, sourceKey] of configurePairs) {
-      expect(sourceKey, key).toBe(pascal(key));
-    }
-    // 语言与布局命名空间的取值源仍在注入文件内
+  it("语言与布局缺省同样来自偏好注册表（注入不再维护独立缺省表）", () => {
     const responsiveSource = readFileSync(
       resolve(__dirname, "../responsive.ts"),
       "utf-8"
     );
-    const namespacePairs = Array.from(
-      responsiveSource.matchAll(/^\s+(\w+): config\.(\w+) \?\?/gm),
-      match => [match[1], match[2]] as const
+    expect(responsiveSource).toContain("buildLocaleDefaults");
+    expect(responsiveSource).toContain("buildLayoutDefaults");
+    expect(responsiveSource).toContain("buildConfigureDefaults");
+    const defaultsSource = readFileSync(
+      resolve(__dirname, "../../layout/hooks/layoutPreferences.ts"),
+      "utf-8"
     );
-    expect(namespacePairs).toContainEqual(["locale", "Locale"]);
-    expect(namespacePairs).toContainEqual(["themeColor", "ThemeColor"]);
-    expect(namespacePairs).toContainEqual(["themeMode", "ThemeMode"]);
+    expect(defaultsSource).toMatch(/preferenceDefaults\(\s*"locale"/);
+    expect(defaultsSource).toMatch(/preferenceDefaults\(\s*"layout"/);
   });
 
   it("与布局初始化的缺省值表取值与顺序一致（站点标题只在注入表内）", () => {

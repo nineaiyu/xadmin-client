@@ -6,12 +6,14 @@
 // （例：Title 不在 PATCH 清单，后端同步与设置面板都改不动品牌标题）。本门禁钉住两条：
 //
 //   1. 死参数：每个配置键必须有真实消费点（config.X / $config.X / configure.camelX）；
-//   2. 断链：经 injectResponsiveStorage 注入偏好存储的键，必须同步登记在
-//      siteConfig 的整包 PATCH 清单里（否则设置面板改动无法回写后端）。
+//   2. 断链：直接经 `config.X` 读取并注入偏好存储的键，必须已登记在偏好注册表
+//      （注册表的 save/get 由 `serverPreferenceConfig` 同源派生，改了才能回写后端）。
 //
 // 判定口径：逐文件剥离注释与字符串字面量后再匹配属性访问——注释里提到某键、
 // 或字符串里出现 `config.X` 字样都不算消费点（此前全源码拼串后子串搜索会把它们
-// 误判为「有消费」）。偏好注册表按行结构解析（允许单/双引号与跨行）。
+// 误判为「有消费」）。偏好注册表按行结构解析（允许单/双引号与跨行），注册表内的
+// 服务端键视为真实消费点；但这些键的注入与写回由 `preferenceDefaults` /
+// `serverPreferenceConfig` 结构化保证，**不进断链检查面**（否则两侧同源恒真）。
 //
 // 白名单新增必须给出理由（CONSUME_EXEMPT / SYNC_EXEMPT）。
 //
@@ -122,6 +124,13 @@ const siteSrc = readFileSync(SITE_CONFIG_PATH, "utf-8");
 const config = JSON.parse(readFileSync(CONFIG_PATH, "utf-8"));
 const keys = Object.keys(config);
 
+/** 偏好注册表的服务端键（行结构：[服务端键, 本地 key, 缺省值]） */
+const registered = new Set(
+  [...siteSrc.matchAll(/\[\s*["']([A-Z]\w*)["']\s*,\s*["'](\w+)["']\s*,/g)].map(
+    m => m[1]
+  )
+);
+
 /** 1. 死参数：每个键必须有真实消费点（属性访问形态） */
 const dead = [];
 for (const key of keys) {
@@ -136,13 +145,14 @@ for (const key of keys) {
     // configure?.camelX（偏好存储消费）
     new RegExp(`\\bconfigure\\??\\.${c}\\b`)
   ];
-  const hasConsumer = sources.some(src => patterns.some(p => p.test(src)));
+  const hasConsumer =
+    registered.has(key) || sources.some(src => patterns.some(p => p.test(src)));
   if (!hasConsumer && !CONSUME_EXEMPT.has(key)) {
     dead.push(key);
   }
 }
 
-/** 2. 断链：注入偏好的键必须在 siteConfig 的 PATCH 清单里 */
+/** 2. 断链：手工直读的偏好键必须已登记注册表（注册表键的写回由结构保证） */
 const injected = new Set(
   [...respSrc.matchAll(/\bconfig\??\.([A-Z]\w+)/g)].map(m => m[1])
 );
@@ -157,7 +167,7 @@ const notSynced = [...injected].filter(
 );
 
 console.log(
-  `项目参数门禁：${keys.length} 个键 | 注入偏好 ${injected.size} 个 | 后端同步清单 ${patched.size} 个`
+  `项目参数门禁：${keys.length} 个键 | 注册表偏好 ${registered.size} 个 | 直读偏好 ${injected.size} 个 | 后端同步清单 ${patched.size} 个`
 );
 
 let failed = false;
@@ -173,11 +183,11 @@ if (dead.length > 0) {
 if (notSynced.length > 0) {
   failed = true;
   console.error(
-    "\n以下配置键注入了偏好存储，但不在站点配置 PATCH 清单（改动无法回写后端）："
+    "\n以下配置键被直接读取，但未登记在偏好注册表（改动无法回写后端）："
   );
   for (const key of notSynced) console.error(`  警告 ${key}`);
   console.error(
-    "处理：登记到 siteConfig.saveSiteConfig 的 configObj，或加 SYNC_EXEMPT。"
+    "处理：登记到 src/store/modules/siteConfigFields.ts 注册表，或加 SYNC_EXEMPT。"
   );
 }
 if (failed) process.exit(1);

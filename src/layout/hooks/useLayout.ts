@@ -3,9 +3,12 @@ import { useI18n } from "vue-i18n";
 import { routerArrays } from "../types";
 import { useGlobal } from "@pureadmin/utils";
 import { useMultiTagsStore } from "@/store/modules/multiTags";
-import { DEFAULT_EP_THEME_COLOR } from "@/utils/themeConstants";
 import { applyPreferenceAttributes } from "./usePreferenceAttributes";
-import { buildConfigureDefaults } from "./layoutPreferences";
+import {
+  buildConfigureDefaults,
+  buildLayoutDefaults,
+  buildLocaleDefaults
+} from "./layoutPreferences";
 
 export function useLayout() {
   const { $storage, $config } = useGlobal<GlobalPropertiesApi>();
@@ -20,23 +23,14 @@ export function useLayout() {
     }
     /** 国际化 */
     if (!$storage.locale) {
-      $storage.locale = { locale: $config?.Locale ?? "zh" };
-      useI18n().locale.value = $config?.Locale ?? "zh";
+      $storage.locale = buildLocaleDefaults($config);
+      useI18n().locale.value = $storage.locale.locale ?? "zh";
     }
     /** 导航 */
     if (!$storage.layout) {
-      $storage.layout = {
-        layout: $config?.Layout ?? "vertical",
-        theme: $config?.Theme ?? "light",
-        darkMode: $config?.DarkMode ?? false,
-        sidebarStatus: $config?.SidebarStatus ?? true,
-        epThemeColor: $config?.EpThemeColor ?? DEFAULT_EP_THEME_COLOR,
-        /** 手点主题色（预设名或 custom）：缺省回落导航皮肤名 */
-        themeColor: $config?.ThemeColor ?? $config?.Theme ?? "light",
-        themeMode: $config?.ThemeMode ?? "light"
-      };
+      $storage.layout = buildLayoutDefaults($config);
     }
-    /** 界面显示与交互偏好（缺省值构建见 layoutPreferences.ts，来源 platform-config.json 与后端 WEB_SITE_CONFIG 种子） */
+    /** 界面显示与交互偏好（缺省值构建见 layoutPreferences.ts，来源偏好注册表） */
     if (!$storage.configure) {
       $storage.configure = buildConfigureDefaults($config);
     }

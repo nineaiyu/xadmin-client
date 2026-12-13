@@ -67,15 +67,16 @@ pnpm gen:module              # 模块脚手架
 
 ## 四、项目参数（偏好）新增流程
 
-新增一个偏好键要**成组登记**，漏一处就是「改了不生效」：
+新增一个偏好键**只改注册表 + 两处数据声明**，其余消费点自动派生：
 
-1. `public/platform-config.json` 加默认值；
-2. 两处类型声明 + 注入缺省（`src/utils/responsive.ts` 的 `injectResponsiveStorage`）；
-3. 本地初始化 / 读取消费点；
-4. 站点级配置的读写清单（`src/store/modules/siteConfig.ts` 的 `saveSiteConfig` / `getSiteConfig`）；
-5. 后端种子（站点级键进 `settings/seeds/systemconfig.json` 的 `WEB_SITE_CONFIG`；
+1. `src/store/modules/siteConfigFields.ts` 注册表加一行（服务端键 / 本地 key / 缺省值）——
+   save/get、注入缺省、布局初始化、复制偏好快照都由这一行派生；
+2. `types/global.d.ts` 两处类型声明（`PlatformConfigs` / `ResponsiveStorage`）；
+3. `public/platform-config.json` 与后端 `settings/seeds/systemconfig.json` 的 `WEB_SITE_CONFIG`
+   补同值（Title 允许站点级覆盖；值一致性由 `siteConfigDefaultsSync.spec.ts` 守护；
    平台层 `loadjson/` 已不承载站点配置，别再往那里加）；
-6. 跑 `pnpm check:platform-config`（死参数 / 断链双检）。
+4. 跑 `pnpm check:platform-config`（死参数 / 断链双检）与偏好相关单测
+   （`preferenceFieldSync` / `siteConfigDefaultsSync`）。
 
 ## 五、样式与组件约定
 

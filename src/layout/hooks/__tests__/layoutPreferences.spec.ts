@@ -1,6 +1,5 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { PREFERENCE_FIELDS } from "@/store/modules/siteConfigFields";
 import { buildConfigureDefaults } from "../layoutPreferences";
 
 /**
@@ -163,26 +162,16 @@ describe("界面偏好缺省值表", () => {
     }
   });
 
-  it("源码中每个字段都取自同名的平台配置键", () => {
-    // 布尔字段的标记值只能取反：两个同缺省的布尔字段之间写错取值源，靠取值查不出来
-    const source = readFileSync(
-      resolve(__dirname, "../layoutPreferences.ts"),
-      "utf-8"
+  it("注册表内 configure 字段的服务端键与本地键保持 Pascal ↔ camel 对应", () => {
+    // 布尔字段的标记值只能取反：两个同缺省的布尔字段之间写错取值源，靠取值查不出来。
+    // title 只由注入链路取用（includeTitle），不在布局初始化的键序清单内。
+    const configureFields = PREFERENCE_FIELDS.filter(
+      field => field.section === "configure" && field.localKey !== "title"
     );
-    const pairs = Array.from(
-      source.matchAll(/^\s+(\w+): config\??\.(\w+) \?\?/gm),
-      match => [match[1], match[2]] as const
-    );
-    const registered = new Set(KEYS_IN_ORDER);
-    const configurePairs = pairs.filter(([key]) => registered.has(key));
-    const titlePair = pairs.find(([key]) => key === "title");
-
-    expect(configurePairs).toHaveLength(KEYS_IN_ORDER.length);
-    for (const [key, sourceKey] of configurePairs) {
-      expect(sourceKey, key).toBe(pascal(key));
+    expect(configureFields.map(field => field.localKey)).toEqual(KEYS_IN_ORDER);
+    for (const field of configureFields) {
+      expect(field.serverKey, field.localKey).toBe(pascal(field.localKey));
     }
-    // 站点标题只由注入链路取用（配置键同名）
-    expect(titlePair?.[1]).toBe("Title");
   });
 
   it("includeTitle 时在登记位置补上站点标题，其他键与顺序不变", () => {

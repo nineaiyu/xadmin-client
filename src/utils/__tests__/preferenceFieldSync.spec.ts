@@ -3,14 +3,16 @@ import { join, resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { PREFERENCE_FIELDS } from "@/store/modules/siteConfigFields";
+
 /**
  * 界面偏好「全链路同步」漂移守卫（静态解析，不 import 业务模块）。
  *
  * 一个「跟随站点配置持久化」的偏好必须同时落到 9 处，漏任何一处都是线上静默事故：
  *   1) `types/global.d.ts` 的 `PlatformConfigs`（服务端字段名，Pascal）
  *   2) `types/global.d.ts` 的 `ResponsiveStorage[...]`（前端字段名，camel）
- *   3) `src/utils/responsive.ts`  注入缺省（platform-config → 本地存储）
- *   4) `src/layout/hooks/useLayout.ts` 本地存储初始化缺省
+ *   3) `src/utils/responsive.ts`  注入缺省（platform-config → 本地存储，经命名空间构建器派生）
+ *   4) `src/layout/hooks/useLayout.ts` 本地存储初始化缺省（同一组构建器）
  *   5) `src/store/modules/siteConfig.ts` 的 `getSiteConfig` 读取映射
  *      —— 漏了会让该偏好在**刷新/换设备后悄悄回退**（面板里改了、重开就没了）
  *   6) `src/store/modules/siteConfig.ts` 的 `saveSiteConfig` 写入映射
@@ -54,105 +56,15 @@ function discoverSystemconfigSeeds(): string[] {
   return found;
 }
 
-/** configure 命名空间：随站点配置持久化的界面偏好（服务端字段名） */
-const SERVER_PERSISTED_FIELDS = [
-  "AuthPageLayout",
-  "SidebarWidth",
-  "SidebarExpandOnHover",
-  "SidebarDraggable",
-  "SidebarCollapsedShowTitle",
-  "SidebarAutoActivateChild",
-  "SidebarAccordion",
-  "SidebarCollapseButton",
-  "SemiDarkSidebar",
-  "SemiDarkHeader",
-  "SemiDarkSidebarSub",
-  "SuccessColor",
-  "WarningColor",
-  "DangerColor",
-  "HeaderFixed",
-  "BreadcrumbVisible",
-  "BreadcrumbShowIcon",
-  "BreadcrumbShowHome",
-  "BreadcrumbHideOnlyOne",
-  "BreadcrumbStyle",
-  "MaxTagsCount",
-  "EnablePreferences",
-  "PreferencesPosition",
-  "TransitionProgress",
-  "TransitionLoading",
-  "TagsShowIcon",
-  "TagsShowRefresh",
-  "TagsShowMore",
-  "TagsHeight",
-  "TagsKeepAlive",
-  "TagsVisitHistory",
-  "NavbarSearch",
-  "NavbarLanguage",
-  "NavbarFullscreen",
-  "NavbarLock",
-  "NavbarNotice",
-  "NavbarRefresh",
-  "NavbarSidebarToggle",
-  "NavbarThemeToggle",
-  "NavbarTimezone",
-  "NavbarOrder",
-  "NavbarMoreWidgets",
-  "HeaderMenuAlign",
-  "SidebarCollapseWidth",
-  "SidebarMixedWidth",
-  "SidebarHidden",
-  "SidebarFixedButton",
-  "SidebarExtraCollapse",
-  "Radius",
-  "FontScale",
-  "ThemePreset",
-  "NavigationStyle",
-  "FooterFixed",
-  "FooterHeight",
-  "LogoSource",
-  "LogoShowText",
-  "LogoFit",
-  "LogoMode",
-  "FullLogoHeight",
-  "LogoSourceDark",
-  "Timezone",
-  "NavigationSplit",
-  "HeaderMode",
-  "HeaderHidden",
-  "WidgetPositions",
-  "TagsShowMaximize",
-  "FontScaleCustom",
-  "ShortcutLock",
-  "ShortcutSidebar",
-  "ShortcutEnable",
-  "ShortcutLockKeys",
-  "ShortcutSidebarKeys",
-  "ShortcutSearchKeys",
-  "ShortcutPreferencesKeys",
-  "ShortcutLogoutKeys",
-  "PreferencesStickyNav",
-  "EnableCopyPreferences",
-  "Grey",
-  "Weak",
-  "HideTabs",
-  "HideFooter",
-  "ShowLogo",
-  "TagsStyle",
-  "MultiTagsCache",
-  "Stretch",
-  "HeaderAutoHide",
-  "CompactMode",
-  "UiSize",
-  "TagsMiddleClickClose",
-  "TagsWheelSwitch",
-  "DynamicTitle",
-  "PageTransition",
-  "ShortcutSearch"
-] as const;
+/** configure 命名空间：随站点配置持久化的界面偏好（服务端字段名，从注册表派生） */
+const SERVER_PERSISTED_FIELDS = PREFERENCE_FIELDS.filter(
+  field => field.section === "configure" && field.serverKey !== "Title"
+).map(field => field.serverKey);
 
-/** layout 命名空间：与导航皮肤/主题色一起持久化的字段 */
-const LAYOUT_PERSISTED_FIELDS = ["ThemeColor"] as const;
+/** layout 命名空间：与导航皮肤/主题色一起持久化的字段（从注册表派生） */
+const LAYOUT_PERSISTED_FIELDS = PREFERENCE_FIELDS.filter(
+  field => field.section === "layout"
+).map(field => field.serverKey);
 
 const camel = (p: string) => p[0].toLowerCase() + p.slice(1);
 
@@ -161,9 +73,9 @@ const platformConfig = JSON.parse(
   read("public/platform-config.json")
 ) as Record<string, unknown>;
 const responsiveSource = read("src/utils/responsive.ts");
-// 缺省值表在 layoutPreferences.ts（注入与布局初始化共用同一张表），两处落点合并校验
+// 缺省值表在 layoutPreferences.ts（注入与布局初始化共用同一组命名空间构建器）
 const defaultsSource = read("src/layout/hooks/layoutPreferences.ts");
-const useLayoutSource = read("src/layout/hooks/useLayout.ts") + defaultsSource;
+const useLayoutSource = read("src/layout/hooks/useLayout.ts");
 const siteConfigFieldsSource = read("src/store/modules/siteConfigFields.ts");
 const diffSource = read("src/utils/preferenceDiff.ts");
 
@@ -206,19 +118,27 @@ const seedKeys = (() => {
   return keys;
 })();
 
+/** 逐命名空间的缺省值构建器（注册表派生，注入与布局初始化共用） */
+const NAMESPACE_BUILDER = {
+  configure: "buildConfigureDefaults",
+  layout: "buildLayoutDefaults"
+} as const;
+
 /** 逐点检查一个字段是否在 9 处都同步（namespace = configure | layout） */
 function checkField(pascal: string, namespace: "configure" | "layout") {
   const key = camel(pascal);
+  const builder = NAMESPACE_BUILDER[namespace];
   return {
     "types.PlatformConfigs": platformKeys.has(pascal),
     "types.ResponsiveStorage": (namespace === "configure"
       ? responsiveKeys
       : layoutKeys
     ).has(key),
-    responsive: new RegExp(`\\b${key}\\b`).test(
-      responsiveSource + defaultsSource
-    ),
-    useLayout: new RegExp(`\\b${key}\\b`).test(useLayoutSource),
+    // 注入与布局初始化不再逐键手写缺省，统一走注册表派生的命名空间构建器
+    responsive:
+      new RegExp(`\\b${builder}\\b`).test(responsiveSource) &&
+      new RegExp(`export function ${builder}`).test(defaultsSource),
+    useLayout: new RegExp(`\\b${builder}\\b`).test(useLayoutSource),
     // 读写映射已收敛到 siteConfigFields 单一注册表
     read映射: new RegExp(`\\[\\s*"${pascal}",\\s*"${key}",`).test(
       siteConfigFieldsSource
