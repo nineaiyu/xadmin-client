@@ -63,6 +63,8 @@ export function useInstanceActions({
       submit: (payload, done, closeLoading) => {
         handleOperation({
           t,
+          // 成功文案用「已催办」口径，关闭框架默认的成功提示（否则两次 toast）
+          showSuccessMsg: false,
           apiReq: approvalInstanceApi.urge(row.pk ?? "", payload.message),
           success: () => {
             message(t("systemApprovalInstance.urgeOk"), { type: "success" });

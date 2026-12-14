@@ -38,18 +38,31 @@ describe("approverText", () => {
         current_level: 3,
         current_assignees: [{ username: "alice" }, { username: "bob" }]
       },
-      t
+      t,
+      "zh"
     );
     expect(text).toBe(
-      `approval.levelNo:${JSON.stringify({ n: 3 })}：alice、bob`
+      `approval.levelNo:${JSON.stringify({ n: 3 })} · alice、bob`
     );
   });
 
   it("falls back to pending label when chain row has no assignees", () => {
     const text = approverText({ current_level: 1, current_assignees: [] }, t);
     expect(text).toBe(
-      `approval.levelNo:${JSON.stringify({ n: 1 })}：approval.pendingApprover`
+      `approval.levelNo:${JSON.stringify({ n: 1 })} · approval.pendingApprover`
     );
+  });
+
+  it("joins assignees with the locale separator (English uses ASCII comma)", () => {
+    const text = approverText(
+      {
+        current_level: 1,
+        current_assignees: [{ username: "alice" }, { username: "bob" }]
+      },
+      t,
+      "en"
+    );
+    expect(text).toBe(`approval.levelNo:{"n":1} · alice, bob`);
   });
 
   it("renders flat rows with the actual approver username", () => {

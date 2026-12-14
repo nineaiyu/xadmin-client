@@ -4,10 +4,12 @@ import type { ScreenDataPayload } from "@/utils/websocket/protocol";
 // 仅类型引用（不进包）：导出实现按需动态加载（保持首屏体积）
 import type { ExportedImage } from "@/utils/imageExport";
 import type ScreenPane from "../components/ScreenPane.vue";
+import { collectHandle } from "./handleRefs";
 
 /** 卡片组件句柄：模板 ref 收集 ChartCard（loadData 刷新 + applyData 注入 + renderImage 图片导出） */
 type CardHandle = {
-  loadData?: () => void;
+  /** silent=true 时不闪骨架（自动刷新 / 轮询路径；手动刷新不传） */
+  loadData?: (_options?: { silent?: boolean }) => void;
   applyData?: (_entry: CardDataEntry) => Promise<void> | void;
   renderImage?: (_options?: {
     backgroundColor?: string;
@@ -49,10 +51,8 @@ export function useScreenCards(deps: {
   currentDashboard: ComputedRef<DashboardItem | null>;
 }) {
   const cardRefs = ref<Record<string, CardHandle | undefined>>({});
-  const setCardRef = (cardId: string) => (el: unknown) => {
-    const handle = el as CardHandle | null;
-    if (handle) cardRefs.value[cardId] = handle;
-  };
+  // 轮播翻页 / 卸载时模板 ref 以 null 回调：删除失效句柄（口径见 collectHandle）
+  const setCardRef = (cardId: string) => collectHandle(cardRefs, cardId);
 
   const paneRefs = ref<Record<string, InstanceType<typeof ScreenPane> | null>>(
     {}
@@ -61,13 +61,18 @@ export function useScreenCards(deps: {
     paneRefs.value[pk] = el as InstanceType<typeof ScreenPane> | null;
   };
 
+  /**
+   * 定时刷新可见数据（轮播逐卡 / 画布逐窗格）。
+   * 这条路径只有轮询与远程刷新指令会走，一律静默重拉（不闪骨架）——与推送帧同观感；
+   * 设计器里的手动「刷新数据」走 ScreenPane 的 refresh 缺省口径，保留加载反馈。
+   */
   const refreshVisible = () => {
     if (deps.isStage.value) {
-      Object.values(paneRefs.value).forEach(handle => handle?.refresh?.());
+      Object.values(paneRefs.value).forEach(handle => handle?.refresh?.(true));
       return;
     }
     for (const card of deps.currentCards.value) {
-      cardRefs.value[card.id]?.loadData?.();
+      cardRefs.value[card.id]?.loadData?.({ silent: true });
     }
   };
 

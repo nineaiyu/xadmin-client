@@ -295,6 +295,10 @@ test("文件中心：大文件上传走分片协议并落库", async ({ page }) 
   // 6MB：> 分片阈值（5MB，走分片路径）且 < 服务端上限（10MB，可上传）
   const chunkSize = 5 * 1024 * 1024;
   const buffer = Buffer.alloc(chunkSize + 1024, 0x61);
+  // 内容指纹参与会话键与秒传判定：固定内容在双浏览器共享库里会让后跑的浏览器
+  // 命中秒传（init 回 instant）而跳过分片传输，本用例断言的三段协议就只剩 init。
+  // 用文件名（含时间戳）写入文件头，保证每次执行的内容指纹唯一。
+  buffer.write(filename, 0);
 
   // 记录协议响应（response 事件保证拿到响应码，比 request 更可靠）：
   // init/part/complete 应齐备（分片路径确实生效）

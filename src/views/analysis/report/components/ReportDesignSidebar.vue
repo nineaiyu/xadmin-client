@@ -76,7 +76,12 @@ const emitClear = () => {
       </div>
     </div>
     <div class="designer-side__hint">
-      {{ t("dataReport.datasetLabel") }}：{{ dataset?.name ?? "—" }}
+      {{
+        t("labels.labelValue", {
+          label: t("dataReport.datasetLabel"),
+          value: dataset?.name ?? "—"
+        })
+      }}
     </div>
     <el-checkbox-group
       :model-value="columns"

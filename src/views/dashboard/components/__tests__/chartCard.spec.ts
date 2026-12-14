@@ -16,6 +16,10 @@ const state = vi.hoisted(() => ({
   executeMock: vi.fn(),
   aggregateMock: vi.fn(),
   setOptionsMock: vi.fn(),
+  /** 图表重算（容器尺寸变化 / 取数后重算共用的入口） */
+  resizeMock: vi.fn(),
+  /** 容器尺寸监听回调（组件 setup 时注册，测试内手动触发） */
+  resizeObserver: null as null | (() => void),
   /** echarts 实例桩（下钻点击挂载用）；null = 未创建 */
   fakeInstance: null as {
     on: (event: string, handler: unknown) => void;
@@ -35,11 +39,14 @@ vi.mock("@/api/dataset/datasets", () => ({
 // 避免拉起 echarts：数字卡路径不触达图表实例；图表路径用桩记录 theme / option
 vi.mock("@pureadmin/utils", () => ({
   useDark: () => ({ isDark: { value: state.siteDark } }),
+  useResizeObserver: (_el: unknown, callback: () => void) => {
+    state.resizeObserver = callback;
+  },
   useECharts: (_el: unknown, options?: { theme?: { value?: string } }) => {
     state.initTheme = options?.theme?.value;
     return {
       setOptions: state.setOptionsMock,
-      resize: vi.fn(),
+      resize: state.resizeMock,
       getInstance: () => state.fakeInstance
     };
   }
@@ -116,6 +123,8 @@ beforeEach(() => {
     }
   });
   state.setOptionsMock.mockReset();
+  state.resizeMock.mockReset();
+  state.resizeObserver = null;
   state.fakeInstance = null;
   state.initTheme = undefined;
   state.siteDark = false;
@@ -433,5 +442,30 @@ describe("ChartCard 数据重拉口径（拒绝 deep watch）", () => {
     await wrapper.setProps({ card: { ...card, dataset: "ds-2" } });
     await flushPromises();
     expect(state.executeMock.mock.calls.length).toBe(baseline + 1);
+  });
+});
+
+/**
+ * 容器尺寸变化（侧边栏折叠 / 布局档位切换只改容器宽度，window resize 不触发）：
+ * useECharts 默认只挂 window resize，卡片必须自己按容器尺寸重算，否则图表沿用旧宽。
+ */
+describe("ChartCard 容器尺寸变化", () => {
+  it("图表卡：容器尺寸变化后重算图表", async () => {
+    const wrapper = mountCard(BAR_CARD);
+    await flushPromises();
+    const baseline = state.resizeMock.mock.calls.length;
+
+    state.resizeObserver?.();
+    expect(state.resizeMock.mock.calls.length).toBe(baseline + 1);
+    wrapper.unmount();
+  });
+
+  it("数字 / 指标卡：尺寸变化不触发重算（没有图表实例）", async () => {
+    const wrapper = mountCard(NUMBER_CARD);
+    await flushPromises();
+
+    state.resizeObserver?.();
+    expect(state.resizeMock).not.toHaveBeenCalled();
+    wrapper.unmount();
   });
 });

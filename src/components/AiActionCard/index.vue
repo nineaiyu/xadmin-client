@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import { formatList } from "@/utils/listFormat";
 
 import type { AiActionCardProps } from "./types";
 /**
@@ -14,7 +15,7 @@ defineOptions({
 
 const props = defineProps<AiActionCardProps>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const testidPrefix = computed(() => props.testidPrefix || "ai");
 
@@ -111,13 +112,14 @@ function formatValue(key: string, value: unknown): string {
     return mapped ? t(`chat.${mapped}`) : value;
   }
   if (Array.isArray(value)) {
-    return value
-      .map(item =>
+    return formatList(
+      value.map(item =>
         typeof item === "object" && item !== null
           ? JSON.stringify(maskSensitive(item))
           : String(item)
-      )
-      .join("、");
+      ),
+      locale.value
+    );
   }
   if (value !== null && typeof value === "object") {
     return Object.entries(maskSensitive(value) as Record<string, unknown>)
@@ -171,7 +173,8 @@ async function onExecute() {
     </div>
     <div class="mt-1 flex flex-col gap-0.5">
       <div v-for="row in rows" :key="row.key" class="wrap-break-word">
-        <span class="text-(--el-text-color-secondary)">{{ row.label }}：</span
+        <span class="text-(--el-text-color-secondary)"
+          >{{ row.label }}{{ t("labels.colon") }}</span
         >{{ row.value }}
       </div>
     </div>

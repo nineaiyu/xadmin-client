@@ -13,9 +13,16 @@ const DICT: Record<string, string> = {
   "advancedFilter.lookups.in": "属于",
   "advancedFilter.lookups.isnull": "为空",
   "advancedFilter.true": "是",
-  "advancedFilter.false": "否"
+  "advancedFilter.false": "否",
+  "labels.labelValue": "{label}：{value}"
 };
-const t: SummaryTranslator = key => DICT[key] ?? key;
+const t: SummaryTranslator = (key, named) => {
+  const template = DICT[key] ?? key;
+  if (!named) return template;
+  return template.replace(/\{\s*(\w+)\s*\}/g, (_, name: string) =>
+    String(named[name] ?? "")
+  );
+};
 
 const column = (over: Record<string, unknown>): PageColumn => {
   const prop = String(over.prop ?? "field");
@@ -75,17 +82,34 @@ describe("summarizeConditions（条件快照 → 可读摘要）", () => {
   it("选择型字段回显选项标签与条件词", () => {
     const items = summarizeConditions({ gender__exact: "1" }, columns, t);
     expect(items).toEqual([{ label: "性别", operator: "等于", value: "男" }]);
-    expect(summarizeConditionsText(items)).toBe("性别 等于 男");
+    expect(summarizeConditionsText(items, t)).toBe("性别 等于 男");
   });
 
-  it("多值条件拼接「、」并回显选项标签", () => {
-    const items = summarizeConditions({ roles__in: ["r1", "r2"] }, columns, t);
-    expect(summarizeConditionsText(items)).toBe("角色权限 属于 管理员、审计员");
+  it("多值条件按界面语言拼接（中文为顿号）并回显选项标签", () => {
+    const items = summarizeConditions(
+      { roles__in: ["r1", "r2"] },
+      columns,
+      t,
+      "zh-CN"
+    );
+    expect(summarizeConditionsText(items, t)).toBe(
+      "角色权限 属于 管理员、审计员"
+    );
+    // 英文界面不出现顿号
+    const enItems = summarizeConditions(
+      { roles__in: ["r1", "r2"] },
+      columns,
+      t,
+      "en"
+    );
+    expect(summarizeConditionsText(enItems, t)).toBe(
+      "角色权限 属于 管理员, 审计员"
+    );
   });
 
   it("为空条件回显布尔文案", () => {
     const items = summarizeConditions({ is_active__isnull: false }, columns, t);
-    expect(summarizeConditionsText(items)).toBe("有效 为空 否");
+    expect(summarizeConditionsText(items, t)).toBe("有效 为空 否");
   });
 
   it("普通搜索条件按「字段：值」展示且跳过分页键", () => {
@@ -95,12 +119,12 @@ describe("summarizeConditions（条件快照 → 可读摘要）", () => {
       t
     );
     expect(items).toEqual([{ label: "用户名", value: "admin" }]);
-    expect(summarizeConditionsText(items)).toBe("用户名：admin");
+    expect(summarizeConditionsText(items, t)).toBe("用户名：admin");
   });
 
   it("未在列元数据中的字段回落字段名与原始值", () => {
     const items = summarizeConditions({ legacy__exact: "x" }, columns, t);
-    expect(summarizeConditionsText(items)).toBe("legacy 等于 x");
+    expect(summarizeConditionsText(items, t)).toBe("legacy 等于 x");
   });
 
   it("空条件产出空摘要", () => {

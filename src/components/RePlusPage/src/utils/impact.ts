@@ -15,6 +15,8 @@ import { h } from "vue";
 import type { BaseApi } from "@/api/base";
 import type { useI18n } from "vue-i18n";
 import { useConfirm } from "@/hooks/useConfirm";
+import { currentLocale } from "@/plugins/i18n";
+import { formatList } from "@/utils/listFormat";
 
 type TFunction = ReturnType<typeof useI18n>["t"];
 
@@ -84,8 +86,12 @@ function renderImpact(data: ImpactPayload, t: TFunction) {
             "div",
             { class: "pl-2 text-sm text-[var(--el-text-color-secondary)]" },
             [
-              `${item.label}：${item.count}`,
-              item.samples?.length ? `（${item.samples.join("、")}）` : ""
+              t("impact.item", { label: item.label, count: item.count }),
+              item.samples?.length
+                ? t("impact.samples", {
+                    samples: formatList(item.samples, currentLocale())
+                  })
+                : ""
             ]
           )
         )

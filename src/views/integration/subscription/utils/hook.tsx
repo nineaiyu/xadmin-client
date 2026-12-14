@@ -31,11 +31,21 @@ export function useWebhookSubscription(tableRef: Ref = ref()) {
   // 事件目录是独立权限点：无权限时不拉取，避免每次进页都弹「加载失败」
   const canReadEvents = hasAuth("events:WebhookSubscription");
 
-  const { events, eventLabel } = useSubscriptionEvents({
+  const {
+    events,
+    eventLabel,
+    failed: eventsFailed,
+    reloadEvents
+  } = useSubscriptionEvents({
     t,
     enabled: canReadEvents
   });
-  const { addOrEditOptions } = useSubscriptionFormOptions({ t, events });
+  const { addOrEditOptions } = useSubscriptionFormOptions({
+    t,
+    events,
+    eventsFailed,
+    reloadEvents
+  });
 
   /** 行内启停：乐观更新 + in-flight 去重，成功后刷新列表带回 last_failure 等派生列 */
   const toggling = reactive(new Set<string>());
@@ -94,6 +104,10 @@ export function useWebhookSubscription(tableRef: Ref = ref()) {
     auth,
     addOrEditOptions,
     listColumnsFormat,
-    operationButtonsProps
+    operationButtonsProps,
+    // 事件目录失败态与重试：列表页事件列降级为原始 key 时可由宿主给出重试入口
+    events,
+    eventsFailed,
+    reloadEvents
   };
 }

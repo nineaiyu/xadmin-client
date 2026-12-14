@@ -1,4 +1,5 @@
 import type { FieldLookupNode } from "./types";
+import { formatList } from "@/utils/listFormat";
 
 /** 数据权限试算的模型候选项 */
 export interface TrialModelOption {
@@ -104,7 +105,8 @@ export function buildFieldModelOptions(
 /** 草稿字段 → 展示条目（模型/字段中文名，未命中候选时回退原名） */
 export function buildDraftEntries(
   draftFields: Record<string, string[]>,
-  options: TrialFieldModelOption[]
+  options: TrialFieldModelOption[],
+  locale?: string
 ): TrialDraftEntry[] {
   return Object.keys(draftFields).map(modelLabel => {
     const option = options.find(item => item.value === modelLabel);
@@ -114,7 +116,7 @@ export function buildDraftEntries(
     return {
       model: modelLabel,
       label: option?.label ?? modelLabel,
-      text: labels.join("、")
+      text: formatList(labels, locale)
     };
   });
 }

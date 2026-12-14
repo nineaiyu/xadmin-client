@@ -24,7 +24,7 @@ const props = defineProps<{
   /** 名称预填（副本场景） */
   defaultName?: string;
 }>();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 /** i18n 翻译函数按摘要最小契约收窄（vue-i18n 重载签名在边界对齐） */
 const translate: SummaryTranslator = (key, named) =>
   named ? String(t(key, named)) : String(t(key));
@@ -36,9 +36,12 @@ const isDefault = ref(Boolean(props.row?.is_default));
 const nameError = ref("");
 
 const chips = computed(() =>
-  summarizeConditions(props.conditions, props.columns ?? [], translate).map(
-    item => summarizeConditionsText([item])
-  )
+  summarizeConditions(
+    props.conditions,
+    props.columns ?? [],
+    translate,
+    locale.value
+  ).map(item => summarizeConditionsText([item], translate))
 );
 
 const getPayload = () => {

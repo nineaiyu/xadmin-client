@@ -30,13 +30,20 @@ export function useUserOptions(tableRef: Ref) {
           if (isSuccess(res) && res.data) {
             treeData.value = handleTree(res.data.results);
           } else {
-            message(`${t("results.failed")}，${res.detail}`, { type: "error" });
+            message(t("results.failedWithDetail", { detail: res.detail }), {
+              type: "error"
+            });
           }
         })
         .catch(error =>
-          message(`${t("results.failed")}，${normalizeError(error).detail}`, {
-            type: "error"
-          })
+          message(
+            t("results.failedWithDetail", {
+              detail: normalizeError(error).detail
+            }),
+            {
+              type: "error"
+            }
+          )
         )
         .finally(() => {
           // 在请求真正结束后再关闭加载态（原实现在发起请求后立即置 false）

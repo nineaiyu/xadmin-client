@@ -59,7 +59,9 @@ export async function removeMenuRows({
         .destroy(pks[0] as number, { impact_confirmed: true })
         .catch(normalizeError);
   if (!isSuccess(res)) {
-    message(`${t("results.failed")}，${res.detail}`, { type: "error" });
+    message(t("results.failedWithDetail", { detail: res.detail }), {
+      type: "error"
+    });
     return false;
   }
   const removed = new Set(pks.map(String));
@@ -134,7 +136,9 @@ function applyActiveResult(
   const failures = payload?.failures ?? [];
   if (!succeeded.length) {
     message(
-      `${t("results.failed")}，${t("systemMenu.result.batchFailed", { count: failures.length })}`,
+      t("results.failedWithDetail", {
+        detail: t("systemMenu.result.batchFailed", { count: failures.length })
+      }),
       {
         type: "error"
       }
@@ -186,7 +190,9 @@ export async function setMenuRowsActive({
     .batchUpdate(pks, { is_active: isActive })
     .catch(normalizeError);
   if (!isSuccess(res)) {
-    message(`${t("results.failed")}，${res.detail}`, { type: "error" });
+    message(t("results.failedWithDetail", { detail: res.detail }), {
+      type: "error"
+    });
     return false;
   }
   return applyActiveResult(res, isActive, patchRows, t);

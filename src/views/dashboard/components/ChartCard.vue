@@ -1,9 +1,9 @@
 <script lang="ts" setup>
 import { isSuccess } from "@/api/types";
-import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, watch, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 import ReSkeleton from "@/components/ReSkeleton";
-import { useDark, useECharts } from "@pureadmin/utils";
+import { useDark, useECharts, useResizeObserver } from "@pureadmin/utils";
 import { useChartDrill } from "./useChartDrill";
 import { buildChartSeriesOption } from "./chartSeriesOptions";
 import type { UtilsEChartsOption } from "@pureadmin/utils";
@@ -31,6 +31,11 @@ const props = defineProps<{
   card: DashboardCard;
   /** 刷新信号：父组件自增令牌触发原位重拉（不销毁重建实例）；首拉仍走 onMounted */
   refreshToken?: number;
+  /**
+   * 静默刷新标记（与 refreshToken 同帧下发）：自动刷新 / 轮询置 true——重拉不闪骨架，
+   * 与实时推送帧的免拉直渲同一观感；手动刷新（工具栏按钮）不置，保留加载反馈。
+   */
+  refreshSilent?: boolean;
   /**
    * 强制深色图表：深色主题大屏 / 投屏用，不跟随站点主题。
    * 站点为亮色时也按深色基线渲染，避免深色画布上出现白底黑字的图表。
@@ -82,6 +87,17 @@ const refreshingCount = ref(0);
 const { setOptions, resize, getInstance } = useECharts(chartRef, {
   theme,
   renderer: "svg"
+});
+
+/**
+ * 容器尺寸变化后重算图表：useECharts 默认只挂 window resize，侧边栏折叠 / 布局档位
+ * 切换只改容器宽度（窗口尺寸不变），不重算会让图表沿用旧宽（右侧留白或被裁切）。
+ * 数字/指标卡没有图表实例（图表容器 v-show=false）：跳过，避免懒初始化出 0 尺寸实例。
+ */
+useResizeObserver(rootRef as Ref<HTMLDivElement>, () => {
+  if (props.card.chart_type === "number" || props.card.chart_type === "metric")
+    return;
+  resize();
 });
 
 /** 分类色板：EP 语义色跟随主题（第 6 色为图表专用强调色，集中定义于 chartTheme）；调用时读取 */
@@ -151,8 +167,11 @@ const fetchData = async () => {
       return;
     }
     if (card.chart_type === "metric") {
-      // 指标卡：count = 行总数（复用 execute）；sum/avg = 无分组纯聚合单值
-      if ((card.metric ?? "count") === "count") {
+      // 指标卡：无分组 / 无时间粒度时，count 走 count_only（只读行总数）、sum/avg 走无分组
+      // 纯聚合单值；配置了 group_by / date_trunc（仪表盘卡片或大屏指标卡窗格）时原样透传——
+      // 服务端 WS 推送帧按窗格配置出数，这里硬编码空分组会让「推送」与「HTTP 重拉」两路不一致。
+      const metric = card.metric ?? "count";
+      if (metric === "count" && !card.group_by && !card.date_trunc) {
         const res = await datasetApi.execute<ExecuteResult>(card.dataset, {
           count_only: true,
           filters: activeFilters.value
@@ -166,10 +185,11 @@ const fetchData = async () => {
         return;
       }
       const res = await datasetApi.aggregate<AggregateResult>(card.dataset, {
-        group_by: "",
-        metric: card.metric ?? "count",
+        group_by: card.group_by ?? "",
+        metric,
         value_field: card.value_field,
-        filters: activeFilters.value
+        filters: activeFilters.value,
+        ...(card.date_trunc ? { date_trunc: card.date_trunc } : {})
       });
       if (!fresh()) return;
       if (isSuccess(res)) {
@@ -201,8 +221,13 @@ const fetchData = async () => {
   }
 };
 
-/** 卡片加载（带骨架）：手动刷新 / 令牌刷新 / 首次挂载 / 重试入口 */
-const loadData = () => runWithLoading(fetchData);
+/**
+ * 卡片加载：首次挂载 / 手动刷新 / 重试入口（整卡闪骨架）。
+ * `silent` 只给自动刷新 / 轮询这类无需用户等待的路径——与实时推送帧的免拉直渲
+ * 同一观感，避免每个刷新周期都把卡片闪成骨架。
+ */
+const loadData = (options?: { silent?: boolean }) =>
+  options?.silent ? fetchData() : runWithLoading(fetchData);
 
 /** 最近一次聚合序列（下钻点击时按维度名反查 raw 原始值） */
 const lastSeries = ref<AggregateResult["series"]>([]);
@@ -223,7 +248,11 @@ const renderAggregate = async (result: AggregateResult) => {
     setOptions(buildSeriesOptions(result));
     lastSeries.value = result.series;
     bindDrillClick();
+    return;
   }
+  // 30 帧内仍拿不到非 0 尺寸（容器隐藏 / 布局未落定）：不再静默留白，
+  // 落到与取数失败同一条可读兜底分支（带重试入口），尺寸恢复后点重试即可渲染
+  errorMsg.value = String(t("dashboard.loadFailed"));
 };
 
 /**
@@ -280,10 +309,13 @@ watch(
   () => loadData()
 );
 
-/** 刷新信号：令牌变化即在原实例上重拉数据（手动刷新与自动刷新共用同一入口） */
+/**
+ * 刷新信号：令牌变化即在原实例上重拉数据（手动刷新与自动刷新共用同一入口）。
+ * 静默标记随令牌同帧下发：自动刷新 / 轮询不闪骨架，手动刷新保留加载反馈。
+ */
 watch(
   () => props.refreshToken,
-  () => loadData()
+  () => loadData(props.refreshSilent ? { silent: true } : undefined)
 );
 
 /** 编辑态切换后补挂下钻（编辑期间不派发，退出编辑时实例已在） */
@@ -346,7 +378,7 @@ defineExpose({ loadData, applyData, renderImage, snapshotValue });
       data-testid="chart-card-error"
     >
       <span class="text-xs text-(--el-color-danger)">{{ errorMsg }}</span>
-      <el-button link type="primary" size="small" @click="loadData">
+      <el-button link type="primary" size="small" @click="loadData()">
         {{ t("dashboard.retry") }}
       </el-button>
     </div>

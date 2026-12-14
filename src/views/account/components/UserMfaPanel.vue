@@ -284,7 +284,12 @@ onMounted(loadStatus);
               <div class="flex flex-col gap-1">
                 <ReQrcode :text="bindInfo.uri" :width="160" />
                 <span class="text-xs text-(--el-text-color-secondary)">
-                  {{ $t("mfa.manualEntry") }}：{{ bindInfo.secret }}
+                  {{
+                    $t("labels.labelValue", {
+                      label: $t("mfa.manualEntry"),
+                      value: bindInfo.secret
+                    })
+                  }}
                 </span>
               </div>
             </el-form-item>

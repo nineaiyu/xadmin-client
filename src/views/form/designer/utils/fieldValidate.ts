@@ -33,3 +33,15 @@ export function findFieldError(
   }
   return null;
 }
+
+/** 行内错误的可读提示（与保存兜底同一套词条）：字段表行内即时展示，不必等到保存 */
+export function fieldRowErrorHint(
+  error: FieldRowError,
+  key: string
+): { messageKey: string; params: Record<string, string> } {
+  if (error === "keyInvalid")
+    return { messageKey: "dform.fieldKeyInvalid", params: {} };
+  if (error === "keyDuplicated")
+    return { messageKey: "dform.fieldKeyDuplicated", params: { key } };
+  return { messageKey: "dform.fieldLabelRequired", params: {} };
+}

@@ -46,7 +46,9 @@ export function useMenuRows(api: MenuApi) {
           rawRows.value = res.data.results as Array<Record<string, unknown>>;
         } else {
           loadError.value = String(res.detail ?? t("results.failed"));
-          message(`${t("results.failed")}，${res.detail}`, { type: "error" });
+          message(t("results.failedWithDetail", { detail: res.detail }), {
+            type: "error"
+          });
         }
       })
       .catch(error => {

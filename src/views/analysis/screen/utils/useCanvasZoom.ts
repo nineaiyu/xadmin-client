@@ -28,6 +28,8 @@ export function useCanvasZoom({
   /** 自动适应：true = 跟随视口 / 画幅变化重算 */
   const autoFit = ref(true);
   let observer: ResizeObserver | undefined;
+  /** 当前被观察的视口元素（模式切换会重挂画布板 → 换元素，必须重挂观察） */
+  let observed: HTMLElement | undefined;
 
   function fitToView() {
     const el = viewport.value;
@@ -73,12 +75,20 @@ export function useCanvasZoom({
   const zoomOut = () => setZoom(stepZoom(zoom.value, -1));
 
   const attach = () => {
-    if (!viewport.value || observer) return;
-    observer = new ResizeObserver(() => {
-      if (autoFit.value) fitToView();
-    });
-    observer.observe(viewport.value);
-    fitToView();
+    const el = viewport.value;
+    if (!el) return;
+    // 视口元素被替换（自由 ↔ 栅格来回切换会重挂画布板）：旧观察对象的是已脱离文档的
+    // 节点，不重挂会让「适应窗口」在容器尺寸变化后不再跟随（缩放过期、内容被裁切）
+    if (observed !== el) {
+      observer?.disconnect();
+      observer = new ResizeObserver(() => {
+        if (autoFit.value) fitToView();
+      });
+      observer.observe(el);
+      observed = el;
+    }
+    // 首次挂载即做一次适应；手动选档（autoFit = false）后重挂不覆盖用户选择
+    if (autoFit.value) fitToView();
   };
 
   onMounted(attach);
@@ -87,7 +97,10 @@ export function useCanvasZoom({
   watch(design, () => {
     if (autoFit.value) fitToView();
   });
-  onBeforeUnmount(() => observer?.disconnect());
+  onBeforeUnmount(() => {
+    observer?.disconnect();
+    observed = undefined;
+  });
 
   return {
     zoom,

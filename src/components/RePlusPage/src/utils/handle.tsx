@@ -61,7 +61,9 @@ const handleOperation = (options: operationOptions) => {
         }
       } else {
         if (showFailedMsg) {
-          message(`${t("results.failed")}，${res.detail}`, { type: "error" });
+          message(t("results.failedWithDetail", { detail: res.detail }), {
+            type: "error"
+          });
         }
         if (failed) {
           failed(res as DetailResult);

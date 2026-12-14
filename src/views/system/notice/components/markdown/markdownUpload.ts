@@ -130,7 +130,7 @@ export interface UploadTexts {
 
 /** 上传链路文案（由调用方注入当前语言的 translate，本模块不依赖 i18n）。 */
 export function uploadTexts(
-  translate: (key: string) => string,
+  translate: (key: string, params?: Record<string, unknown>) => string,
   sizeLimit: number
 ): UploadTexts {
   return {
@@ -138,7 +138,8 @@ export function uploadTexts(
     tooLarge: `${translate("systemUploadFile.uploadTip")} ${formatBytes(
       sizeLimit
     )}!`,
-    failed: detail => `${translate("results.failed")}，${detail ?? ""}`,
+    failed: detail =>
+      translate("results.failedWithDetail", { detail: detail ?? "" }),
     uploadFailed: translate("systemNotice.markdownUploadFailed")
   };
 }

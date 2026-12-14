@@ -38,8 +38,9 @@ const form = reactive({
 /**
  * 常见 OpenAI 兼容供应商预设：选一个自动填地址与模型，降低首次配置门槛
  * （api_key 与 Ollama 的容器网络放行仍需用户自行处理，卡面有提示）。
+ * 品牌名按原文展示；「本机」这类说明性文字走词条，随界面语言切换。
  */
-const PROVIDER_PRESETS = [
+const providerPresets = computed(() => [
   {
     key: "deepseek",
     label: "DeepSeek",
@@ -54,16 +55,16 @@ const PROVIDER_PRESETS = [
   },
   {
     key: "ollama",
-    label: "Ollama（本机）",
+    label: t("aiConfig.presetOllamaLocal"),
     base_url: "http://host.docker.internal:11434/v1",
     model: "qwen2.5:7b"
   }
-] as const;
+]);
 
 const provider = ref<string>("deepseek");
 
 const applyPreset = (key: string) => {
-  const preset = PROVIDER_PRESETS.find(item => item.key === key);
+  const preset = providerPresets.value.find(item => item.key === key);
   if (!preset) return;
   form.base_url = preset.base_url;
   form.model = preset.model;
@@ -153,7 +154,7 @@ const submit = async () => {
         @change="value => applyPreset(String(value))"
       >
         <el-radio-button
-          v-for="preset in PROVIDER_PRESETS"
+          v-for="preset in providerPresets"
           :key="preset.key"
           :value="preset.key"
         >

@@ -72,6 +72,10 @@ export function useScreenPageExport(deps: {
         blob,
         `${safeFileName(deps.screenTitle(), "screen")}-page.png`
       );
+    } catch {
+      // 采样 / 合成 / 下载失败：给出可读提示（此前异常逃逸，
+      // 表现为「点了页面截图什么都没发生」）
+      message(t("results.failed"), { type: "warning" });
     } finally {
       exporting.value = false;
     }

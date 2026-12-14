@@ -6,6 +6,7 @@ import { SUBMISSION_STATUS_TAG_TYPE } from "@/views/form/utils/submissionStatus"
 import type { PageTableColumn } from "@/components/RePlusPage";
 import type { FormDataItem, FormField } from "@/api/dataset/dform";
 import type { RecordType } from "plus-pro-components";
+import { currentLocale } from "@/plugins/i18n";
 import { fieldValueText } from "./format";
 
 type TFunction = ReturnType<typeof useI18n>["t"];
@@ -34,6 +35,7 @@ export function useFormDataColumns({
       "span",
       { class: "text-xs" },
       fieldValueText(field, value, {
+        locale: currentLocale(),
         option: (item, raw) => {
           if (!item.dict) return undefined;
           const hit = (dictCache[item.dict] ?? []).find(

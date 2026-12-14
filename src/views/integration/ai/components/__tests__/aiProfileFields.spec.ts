@@ -94,6 +94,9 @@ const FIELD_PLACEHOLDERS: Record<string, string> = {
   model: "deepseek-chat",
   api_key: "OpenAI 兼容密钥，加密存储、不回显"
 };
+const FIELD_CONTROL_PROPS: Record<string, Record<string, unknown>> = {
+  api_key: { type: "password", showPassword: true }
+};
 
 const build = (isEmbedding: boolean) =>
   VISIBLE_FIELDS.map(prop => {
@@ -102,11 +105,13 @@ const build = (isEmbedding: boolean) =>
     if (isEmbedding && HIDDEN_FOR_EMBEDDING.includes(prop)) return null;
     const testId = FIELD_TEST_IDS[prop];
     const placeholder = FIELD_PLACEHOLDERS[prop];
+    const controlProps = FIELD_CONTROL_PROPS[prop];
     const fieldProps: Record<string, unknown> = {
       ...(column.fieldProps ?? {})
     };
     if (testId) fieldProps["data-testid"] = testId;
     if (placeholder) fieldProps.placeholder = placeholder;
+    if (controlProps) Object.assign(fieldProps, controlProps);
     const colProps = HALF_WIDTH_FIELDS.includes(prop)
       ? { xs: 24, sm: 24, md: 12, lg: 12, xl: 12 }
       : { xs: 24, sm: 24 };
@@ -182,5 +187,17 @@ describe("AiProfileFields 列装配", () => {
     // 未登记字段不带 testid / placeholder
     expect(byProp.get("timeout")?.fieldProps).not.toHaveProperty("data-testid");
     expect(byProp.get("timeout")?.fieldProps).not.toHaveProperty("placeholder");
+  });
+
+  it("api_key 走密码框（键入不明文可见，与 MCP 令牌同口径）", () => {
+    const byProp = new Map(
+      build(false).map(column => [column.prop as string, column])
+    );
+    expect(byProp.get("api_key")?.fieldProps).toMatchObject({
+      type: "password",
+      showPassword: true
+    });
+    // 只作用于密钥字段：普通文本列仍是默认输入框
+    expect(byProp.get("model")?.fieldProps).not.toHaveProperty("type");
   });
 });

@@ -30,12 +30,12 @@ vi.mock("@/hooks/useConfirm", () => ({
 vi.mock("@/hooks/useMessageBox", () => ({
   usePrompt: () => mocks.prompt
 }));
-// 表格渲染细节不在本 spec 关注面内：桩掉以隔离注册仪式断言
+// 表格渲染细节不在本 spec 关注面内：桩掉以隔离注册仪式断言（操作列插槽透传一行）
 vi.mock("@/components/ReReadonlyTable", () => ({
   ReReadonlyTable: {
     name: "ReReadonlyTable",
     props: ["columns", "rows"],
-    template: "<div />"
+    template: '<div><slot name="operation" :row="rows[0]" /></div>'
   }
 }));
 
@@ -113,5 +113,66 @@ describe("UserPasskeyPanel 注册仪式 rp 展示名", () => {
       id: "admin.example.com",
       name: "admin.example.com"
     });
+  });
+});
+
+describe("UserPasskeyPanel 列表失败与删除防重", () => {
+  it("列表业务码失败：进入错误态并展示服务端原因", async () => {
+    vi.mocked(passkeyApi.list).mockResolvedValueOnce({
+      code: 1001,
+      detail: "无权访问"
+    } as never);
+    const wrapper = await mountPanel();
+
+    const alert = wrapper.find('[data-testid="passkey-list-error"]');
+    expect(alert.exists()).toBe(true);
+    expect(alert.attributes("title")).toBe("无权访问");
+  });
+
+  it("列表业务码失败且无 detail：回退既有失败词条", async () => {
+    vi.mocked(passkeyApi.list).mockResolvedValueOnce({ code: 1001 } as never);
+    const wrapper = await mountPanel();
+
+    expect(
+      wrapper.find('[data-testid="passkey-list-error"]').attributes("title")
+    ).toBe("passkey.failed");
+  });
+
+  it("删除在途：按钮禁用，重复点击不再发请求", async () => {
+    vi.mocked(passkeyApi.list).mockResolvedValue({
+      code: 1000,
+      data: { results: [{ pk: 5, name: "key" }] }
+    } as never);
+    mocks.confirm.mockResolvedValue(true);
+    let resolveDestroy!: (value: unknown) => void;
+    vi.mocked(passkeyApi.destroy).mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          resolveDestroy = resolve;
+        }) as never
+    );
+    const wrapper = await mountPanel();
+    const deleteButton = wrapper
+      .findAll("button")
+      .find(button => button.text() === "buttons.delete");
+    expect(deleteButton).toBeTruthy();
+
+    await deleteButton!.trigger("click");
+    await flushPromises();
+    expect(passkeyApi.destroy).toHaveBeenCalledWith(5);
+    expect(
+      wrapper
+        .findAll("button")
+        .find(button => button.text() === "buttons.delete")
+        ?.attributes("disabled")
+    ).toBeDefined();
+
+    await deleteButton!.trigger("click");
+    await flushPromises();
+    expect(passkeyApi.destroy).toHaveBeenCalledTimes(1);
+
+    resolveDestroy({ code: 1000, detail: "ok" });
+    await flushPromises();
+    expect(passkeyApi.destroy).toHaveBeenCalledTimes(1);
   });
 });

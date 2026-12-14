@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { FormField } from "@/api/dataset/dform";
-import { canFieldBeRequired, convergeFieldAttributes } from "../fieldConverge";
+import {
+  canFieldBeRequired,
+  carryRequiredMemo,
+  convergeFieldAttributes
+} from "../fieldConverge";
 
 const field = (overrides: Partial<FormField>): FormField => ({
   key: "f1",
@@ -78,6 +82,55 @@ describe("convergeFieldAttributes", () => {
     row.type = "input";
     convergeFieldAttributes(row);
     expect(row.formula).toBeUndefined();
+  });
+
+  it("formula 切回普通控件：恢复切换前的必填（不静默丢配置）", () => {
+    const row = field({ type: "input", required: true });
+    row.type = "formula";
+    convergeFieldAttributes(row);
+    expect(row.required).toBeUndefined();
+
+    row.type = "input";
+    convergeFieldAttributes(row);
+    expect(row.required).toBe(true);
+  });
+
+  it("formula 切回普通控件：用户显式改过的必填以用户值为准", () => {
+    const row = field({ type: "input", required: true });
+    row.type = "formula";
+    convergeFieldAttributes(row);
+
+    // 用户明确关掉必填，再绕一圈公式：恢复的是用户最后设定的值
+    row.type = "input";
+    convergeFieldAttributes(row);
+    row.required = false;
+    row.type = "formula";
+    convergeFieldAttributes(row);
+    row.type = "number";
+    convergeFieldAttributes(row);
+    expect(row.required).toBe(false);
+  });
+
+  it("原本未设置必填的字段：切公式再切回不会被凭空置为必填", () => {
+    const row = field({ type: "input" });
+    row.type = "formula";
+    convergeFieldAttributes(row);
+    row.type = "textarea";
+    convergeFieldAttributes(row);
+    expect(row.required).toBeUndefined();
+  });
+
+  it("必填记忆随属性弹窗回写的新行对象转移", () => {
+    const row = field({ type: "input", required: true });
+    row.type = "formula";
+    convergeFieldAttributes(row);
+
+    // 属性弹窗确认：以副本替换 fields[index]，旧对象的记忆需转移到新对象
+    const next: FormField = { ...row, label: "改名后的字段" };
+    carryRequiredMemo(row, next);
+    next.type = "input";
+    convergeFieldAttributes(next);
+    expect(next.required).toBe(true);
   });
 
   it("table：columns 仅表格控件保留，options 从选项控件切来时清除", () => {

@@ -74,7 +74,9 @@ export function useBatchUpdate(options: {
         tableRef.value?.handleGetData?.();
       },
       onFail: res =>
-        message(`${t("results.failed")}，${res.detail}`, { type: "error" })
+        message(t("results.failedWithDetail", { detail: res.detail }), {
+          type: "error"
+        })
     });
     addDialog({
       title: t("batchUpdate.title", { count: pks.length }),

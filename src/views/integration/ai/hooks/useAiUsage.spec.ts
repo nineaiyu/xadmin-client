@@ -61,6 +61,30 @@ describe("useAiUsage", () => {
     expect(usageMock).toHaveBeenCalledTimes(1);
     expect(usageMock).toHaveBeenCalledWith(7);
     expect(api.usage.value?.total_calls).toBe(12);
+    expect(api.failed.value).toBe(false);
+  });
+
+  it("首次请求失败：失败标记置位且无数据（供面板区分「加载失败」与「无用量」）", async () => {
+    usageMock.mockResolvedValueOnce(null);
+    const { api } = mountHook();
+    await flush();
+
+    expect(api.failed.value).toBe(true);
+    expect(api.usage.value).toBeNull();
+    expect(api.loading.value).toBe(false);
+  });
+
+  it("失败后重试成功：失败标记复位", async () => {
+    usageMock.mockResolvedValueOnce(null);
+    const { api } = mountHook();
+    await flush();
+    expect(api.failed.value).toBe(true);
+
+    usageMock.mockResolvedValueOnce({ code: 1000, data: summary });
+    await api.loadUsage();
+
+    expect(api.failed.value).toBe(false);
+    expect(api.usage.value?.total_calls).toBe(12);
   });
 
   it("显式周期入参透传（30 天）", async () => {
@@ -87,6 +111,8 @@ describe("useAiUsage", () => {
     usageMock.mockResolvedValue(null);
     await api.loadUsage();
     expect(api.usage.value).not.toBeNull();
+    // 保留旧数据的同时仍标记失败：面板据此给出可重试的提示，而非静默停留在旧值
+    expect(api.failed.value).toBe(true);
   });
 
   it("切换周期失败清空，避免旧周期数据挂在新周期标题下", async () => {
@@ -106,6 +132,34 @@ describe("useAiUsage", () => {
     expect(api.loading.value).toBe(true);
     resolve({ code: 1000, data: summary });
     await flush();
+    expect(api.loading.value).toBe(false);
+  });
+
+  it("快速切换周期：迟到的旧周期响应不覆盖新周期数据", async () => {
+    const { api } = mountHook();
+    await flush();
+
+    let resolveSlow: (value: unknown) => void = () => undefined;
+    usageMock.mockReturnValueOnce(
+      new Promise(r => {
+        resolveSlow = r;
+      })
+    );
+    void api.loadUsageWithDays(30); // 30 天请求挂起
+    await flush();
+
+    const latest = { ...summary, days: 7, total_calls: 7 };
+    usageMock.mockResolvedValueOnce({ code: 1000, data: latest });
+    await api.loadUsageWithDays(7);
+
+    resolveSlow({
+      code: 1000,
+      data: { ...summary, days: 30, total_calls: 30 }
+    });
+    await flush();
+
+    expect(api.usageDays.value).toBe(7);
+    expect(api.usage.value?.total_calls).toBe(7);
     expect(api.loading.value).toBe(false);
   });
 });

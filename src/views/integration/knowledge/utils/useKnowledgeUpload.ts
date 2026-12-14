@@ -63,7 +63,7 @@ export function useKnowledgeUpload({
         afterUpload?.();
       },
       onFail: res =>
-        message(`${t("results.failed")}，${String(res.detail)}`, {
+        message(t("results.failedWithDetail", { detail: String(res.detail) }), {
           type: "error"
         })
     });

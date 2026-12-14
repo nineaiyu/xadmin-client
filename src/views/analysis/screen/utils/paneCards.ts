@@ -3,10 +3,12 @@ import type { DashboardCard } from "@/api/dataset/datasets";
 import type { ScreenLayoutPane } from "@/api/dataset/analysis";
 import type { ExportedImage } from "@/utils/imageExport";
 import type { CollectedTile } from "./screenExportFiles";
+import { collectHandle } from "./handleRefs";
 
 /** ChartCard 组件句柄：loadData 刷新 + applyData 帧注入 + renderImage 图片导出 + snapshotValue 快照文本 */
 type CardHandle = {
-  loadData?: () => void;
+  /** silent=true 时不闪骨架（定时 / 远程刷新路径；设计器手动刷新不传） */
+  loadData?: (_options?: { silent?: boolean }) => void;
   applyData?: (_entry: {
     kind?: string;
     data?: unknown;
@@ -35,21 +37,23 @@ export function usePaneCards(deps: {
   paneTitle: ComputedRef<string>;
 }) {
   const cardRefs = ref<Record<string, CardHandle | undefined>>({});
-  const setCardRef = (cardId: string) => (el: unknown) => {
-    const handle = el as CardHandle | null;
-    if (handle) cardRefs.value[cardId] = handle;
-  };
+  // 卡列表变化 / 卸载时模板 ref 以 null 回调：删除失效句柄（口径见 collectHandle）
+  const setCardRef = (cardId: string) => collectHandle(cardRefs, cardId);
 
   const metricCard = computed<DashboardCard | null>(() => {
     const pane = deps.pane.value;
     if (pane.type !== "metric" || !pane.dataset) return null;
+    // 窗格保存的分组 / 时间桶原样透传（服务端 WS 推送按其出数）；未配置时保持无分组单值
+    const grouping = pane as Partial<DashboardCard>;
     return {
       id: pane.pk,
       dataset: pane.dataset,
       title: deps.paneTitle.value || "",
       chart_type: "metric",
       metric: pane.metric ?? "count",
-      value_field: pane.value_field ?? ""
+      value_field: pane.value_field ?? "",
+      group_by: grouping.group_by,
+      date_trunc: grouping.date_trunc
     };
   });
 
@@ -61,9 +65,11 @@ export function usePaneCards(deps: {
       : (deps.cards.value ?? [])
   );
 
-  /** 定时刷新可见卡片（投屏 refresh / 设计器「刷新数据」） */
-  const refresh = () => {
-    for (const card of innerCards.value) cardRefs.value[card.id]?.loadData?.();
+  /** 刷新可见卡片：silent=true 不闪骨架（轮询 / 远程刷新），设计器手动刷新保留加载反馈 */
+  const refresh = (silent = false) => {
+    const options = silent ? { silent: true } : undefined;
+    for (const card of innerCards.value)
+      cardRefs.value[card.id]?.loadData?.(options);
   };
 
   /** 注入单卡数据帧（screen_data 推送通道）：窗格持有该卡时渲染并返回 true */

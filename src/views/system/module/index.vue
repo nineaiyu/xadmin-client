@@ -106,7 +106,7 @@ const moduleColumns = computed<ReadonlyColumn[]>(() => [
       <el-card v-loading="loading" shadow="never" class="mb-6">
         <div class="flex flex-wrap items-center gap-4">
           <div class="text-base font-semibold">
-            {{ t("systemModule.currentPreset") }}：
+            {{ t("systemModule.currentPreset") }}{{ t("labels.colon") }}
             <el-tag size="small" type="info" effect="dark">{{
               data?.preset
             }}</el-tag>
@@ -137,15 +137,15 @@ const moduleColumns = computed<ReadonlyColumn[]>(() => [
           class="mt-3 text-sm text-(--el-text-color-regular)"
           data-testid="module-baseline"
         >
-          {{ t("systemModule.baseline") }}：{{ baselineText }}
+          {{ t("systemModule.baseline") }}{{ t("labels.colon")
+          }}{{ baselineText }}
         </div>
         <div
           v-if="data?.disabled.length"
           class="mt-3 text-sm text-(--el-text-color-regular)"
         >
-          {{ t("systemModule.disabledModules") }}：{{
-            data.disabled.join(", ")
-          }}
+          {{ t("systemModule.disabledModules") }}{{ t("labels.colon")
+          }}{{ data.disabled.join(", ") }}
         </div>
         <el-alert
           v-if="data?.pending"
@@ -158,7 +158,10 @@ const moduleColumns = computed<ReadonlyColumn[]>(() => [
         >
           <div class="text-sm">{{ t("systemModule.pendingTip") }}</div>
           <div class="mt-2 flex flex-wrap items-center gap-2">
-            <span class="text-sm">{{ t("systemModule.desiredPreset") }}：</span>
+            <span class="text-sm"
+              >{{ t("systemModule.desiredPreset")
+              }}{{ t("labels.colon") }}</span
+            >
             <el-tag size="small" type="info" effect="plain">{{
               data.desired.preset
             }}</el-tag>
@@ -168,7 +171,9 @@ const moduleColumns = computed<ReadonlyColumn[]>(() => [
               </el-tag>
             </template>
             <template v-if="data.diff.enable.length">
-              <span class="text-sm">{{ t("systemModule.diffEnable") }}：</span>
+              <span class="text-sm"
+                >{{ t("systemModule.diffEnable") }}{{ t("labels.colon") }}</span
+              >
               <el-tag
                 v-for="id in data.diff.enable"
                 :key="`enable-${id}`"
@@ -180,7 +185,10 @@ const moduleColumns = computed<ReadonlyColumn[]>(() => [
               </el-tag>
             </template>
             <template v-if="data.diff.disable.length">
-              <span class="text-sm">{{ t("systemModule.diffDisable") }}：</span>
+              <span class="text-sm"
+                >{{ t("systemModule.diffDisable")
+                }}{{ t("labels.colon") }}</span
+              >
               <el-tag
                 v-for="id in data.diff.disable"
                 :key="`disable-${id}`"
@@ -194,7 +202,8 @@ const moduleColumns = computed<ReadonlyColumn[]>(() => [
           </div>
           <div class="mt-2 flex flex-wrap items-center gap-2">
             <span class="text-sm"
-              >{{ t("systemModule.restartCommand") }}：</span
+              >{{ t("systemModule.restartCommand")
+              }}{{ t("labels.colon") }}</span
             >
             <el-tag
               size="small"
@@ -244,7 +253,7 @@ const moduleColumns = computed<ReadonlyColumn[]>(() => [
         </template>
         <div class="mb-3 flex flex-wrap items-center gap-3">
           <span class="text-sm text-(--el-text-color-regular)"
-            >{{ t("systemModule.selectPreset") }}：</span
+            >{{ t("systemModule.selectPreset") }}{{ t("labels.colon") }}</span
           >
           <el-radio-group
             :model-value="draftPreset"

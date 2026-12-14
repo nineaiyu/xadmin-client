@@ -14,6 +14,7 @@ import {
   type LookupFieldFacet
 } from "./advancedFilter";
 import type { PageColumn } from "./types";
+import { formatList } from "@/utils/listFormat";
 
 /** i18n 翻译函数的最小契约（与 vue-i18n 的 t 兼容） */
 export type SummaryTranslator = (
@@ -51,13 +52,14 @@ function displayValue(
 function displayAny(
   facet: LookupFieldFacet | undefined,
   value: unknown,
-  t: SummaryTranslator
+  t: SummaryTranslator,
+  locale?: string
 ): string {
   if (Array.isArray(value)) {
-    return value
-      .map(item => displayValue(facet, item, t))
-      .filter(Boolean)
-      .join("、");
+    return formatList(
+      value.map(item => displayValue(facet, item, t)).filter(Boolean),
+      locale
+    );
   }
   if (value !== null && typeof value === "object") {
     const text = JSON.stringify(value);
@@ -74,7 +76,8 @@ function displayAny(
 export function summarizeConditions(
   conditions: Record<string, unknown> | undefined,
   columns: PageColumn[],
-  t: SummaryTranslator
+  t: SummaryTranslator,
+  locale?: string
 ): ConditionSummaryItem[] {
   const fields = buildLookupFields(columns);
   const parsed = parseLookupConditions(conditions, fields);
@@ -96,10 +99,12 @@ export function summarizeConditions(
       return {
         label: facet?.label ?? row.field,
         operator,
-        value: collectLookupValues(row)
-          .map(item => displayValue(facet, item, t))
-          .filter(Boolean)
-          .join("、")
+        value: formatList(
+          collectLookupValues(row)
+            .map(item => displayValue(facet, item, t))
+            .filter(Boolean),
+          locale
+        )
       };
     }
     return {
@@ -115,20 +120,30 @@ export function summarizeConditions(
     const lookup = separator > 0 ? key.slice(separator + 2) : "";
     if ((LOOKUP_OPTIONS as readonly string[]).includes(lookup)) return;
     const facet = findLookupField(all, key);
-    const text = displayAny(facet, value, t);
+    const text = displayAny(facet, value, t, locale);
     if (!text) return;
     items.push({ label: facet?.label ?? key, value: text });
   });
   return items;
 }
 
-/** 摘要条目 → 单行文本（列表项的第二行展示） */
-export function summarizeConditionsText(items: ConditionSummaryItem[]): string {
+/**
+ * 摘要条目 → 单行文本（列表项的第二行展示）。
+ *
+ * 无条件词的条件用 `labels.labelValue` 拼接：中文「字段：值」、英文「Field: value」；
+ * 未注入翻译函数时回落 ASCII 冒号（纯逻辑单测口径）。
+ */
+export function summarizeConditionsText(
+  items: ConditionSummaryItem[],
+  t?: SummaryTranslator
+): string {
   return items
     .map(item =>
       item.operator
         ? `${item.label} ${item.operator}${item.value ? ` ${item.value}` : ""}`
-        : `${item.label}：${item.value}`
+        : t
+          ? t("labels.labelValue", { label: item.label, value: item.value })
+          : `${item.label}: ${item.value}`
     )
     .join(" · ");
 }

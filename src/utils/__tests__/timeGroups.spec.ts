@@ -69,4 +69,44 @@ describe("groupByTime", () => {
     );
     expect(rows.filter(row => row.type === "divider")).toHaveLength(2);
   });
+
+  it("非法 created_time 不产生空文案的时间分隔", () => {
+    const rows = groupByTime<Row>(
+      [
+        { id: 1, created_time: "" },
+        { id: 2, created_time: "not-a-date" },
+        { id: 3, created_time: "1970-01-01T00:00:00Z" }
+      ],
+      "昨天"
+    );
+    expect(rows.some(row => row.type === "divider")).toBe(false);
+    expect(rows.map(row => row.type)).toEqual([
+      "message",
+      "message",
+      "message"
+    ]);
+  });
+
+  it("非法时间不打断前后两次有效时间的分组", () => {
+    const base = Date.now();
+    const rows = groupByTime<Row>(
+      [
+        { id: 1, created_time: new Date(base).toISOString() },
+        { id: 2, created_time: "invalid" },
+        {
+          id: 3,
+          created_time: new Date(base + TIME_GROUP_GAP / 2).toISOString()
+        }
+      ],
+      "昨天"
+    );
+    // 首条有效时间插一次分隔；中间非法消息既不加分隔也不重置分组
+    expect(rows.filter(row => row.type === "divider")).toHaveLength(1);
+    expect(rows.map(row => row.type)).toEqual([
+      "divider",
+      "message",
+      "message",
+      "message"
+    ]);
+  });
 });

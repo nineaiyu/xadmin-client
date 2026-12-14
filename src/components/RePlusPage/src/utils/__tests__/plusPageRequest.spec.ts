@@ -319,7 +319,7 @@ describe("createPageRequest 失败态", () => {
     await flush();
 
     expect(ctx.loadError.value).toBe("quota exceeded");
-    expect(message).toHaveBeenCalledWith("results.failed，quota exceeded", {
+    expect(message).toHaveBeenCalledWith("results.failedWithDetail", {
       type: "error"
     });
     expect(ctx.emit).toHaveBeenCalledTimes(1);
@@ -330,7 +330,7 @@ describe("createPageRequest 失败态", () => {
     await flush();
 
     expect(ctx.loadError.value).toBe("results.failed");
-    expect(message).toHaveBeenLastCalledWith("results.failed，undefined", {
+    expect(message).toHaveBeenLastCalledWith("results.failedWithDetail", {
       type: "error"
     });
   });

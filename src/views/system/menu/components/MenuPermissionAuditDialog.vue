@@ -148,7 +148,9 @@ const fetchAudit = async () => {
       result.value = res.data ?? null;
     } else {
       result.value = null;
-      message(`${t("results.failed")}，${res.detail}`, { type: "error" });
+      message(t("results.failedWithDetail", { detail: res.detail }), {
+        type: "error"
+      });
     }
   } catch (error) {
     result.value = null;

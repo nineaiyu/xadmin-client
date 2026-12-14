@@ -74,3 +74,34 @@ describe("仪表盘折线卡日期字段校验", () => {
     });
   });
 });
+
+/**
+ * 回写口径：卡片草稿要与「已保存布局」逐字段可比（编辑态 dirty 按 JSON 对比）。
+ * 原卡片没有 height / allowed_roles 时，表单补的默认值回写会被误判成用户改动。
+ */
+describe("仪表盘卡片草稿回写", () => {
+  it("原卡片缺 height / allowed_roles：回写不补默认键", async () => {
+    const wrapper = mountForm(dataset("created_time"));
+    await flushPromises();
+
+    const payload = wrapper.vm.getPayload();
+    expect(payload).not.toBeNull();
+    expect(payload).not.toHaveProperty("height");
+    expect(payload).not.toHaveProperty("allowed_roles");
+  });
+
+  it("已配置高度 / 角色：照常回写（含清空角色的显式改动）", async () => {
+    const wrapper = shallowMount(CardForm, {
+      props: {
+        card: { ...card, height: 320, allowed_roles: ["admin"] },
+        datasets: [dataset("created_time")]
+      }
+    });
+    await flushPromises();
+
+    expect(wrapper.vm.getPayload()).toMatchObject({
+      height: 320,
+      allowed_roles: ["admin"]
+    });
+  });
+});

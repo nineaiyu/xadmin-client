@@ -15,7 +15,8 @@ import { useAiUsage } from "../hooks/useAiUsage";
  * - 统计卡对齐 ApprovalStats 范式（el-statistic + grid 等分，数字滚动）；
  * - 日趋势图表懒加载（echarts 与 ChartLine 均按需，同 welcome 页图表形态）；
  * - 延迟 P95 抽样不足时显式提示（小样本分位数误导），均值照常给出；
- * - 无用量数据（总调用 0）整体降级为 empty，不用空统计卡撑场。
+ * - 无用量数据（总调用 0）整体降级为 empty，不用空统计卡撑场；
+ * - 请求失败与「真的没有用量」分成两态：失败给错误提示 + 重试，不伪装成空数据。
  */
 defineOptions({
   name: "AiObservabilityPanel"
@@ -28,7 +29,8 @@ const props = defineProps<{
 
 const { t } = useI18n();
 
-const { usage, loading, usageDays, loadUsageWithDays } = useAiUsage(props.days);
+const { usage, loading, failed, usageDays, loadUsage, loadUsageWithDays } =
+  useAiUsage(props.days);
 
 // echarts 与图表组件都按需懒加载（与 plugins/echarts 的异步形态一致）
 const echartsReady = ref(false);
@@ -43,6 +45,15 @@ onMounted(async () => {
 });
 
 const hasUsageData = computed(() => (usage.value?.total_calls ?? 0) > 0);
+
+/**
+ * 面板三态：失败（且无任何已渲染数据）/ 无用量 / 就绪。
+ * 失败态优先于空态——否则请求失败会显示「暂无用量数据」，把故障说成没有调用。
+ */
+const panelState = computed<"ready" | "empty" | "error">(() => {
+  if (failed.value && !hasUsageData.value) return "error";
+  return hasUsageData.value ? "ready" : "empty";
+});
 
 const statCards = computed<StatItem[]>(() => {
   const data = usage.value;
@@ -149,9 +160,22 @@ const dimensionPercent = (
       </el-radio-group>
     </div>
 
-    <ReStateContainer :state="hasUsageData ? 'ready' : 'empty'">
+    <ReStateContainer :state="panelState">
       <template #empty>
         <ReEmpty :description="t('aiConfig.dashboardEmpty')" />
+      </template>
+      <template #error>
+        <el-alert
+          type="error"
+          :closable="false"
+          show-icon
+          :title="t('reState.error')"
+          data-testid="ai-usage-error"
+        >
+          <el-button link type="primary" size="small" @click="loadUsage">
+            {{ t("aiConfig.retry") }}
+          </el-button>
+        </el-alert>
       </template>
       <template v-if="hasUsageData">
         <!-- 统计卡等分（el-statistic + grid，对齐 ApprovalStats；窄屏 2 列回退） -->

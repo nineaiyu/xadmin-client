@@ -37,6 +37,8 @@ function setSize(el: HTMLElement, scrollHeight: number, clientHeight: number) {
 describe("dom 工具", () => {
   afterEach(() => {
     document.body.innerHTML = "";
+    document.body.removeAttribute("style");
+    document.documentElement.removeAttribute("style");
     Reflect.deleteProperty(document.documentElement, "scrollHeight");
   });
 
@@ -93,6 +95,14 @@ describe("dom 工具", () => {
     el.style.overflowY = "hidden";
     setSize(el, 200, 100);
     expect(needsScrollbar(el)).toBe(false);
+
+    // clip 与 hidden 同义：内容被裁切且不产生滚动条
+    el.style.overflowY = "clip";
+    expect(needsScrollbar(el)).toBe(false);
+
+    // auto / scroll 才可能出滚动条
+    el.style.overflowY = "auto";
+    expect(needsScrollbar(el)).toBe(true);
   });
 
   it("needsScrollbar：无目标时比较文档与视口高度", () => {
@@ -102,5 +112,29 @@ describe("dom 工具", () => {
       value: 100000
     });
     expect(needsScrollbar()).toBe(true);
+  });
+
+  it("needsScrollbar：body 溢出被隐藏时文档不出滚动条", () => {
+    Object.defineProperty(document.documentElement, "scrollHeight", {
+      configurable: true,
+      value: 100000
+    });
+    document.body.style.overflowY = "hidden";
+    expect(needsScrollbar()).toBe(false);
+
+    document.body.style.overflowY = "clip";
+    expect(needsScrollbar()).toBe(false);
+
+    document.body.style.overflowY = "auto";
+    expect(needsScrollbar()).toBe(true);
+  });
+
+  it("needsScrollbar：html 自身溢出隐藏时优先于 body 判定", () => {
+    Object.defineProperty(document.documentElement, "scrollHeight", {
+      configurable: true,
+      value: 100000
+    });
+    document.documentElement.style.overflowY = "hidden";
+    expect(needsScrollbar()).toBe(false);
   });
 });

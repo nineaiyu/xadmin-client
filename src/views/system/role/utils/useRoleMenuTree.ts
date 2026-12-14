@@ -41,7 +41,9 @@ export function useRoleMenuTree() {
         if (!isSuccess(res)) {
           // 业务失败（权限不足/服务异常）也要给出反馈，否则用户只看到空树
           menuError.value = true;
-          message(`${t("results.failed")}，${res.detail}`, { type: "error" });
+          message(t("results.failedWithDetail", { detail: res.detail }), {
+            type: "error"
+          });
           return;
         }
         // 菜单树先行回填：字段权限缺失或字段接口失败时只损失注入的
@@ -65,9 +67,12 @@ export function useRoleMenuTree() {
                 injectFieldNodes(tree, fieldLookupsData.value);
               } else {
                 fieldError.value = true;
-                message(`${t("results.failed")}，${result.detail}`, {
-                  type: "error"
-                });
+                message(
+                  t("results.failedWithDetail", { detail: result.detail }),
+                  {
+                    type: "error"
+                  }
+                );
               }
             })
             .catch(() => {

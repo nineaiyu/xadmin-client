@@ -34,7 +34,9 @@ export function createMenuNodeSaver({
   ): Promise<boolean> => {
     const res = await saveNode(model, isAdd).catch(normalizeError);
     if (!isSuccess(res)) {
-      message(`${t("results.failed")}，${res.detail}`, { type: "error" });
+      message(t("results.failedWithDetail", { detail: res.detail }), {
+        type: "error"
+      });
       return false;
     }
     // 停用目录时可选「连同子级一起停用」：主保存成功后批量落库子树

@@ -692,6 +692,7 @@ E2E_PARALLEL=4 E2E_PLAN_ONLY=1 node scripts/e2e-parallel.mjs  # 核对各片负�
 
 | 页签/面板迁移后 **E2E 入口定位未同步**：Passkey 面板从「设置 → 安全」页迁入「账户设置」侧栏后，`passkey.e2e.ts` 仍按旧页 `.el-tabs--border-card` 定位页签 → 稳定失败（**先查 UI 结构改动，别当 flaky 重跑**） | 用例改按新入口：`goto("/#/account-settings")` + 侧栏 `.el-menu-item`「Passkey 凭据」；页面结构重构后全仓 grep 受影响定位（同批复核 8 个账户设置相关 spec 全绿） |
 | `ai-action.e2e.ts` 的「结果表渲染（dashboard.overview）」在**双浏览器**跑批下 webkit 稳定失败（chromium 通过；两者各自单浏览器跑均通过）：API 全 200、`action/execute` 返回 1000 且数据完整、无 console 错误——`ai-result-table` 的 `.last()` 命中的是前序用例留下的历史表（本次执行的结果表未渲染，表内无「用户数量」）。**基线对照证实为既有渲染竞态**（HEAD 后端 + 同前端跑同批数据同样 1 failed / 13 passed，2026-09-29） | 定位口径：`ai-result-table` 断言须以「本 run 唯一文本 / 计数基线 +1」收敛（同聊天历史卡片教训），不要用裸 `.last()`；修复前该例在双浏览器跑批下的失败按既有 flaky 处理（隔离单浏览器复跑绿），不要归因为后端改动；**2026-09-30 已按该口径修复**（轮询「含目标行的结果表出现」后重新定位断言） |
+| `Intl.ListFormat` 窄式枚举的中文分隔符**跨引擎不一致**（V8 输出「华东、上海」，JavaScriptCore 输出「华东和上海」）→ 同一份前端代码在 webkit 与 chromium 渲染不同文案，`dform` 的级联摘要断言在 webkit 稳定失败（单测在 Node/V8 下无法暴露） | 列表文案统一走 `formatList`（按语言前缀确定性取分隔符，不依赖引擎 ICU），并在 `listFormat.spec.ts` 守护「Intl 输出变化不得改变分隔符」；跨引擎文案断言优先由双浏览器 E2E 兜底 |
 
 > 上面两条为 2026-09-27 表单设计器升级（ADR-064）实战记录；向量化用例（ADR-065）依赖桩 LLM 的 `/v1/embeddings`，新增档案类用例请自清理以免影响其它 spec 的检索口径。
 > | 移动端抽屉遮罩点击：`.app-mask` 覆盖整屏，`click()` 默认点元素中心（195px 处）会落在 210px 宽的抽屉上被拦截 | 遮罩用坐标点空白区：`locator(".app-mask").click({ position: { x: 300, y: 300 } })`；开合断言用 `boundingBox().x`（关 `< 0` / 开 `≥ 0`）而非 `toBeInViewport`（贴边元素判定有歧义） |

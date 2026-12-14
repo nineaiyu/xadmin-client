@@ -79,7 +79,9 @@ export function useRiskDialogs({
         }
       },
       onFail: res =>
-        message(`${t("results.failed")}，${res.detail}`, { type: "error" })
+        message(t("results.failedWithDetail", { detail: res.detail }), {
+          type: "error"
+        })
     });
     addDialog({
       title: t("accountRisk.handleTitle", { count: pks.length }),

@@ -54,13 +54,17 @@ export function clearVisitHistory() {
 }
 
 /**
- * 上一个访问过、且不在 `exclude`（已关闭 / 已不存在的页签）中的路径。
- * 从栈顶向下查找，找不到返回空串（调用方回落到默认落点）。
+ * 历史中最近访问过、且属于给定候选集合的路径（找不到返回空串）。
+ *
+ * 关闭页签的落点判定用它：候选是「当前仍在页签栏里」的页面路径，从栈顶向下
+ * 取第一条命中——已被关闭的页签与未开页签的访问记录天然被排除。
  */
-export function previousVisitHistory(exclude: readonly string[] = []): string {
+export function latestVisitedAmong(candidates: readonly string[]): string {
+  if (!candidates.length) return "";
+  const allowed = new Set(candidates);
   const list = read();
   for (let index = list.length - 1; index >= 0; index -= 1) {
-    if (!exclude.includes(list[index])) return list[index];
+    if (allowed.has(list[index])) return list[index];
   }
   return "";
 }

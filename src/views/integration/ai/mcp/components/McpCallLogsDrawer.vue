@@ -6,6 +6,7 @@ import DataTable from "@/components/DataTable";
 import { message } from "@/utils/message";
 import { isSuccess } from "@/api/types";
 import { normalizeError } from "@/utils/apiError";
+import { createRequestSeqGuard } from "@/utils/requestSeq";
 import {
   mcpCallLogApi,
   type McpCallLogItem,
@@ -30,12 +31,15 @@ const page = ref(1);
 const pageSize = 20;
 /** 结果过滤：all / ok / failed */
 const outcome = ref<"all" | "ok" | "failed">("all");
+/** 请求序号：快速切换过滤 / 翻页时只采纳最新一次响应（旧响应会盖掉当前筛选结果） */
+const loadSeq = createRequestSeqGuard();
 
 const channelText = (channel: string) =>
   channel === "mcp_tool" ? t("mcp.logChannelAi") : t("mcp.logChannelAdmin");
 
 const load = async () => {
   if (!props.server) return;
+  const ticket = loadSeq.start();
   loading.value = true;
   try {
     // 异常归一为信封：403 / 网络错误必须显式提示，否则会被读成「0 条记录」
@@ -49,6 +53,7 @@ const load = async () => {
         ...(outcome.value === "all" ? {} : { ok: outcome.value === "ok" })
       })
       .catch(normalizeError);
+    if (!loadSeq.isLatest(ticket)) return;
     if (!isSuccess(res)) {
       rows.value = [];
       total.value = 0;
@@ -58,7 +63,7 @@ const load = async () => {
     rows.value = res.data?.results ?? [];
     total.value = res.data?.total ?? 0;
   } finally {
-    loading.value = false;
+    if (loadSeq.isLatest(ticket)) loading.value = false;
   }
 };
 

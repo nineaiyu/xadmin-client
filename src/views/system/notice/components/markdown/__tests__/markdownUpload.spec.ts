@@ -20,6 +20,10 @@ function makeFile(name: string, size: number, type = "text/plain") {
   return new File([new Uint8Array(size)], name, { type });
 }
 
+/** 与真实 t 同构的替身：带插值时把参数拼进文案（否则测不出 detail 是否真的拼上） */
+const translate = (key: string, params?: Record<string, unknown>) =>
+  params ? `${key}:${JSON.stringify(params)}` : key;
+
 function makeDragEvent(files: File[] = [], types: string[] = ["Files"]) {
   const event: DragEventLike = { dataTransfer: { files, types } };
   return event;
@@ -52,7 +56,7 @@ function makeDeps(overrides: Partial<UploadRunnerDeps> = {}) {
     upload,
     insert,
     notify,
-    texts: uploadTexts(key => key, DEFAULT_UPLOAD_SIZE),
+    texts: uploadTexts(translate, DEFAULT_UPLOAD_SIZE),
     onStart,
     onDone,
     ...overrides
@@ -159,11 +163,12 @@ describe("createDropState", () => {
 
 describe("uploadTexts", () => {
   it("超大提示带可读的体积上限，失败提示拼接后端 detail", () => {
-    const texts = uploadTexts(key => key, 1024);
+    // 与真实 t 同构：带插值时把参数拼进文案（否则测不出 detail 是否真的拼上）
+    const texts = uploadTexts(translate, 1024);
     expect(texts.tooLarge).toContain("systemUploadFile.uploadTip");
     expect(texts.tooLarge).toContain("KB");
     expect(texts.failed("backend detail")).toContain("backend detail");
-    expect(texts.failed()).toContain("results.failed");
+    expect(texts.failed()).toContain("results.failedWithDetail");
   });
 });
 

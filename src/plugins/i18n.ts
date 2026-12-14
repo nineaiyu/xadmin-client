@@ -190,6 +190,11 @@ if (typeof localeRef !== "string") {
   });
 }
 
+/** 当前界面语言标记（utils / 事件回调内无组件上下文时取值用，如列表连接符口径） */
+export function currentLocale(): string {
+  return typeof localeRef === "string" ? localeRef : String(localeRef.value);
+}
+
 export function useI18n(app: App) {
   app.use(i18n);
 }

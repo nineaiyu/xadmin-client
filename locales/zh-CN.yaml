@@ -1347,6 +1347,8 @@ menus:
 impact:
   title: 影响面预览
   affected: 该操作会影响以下关联数据
+  item: "{label}：{count}"
+  samples: "（{samples}）"
   confirmDelete: 确认删除
   preflightUnavailableTitle: 无法预检影响面
   preflightUnavailable: 当前角色没有该资源的影响面预检权限（impact:*），无法确认是否仍有关联数据。
@@ -1693,6 +1695,7 @@ systemApprovalInstance:
   addSignRequired: 请输入要加签的用户名
   addSignPlaceholder: 用户名，多个用逗号分隔
   commentPlaceholder: 审批意见（选填）
+  commentRequired: 请先输入评论内容
   batchApprove: 批量通过
   batchReject: 批量驳回
   batchApproveConfirm: 确定批量通过选中的申请吗？
@@ -2199,6 +2202,7 @@ permissionPreview:
   deptChain: 部门链授权
   relation_self: 本部门
   relation_ancestor: 上级部门
+  deptChainTitle: "{name}（{relation}，{count}）"
   noGrant: 无任何数据权限授权，默认不可见
   noGrantAtLevel: 该部门层无授权
   dataDisabled: 数据权限未启用，过滤不生效
@@ -4445,6 +4449,7 @@ aiConfig:
   goProfiles: 前往配置档案
   quickStartTitle: 快速开始
   quickStartProvider: 服务商
+  presetOllamaLocal: Ollama（本机）
   ollamaHint: 本机 Ollama 需容器可访问宿主机地址（在 OUTBOUND_ALLOWED_HOSTS 登记 host.docker.internal）
   quickStartBadge: 首次配置
   quickStartDesc: 还没有配置档案。填写兼容 OpenAI 协议的接口地址、API Key 与模型即可创建并激活对话档案，立即启用文档问答；NL 查数与指令执行可稍后在档案中按用途补充。

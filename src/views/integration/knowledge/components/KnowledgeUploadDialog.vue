@@ -81,9 +81,13 @@ async function fileToPayload(file: File): Promise<UploadPayload | null> {
   );
   if (extension in BINARY_TYPES) {
     if (file.size > MAX_BINARY_BYTES) {
-      message(`${file.name}：${t("aiKnowledge.binaryTooLarge")}`, {
-        type: "warning"
-      });
+      message(
+        t("labels.labelValue", {
+          label: file.name,
+          value: t("aiKnowledge.binaryTooLarge")
+        }),
+        { type: "warning" }
+      );
       return null;
     }
     return {
@@ -94,7 +98,13 @@ async function fileToPayload(file: File): Promise<UploadPayload | null> {
   }
   const text = await readAsText(file);
   if (text.length > MAX_CONTENT) {
-    message(`${file.name}：${t("aiKnowledge.tooLarge")}`, { type: "warning" });
+    message(
+      t("labels.labelValue", {
+        label: file.name,
+        value: t("aiKnowledge.tooLarge")
+      }),
+      { type: "warning" }
+    );
     return null;
   }
   return { name: baseName, content: text };

@@ -106,6 +106,7 @@ describe("useUserProfileForm 装配与列定义", () => {
       "userInfo",
       "choicesDict",
       "userinfoStore",
+      "userInfoFailed",
       "getUserInfo",
       "handleUpload",
       "handleUpdate"
@@ -190,6 +191,37 @@ describe("useUserProfileForm 装配与列定义", () => {
     mocks.getUserInfo.mockClear();
     options.onUploaded();
     expect(mocks.getUserInfo).toHaveBeenCalledTimes(1);
+    wrapper.unmount();
+  });
+});
+
+describe("useUserProfileForm 资料回刷失败态", () => {
+  it("首次加载失败：暴露失败态且不抛未捕获异常", async () => {
+    mocks.getUserInfo.mockRejectedValueOnce({ code: 500 });
+    const wrapper = await mountHost();
+
+    expect(current().userInfoFailed.value).toBe(true);
+    expect(current().userInfo.value.nickname).toBe("");
+    wrapper.unmount();
+  });
+
+  it("失败不清空既有回显，重试成功后失败态复位", async () => {
+    const wrapper = await mountHost();
+    expect(current().userInfo.value.nickname).toBe("回显昵称");
+    expect(current().userInfoFailed.value).toBe(false);
+
+    mocks.getUserInfo.mockRejectedValueOnce(new Error("network down"));
+    await current().getUserInfo();
+    expect(current().userInfoFailed.value).toBe(true);
+    // 既有数据保留：失败不得把已回显的资料清空
+    expect(current().userInfo.value.nickname).toBe("回显昵称");
+
+    mocks.getUserInfo.mockResolvedValueOnce({
+      data: { nickname: "重试成功", posts: [] }
+    });
+    await current().getUserInfo();
+    expect(current().userInfoFailed.value).toBe(false);
+    expect(current().userInfo.value.nickname).toBe("重试成功");
     wrapper.unmount();
   });
 });

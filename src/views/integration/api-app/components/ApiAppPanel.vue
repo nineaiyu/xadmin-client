@@ -34,7 +34,7 @@ const props = defineProps<{
   copy: (_text: string) => void;
 }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 /** 明细最多展示条数：超出折叠为「另有 n 条」，避免抽屉被长列表淹没 */
 const SCOPE_PREVIEW_LIMIT = 8;
@@ -68,12 +68,12 @@ const metaItems = computed(() => [
   {
     key: "ip",
     label: t("apiApp.ipAllowlist"),
-    value: toDisplayText(props.row?.ip_allowlist)
+    value: toDisplayText(props.row?.ip_allowlist, locale.value)
   },
   {
     key: "callbacks",
     label: t("apiApp.callbackUrls"),
-    value: toDisplayText(props.row?.callback_urls)
+    value: toDisplayText(props.row?.callback_urls, locale.value)
   },
   {
     key: "ttl",

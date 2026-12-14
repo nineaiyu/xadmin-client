@@ -49,9 +49,12 @@ export function createBeforeSure({
     };
 
     const failed = (detail: string, close = false) => {
-      message(`${formOptions?.t("results.failed")}，${detail}`, {
-        type: "error"
-      });
+      message(
+        formOptions?.t("results.failedWithDetail", { detail }) ?? detail,
+        {
+          type: "error"
+        }
+      );
       closeLoading();
       if (close) {
         done();

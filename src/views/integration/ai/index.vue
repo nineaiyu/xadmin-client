@@ -4,14 +4,9 @@ import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { hasAuth } from "@/router/utils";
 import { message } from "@/utils/message";
-import { isSuccess } from "@/api/types";
-import {
-  aiAssistantApi,
-  type AiConsoleFeature,
-  type AiStatus,
-  type AiToolsResult
-} from "@/api/ai/ai";
+import type { AiConsoleFeature } from "@/api/ai/ai";
 import { useAiConsole } from "./hooks/useAiConsole";
+import { useAiConsoleStatus } from "./utils/useAiConsoleStatus";
 import { resolveAiConsoleReady } from "./utils/aiConsoleState";
 import { useFullHeightPanel } from "@/hooks/useFullHeightPanel";
 import { addDrawer } from "@/components/ReDrawer";
@@ -56,12 +51,9 @@ const canUseConsole = computed(
 /** 配置页有独立权限面：无权限的账号不渲染跳转（否则落到 404），降级提示联系管理员 */
 const canOpenConfig = computed(() => hasAuth("list:AiAssistantConfig"));
 
-const status = ref<AiStatus | null>(null);
-const tools = ref<AiToolsResult | null>(null);
-/** 工具清单加载失败（无缓存值时）：显式提示 + 重试入口，避免入口静默消失 */
-const toolsFailed = ref(false);
-/** 状态拉取失败（尚无可渲染的状态时）显示显式错误态而非整页空白 */
-const statusFailed = ref(false);
+// 状态与工具清单（含失败态与请求序号守卫）见 utils/useAiConsoleStatus
+const { status, tools, statusFailed, toolsFailed, loadStatus } =
+  useAiConsoleStatus({ canExecute: () => canExecute.value });
 
 /** 工具目录（只读）：命令式抽屉，内容组件只接收工具清单 */
 const openToolCatalog = () => {
@@ -79,36 +71,6 @@ const showToolCatalog = computed(
   () =>
     aiConsole.feature.value === "action" && Boolean(tools.value?.tools.length)
 );
-
-const loadStatus = async () => {
-  toolsFailed.value = false;
-  // 状态与工具清单并行拉取（两者独立渲染，串行只是历史写法的两段 RTT）
-  const [res, toolRes] = await Promise.all([
-    aiAssistantApi.status().catch(() => null),
-    // 工具清单只服务「指令执行」入口；只授 ask 的角色不需要它，
-    // 避免其 403 再叠加一条误导性的「工具加载失败」提示
-    canExecute.value
-      ? aiAssistantApi.tools().catch(() => null)
-      : Promise.resolve(null)
-  ]);
-  if (res && isSuccess(res)) {
-    status.value = res.data as AiStatus;
-    statusFailed.value = false;
-  } else {
-    // 重新进入页面（keep-alive）时的失败保留已渲染的控制台，只有无任何状态时才显错误态
-    if (!status.value) statusFailed.value = true;
-  }
-  if (canExecute.value) {
-    if (toolRes && isSuccess(toolRes)) {
-      tools.value = toolRes.data as AiToolsResult;
-      toolsFailed.value = false;
-    } else if (!tools.value) {
-      // 工具清单失败且无缓存值：显式提示（此前静默，工具数恒显示 0 无从判断）
-      toolsFailed.value = true;
-      message(t("ai.toolsLoadFailed"), { type: "warning" });
-    }
-  }
-};
 
 const ready = computed(() =>
   // 状态接口不可用（如只授 ask:AiAssistant）时不再把整页判死：

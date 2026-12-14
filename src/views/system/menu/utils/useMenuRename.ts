@@ -41,7 +41,9 @@ export function useMenuRename({
       normalizeError
     );
     if (!isSuccess(res)) {
-      message(`${t("results.failed")}，${res.detail}`, { type: "error" });
+      message(t("results.failedWithDetail", { detail: res.detail }), {
+        type: "error"
+      });
       return;
     }
     message(t("results.success"), { type: "success" });

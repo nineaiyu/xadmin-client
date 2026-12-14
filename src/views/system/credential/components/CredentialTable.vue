@@ -87,7 +87,12 @@ async function handleRotate(row: CredentialRowLike) {
       emit("rotated");
     } else {
       message(
-        `${t("credential.rotateFailed")}${res?.detail ? `：${res.detail}` : ""}`,
+        res?.detail
+          ? t("labels.labelValue", {
+              label: t("credential.rotateFailed"),
+              value: res.detail
+            })
+          : t("credential.rotateFailed"),
         { type: "error" }
       );
     }

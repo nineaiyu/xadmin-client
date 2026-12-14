@@ -64,9 +64,11 @@ export function createCanvasDropHandler({
     const rect = canvas.getBoundingClientRect();
     const { stepX } = metrics();
     const size = PANE_DEFAULTS[payload.type];
+    // 画布自身是滚动容器（窗格多于一屏时 overflow: auto）：视口坐标要补上已滚动
+    // 的距离才是内容坐标，否则滚动画布后再拖放会落到偏上 / 偏左的格
     const cell = cellFromOffset(
-      event.clientX - rect.left - CANVAS_PADDING,
-      event.clientY - rect.top - CANVAS_PADDING,
+      event.clientX - rect.left - CANVAS_PADDING + canvas.scrollLeft,
+      event.clientY - rect.top - CANVAS_PADDING + canvas.scrollTop,
       {
         cellW: stepX - GRID_GAP_X,
         cellH: GRID_ROW_HEIGHT,

@@ -17,6 +17,7 @@ import {
   type StatusTagType
 } from "@/utils/dict";
 import { formatDateTime } from "@/utils/format";
+import { formatList } from "@/utils/listFormat";
 import { formatFormulaValue } from "@/views/form/utils/formulaEval";
 import { SUBMISSION_STATUS_TAG_TYPE } from "@/views/form/utils/submissionStatus";
 
@@ -49,7 +50,7 @@ const props = withDefaults(
   { fetchDetail: true }
 );
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 /** 详情行：retrieve 全量到达后整体替换（保留列表行兜底，避免请求失败白屏） */
 const row = ref<SubmissionItem>(props.row);
@@ -80,25 +81,32 @@ const displayOf = (field: FormField, value: unknown): string => {
       return value ? t("dform.yes") : t("dform.no");
     case "checkbox":
     case "daterange":
-      return Array.isArray(value) ? value.join("、") : String(value);
+      return Array.isArray(value)
+        ? formatList(value as Array<string | number>, locale.value)
+        : String(value);
     case "cascader":
       return Array.isArray(value) ? value.join(" / ") : String(value);
     case "user": {
       const pks = (Array.isArray(value) ? value : [value]).map(item =>
         String(item)
       );
-      return pks.map(pk => userLabels[pk] ?? pk).join("、");
+      return formatList(
+        pks.map(pk => userLabels[pk] ?? pk),
+        locale.value
+      );
     }
     case "upload":
       return Array.isArray(value)
-        ? value
-            .map(item =>
-              typeof item === "object" && item !== null
-                ? String((item as { filename?: string }).filename ?? "")
-                : String(item)
-            )
-            .filter(Boolean)
-            .join("、") || "-"
+        ? formatList(
+            value
+              .map(item =>
+                typeof item === "object" && item !== null
+                  ? String((item as { filename?: string }).filename ?? "")
+                  : String(item)
+              )
+              .filter(Boolean),
+            locale.value
+          ) || "-"
         : String(value);
     case "select":
     case "radio": {

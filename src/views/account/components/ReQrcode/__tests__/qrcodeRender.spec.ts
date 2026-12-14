@@ -8,7 +8,7 @@ import {
   unmountAll,
   type QrcodeFixture
 } from "./qrcodeHarness";
-import { setupQrcodeEnv } from "./qrcodeMocks";
+import { setupQrcodeEnv, qrcodeEnv } from "./qrcodeMocks";
 
 /** 等渲染链路跑完（nextTick + 二维码库的异步渲染） */
 const rendered = () => flushPromises();
@@ -115,6 +115,16 @@ describe("ReQrcode 画布渲染", () => {
     await rendered();
     expect(pane.canvasCalls()).toHaveLength(4);
     expect(pane.done()).toHaveLength(2);
+  });
+
+  it("渲染失败时不发 done，且不留下永久加载遮罩", async () => {
+    // 内容超出二维码容量时二维码库会 reject：失败也要收口加载态
+    qrcodeEnv().toCanvas.mockRejectedValue(new Error("too big"));
+    const pane = mountQrcode();
+    await rendered();
+
+    expect(pane.done()).toEqual([]);
+    expect(pane.loading()).toBe("false");
   });
 });
 

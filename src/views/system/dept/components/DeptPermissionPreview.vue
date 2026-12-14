@@ -19,6 +19,7 @@ import {
   translateMenuTitle,
   usePermissionPreview
 } from "@/components/RePermissionPreview";
+import { formatList } from "@/utils/listFormat";
 
 defineOptions({ name: "DeptPermissionPreview" });
 
@@ -30,7 +31,7 @@ defineOptions({ name: "DeptPermissionPreview" });
  */
 const props = defineProps<{ row: { pk?: string | number } }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const { loading, data: preview } = usePermissionPreview<DeptPreviewResult>(
   PREVIEW_FETCHERS.dept,
@@ -48,7 +49,7 @@ function groupModeText(group: PreviewDataRuleGroup): string {
 /** 绑定菜单标题（词条化标题先翻译；过多时折叠为「等 N 个」） */
 function boundMenusText(group: PreviewDataRuleGroup): string {
   const titles = group.menus.map(item => translateMenuTitle(item.title));
-  const shown = titles.slice(0, 8).join("、");
+  const shown = formatList(titles.slice(0, 8), locale.value);
   return titles.length > 8
     ? t("permissionPreview.moreTitles", { shown, count: titles.length })
     : shown;

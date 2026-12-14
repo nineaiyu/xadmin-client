@@ -28,7 +28,7 @@ const list = computed(() => [
     name: "phone",
     title: t("userinfo.phone"),
     illustrate: userinfoStore.phone
-      ? `${t("account.bind")}：${userinfoStore.phone}`
+      ? `${t("account.bind")} · ${userinfoStore.phone}`
       : t("account.unbound"),
     button: hasAuth("bind:UserInfo") && t("buttons.update"),
     disabled: !bindAvailability.sms,
@@ -38,7 +38,7 @@ const list = computed(() => [
     name: "email",
     title: t("userinfo.email"),
     illustrate: userinfoStore.email
-      ? `${t("account.bind")}：${userinfoStore.email}`
+      ? `${t("account.bind")} · ${userinfoStore.email}`
       : t("account.unbound"),
     button: hasAuth("bind:UserInfo") && t("buttons.update"),
     disabled: !bindAvailability.email,

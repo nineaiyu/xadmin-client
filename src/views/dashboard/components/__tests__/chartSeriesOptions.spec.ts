@@ -27,6 +27,7 @@ vi.mock("@/api/dataset/datasets", () => ({
 }));
 vi.mock("@pureadmin/utils", () => ({
   useDark: () => ({ isDark: { value: false } }),
+  useResizeObserver: () => undefined,
   useECharts: (_el: unknown, options?: { theme?: { value?: string } }) => {
     state.initTheme = options?.theme?.value;
     return {

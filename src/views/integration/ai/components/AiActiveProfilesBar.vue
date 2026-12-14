@@ -140,7 +140,7 @@ const activePurposes = computed(() => {
         effect="light"
         data-testid="ai-assistant-state"
       >
-        {{ t("aiConfig.assistantEnabled") }}：{{ assistantTag.text }}
+        {{ t("aiConfig.assistantEnabled") }} · {{ assistantTag.text }}
       </el-tag>
       <!-- 功能开关 -->
       <el-tag
@@ -150,9 +150,8 @@ const activePurposes = computed(() => {
         effect="plain"
         size="small"
       >
-        {{ chip.label }}：{{
-          chip.on ? t("aiConfig.profileOn") : t("aiConfig.profileOff")
-        }}
+        {{ chip.label }} ·
+        {{ chip.on ? t("aiConfig.profileOn") : t("aiConfig.profileOff") }}
       </el-tag>
     </template>
     <el-alert
@@ -202,9 +201,8 @@ const activePurposes = computed(() => {
         size="small"
         effect="plain"
       >
-        {{ t(purposeLabelKey(item.purpose)) }}：{{
-          t("aiConfig.purposeEmbeddingHint")
-        }}
+        {{ t(purposeLabelKey(item.purpose)) }} ·
+        {{ t("aiConfig.purposeEmbeddingHint") }}
       </el-tag>
     </template>
   </div>

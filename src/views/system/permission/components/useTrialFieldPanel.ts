@@ -17,7 +17,7 @@ export function useTrialFieldPanel({
   props: TrialPanelProps;
   ctx: ReturnType<typeof useTrialContext>;
 }) {
-  const { t, targetPk, menuContext, loading } = ctx;
+  const { t, locale, targetPk, menuContext, loading } = ctx;
 
   const fieldResult = ref<FieldTrialResult | null>(null);
 
@@ -37,7 +37,7 @@ export function useTrialFieldPanel({
   );
 
   const draftEntries = computed(() =>
-    buildDraftEntries(draftFields.value, fieldModelOptions.value)
+    buildDraftEntries(draftFields.value, fieldModelOptions.value, locale.value)
   );
 
   const hasDraftFields = computed(

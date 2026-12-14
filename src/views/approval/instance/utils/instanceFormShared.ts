@@ -13,9 +13,13 @@ export type PickedUser = {
   value?: string;
 };
 
-/** 行简化标题（无标题时回退单号前 8 位） */
-export const rowTitle = (row: { pk?: string | number; title?: string }) =>
-  row.title ?? String(row.pk).slice(0, 8).toUpperCase();
+/** 行简化标题（无标题时回退单号前 8 位；两者都缺时留空，不截取 undefined） */
+export const rowTitle = (row: { pk?: string | number; title?: string }) => {
+  if (row.title) return row.title;
+  const { pk } = row;
+  if (pk === undefined || pk === null || pk === "") return "";
+  return String(pk).slice(0, 8).toUpperCase();
+};
 
 /**
  * 从用户选择器（SearchPicker）的 v-model 载荷提取用户名：

@@ -9,6 +9,7 @@ import {
 import { defineListPage } from "@/components/RePlusPage";
 import { hasAuth } from "@/router/utils";
 import { normalizeError } from "@/utils/apiError";
+import { createRequestSeqGuard } from "@/utils/requestSeq";
 
 /**
  * 验证码「验证数据」页签：大盘聚合 + 观测日志列表。
@@ -36,6 +37,9 @@ export function useCaptchaData() {
   const hours = ref(24);
   const canViewStats = hasAuth("list:SecurityCaptchaStats");
 
+  /** 统计请求序号：快速切换观测窗口时只采纳最后一次响应（旧响应的窗口与所选不一致） */
+  const statsSeq = createRequestSeqGuard();
+
   async function loadStats() {
     if (!canViewStats) {
       stats.value = null;
@@ -43,10 +47,12 @@ export function useCaptchaData() {
       statsError.value = "";
       return;
     }
+    const ticket = statsSeq.start();
     statsLoading.value = true;
     statsError.value = "";
     try {
       const res = await settingsCaptchaStatsApi.stats(hours.value);
+      if (!statsSeq.isLatest(ticket)) return;
       if (isSuccess(res)) {
         stats.value = res.data;
       } else {
@@ -54,10 +60,11 @@ export function useCaptchaData() {
         statsError.value = String(res.detail || "");
       }
     } catch (error) {
+      if (!statsSeq.isLatest(ticket)) return;
       stats.value = null;
       statsError.value = normalizeError(error).detail;
     } finally {
-      statsLoading.value = false;
+      if (statsSeq.isLatest(ticket)) statsLoading.value = false;
     }
   }
 

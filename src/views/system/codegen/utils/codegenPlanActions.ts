@@ -35,7 +35,13 @@ export function createCodegenPlanActions({
   savedPlans: Ref<SavedPlan[]>;
 }) {
   const notifyFailure = (key: string, error: unknown) =>
-    message(`${t(key)}：${normalizeError(error).detail}`, { type: "error" });
+    message(
+      t("labels.labelValue", {
+        label: t(key),
+        value: normalizeError(error).detail
+      }),
+      { type: "error" }
+    );
 
   async function refreshPlans() {
     savedPlans.value = await listPlans();

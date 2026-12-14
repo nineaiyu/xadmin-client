@@ -29,7 +29,12 @@ export function useDashboardSnapshot(deps: {
   const { layout, current, cardRefs, rowEl } = deps;
 
   const exportDashboardSnapshot = async () => {
-    if (exporting.value || !layout.value.length) return;
+    if (exporting.value) return;
+    if (!layout.value.length) {
+      // 空布局点导出：给出可读提示，不静默返回（否则用户只看到「点了没反应」）
+      message(t("dataScreen.paneNoCard"), { type: "warning" });
+      return;
+    }
     exporting.value = true;
     try {
       const row = rowEl();

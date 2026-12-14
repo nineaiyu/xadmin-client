@@ -7,6 +7,7 @@ import { useDialogForm } from "@/hooks/useDialogForm";
 import { message } from "@/utils/message";
 import { statusTagProps } from "@/utils/dict";
 import { formatDateTime } from "@/utils/format";
+import { formatList } from "@/utils/listFormat";
 import type { RecordType } from "plus-pro-components";
 import type { ApiResult, DetailResult } from "@/api/types";
 import { APPROVAL_STATUS_TAG_TYPE } from "./approvalHelpers";
@@ -43,7 +44,9 @@ export function openRejectReasonDialog(options: {
       onSuccess?.(res as DetailResult);
     },
     onFail: res =>
-      message(`${t("results.failed")}，${res.detail}`, { type: "error" })
+      message(t("results.failedWithDetail", { detail: res.detail }), {
+        type: "error"
+      })
   });
   addDialog({
     title,
@@ -164,7 +167,15 @@ function RequestParamsBlock({
 }
 
 /** 单级审批步骤：状态 / 审批模式 / 级别与名称 / 候选人 / 处理人 / 意见 / 时间 */
-function ApprovalStepCard({ t, step }: { t: TFunction; step: RecordType }) {
+function ApprovalStepCard({
+  t,
+  step,
+  locale
+}: {
+  t: TFunction;
+  step: RecordType;
+  locale?: string;
+}) {
   return (
     <div class="rounded border border-(--el-border-color-lighter) p-2 text-sm">
       <div class="flex items-center gap-2">
@@ -194,10 +205,12 @@ function ApprovalStepCard({ t, step }: { t: TFunction; step: RecordType }) {
       </div>
       <div class="mt-1 text-xs text-(--el-text-color-regular)">
         {`${t("approval.approver")}: ${
-          ((step.assignees ?? []) as Array<RecordType>)
-            .map(item => item?.username ?? item?.pk)
-            .filter(Boolean)
-            .join("、") || "-"
+          formatList(
+            ((step.assignees ?? []) as Array<RecordType>)
+              .map(item => item?.username ?? item?.pk)
+              .filter((name): name is string | number => Boolean(name)),
+            locale
+          ) || "-"
         }`}
         {step.approver?.username
           ? ` · ${t("approval.handler")}: ${step.approver.username}`
@@ -207,14 +220,15 @@ function ApprovalStepCard({ t, step }: { t: TFunction; step: RecordType }) {
       {(step.actions ?? []).length ? (
         <div class="mt-1 text-xs text-(--el-text-color-regular)">
           {`${t("approval.actedUsers")}: `}
-          {((step.actions ?? []) as Array<RecordType>)
-            .map(
+          {formatList(
+            ((step.actions ?? []) as Array<RecordType>).map(
               item =>
                 `${item.approver?.username ?? "-"}${
                   item.comment ? `（${item.comment}）` : ""
                 }`
-            )
-            .join("、")}
+            ),
+            locale
+          )}
         </div>
       ) : null}
       {step.comment ? (
@@ -236,8 +250,10 @@ export function openApprovalProgressDialog(options: {
   snapshot?: TargetSnapshot | null;
   /** 脱敏后的请求体快照：操作类审批在无 target_snapshot 时的内容依据 */
   params?: Record<string, unknown> | null;
+  /** 界面语言：候选人 / 处理人列表的分隔符随之切换 */
+  locale?: string;
 }) {
-  const { t, no, steps, snapshot, params } = options;
+  const { t, no, steps, snapshot, params, locale } = options;
   const hasParams = Boolean(params && Object.keys(params).length);
   const changes = (snapshot?.changes ?? []).filter(item => item?.field);
   addDialog({
@@ -262,7 +278,12 @@ export function openApprovalProgressDialog(options: {
           />
         ) : null}
         {steps.map((step: RecordType) => (
-          <ApprovalStepCard key={step.order} t={t} step={step} />
+          <ApprovalStepCard
+            key={step.order}
+            t={t}
+            step={step}
+            locale={locale}
+          />
         ))}
       </div>
     )

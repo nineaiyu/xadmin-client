@@ -10,6 +10,7 @@ import {
 import { message } from "@/utils/message";
 import { normalizeError } from "@/utils/apiError";
 import { formatDateTime } from "@/utils/format";
+import { formatList } from "@/utils/listFormat";
 import { hasAuth } from "@/router/utils";
 import {
   ReReadonlyTable,
@@ -39,7 +40,7 @@ const props = defineProps<{
   onSynced?: () => void;
 }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const tools = ref<McpToolSnapshot[]>([...(props.row.tools_snapshot ?? [])]);
 /** 抽屉资料以详情为准（列表行是快照，同步后 last_synced_time/error 会过期） */
@@ -139,7 +140,7 @@ const inActionSurface = (raw: unknown) =>
       <el-descriptions-item :label="t('mcp.panelAllowed')">
         {{
           server.allowed_tools?.length
-            ? server.allowed_tools.join("、")
+            ? formatList(server.allowed_tools, locale)
             : t("mcp.panelAllowedEmpty")
         }}
       </el-descriptions-item>
@@ -182,7 +183,7 @@ const inActionSurface = (raw: unknown) =>
         </el-tag>
       </template>
       <template #params="{ row: tool }">
-        {{ (tool.params ?? []).join("、") || "-" }}
+        {{ formatList(tool.params ?? [], locale) || "-" }}
       </template>
       <template #actionSurface="{ row: tool }">
         <el-tag

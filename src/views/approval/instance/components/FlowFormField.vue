@@ -100,7 +100,8 @@ async function searchUsers(query: string) {
       }));
     }
   } finally {
-    userLoading.value = false;
+    // 仅最新一次请求负责收口 loading：过期响应后到不得提前关掉新请求的加载态
+    if (userSearchSeq.isLatest(ticket)) userLoading.value = false;
   }
 }
 

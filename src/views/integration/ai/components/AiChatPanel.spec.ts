@@ -221,6 +221,21 @@ describe("AiChatPanel 助手右栏挂载冒烟", () => {
     expect((textarea.element as HTMLTextAreaElement).value).toBe("拼音");
   });
 
+  it("生成中按 Enter 不发 send，草稿保留（不静默丢用户输入）", async () => {
+    const wrapper = mountPanel({
+      streaming: true,
+      activeStreaming: { content: "增量", reasoning: "" }
+    });
+    const textarea = wrapper.find('[data-testid="ai-ask-input"]');
+    await textarea.setValue("生成中的追问");
+    await textarea.trigger("keydown.enter");
+
+    expect(wrapper.emitted("send")).toBeUndefined();
+    expect((textarea.element as HTMLTextAreaElement).value).toBe(
+      "生成中的追问"
+    );
+  });
+
   it("入口禁用：输入框与发送按钮均不可用", () => {
     const wrapper = mountPanel({ disabled: true });
     expect(

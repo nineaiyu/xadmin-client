@@ -17,8 +17,10 @@ describe("toDisplayText", () => {
     expect(toDisplayText({})).toBe("—");
   });
 
-  it("数组逐项收敛并以顿号拼接，全空回退占位符", () => {
-    expect(toDisplayText([{ name: "A" }, { name: "B" }])).toBe("A、B");
+  it("数组逐项收敛并按界面语言拼接，全空回退占位符", () => {
+    expect(toDisplayText([{ name: "A" }, { name: "B" }], "zh-CN")).toBe("A、B");
+    // 英文界面不出现顿号
+    expect(toDisplayText([{ name: "A" }, { name: "B" }], "en")).toBe("A, B");
     expect(toDisplayText([null, { name: "A" }])).toBe("A");
     expect(toDisplayText([])).toBe("—");
     expect(toDisplayText([{}, null])).toBe("—");

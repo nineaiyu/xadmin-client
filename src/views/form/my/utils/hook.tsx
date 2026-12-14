@@ -26,7 +26,7 @@ export { submissionDataText } from "./submissionData";
  * - submissionData    提交数据摘要文案（纯函数）。
  */
 export function useFormMySubmissions() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const tableRef = ref();
   const forms = ref<FillableFormItem[]>([]);
 
@@ -66,6 +66,7 @@ export function useFormMySubmissions() {
   const { listColumnsFormat, searchColumnsFormat, operationButtonsProps } =
     useFormMyColumns({
       t,
+      locale,
       canEdit,
       canDestroy,
       canResubmit,

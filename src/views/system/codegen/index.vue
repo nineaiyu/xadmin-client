@@ -11,6 +11,7 @@ import {
 import { useI18n } from "vue-i18n";
 import { MagicStick, Download } from "@element-plus/icons-vue";
 import { normalizeError } from "@/utils/apiError";
+import { formatList } from "@/utils/listFormat";
 import { message } from "@/utils/message";
 import { hasAuth } from "@/router/utils";
 import { useDesignerGuard } from "@/hooks/useDesignerGuard";
@@ -44,7 +45,7 @@ import CodegenLoadError from "./components/CodegenLoadError.vue";
 
 defineOptions({ name: "SystemCodeGen" });
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 type Mode = "single" | "batch";
 
@@ -90,9 +91,14 @@ function applyAiDraft(overrides: CodegenFieldOverride[]) {
     .filter(row => planNames.size > 0 && !planNames.has(row.name))
     .map(row => row.name);
   if (unknown.length) {
-    message(t("codegen.aiDraftUnknownFields", { names: unknown.join("、") }), {
-      type: "warning"
-    });
+    message(
+      t("codegen.aiDraftUnknownFields", {
+        names: formatList(unknown, locale.value)
+      }),
+      {
+        type: "warning"
+      }
+    );
   }
   const draftNames = new Set(overrides.map(row => row.name));
   const byName = new Map(state.fields.map(row => [row.name, row]));

@@ -21,18 +21,22 @@ const list = ref([
     name: "PUSH_MESSAGE_NOTICE",
     title: t("account.messagePush"),
     illustrate: t("account.messagePushTips"),
-    checked: false
+    checked: false,
+    // 单个开关的保存中态：两个开关各发一次请求，共用 loading 会被先回来的
+    // 那个请求提前收口，另一个仍显示「已完成」而其实还在路上
+    pending: false
   },
   {
     name: "PUSH_CHAT_MESSAGE",
     title: t("account.chatPush"),
     illustrate: t("account.chatPushTips"),
-    checked: false
+    checked: false,
+    pending: false
   }
 ]);
 
 function onChange(val: unknown, item: RecordType) {
-  loading.value = true;
+  item.pending = true;
 
   handleOperation({
     t,
@@ -45,7 +49,7 @@ function onChange(val: unknown, item: RecordType) {
       item.checked = !val;
     },
     requestEnd() {
-      loading.value = false;
+      item.pending = false;
     }
   });
 }
@@ -89,7 +93,7 @@ onMounted(async () => {
       </div>
       <el-switch
         v-model="item.checked"
-        :loading="loading"
+        :loading="loading || item.pending"
         :disabled="loadFailed"
         :active-text="t('labels.enable')"
         :inactive-text="t('labels.disable')"

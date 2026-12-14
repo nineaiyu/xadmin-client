@@ -9,6 +9,7 @@ import {
 } from "vue";
 import "./index.scss";
 import propTypes from "@/utils/propTypes";
+import { createRequestSeqGuard } from "@/utils/requestSeq";
 import type { QRCodeRenderersOptions } from "qrcode";
 import RefreshRight from "~icons/ep/refresh-right";
 import { renderQrcode } from "./qrcodeRenderer";
@@ -49,7 +50,13 @@ export default defineComponent({
   setup(props, { emit }) {
     const loading = ref(true);
     const wrapRef = ref<Nullable<HTMLCanvasElement | HTMLImageElement>>(null);
-    const renderText = computed(() => String(props.text));
+    /** 未传文本按空串处理：否则 `String(null)` 会画出内容为 "null" 的二维码 */
+    const renderText = computed(() => {
+      const text = props.text;
+      return text === null || text === undefined ? "" : String(text);
+    });
+    /** 渲染序号：文本快速变化时只采纳最后一次渲染的结果 */
+    const renderSeq = createRequestSeqGuard();
     const wrapStyle = computed(() => {
       return {
         width: props.width + "px",
@@ -59,16 +66,26 @@ export default defineComponent({
 
     /** 渲染二维码：完成后把图片 data URL 交给调用方，并结束加载态 */
     const initQrcode = async () => {
+      const ticket = renderSeq.start();
       await nextTick();
-      const url = await renderQrcode(unref(wrapRef), {
-        tag: props.tag,
-        text: renderText.value,
-        width: props.width,
-        options: props.options,
-        logo: props.logo
-      });
-      emit("done", url);
-      loading.value = false;
+      // 等待 DOM 期间文本又变了：本次渲染已过期，交给更新的那一次
+      if (!renderSeq.isLatest(ticket)) return;
+      try {
+        const url = await renderQrcode(unref(wrapRef), {
+          tag: props.tag,
+          text: renderText.value,
+          width: props.width,
+          options: props.options,
+          logo: props.logo
+        });
+        if (!renderSeq.isLatest(ticket)) return;
+        emit("done", url);
+      } catch {
+        // 渲染失败（内容超出二维码容量等）只收加载态：否则遮罩与转圈永久留在二维码上
+      } finally {
+        // 过期渲染不碰加载态：否则后到的旧渲染会提前掀掉最新一次的遮罩
+        if (renderSeq.isLatest(ticket)) loading.value = false;
+      }
     };
     watch(
       () => renderText.value,

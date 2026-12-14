@@ -156,9 +156,12 @@ describe("驳回原因弹窗", () => {
     });
 
     (form.onFail as (res: unknown) => void)({ detail: "服务端拒绝" });
-    expect(messageMock).toHaveBeenCalledWith("results.failed，服务端拒绝", {
-      type: "error"
-    });
+    expect(messageMock).toHaveBeenCalledWith(
+      'results.failedWithDetail:{"detail":"服务端拒绝"}',
+      {
+        type: "error"
+      }
+    );
   });
 });
 
@@ -272,7 +275,7 @@ describe("审批进度弹窗", () => {
     expect(text).toContain("approval.statusPENDING");
     expect(text).toContain("approval.modeOR");
     expect(text).toContain('approval.levelNo:{"n":1} · 一级审批');
-    expect(text).toContain("approval.approver: u1、9");
+    expect(text).toContain("approval.approver: u1, 9");
     expect(text).toContain(" · approval.handler: handler");
     expect(text).toContain(" · fmt(2026-01-01T00:00:00Z)");
     expect(text).toContain("approval.actedUsers: u1（同意）");

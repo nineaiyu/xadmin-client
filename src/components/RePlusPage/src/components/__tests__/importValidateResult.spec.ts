@@ -1,12 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 
-vi.mock("vue-i18n", () => ({
-  useI18n: () => ({
-    t: (key: string, params?: Record<string, unknown>) =>
-      params ? `${key}:${JSON.stringify(params)}` : key
-  })
-}));
+vi.mock("vue-i18n", async () => {
+  // locale 必须是真实 ref：模板通过 proxyRefs 解包，普通对象会原样传给 formatList
+  const { ref } = await import("vue");
+  return {
+    useI18n: () => ({
+      t: (key: string, params?: Record<string, unknown>) =>
+        params ? `${key}:${JSON.stringify(params)}` : key,
+      // 多值连接符口径随界面语言：桩固定中文
+      locale: ref("zh-CN")
+    })
+  };
+});
 
 import ImportValidateResult from "../ImportValidateResult.vue";
 

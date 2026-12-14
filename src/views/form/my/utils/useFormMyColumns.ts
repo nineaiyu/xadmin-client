@@ -8,16 +8,15 @@ import type { SubmissionItem } from "@/api/dataset/dform";
 import { submissionDataText } from "./submissionData";
 import { useFormMyRowButtons } from "./formMyRowButtons";
 import type { useI18n } from "vue-i18n";
-
 type TFunction = ReturnType<typeof useI18n>["t"];
 
 /**
  * 我的填报列渲染：状态列语义色 tag、提交数据摘要列、搜索区裁剪与行操作按钮
- * （按钮声明见 formMyRowButtons.ts）。行为动作（详情/编辑/提交/重新提交/删除）
- * 由 useFormMyActions 提供，注入装配。
+ * （按钮声明见 formMyRowButtons.ts；行为动作由 useFormMyActions 注入装配）。
  */
 export function useFormMyColumns({
   t,
+  locale,
   canEdit,
   canDestroy,
   canResubmit,
@@ -26,6 +25,8 @@ export function useFormMyColumns({
   actions
 }: {
   t: TFunction;
+  /** 界面语言：多值摘要的分隔符随之切换 */
+  locale?: { readonly value: string };
   canEdit: boolean;
   canDestroy: boolean;
   canResubmit: boolean;
@@ -83,7 +84,8 @@ export function useFormMyColumns({
           cellRenderer: ({ row }: { row: RecordType }) => {
             const data = (row as SubmissionItem).data ?? {};
             const textOptions = {
-              tableRows: (count: number) => t("formData.tableRows", { count })
+              tableRows: (count: number) => t("formData.tableRows", { count }),
+              locale: locale?.value
             };
             return h(
               "span",

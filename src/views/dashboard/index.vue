@@ -60,6 +60,7 @@ const {
   loadError,
   refreshCards,
   refreshKey,
+  refreshSilent,
   selectDashboard,
   setSwitchGuard,
   shareDashboard
@@ -105,7 +106,8 @@ const dashboardDataFrameAt = ref(Date.now());
 const { seconds: autoRefreshSeconds } = useDashboardAutoRefresh({
   kiosk,
   requestedSeconds: route.query.refresh,
-  refresh: refreshCards,
+  // 定时刷新是无人值守路径：静默重拉（不闪整卡骨架），与实时推送帧的观感一致
+  refresh: () => refreshCards({ silent: true }),
   lastFrameAt: dashboardDataFrameAt
 });
 
@@ -196,7 +198,11 @@ const onClearLinkage = () => {
 
 // 编辑态预览不受浏览态过滤影响；切换仪表盘联动复位（卡片属于另一份布局）
 watch(editing, value => {
-  if (value) clearLinkage();
+  if (!value || !linkage.value) return;
+  // 清联动必须同时重拉：卡片不监听 linkageFilter，只清不刷会留下「联动提示条已消失、
+  // 数据仍是过滤结果」的错位现场（编辑预览与实际布局对不上）
+  clearLinkage();
+  refreshCards();
 });
 watch(
   () => current.value?.pk,
@@ -287,6 +293,12 @@ onMounted(async () => {
           }}
         </el-tag>
       </div>
+      <!-- 空布局（新建后未加卡）：给出可读空态，避免整页空白既无数据也无引导 -->
+      <ReEmpty
+        v-if="layout.length === 0"
+        :description="t('dataScreen.paneNoCard')"
+        icon="ep/data-line"
+      />
       <el-row ref="rowRef" :gutter="12" data-testid="dashboard-cards">
         <!-- 栅格：窄屏最多两列（xs 全宽 / sm、md 半宽上限）；lg 起回到用户档位。
              EP 断点类为 min-width 语义，必须显式给 lg，否则大屏仍命中 md 的半宽值 -->
@@ -340,6 +352,7 @@ onMounted(async () => {
               :ref="setCardRef(card.id)"
               :card="card"
               :refresh-token="refreshKey"
+              :refresh-silent="refreshSilent"
               :drillable="!editing && !kiosk"
               :linkage-filter="payloadFor(card)"
               @drill="point => onCardPoint(card, point)"

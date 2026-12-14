@@ -270,7 +270,12 @@ const {
               type="warning"
               @close="removeDraftEntry(entry.model)"
             >
-              {{ entry.label }}：{{ entry.text }}
+              {{
+                t("labels.labelValue", {
+                  label: entry.label,
+                  value: entry.text
+                })
+              }}
             </el-tag>
           </div>
 

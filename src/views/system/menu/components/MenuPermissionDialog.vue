@@ -104,7 +104,9 @@ const fetchPreview = () => {
         preview.value = res.data ?? null;
       } else {
         preview.value = null;
-        message(`${t("results.failed")}，${res.detail}`, { type: "error" });
+        message(t("results.failedWithDetail", { detail: res.detail }), {
+          type: "error"
+        });
       }
     } catch (error) {
       if (seq !== previewSeq) return;
@@ -138,7 +140,9 @@ const submit = async (): Promise<boolean> => {
     })
     .catch(normalizeError);
   if (!isSuccess(res)) {
-    message(`${t("results.failed")}，${res.detail}`, { type: "error" });
+    message(t("results.failedWithDetail", { detail: res.detail }), {
+      type: "error"
+    });
     return false;
   }
   message(t("results.success"), { type: "success" });

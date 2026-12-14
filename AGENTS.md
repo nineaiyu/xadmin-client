@@ -94,7 +94,7 @@ pnpm gen:module              # 模块脚手架
 - 图表统一走 `useECharts` 封装；canvas 导出动画需等待渲染完成。
 - 组合式函数 ≥ 120 行、单文件超过 500 行会被门禁拦（`check:hook-length` 阈值 120 /
   `check-file-length`；扫描面 `.ts` / `.tsx` / `.vue` / `.js`，`.scss` / `.css` 不在此门禁内），
-  单函数超过 100 行由 `check:function-length` 拦（存量基线只减不增）；拆分而不是登记基线。
+  单函数有效代码行超过 100 行（剔除空行与纯注释行）由 `check:function-length` 拦（存量基线只减不增）；拆分而不是登记基线。
 - 模块依赖环由 `pnpm check:module-cycles` 拦截；新增跨模块引用前先想清楚方向。
 - **SFC 必须单根，模板注释写在根元素内部**（`<template>` 后不要直接跟 `<!-- -->`）：
   根级注释会让组件在 dev 下渲染成「多根」（dev Fragment 根），与布局的
@@ -112,7 +112,7 @@ for g in api-routes as-unknown bundle-size candidate-lists color-literals contra
          size-literals spacing-literals success-code tables template-root version viewport-heights e2e-waits; do pnpm check:$g || break; done
 node scripts/check-file-length.mjs        # 行数门禁（≤500；ReIcon/data.ts 与 api/types/openapi.d.ts
                                           # 在脚本内 EXEMPT 豁免，其余基线只减不增）
-                                          # 单函数 ≤100 行由 check:function-length 守护（基线只减不增）
+                                          # 单函数 ≤100 有效代码行由 check:function-length 守护（基线只减不增）
 ```
 
 `check:*` 补充说明：`contract` / `contract-usage` / `openapi-types` / `api-routes` 是契约四件套

@@ -68,7 +68,8 @@ export function useMenuMutations({
       });
       if (!isSuccess(res)) {
         patchRows(new Map([[String(row.pk), { is_active: previous }]]));
-        message(`${t("results.failed")}，${res.detail}`, { type: "error" });
+        const failed = t("results.failedWithDetail", { detail: res.detail });
+        message(failed, { type: "error" });
         return false;
       }
       message(

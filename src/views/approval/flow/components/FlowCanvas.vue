@@ -7,6 +7,11 @@ import { Background } from "@vue-flow/background";
 import "@vue-flow/core/dist/style.css";
 import "@vue-flow/core/dist/theme-default.css";
 import type { NodeRow } from "./flowConfig";
+import {
+  applyCanvasLayout,
+  canvasIdByOrder,
+  nodeUidOf
+} from "../utils/nodeUid";
 
 /**
  * 流程分支画布（@vue-flow）：
@@ -48,9 +53,10 @@ const nodeMeta = (row: NodeRow) => {
   }`;
 };
 
+// 节点 id 用行对象的稳定 uid（不是数组下标）：增删/上移后画布几何不会串到相邻行
 const flowNodes = computed(() =>
   props.nodes.map((row, index) => ({
-    id: String(index + 1),
+    id: nodeUidOf(row),
     position: {
       x: row.layout?.x ?? (index % 2) * 260,
       y: row.layout?.y ?? Math.floor(index / 2) * 110
@@ -63,6 +69,8 @@ const flowNodes = computed(() =>
 );
 
 const flowEdges = computed(() => {
+  // 边端点同样按 uid 连接：route.target 是节点 order，先换算成该节点当前的 uid
+  const idByOrder = canvasIdByOrder(props.nodes);
   const edges: Array<{
     id: string;
     source: string;
@@ -71,15 +79,19 @@ const flowEdges = computed(() => {
     animated: boolean;
   }> = [];
   props.nodes.forEach((row, index) => {
+    const sourceId = idByOrder.get(index + 1);
+    if (!sourceId) return;
     (row.routes || []).forEach((route, routeIndex) => {
+      const targetId = idByOrder.get(Number(route.target));
+      if (!targetId) return;
       const condition = route.condition || {};
       const summary = condition.field
         ? `${condition.field} ${condition.op} ${condition.value ?? ""}`
         : t("systemApprovalFlow.routeAlways");
       edges.push({
         id: `r-${index + 1}-${routeIndex}-${route.target}`,
-        source: String(index + 1),
-        target: String(route.target),
+        source: sourceId,
+        target: targetId,
         label: summary,
         animated: true
       });
@@ -100,15 +112,19 @@ const flowEdges = computed(() => {
     );
     if (joinIndex < 0) return;
     const joinOrder = joinIndex + 1;
+    const joinId = idByOrder.get(joinOrder);
+    if (!joinId) return;
     targets.forEach((target, branchIndex) => {
       const end =
         branchIndex + 1 < targets.length ? targets[branchIndex + 1] : joinOrder;
       const lastOrder = end - 1;
       if (lastOrder < target) return;
+      const sourceId = idByOrder.get(lastOrder);
+      if (!sourceId) return;
       edges.push({
         id: `j-${forkOrder}-${branchIndex}-${joinOrder}`,
-        source: String(lastOrder),
-        target: String(joinOrder),
+        source: sourceId,
+        target: joinId,
         label: t("systemApprovalFlow.joinEdge"),
         animated: false
       });
@@ -121,15 +137,8 @@ const flowEdges = computed(() => {
 const { getNodes } = useVueFlow();
 
 function syncLayout() {
-  getNodes.value.forEach(node => {
-    const row = props.nodes[Number(node.id) - 1];
-    if (row) {
-      row.layout = {
-        x: Math.round(node.position.x),
-        y: Math.round(node.position.y)
-      };
-    }
-  });
+  // 按 uid 匹配节点行：画布里残留的已删除节点不会把坐标写到同下标的相邻节点
+  applyCanvasLayout(props.nodes, getNodes.value);
 }
 
 defineExpose({ syncLayout });

@@ -17,6 +17,7 @@ import {
 import { hasAuth } from "@/router/utils";
 import { isSuccess } from "@/api/types";
 import { normalizeError } from "@/utils/apiError";
+import { formatList } from "@/utils/listFormat";
 import { type ReadonlyColumn } from "@/components/ReReadonlyTable";
 import ReEmpty from "@/components/ReEmpty";
 import RePage from "@/components/RePage";
@@ -28,7 +29,7 @@ import {
 
 defineOptions({ name: "SystemCredential" });
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const loading = ref(false);
 /** 加载失败原因：失败时渲染可重试空态，不把异常吞成空白页 */
 const loadError = ref("");
@@ -234,7 +235,7 @@ onMounted(() => {
           @rotated="loadData"
         >
           <template #fields="{ row }">
-            {{ (row.fields ?? []).join("、") }}
+            {{ formatList(row.fields ?? [], locale) }}
           </template>
           <template #description="{ row }">
             <span class="text-(--el-text-color-secondary)">

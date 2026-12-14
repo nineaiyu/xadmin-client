@@ -80,9 +80,10 @@ describe("当前级候选人列渲染", () => {
         $index: 0
       } as TableColumnRenderer);
 
+    // 未提供 locale（单测桩）：按回落分隔符 ASCII 逗号拼接
     expect(
       render({ current_assignees: [{ pk: 1, username: "alice" }, { pk: 2 }] })
-    ).toBe("alice、2");
+    ).toBe("alice, 2");
     expect(render({ current_assignees: [] })).toBe("—");
   });
 });

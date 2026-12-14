@@ -241,9 +241,12 @@ describe("setMenuRowsActive 拒绝与失败分支", () => {
 
     expect(result).toBe(false);
     expect(patchRows).not.toHaveBeenCalled();
-    expect(vi.mocked(message)).toHaveBeenCalledWith("results.failed，boom", {
-      type: "error"
-    });
+    expect(vi.mocked(message)).toHaveBeenCalledWith(
+      'results.failedWithDetail:{"detail":"boom"}',
+      {
+        type: "error"
+      }
+    );
   });
 
   it("无任何成功行：提示失败计数且不写本地", async () => {
@@ -264,7 +267,7 @@ describe("setMenuRowsActive 拒绝与失败分支", () => {
     expect(result).toBe(false);
     expect(patchRows).not.toHaveBeenCalled();
     expect(vi.mocked(message)).toHaveBeenCalledWith(
-      'results.failed，systemMenu.result.batchFailed:{"count":1}',
+      'results.failedWithDetail:{"detail":"systemMenu.result.batchFailed:{\\"count\\":1}"}',
       { type: "error" }
     );
   });

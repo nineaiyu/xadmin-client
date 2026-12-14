@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import DataTable from "@/components/DataTable";
+import { formatList } from "@/utils/listFormat";
 
 defineOptions({ name: "ImportValidateResult" });
 
@@ -27,7 +28,7 @@ const props = withDefaults(defineProps<Props>(), {
   fieldTitles: () => ({}),
   unmatchedColumns: () => []
 });
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const rows = computed(() =>
   props.errors.map(item => ({
@@ -65,7 +66,7 @@ const rows = computed(() =>
     >
       {{
         t("exportImport.unmatchedColumns", {
-          columns: unmatchedColumns.join("、")
+          columns: formatList(unmatchedColumns, locale)
         })
       }}
     </el-alert>

@@ -11,7 +11,9 @@ import { normalizeMenuRow } from "./normalize";
 import type { MenuAuths, MenuRow } from "./types";
 
 vi.mock("@/plugins/i18n", () => ({
-  transformI18n: (value: string) => value
+  transformI18n: (value: string) => value,
+  // 连接符口径随界面语言：桩固定中文，断言按顿号
+  currentLocale: () => "zh-CN"
 }));
 
 vi.mock("@/utils/message", () => ({ message: vi.fn() }));

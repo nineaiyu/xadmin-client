@@ -60,8 +60,8 @@ describe("AccountManagement 绑定状态回显门控", () => {
     userinfoStore.phone = "13800000000";
 
     expect(await texts()).toEqual([
-      "account.bind：13800000000",
-      "account.bind：user@example.com"
+      "account.bind · 13800000000",
+      "account.bind · user@example.com"
     ]);
   });
 
@@ -71,7 +71,7 @@ describe("AccountManagement 绑定状态回显门控", () => {
 
     const [phoneRow, emailRow] = await texts();
     expect(phoneRow).toBe("account.unbound");
-    expect(emailRow).toBe("account.bind：user@example.com");
+    expect(emailRow).toBe("account.bind · user@example.com");
   });
 
   it("邮箱未绑定时邮箱行展示未绑定（既有正确口径回归）", async () => {
@@ -79,7 +79,7 @@ describe("AccountManagement 绑定状态回显门控", () => {
     userinfoStore.phone = "13800000000";
 
     const [phoneRow, emailRow] = await texts();
-    expect(phoneRow).toBe("account.bind：13800000000");
+    expect(phoneRow).toBe("account.bind · 13800000000");
     expect(emailRow).toBe("account.unbound");
   });
 

@@ -67,6 +67,11 @@ const summaryCards = computed(() => {
 });
 
 const riskRows = computed(() => stats.value?.risk_distribution ?? []);
+/** 字段权限可能把 policy 整块裁掉：缺省降级为占位符，避免模板读 undefined 报错 */
+const riskMode = computed(() => stats.value?.policy?.risk_mode ?? "-");
+const retentionDays = computed(
+  () => stats.value?.policy?.retention_days ?? null
+);
 const thresholdText = computed(() => {
   const thresholds = stats.value?.policy?.thresholds;
   if (!thresholds) return "";
@@ -130,16 +135,16 @@ function decisionLabel(decision: string) {
             type="info"
             data-testid="captcha-data-mode"
           >
-            {{ t("settingCaptcha.dataRiskMode") }}: {{ stats.policy.risk_mode }}
+            {{ t("settingCaptcha.dataRiskMode") }}: {{ riskMode }}
           </el-tag>
           <span
-            v-if="stats"
+            v-if="retentionDays !== null"
             class="text-xs text-(--el-text-color-secondary)"
             data-testid="captcha-data-retention"
           >
             {{
               t("settingCaptcha.dataRetention", {
-                days: stats.policy.retention_days
+                days: retentionDays
               })
             }}
           </span>

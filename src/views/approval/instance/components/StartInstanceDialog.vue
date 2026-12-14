@@ -137,7 +137,8 @@ async function searchUsers(query: string) {
       ];
     }
   } finally {
-    userLoading.value = false;
+    // 仅最新一次请求负责收口 loading：过期响应后到不得提前关掉新请求的加载态
+    if (userSearchSeq.isLatest(ticket)) userLoading.value = false;
   }
 }
 
@@ -154,7 +155,8 @@ async function loadDicts(rows: FormField[]) {
   for (const field of rows) {
     const code = (field.dict ?? "").trim();
     if (code && !dictOptions[code]) {
-      dictOptions[code] = await getDictItems(code);
+      // 字典拉取失败降级为空候选（选择器仍可手填其余字段），不让单条失败中断后续字段
+      dictOptions[code] = await getDictItems(code).catch(() => []);
     }
   }
 }

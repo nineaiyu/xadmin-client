@@ -242,7 +242,7 @@ describe("openDialogDrawer 保存前校验", () => {
     expect(args.done).toHaveBeenCalledTimes(1);
 
     args.failed("字段非法");
-    expect(mocks.message).toHaveBeenLastCalledWith("results.failed，字段非法", {
+    expect(mocks.message).toHaveBeenLastCalledWith("results.failedWithDetail", {
       type: "error"
     });
     expect(args.done).toHaveBeenCalledTimes(1);

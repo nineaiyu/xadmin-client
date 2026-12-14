@@ -10,7 +10,8 @@ import {
   canFieldBeRequired,
   convergeFieldAttributes
 } from "../utils/fieldConverge";
-import { fieldRowErrorOf } from "../utils/fieldValidate";
+import { fieldRowErrorOf, fieldRowErrorHint } from "../utils/fieldValidate";
+import { fieldRowUid } from "../utils/fieldRowUid";
 import FormFieldOptionsDialog from "./FormFieldOptionsDialog.vue";
 
 /**
@@ -56,9 +57,19 @@ const keyErrorOf = (field: FormField) => {
   const error = fieldRowErrorOf(field, props.fields);
   return error === "keyInvalid" || error === "keyDuplicated";
 };
+/** 标识非法时给出可读原因（重复时带上重复的那串标识，行内即可定位） */
+const keyHintOf = (field: FormField) => {
+  const error = fieldRowErrorOf(field, props.fields);
+  if (error !== "keyInvalid" && error !== "keyDuplicated") return "";
+  const hint = fieldRowErrorHint(error, field.key ?? "");
+  return t(hint.messageKey, hint.params);
+};
 /** 标签缺失 */
 const labelErrorOf = (field: FormField) =>
   fieldRowErrorOf(field, props.fields) === "labelRequired";
+/** 标签缺失的可读提示 */
+const labelHintOf = (field: FormField) =>
+  labelErrorOf(field) ? t("dform.fieldLabelRequired") : "";
 
 /* ---------------- 结构化选项弹窗 ---------------- */
 const optionsDialogVisible = ref(false);
@@ -113,7 +124,7 @@ const move = (index: number, offset: -1 | 1) => {
   <DataTable
     ref="tableRef"
     :data="fields"
-    row-key="key"
+    :row-key="fieldRowUid"
     size="small"
     max-height="360"
     :label="t('dform.fields')"
@@ -134,8 +145,16 @@ const move = (index: number, offset: -1 | 1) => {
           v-model="(row as FormField).key"
           size="small"
           :aria-label="t('dform.fieldKey')"
+          :aria-invalid="keyErrorOf(row as FormField)"
           :class="{ 'dform-cell-invalid': keyErrorOf(row as FormField) }"
         />
+        <div
+          v-if="keyHintOf(row as FormField)"
+          class="text-xs text-(--el-color-danger)"
+          data-testid="field-key-hint"
+        >
+          {{ keyHintOf(row as FormField) }}
+        </div>
       </template>
     </el-table-column>
     <el-table-column :label="t('dform.fieldLabel')" width="140">
@@ -144,8 +163,16 @@ const move = (index: number, offset: -1 | 1) => {
           v-model="(row as FormField).label"
           size="small"
           :aria-label="t('dform.fieldLabel')"
+          :aria-invalid="labelErrorOf(row as FormField)"
           :class="{ 'dform-cell-invalid': labelErrorOf(row as FormField) }"
         />
+        <div
+          v-if="labelHintOf(row as FormField)"
+          class="text-xs text-(--el-color-danger)"
+          data-testid="field-label-hint"
+        >
+          {{ labelHintOf(row as FormField) }}
+        </div>
       </template>
     </el-table-column>
     <el-table-column :label="t('dform.fieldType')" width="120">

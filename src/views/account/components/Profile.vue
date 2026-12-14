@@ -19,6 +19,8 @@ const {
   columns,
   userInfo,
   userinfoStore,
+  userInfoFailed,
+  getUserInfo,
   handleUpload,
   handleUpdate
 } = useUserProfileForm(formRef);
@@ -26,6 +28,20 @@ const {
 
 <template>
   <AccountPanel :title="t('account.profile')">
+    <!-- 资料没拉到：表单为空不代表资料为空，给出显式失败态与重试（不清空已回显内容） -->
+    <el-alert
+      v-if="userInfoFailed"
+      class="mb-3"
+      type="warning"
+      :closable="false"
+      show-icon
+      :title="t('reState.error')"
+      data-testid="profile-load-failed"
+    >
+      <el-button link type="primary" size="small" @click="getUserInfo">
+        {{ t("buttons.retry") }}
+      </el-button>
+    </el-alert>
     <PlusForm
       ref="formRef"
       v-model="userInfo"

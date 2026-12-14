@@ -5,6 +5,7 @@
 // 不签发凭证、不改动状态（与「敏感操作二次确认」刻意区分）；前端按既有链路用
 // AESCipherV2(username) 加密后提交。解锁只翻本地开关，刷新页面即解锁（遮挡而非鉴权）。
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { useNav } from "@/layout/hooks/useNav";
 import { useLockScreen } from "@/layout/hooks/useLockScreen";
 import { useLockClock } from "./useLockClock";
@@ -18,6 +19,7 @@ import { Z_INDEX } from "@/utils/zIndex";
 import LockIcon from "~icons/ri/lock-2-line";
 
 const { t, logout } = useNav();
+const { locale } = useI18n();
 const { isLocked, lockedAt, unlock } = useLockScreen();
 const lockRoot = ref<HTMLElement | null>(null);
 const userStore = useUserStoreHook();
@@ -32,9 +34,9 @@ const username = computed(() => userStore.username ?? "");
 const nickname = computed(() => userStore.nickname || username.value);
 const avatar = computed(() => userStore.avatar ?? "");
 
-/** 锁屏时刻 → 展示用文案（锁屏中固定，不随时钟跳动） */
+/** 锁屏时刻 → 展示用文案（按当前界面语言格式化；锁屏中固定，不随时钟跳动） */
 const lockedTime = computed(() =>
-  new Date(lockedAt.value || Date.now()).toLocaleString()
+  new Date(lockedAt.value || Date.now()).toLocaleString(locale.value)
 );
 
 const clock = computed(() =>

@@ -1,5 +1,6 @@
 import type { RecordType } from "plus-pro-components";
 import type { StatusTagType } from "@/utils/dict";
+import { formatList } from "@/utils/listFormat";
 
 /**
  * 审批中心纯函数与展示常量：状态色兜底、审批人文案、
@@ -31,12 +32,19 @@ export const currentAssigneeNames = (
     .map(item => item?.username ?? item?.pk)
     .filter((name): name is string | number => Boolean(name));
 
-/** 「审批人」列文案：多级链显示当前级候选人；扁平单显示实际审批人（未处理时占位说明） */
-export const approverText = (row: RecordType | undefined, t: Translate) => {
+/**
+ * 「审批人」列文案：多级链显示当前级候选人；扁平单显示实际审批人（未处理时占位说明）。
+ * 级别与候选人之间用与语言无关的「·」分隔（全角冒号只在中文标点下成立）。
+ */
+export const approverText = (
+  row: RecordType | undefined,
+  t: Translate,
+  locale?: string
+) => {
   if (isChainRow(row)) {
     const names = currentAssigneeNames(row);
-    return `${t("approval.levelNo", { n: row?.current_level })}：${
-      names.join("、") || t("approval.pendingApprover")
+    return `${t("approval.levelNo", { n: row?.current_level })} · ${
+      formatList(names, locale) || t("approval.pendingApprover")
     }`;
   }
   return row?.approver?.username || t("approval.pendingApprover");

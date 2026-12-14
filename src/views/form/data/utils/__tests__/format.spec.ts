@@ -43,16 +43,25 @@ describe("fieldValueText", () => {
     ).toBe("否");
   });
 
-  it("checkbox / daterange 数组以顿号连接", () => {
-    expect(fieldValueText(makeField({ type: "checkbox" }), ["甲", "乙"])).toBe(
-      "甲、乙"
-    );
+  it("checkbox / daterange 数组按界面语言连接（中文为顿号）", () => {
     expect(
-      fieldValueText(makeField({ type: "daterange" }), [
-        "2026-01-01",
-        "2026-01-02"
-      ])
+      fieldValueText(makeField({ type: "checkbox" }), ["甲", "乙"], {
+        locale: "zh-CN"
+      })
+    ).toBe("甲、乙");
+    expect(
+      fieldValueText(
+        makeField({ type: "daterange" }),
+        ["2026-01-01", "2026-01-02"],
+        { locale: "zh-CN" }
+      )
     ).toBe("2026-01-01、2026-01-02");
+    // 英文界面不出现顿号
+    expect(
+      fieldValueText(makeField({ type: "checkbox" }), ["甲", "乙"], {
+        locale: "en"
+      })
+    ).toBe("甲, 乙");
   });
 
   it("cascader 以斜杠连接路径", () => {
@@ -74,10 +83,11 @@ describe("fieldValueText", () => {
   it("附件输出文件名清单", () => {
     const field = makeField({ type: "upload" });
     expect(
-      fieldValueText(field, [
-        { filename: "合同.pdf" },
-        { filename: "附件.png" }
-      ])
+      fieldValueText(
+        field,
+        [{ filename: "合同.pdf" }, { filename: "附件.png" }],
+        { locale: "zh-CN" }
+      )
     ).toBe("合同.pdf、附件.png");
     expect(fieldValueText(field, [{ filename: "" }])).toBe("-");
   });
@@ -86,7 +96,8 @@ describe("fieldValueText", () => {
     const field = makeField({ type: "user" });
     expect(
       fieldValueText(field, [1, 2], {
-        user: pk => (pk === "1" ? "张三" : undefined)
+        user: pk => (pk === "1" ? "张三" : undefined),
+        locale: "zh-CN"
       })
     ).toBe("张三、2");
   });

@@ -14,6 +14,7 @@ import { usePagedList } from "@/hooks/usePagedList";
 import { message } from "@/utils/message";
 import { normalizeError } from "@/utils/apiError";
 import { formatDateTime } from "@/utils/format";
+import { formatList } from "@/utils/listFormat";
 import { addDrawer } from "@/components/ReDrawer";
 import { useRenderIcon } from "@/components/ReIcon/src/hooks";
 import Search from "~icons/ri/search-line";
@@ -39,7 +40,7 @@ const props = defineProps<{
   compact?: boolean;
 }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const keyword = ref("");
 const tags = ref<string[]>([]);
@@ -129,9 +130,11 @@ function hasProfile(row: DirectoryMember): boolean {
 }
 
 /** 岗位全名（列表视图标签截断时以 title 兜底展示全部） */
-function postNames(row: DirectoryMember): string {
-  return (row.posts || []).map(item => item.name).join("、");
-}
+const postNames = (row: DirectoryMember): string =>
+  formatList(
+    (row.posts || []).map(item => item.name),
+    locale.value
+  );
 
 function openDetail(row: DirectoryMember) {
   addDrawer({

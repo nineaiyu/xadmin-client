@@ -32,14 +32,25 @@ const prompt = usePrompt();
 const loading = ref(false);
 const registering = ref(false);
 const rows = ref<RecordType[]>([]);
+/** 列表加载失败原因：非空时渲染错误态，避免空表被误读为「没有凭据」 */
+const loadError = ref("");
+/** 行级删除防重：只允许一个删除请求在途，对应行按钮显示 loading */
+const removingPk = ref<string | number | null>(null);
 
 const load = async () => {
   loading.value = true;
+  loadError.value = "";
   try {
     const res = await passkeyApi.list({ page: 1, size: 50 });
-    if (isSuccess(res)) rows.value = res.data?.results ?? [];
+    if (isSuccess(res)) {
+      rows.value = res.data?.results ?? [];
+    } else {
+      // 200 + 业务码失败：http 拦截器不处理，需页面显式给出可读原因
+      loadError.value = String(res.detail || t("passkey.failed"));
+    }
   } catch (error: unknown) {
-    message(normalizeError(error).detail, { type: "error" });
+    loadError.value = normalizeError(error).detail;
+    message(loadError.value, { type: "error" });
   } finally {
     loading.value = false;
   }
@@ -70,9 +81,12 @@ const register = async () => {
 };
 
 const remove = async (row: RecordType) => {
+  if (removingPk.value !== null) return;
   if (!(await confirm(t("passkey.removeConfirm"), { danger: true }))) return;
+  removingPk.value = row?.pk ?? "";
   // 异常归一为可读失败结果：删除失败（凭据已被移除等）需给出可读原因
   const res = await passkeyApi.destroy(row?.pk).catch(normalizeError);
+  removingPk.value = null;
   if (isSuccess(res)) {
     message(t("passkey.removeSuccess"), { type: "success" });
     await load();
@@ -110,6 +124,22 @@ onMounted(load);
         {{ t("passkey.add") }}
       </el-button>
     </div>
+    <!-- 加载失败：错误态与「暂无凭据」区分开，可直接重试 -->
+    <el-alert
+      v-if="loadError"
+      class="mb-3"
+      type="error"
+      :closable="false"
+      show-icon
+      data-testid="passkey-list-error"
+      :title="loadError"
+    >
+      <template #default>
+        <el-button link type="primary" @click="load">
+          {{ t("buttons.retry") }}
+        </el-button>
+      </template>
+    </el-alert>
     <!-- 表头底纹由 ReReadonlyTable 统一（与列表页同源）；不带竖向网格线，避免比同页其它表格更重 -->
     <ReReadonlyTable :columns="columns" :rows="rows">
       <template #created="{ row }">
@@ -119,7 +149,13 @@ onMounted(load);
         {{ formatTime(row.last_used_at) }}
       </template>
       <template #operation="{ row }">
-        <el-button type="danger" link @click="remove(row)">
+        <el-button
+          type="danger"
+          link
+          :loading="removingPk !== null && removingPk === row.pk"
+          :disabled="removingPk !== null"
+          @click="remove(row)"
+        >
           {{ t("buttons.delete") }}
         </el-button>
       </template>

@@ -43,6 +43,9 @@ export function openNodeActionDialog<T>(options: {
     submit: (payload, done, closeLoading) => {
       handleOperation({
         t: options.t,
+        // 传了固定成功文案（转交/退回）时关闭框架默认的成功提示，避免两次 toast；
+        // 未传（加签/减签）时沿用框架默认文案
+        showSuccessMsg: !options.successKey,
         apiReq: options.apiReq(payload),
         success: res => {
           if (options.successKey) {

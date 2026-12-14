@@ -41,7 +41,8 @@ vi.mock("@/utils/apiError", () => ({
 
 type TFunction = ReturnType<typeof useI18n>["t"];
 
-const t = ((key: string) => key) as TFunction;
+const t = ((key: string, named?: Record<string, unknown>) =>
+  named ? `${key}:${JSON.stringify(named)}` : key) as TFunction;
 
 function savedPlan(overrides: Partial<SavedPlan> = {}): SavedPlan {
   return {
@@ -136,7 +137,7 @@ describe("refreshPlans / onSavePlan", () => {
     const { plans } = setup();
     await plans.onSavePlan("方案A", false);
     expect(state.message).toHaveBeenCalledWith(
-      "codegen.planSaveFailed：同名冲突",
+      'labels.labelValue:{"label":"codegen.planSaveFailed","value":"同名冲突"}',
       { type: "error" }
     );
     expect(plans.savedPlans.value).toEqual([]);
@@ -209,7 +210,7 @@ describe("onUpdatePlan", () => {
 
     await plans.onUpdatePlan("p1", { is_shared: true });
     expect(state.message).toHaveBeenCalledWith(
-      "codegen.planUpdateFailed：无权修改",
+      'labels.labelValue:{"label":"codegen.planUpdateFailed","value":"无权修改"}',
       { type: "error" }
     );
     expect(state.listPlans).not.toHaveBeenCalled();
@@ -220,7 +221,7 @@ describe("onUpdatePlan", () => {
     const { plans } = setup();
     await plans.onUpdatePlan("p1", {});
     expect(state.message).toHaveBeenCalledWith(
-      "codegen.planUpdateFailed：net down",
+      'labels.labelValue:{"label":"codegen.planUpdateFailed","value":"net down"}',
       { type: "error" }
     );
   });
@@ -244,7 +245,7 @@ describe("onRemovePlan / onImportPlans", () => {
     const { plans } = setup();
     await plans.onRemovePlan("p1");
     expect(state.message).toHaveBeenCalledWith(
-      "codegen.planDeleteFailed：不存在",
+      'labels.labelValue:{"label":"codegen.planDeleteFailed","value":"不存在"}',
       { type: "error" }
     );
     expect(plans.savedPlans.value).toEqual([]);
@@ -267,7 +268,7 @@ describe("onRemovePlan / onImportPlans", () => {
     const { plans } = setup();
     await plans.onImportPlans("[]");
     expect(state.message).toHaveBeenCalledWith(
-      "codegen.planImportFailed：格式非法",
+      'labels.labelValue:{"label":"codegen.planImportFailed","value":"格式非法"}',
       { type: "error" }
     );
     expect(state.listPlans).not.toHaveBeenCalled();

@@ -289,6 +289,8 @@ describe("数据集预览：CSV 导出", () => {
     expect((downloadBlobMock.mock.calls[0][1] as Blob).type).toBe(
       "text/csv;charset=utf-8"
     );
+    // 对象 URL 延迟释放：同帧 revoke 在 Safari / WebKit 上会落成空文件
+    expect(downloadBlobMock.mock.calls[0][2]).toBe(10_000);
     expect(await downloadText()).toBe('\uFEFF"a,b",b\r\n\'=1+1,"x,y"\r\n1,');
   });
 

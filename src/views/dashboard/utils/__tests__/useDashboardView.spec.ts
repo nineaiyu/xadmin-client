@@ -70,6 +70,7 @@ describe("useDashboardView 返回面", () => {
       "loadError",
       "refreshCards",
       "refreshKey",
+      "refreshSilent",
       "selectDashboard",
       "setSwitchGuard",
       "shareDashboard",
@@ -241,6 +242,17 @@ describe("datasetName / refreshCards / syncDashboardQuery", () => {
     view.refreshCards();
     expect(view.refreshKey.value).toBe(1);
     view.refreshCards();
+    expect(view.refreshKey.value).toBe(2);
+  });
+
+  it("静默标记随令牌下发：自动刷新不下骨架，手动刷新复位骨架", () => {
+    const { view } = setup();
+    // 缺省（工具栏手动刷新）保留加载反馈
+    view.refreshCards();
+    expect(view.refreshSilent.value).toBe(false);
+
+    view.refreshCards({ silent: true });
+    expect(view.refreshSilent.value).toBe(true);
     expect(view.refreshKey.value).toBe(2);
   });
 

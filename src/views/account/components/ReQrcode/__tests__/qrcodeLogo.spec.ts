@@ -21,6 +21,13 @@ const loadLogo = async (pane: QrcodeFixture, index = 0) => {
   await flushPromises();
 };
 
+/** 模拟 logo 图片加载失败（地址失效 / 跨域被拒）：替身未声明 onerror，按事件名反射取用 */
+const failLogo = async (pane: QrcodeFixture, index = 0) => {
+  const image = pane.logoImages()[index];
+  Reflect.get(image, "onerror")?.call(image, new Event("error"));
+  await flushPromises();
+};
+
 describe("ReQrcode logo 合成", () => {
   beforeEach(setupQrcodeEnv);
   afterEach(() => {
@@ -155,5 +162,32 @@ describe("ReQrcode logo 合成", () => {
     expect(pane.logoImages()).toEqual([]);
     expect(pane.done()).toEqual([[undefined]]);
     expect(pane.loading()).toBe("false");
+  });
+
+  it("对象配置未给图片地址时不合成，直接以已渲染的二维码结束加载", async () => {
+    const pane = mountQrcode({ logo: {} });
+    await rendered();
+
+    // 不创建图片（没有可等待的加载事件），也不在画布上留底色块
+    expect(pane.logoImages()).toEqual([]);
+    expect(pane.done()).toEqual([[pane.recordOf(pane.target())?.dataUrl]]);
+    expect(pane.loading()).toBe("false");
+  });
+
+  it("logo 加载失败时以已渲染的二维码收口，不留永久加载态", async () => {
+    const pane = mountQrcode({ logo: "broken.png" });
+    await rendered();
+
+    expect(pane.logoImages()).toHaveLength(1);
+    expect(pane.done()).toEqual([]);
+    expect(pane.loading()).toBe("true");
+
+    await failLogo(pane);
+
+    const record = pane.recordOf(pane.target());
+    expect(pane.done()).toEqual([[record?.dataUrl]]);
+    expect(pane.loading()).toBe("false");
+    // 失败不叠加 logo：主画布只有底色块，没有图片合成
+    expect(record?.context.drawImage).not.toHaveBeenCalled();
   });
 });

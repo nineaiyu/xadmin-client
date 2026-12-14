@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import InstanceDetail from "../InstanceDetail.vue";
 import { useUserStoreHook } from "@/store/modules/user";
+import { message } from "@/utils/message";
 
 /**
  * 流程实例讨论区评论删除入口显隐单测。
@@ -16,6 +17,7 @@ const state = vi.hoisted(() => ({
   retrieveMock: vi.fn(),
   commentsMock: vi.fn(),
   confirmMock: vi.fn(async () => true),
+  addCommentMock: vi.fn(),
   deleteCommentMock: vi.fn(),
   hasAuthMock: vi.fn((_code: string) => true)
 }));
@@ -24,7 +26,7 @@ vi.mock("@/api/approval/approvalFlow", () => ({
   approvalInstanceApi: {
     retrieve: state.retrieveMock,
     comments: state.commentsMock,
-    addComment: vi.fn(),
+    addComment: state.addCommentMock,
     deleteComment: state.deleteCommentMock
   }
 }));
@@ -161,6 +163,35 @@ describe("InstanceDetail 评论删除入口显隐", () => {
     expect(wrapper.find('[data-testid="comment-readonly-hint"]').exists()).toBe(
       true
     );
+  });
+
+  it("空内容点发表给出必填提示且不发起请求（不再静默无反应）", async () => {
+    useUserStoreHook().$patch({ pk: 7, is_superuser: false });
+    const wrapper = await mountDetail();
+
+    await wrapper.find('[data-testid="comment-submit"]').trigger("click");
+    await flushPromises();
+
+    expect(vi.mocked(message)).toHaveBeenCalledWith(
+      "systemApprovalInstance.commentRequired",
+      { type: "warning" }
+    );
+    expect(state.addCommentMock).not.toHaveBeenCalled();
+  });
+
+  it("仅空白字符同样按空内容处理", async () => {
+    useUserStoreHook().$patch({ pk: 7, is_superuser: false });
+    const wrapper = await mountDetail();
+
+    await wrapper.find('[data-testid="comment-input"]').setValue("   ");
+    await wrapper.find('[data-testid="comment-submit"]').trigger("click");
+    await flushPromises();
+
+    expect(vi.mocked(message)).toHaveBeenCalledWith(
+      "systemApprovalInstance.commentRequired",
+      { type: "warning" }
+    );
+    expect(state.addCommentMock).not.toHaveBeenCalled();
   });
 });
 

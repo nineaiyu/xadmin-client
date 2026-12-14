@@ -6,7 +6,7 @@ import type { FormField } from "@/api/dataset/dform";
 /** 文本/数字/日期/公式/开关/附件等基础控件（自 SubmissionForm 按控件族拆出） */
 defineOptions({ name: "SubmissionSimpleField" });
 
-defineProps<{
+const props = defineProps<{
   field: FormField;
   modelValue: unknown;
   formulaText: string;
@@ -17,6 +17,35 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+
+const isEntry = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** 附件值归一为文件条目数组（后端契约为 [{pk, filename, ...}]） */
+const uploadEntriesOf = (value: unknown): Array<Record<string, unknown>> =>
+  Array.isArray(value)
+    ? (value as unknown[]).filter(isEntry)
+    : isEntry(value)
+      ? [value]
+      : [];
+
+/**
+ * 附件回写：上传组件以 `change` 事件回传条目（仅带 pk），不改写 modelValue。
+ * 既有附件按 pk 合并原有 filename / filesize 等附加信息，避免编辑一次后
+ * 回显名退化为空（列表与详情按 filename 展示）。
+ */
+function onUploadChange(value: unknown) {
+  const previous = new Map(
+    uploadEntriesOf(props.modelValue).map(item => [String(item.pk ?? ""), item])
+  );
+  emit(
+    "update:modelValue",
+    uploadEntriesOf(value).map(item => ({
+      ...(previous.get(String(item.pk ?? "")) ?? {}),
+      pk: item.pk
+    }))
+  );
+}
 </script>
 
 <template>
@@ -77,7 +106,7 @@ const { t } = useI18n();
     v-else-if="field.type === 'upload'"
     :model-value="modelValue as Record<string, unknown>[]"
     multiple
-    @update:model-value="emit('update:modelValue', $event)"
+    @change="onUploadChange"
   />
   <el-switch
     v-else-if="field.type === 'switch'"

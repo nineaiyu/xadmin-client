@@ -76,6 +76,14 @@ export function useAppearancePackActions(deps: { contentKey: Ref<number> }) {
     const listRes = await systemConfigApi
       .list<SiteConfigRow>({ key: SITE_CONFIG_KEY })
       .catch(normalizeError);
+    // 请求失败（无权限 / 网络）与「配置行确实缺失」是两种处置：前者要给真实错误，
+    // 否则用户会去系统配置里找一行并不缺失的记录
+    if (!isSuccess(listRes)) {
+      message(listRes.detail || t("layout.appearancePackImportFailed"), {
+        type: "error"
+      });
+      return;
+    }
     const row = listRes.data?.results?.find(
       item => item.key === SITE_CONFIG_KEY
     );

@@ -27,7 +27,7 @@ export interface TrialPanelProps {
  * 数据权限与字段权限各自的试算状态见 useTrialDataPanel / useTrialFieldPanel。
  */
 export function useTrialContext(props: TrialPanelProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   /** 默认展开：试算入口折叠时极易被忽略 */
   const activeNames = ref<string[]>(["trial"]);
@@ -65,6 +65,7 @@ export function useTrialContext(props: TrialPanelProps) {
 
   return {
     t,
+    locale,
     activeNames,
     canTrial,
     scope,

@@ -42,6 +42,9 @@ export function useWebhookDelivery(tableRef: Ref) {
     if (loading) loading.value = true;
     handleOperation({
       t,
+      // 成功文案用本页的动作口径（「投递已重新派发」），关闭框架默认的成功提示，
+      // 否则两次成功 toast 同时出现
+      showSuccessMsg: false,
       apiReq: webhookDeliveryApi.retry(row.pk),
       success() {
         message(t("webhook.retryOk"), { type: "success" });

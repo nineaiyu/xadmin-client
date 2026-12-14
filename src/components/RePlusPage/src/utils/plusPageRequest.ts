@@ -108,7 +108,9 @@ function applyListResponse(
 ): boolean {
   if (!isSuccess(res) || !res.data) {
     deps.loadError.value = String(res.detail ?? deps.t("results.failed"));
-    message(`${deps.t("results.failed")}，${res.detail}`, { type: "error" });
+    message(deps.t("results.failedWithDetail", { detail: res.detail }), {
+      type: "error"
+    });
     return false;
   }
   if (ctx.searchResultFormat && typeof ctx.searchResultFormat === "function") {

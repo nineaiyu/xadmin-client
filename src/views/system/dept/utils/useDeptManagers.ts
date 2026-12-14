@@ -37,7 +37,10 @@ export function useDeptManagers({
       onSuccess: () => tableRef.value.handleGetData()
     });
     addDialog({
-      title: `${t("systemDept.managers")}：${row.name}`,
+      title: t("labels.labelValue", {
+        label: t("systemDept.managers"),
+        value: row.name
+      }),
       width: dialogSize("md"),
       draggable: true,
       destroyOnClose: true,

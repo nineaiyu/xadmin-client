@@ -57,7 +57,9 @@ export function openUserResetPasswordDialog({
     },
     successText: t("results.success"),
     onFail: res => {
-      message(`${t("results.failed")}，${res.detail}`, { type: "error" });
+      message(t("results.failedWithDetail", { detail: res.detail }), {
+        type: "error"
+      });
     }
   });
   addDialog({

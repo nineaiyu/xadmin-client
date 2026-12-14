@@ -90,27 +90,50 @@ export function getLayoutScrollElement(): HTMLElement | null {
   return document.querySelector<HTMLElement>(LAYOUT_SCROLL_SELECTOR);
 }
 
+/**
+ * `overflow-y` 取值是否允许滚动：`hidden` / `clip` 会裁切内容且不产生滚动条，
+ * 其余取值（`scroll` / `auto` / `overlay`，以及 `visible`——溢出交给视口滚动）都可能出滚动条。
+ */
+function overflowAllowsScroll(overflowY: string): boolean {
+  return overflowY !== "hidden" && overflowY !== "clip";
+}
+
 function elementNeedsScrollbar(element: HTMLElement): boolean {
   const overflowY = window.getComputedStyle(element).overflowY;
-  if (overflowY === "hidden" || overflowY === "clip") {
+  if (!overflowAllowsScroll(overflowY)) {
     return false;
   }
   return element.scrollHeight > element.clientHeight;
 }
 
 /**
+ * 文档层是否出滚动条：`html` 的 `overflow-y` 为 `visible` 时滚动条由 `body`
+ * 的 `overflow-y` 决定（CSS 传播规则），因此先取实际生效的那个。
+ */
+function documentNeedsScrollbar(): boolean {
+  const htmlOverflowY = window.getComputedStyle(
+    document.documentElement
+  ).overflowY;
+  const overflowY =
+    htmlOverflowY && htmlOverflowY !== "visible"
+      ? htmlOverflowY
+      : window.getComputedStyle(document.body).overflowY;
+  if (!overflowAllowsScroll(overflowY)) {
+    return false;
+  }
+  return document.documentElement.scrollHeight > window.innerHeight;
+}
+
+/**
  * 判断目标（缺省为文档）当前是否需要显示滚动条。
+ *
+ * 目标为文档时先按生效的 `overflow-y` 判定页面是否可滚动：设为 `hidden` / `clip`
+ * 的页面即使内容高度超出视口，也不会出现滚动条（旧实现两个分支返回同一表达式，
+ * 溢出判断形同虚设）。
  */
 export function needsScrollbar(target?: HTMLElement | null): boolean {
   if (target) {
     return elementNeedsScrollbar(target);
   }
-
-  const doc = document.documentElement;
-  const overflowY = window.getComputedStyle(document.body).overflowY;
-
-  if (overflowY === "scroll" || overflowY === "auto") {
-    return doc.scrollHeight > window.innerHeight;
-  }
-  return doc.scrollHeight > window.innerHeight;
+  return documentNeedsScrollbar();
 }

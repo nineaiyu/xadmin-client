@@ -10,6 +10,7 @@ import type {
   PreviewDataPermissions,
   PreviewDataRuleGroup
 } from "@/api/types/permission-preview";
+import { formatList } from "@/utils/listFormat";
 
 defineOptions({ name: "PreviewDataPermission" });
 
@@ -17,7 +18,7 @@ const props = defineProps<{
   data: PreviewDataPermissions;
 }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const MODE_LABELS: Record<number, string> = {
   0: t("permissionPreview.modeOr"),
@@ -30,9 +31,10 @@ const hasContent = computed(
 
 function groupTitle(group: PreviewDataRuleGroup) {
   const menus = group.menus.length
-    ? ` · ${t("permissionPreview.boundMenus")}: ${group.menus
-        .map(m => translateMenuTitle(m.title))
-        .join("、")}`
+    ? ` · ${t("permissionPreview.boundMenus")}: ${formatList(
+        group.menus.map(m => translateMenuTitle(m.title)),
+        locale.value
+      )}`
     : ` · ${t("permissionPreview.generalGrant")}`;
   return `${group.name} [${MODE_LABELS[group.mode_type] ?? group.mode_type}]${menus}`;
 }
@@ -94,9 +96,13 @@ function groupTitle(group: PreviewDataRuleGroup) {
       >
         <template #title>
           <span>
-            {{ chain.dept.name }}（{{
-              t(`permissionPreview.relation_${chain.relation}`)
-            }}，{{ chain.permissions.length }}）
+            {{
+              t("permissionPreview.deptChainTitle", {
+                name: chain.dept.name,
+                relation: t(`permissionPreview.relation_${chain.relation}`),
+                count: chain.permissions.length
+              })
+            }}
           </span>
           <el-tag
             v-if="chain.is_active === false"

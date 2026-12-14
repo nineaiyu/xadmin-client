@@ -1,19 +1,20 @@
 #!/usr/bin/env node
-// 单函数行数门禁（≤100 行，与工作区红线一致）。
+// 单函数行数门禁（≤100 有效代码行，与工作区红线一致）。
 //
 // 背景：工作区 AGENTS 把「单函数 ≤ 100 行」列为编码红线，但此前只有后端有对应脚本，
 // 前端工厂函数（大屏编辑器、模板、仪表盘视图等）可以无限增长。本门禁按文件登记存量：
-// - 新函数超过 100 行即失败（拆分而不是登记）；
+// - 新函数超过 100 有效代码行即失败（拆分而不是登记）；
 // - 已登记函数继续增长即失败（只减不增）；
 // - 降到阈值内即提示从基线移除。
 //
 // 口径：
 // - 扫描面 src / build / scripts 下的 .ts / .tsx / .vue / .js / .mjs / .cjs；
 //   tests 与 `__tests__`、`.spec.` 按门禁口径排除（测试替身不要求拆分）。
-// - 函数形态：`function` 声明、`const name = (...) => {}` 箭头、类 / 对象方法简写；
-//   行数 = 函数起始行到闭合花括号（含签名与多行参数）。
+// - 函数形态：`function` 声明、`const name = (...) => {}` 箭头、类 / 对象方法简写。
+// - 行数按**有效代码行**计：剔除空行与纯注释行（JSDoc 同属注释），保留字符串/模板
+//   字面量——门禁度量代码量而非文本量，避免删注释过门禁的反向激励。
 // - 匹配前把注释与字符串内容替换为空格（保留换行），避免注释/正则里的花括号干扰，
-//   同时保证报错行号与源码一致。
+//   同时保证报错行号与源码一致；计有效行时单独用「仅屏蔽注释」的副本。
 //
 // 用法：
 //   node scripts/check-function-length.mjs            # 门禁（CI 用）
@@ -64,8 +65,11 @@ function isRegexStart(chars, index) {
   return false;
 }
 
-/** 注释与字符串内容替换为空格（保留换行），长度与原文一致 */
-function maskCode(source) {
+/**
+ * 注释与字符串内容替换为空格（保留换行），长度与原文一致。
+ * `blankStrings=false` 时保留字符串内容（仅屏蔽注释），用于统计有效代码行。
+ */
+function maskCode(source, { blankStrings = true } = {}) {
   const chars = source.split("");
   let index = 0;
   const blank = (from, to) => {
@@ -90,7 +94,7 @@ function maskCode(source) {
         }
         cursor += 1;
       }
-      blank(index, cursor);
+      if (blankStrings) blank(index, cursor);
       index = cursor;
       continue;
     }
@@ -240,9 +244,24 @@ function lineAt(source, index) {
   return source.slice(0, index).split("\n").length;
 }
 
+/** 有效代码行：剔除空行与纯注释行（字符串内容保留） */
+function effectiveLineCount(masked, startLine, endLine) {
+  const lines = masked.split("\n");
+  let count = 0;
+  for (
+    let index = startLine - 1;
+    index < endLine && index < lines.length;
+    index += 1
+  ) {
+    if (lines[index].trim()) count += 1;
+  }
+  return count;
+}
+
 /** 提取一个文件里的函数（名称 -> 起始索引 / 结束索引） */
 function collectFunctions(source) {
   const masked = maskCode(source);
+  const codeMasked = maskCode(source, { blankStrings: false });
   const found = [];
   const seen = new Set();
   const push = (name, startIndex, bodyIndex) => {
@@ -259,7 +278,7 @@ function collectFunctions(source) {
       start: startIndex,
       end: endIndex,
       line: signatureLine,
-      lines: endLine - signatureLine + 1
+      lines: effectiveLineCount(codeMasked, signatureLine, endLine)
     });
   };
 
@@ -318,7 +337,7 @@ for (const file of files) {
 
 const total = rows.length;
 console.log(
-  `函数行数门禁：扫描 ${files.length} 个文件，超过 ${MAX_LINES} 行的函数 ${total} 个（基线 ${Object.keys(current).length} 个）。`
+  `函数行数门禁：扫描 ${files.length} 个文件，有效代码行超过 ${MAX_LINES} 行的函数 ${total} 个（基线 ${Object.keys(current).length} 个）。`
 );
 
 if (process.argv.includes("--report")) {
@@ -331,7 +350,7 @@ if (process.argv.includes("--report")) {
 }
 
 const payload = {
-  note: "单函数 ≤100 行的存量基线（键 = 文件::函数名，值 = 行数，只减不增）。超限函数应拆分；确需登记的新增必须在提交说明给出理由。",
+  note: "单函数 ≤100 有效代码行（剔除空行与纯注释行）的存量基线（键 = 文件::函数名，值 = 行数，只减不增）。超限函数应拆分；确需登记的新增必须在提交说明给出理由。",
   functions: Object.fromEntries(
     Object.entries(current).sort(([a], [b]) => (a < b ? -1 : 1))
   )

@@ -84,7 +84,11 @@ async function loadComments() {
 
 async function submitComment() {
   const content = commentText.value.trim();
-  if (!content) return;
+  // 空内容不发请求，但也不能静默：否则点「发表」毫无反应
+  if (!content) {
+    message(t("systemApprovalInstance.commentRequired"), { type: "warning" });
+    return;
+  }
   commentLoading.value = true;
   try {
     // 异常经 normalizeError 归一为失败信封，与业务失败同走一套 code/detail 分支；
@@ -222,6 +226,7 @@ onMounted(loadComments);
           type="primary"
           size="small"
           :loading="commentLoading"
+          data-testid="comment-submit"
           @click="submitComment"
         >
           {{ t("approvalDiscussion.submit") }}

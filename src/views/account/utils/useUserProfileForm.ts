@@ -28,10 +28,18 @@ export function useUserProfileForm(formRef: Ref) {
 
   const columns = buildProfileColumns(choicesDict, t, te);
 
-  const getUserInfo = () => {
-    userinfoStore.getUserInfo().then(res => {
+  /** 资料回刷失败：页面给错误态与重试入口（表单全空时无从判断是「空资料」还是「没拉到」） */
+  const userInfoFailed = ref(false);
+
+  const getUserInfo = async () => {
+    try {
+      const res = await userinfoStore.getUserInfo();
       Object.assign(userInfo.value, res.data);
-    });
+      userInfoFailed.value = false;
+    } catch {
+      // 失败保留既有回显：清空会被误读为「资料被清空」，重试仍用同一入口
+      userInfoFailed.value = true;
+    }
   };
   onMounted(() => {
     getUserInfo();
@@ -57,6 +65,7 @@ export function useUserProfileForm(formRef: Ref) {
     userInfo,
     choicesDict,
     userinfoStore,
+    userInfoFailed,
     getUserInfo,
     handleUpload,
     handleUpdate

@@ -28,7 +28,7 @@ export function useApprovalPanel(scope: ApprovalScope, tableRef: Ref) {
     "batchApprove",
     "batchReject"
   ]);
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   // 作用域隔离：列表请求按页签追加 scope 参数（后端 ApprovalScopeFilter 收口取值域）
   const api = reactive(
@@ -58,7 +58,7 @@ export function useApprovalPanel(scope: ApprovalScope, tableRef: Ref) {
   });
 
   const { openProgress } = useApprovalProgress();
-  const { listColumnsFormat } = useApprovalColumns({ t, openProgress });
+  const { listColumnsFormat } = useApprovalColumns({ t, locale, openProgress });
 
   return {
     api,

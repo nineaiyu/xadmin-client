@@ -108,11 +108,22 @@ describe("trial 试算面板纯工具", () => {
     expect(
       buildDraftEntries(
         { "system.userinfo": ["username", "unknown"], other: ["x"] },
-        options
+        options,
+        "zh-CN"
       )
     ).toEqual([
       { model: "system.userinfo", label: "用户", text: "用户名、unknown" },
       { model: "other", label: "other", text: "x" }
+    ]);
+    // 英文界面不出现顿号
+    expect(
+      buildDraftEntries(
+        { "system.userinfo": ["username", "unknown"] },
+        options,
+        "en"
+      )
+    ).toEqual([
+      { model: "system.userinfo", label: "用户", text: "用户名, unknown" }
     ]);
   });
 });

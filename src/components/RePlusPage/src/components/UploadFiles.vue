@@ -158,9 +158,12 @@ const uploadSuccess = (
     message(`${uploadFile.name} ${t("results.success")}`, { type: "success" });
   } else {
     uploadFile.status = "fail";
-    message(`${uploadFile.name} ${t("results.failed")}，${response.detail}`, {
-      type: "error"
-    });
+    message(
+      `${uploadFile.name} ${t("results.failedWithDetail", { detail: response.detail })}`,
+      {
+        type: "error"
+      }
+    );
   }
 };
 const beforeUpload = (rawFile: UploadRawFile) => {

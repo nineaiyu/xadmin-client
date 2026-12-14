@@ -146,7 +146,12 @@ onMounted(load);
     <div v-else-if="policy" class="space-y-3">
       <div class="flex flex-wrap items-center gap-2">
         <el-tag size="small">
-          {{ t("settingCaptcha.policyMode") }}：{{ modeText }}
+          {{
+            t("labels.labelValue", {
+              label: t("settingCaptcha.policyMode"),
+              value: modeText
+            })
+          }}
         </el-tag>
         <el-tag type="info" size="small">
           {{
@@ -156,7 +161,12 @@ onMounted(load);
           }}
         </el-tag>
         <span class="text-xs text-(--el-text-color-secondary)">
-          {{ t("settingCaptcha.policyThresholds") }}：{{ thresholdText }}
+          {{
+            t("labels.labelValue", {
+              label: t("settingCaptcha.policyThresholds"),
+              value: thresholdText
+            })
+          }}
         </span>
       </div>
 

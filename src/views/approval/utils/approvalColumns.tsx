@@ -7,6 +7,8 @@ import {
   type PageTableColumn
 } from "@/components/RePlusPage";
 import { statusTagProps } from "@/utils/dict";
+import type { LocaleRef } from "@/utils/listFormat";
+import { formatList } from "@/utils/listFormat";
 import {
   APPROVAL_STATUS_TAG_TYPE,
   approverText,
@@ -22,9 +24,11 @@ type TFunction = ReturnType<typeof useI18n>["t"];
  */
 export function useApprovalColumns({
   t,
-  openProgress
+  openProgress,
+  locale
 }: {
   t: TFunction;
+  locale?: LocaleRef;
   openProgress: (row?: RecordType) => void;
 }) {
   const listColumnsFormat = (columns: PageTableColumn[]) =>
@@ -50,14 +54,14 @@ export function useApprovalColumns({
               type: "primary",
               onClick: () => openProgress(row)
             },
-            () => approverText(row, t)
+            () => approverText(row, t, locale?.value)
           );
       },
       // 当前级候选人列：值是 [{pk, username}] 数组，框架无该类型的列表渲染器，
-      // 不接管会降级成 JSON 文本；这里按「、」拼显示名，空值占位
+      // 不接管会降级成 JSON 文本；这里按语言分隔符拼显示名，空值占位
       current_assignees: column => {
         column.cellRenderer = ({ row }) =>
-          currentAssigneeNames(row).join("、") || "—";
+          formatList(currentAssigneeNames(row), locale?.value) || "—";
       }
     });
 

@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { useI18n } from "vue-i18n";
 import type { ManagedDeptItem, ManagedUserRef } from "@/api/identity/dept";
+import { formatList } from "@/utils/listFormat";
 
 /**
  * 「我的管辖」卡片视图（自 index.vue 拆分，行数门禁）：管辖部门卡片网格
@@ -26,7 +27,7 @@ const emit = defineEmits<{
   loadMore: [];
 }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const userLabel = (user: ManagedUserRef) =>
   user.nickname ? `${user.nickname}(${user.username})` : user.username;
@@ -37,7 +38,7 @@ const foldUsers = (users: ManagedUserRef[]) => {
   if (users.length > 2) {
     shown.push(`+${users.length - 2}`);
   }
-  return shown.join("、");
+  return formatList(shown, locale.value);
 };
 </script>
 
@@ -82,7 +83,7 @@ const foldUsers = (users: ManagedUserRef[]) => {
           <span
             v-if="dept.managers.length"
             class="truncate"
-            :title="dept.managers.map(userLabel).join('、')"
+            :title="formatList(dept.managers.map(userLabel), locale)"
           >
             {{ foldUsers(dept.managers) }}
           </span>

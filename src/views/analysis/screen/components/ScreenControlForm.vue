@@ -42,6 +42,8 @@ const state = ref<ScreenCommandState>({
 const loading = ref(false);
 /** 切换目标（默认选中当前展示页） */
 const targetPk = ref("");
+/** 轮询失败已提示标记：连续失败只在首次提示，恢复成功后复位（否则每 5s 一条 toast） */
+const pollFailureNotified = ref(false);
 
 const pageText = computed(
   () => `${state.value.index + 1} / ${props.dashboards.length || 0}`
@@ -58,16 +60,24 @@ const syncTarget = () => {
   targetPk.value = props.dashboards[state.value.index]?.pk ?? "";
 };
 
-const loadState = async (syncTargetOnLoad = true) => {
+/**
+ * 拉取控制态。`fromPoll` 用于后台轮询：失败提示按「首次」去重，避免面板打开
+ * 期间每 5s 刷一条 warning（手动打开与指令刷新仍每次提示）。
+ */
+const loadState = async (syncTargetOnLoad = true, fromPoll = false) => {
   // 控制态读取失败不阻塞面板：异常归一为可读失败结果并提示（此前未捕获——请求
   // 异常时抛 unhandled rejection 且面板以默认态静默呈现，用户误判为展示端 auto）
   const res = await getScreenCommandState(props.row.pk).catch(error =>
     apiFailure(error, { state: state.value })
   );
   if (!isSuccess(res)) {
-    message(String(res.detail || t("results.failed")), { type: "warning" });
+    if (!fromPoll || !pollFailureNotified.value) {
+      message(String(res.detail || t("results.failed")), { type: "warning" });
+    }
+    pollFailureNotified.value = true;
     return;
   }
+  pollFailureNotified.value = false;
   state.value = res.data.state;
   if (syncTargetOnLoad) syncTarget();
 };
@@ -113,7 +123,7 @@ const resumeAuto = () => void apply({ command: "auto" });
 let pollTimer: ReturnType<typeof setInterval> | undefined;
 onMounted(() => {
   void loadState();
-  pollTimer = setInterval(() => void loadState(false), 5000);
+  pollTimer = setInterval(() => void loadState(false, true), 5000);
 });
 onBeforeUnmount(() => {
   if (pollTimer) clearInterval(pollTimer);

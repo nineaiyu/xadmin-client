@@ -89,6 +89,7 @@ function drawLogoWithCanvas(
  * 把 logo 绘制到已渲染好二维码的画布上，返回合成后的 data URL。
  *
  * 底色块同步铺好；logo 等图片加载完成后再画，随后才出结果。
+ * 地址缺失或图片加载失败时都以已渲染的二维码收口（不叠加 logo）。
  * 画布拿不到绘图上下文时不做任何绘制，直接返回 undefined。
  */
 export function createLogoCode(
@@ -111,6 +112,9 @@ export function createLogoCode(
   const logoBgXY = (canvasWidth * (1 - logoSize - borderSize)) / 2;
   const ctx = canvasRef.getContext("2d");
   if (!ctx) return;
+  // 地址缺失（对象配置未给 src / 空串）：不合成，直接以已渲染的二维码出结果；
+  // 否则要等一个永远不会触发的 onload，调用方的加载态会永久悬挂
+  if (!logoSrc) return Promise.resolve(canvasRef.toDataURL());
   // logo 底色
   canvasRoundRect(ctx)(
     logoBgXY,
@@ -126,11 +130,10 @@ export function createLogoCode(
   if (crossOrigin || logoRadius) {
     image.setAttribute("crossOrigin", crossOrigin);
   }
-  // src 为空时浏览器不会触发 onload，与原 `src=undefined` 行为一致
-  if (logoSrc !== undefined) {
-    image.src = logoSrc;
-  }
   return new Promise<string>(resolve => {
+    // 加载失败（地址失效 / 跨域被拒）与加载中一样要收口，否则调用方拿不到结果、
+    // 加载态永久悬挂；失败时以已渲染的二维码出结果（不叠加 logo）
+    image.onerror = () => resolve(canvasRef.toDataURL());
     image.onload = () => {
       if (logoRadius) {
         drawLogoWithCanvas(ctx, image, logoXY, logoWidth, logoRadius);
@@ -139,5 +142,6 @@ export function createLogoCode(
       }
       resolve(canvasRef.toDataURL());
     };
+    image.src = logoSrc;
   });
 }

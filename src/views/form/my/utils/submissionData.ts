@@ -1,4 +1,5 @@
 /** 提交数据展示（纯函数）：对象/数组按可读文本归一，并做长度收敛。 */
+import { formatList } from "@/utils/listFormat";
 
 export type SubmissionTextOptions = {
   /** 空值占位（缺省 "-"） */
@@ -7,6 +8,8 @@ export type SubmissionTextOptions = {
   tableRows?: (count: number) => string;
   /** 最大字符数；0 = 不截断（缺省 160） */
   maxLength?: number;
+  /** 界面语言：多值拼接的分隔符随之切换（缺省回落 ASCII 逗号） */
+  locale?: string;
 };
 
 const DEFAULT_MAX_LENGTH = 160;
@@ -27,14 +30,19 @@ function valueText(value: unknown, options: SubmissionTextOptions): string {
       const names = value
         .map(item => String(item.filename ?? item.name ?? ""))
         .filter(Boolean);
-      return names.length ? names.join("、") : empty;
+      return names.length ? formatList(names, options.locale) : empty;
     }
     // 对象数组按明细子表处理（上传附件已在上方分流），只给行数避免整表 JSON 撑爆单元格
     if (value.every(item => typeof item === "object" && item !== null)) {
       const rows = options.tableRows ?? (count => `${count} 行`);
       return rows(value.length);
     }
-    return value.map(item => String(item)).join("、") || empty;
+    return (
+      formatList(
+        value.map(item => String(item)),
+        options.locale
+      ) || empty
+    );
   }
   if (typeof value === "object") return JSON.stringify(value);
   return String(value);

@@ -1,8 +1,7 @@
 import type { Ref } from "vue";
-import { useClipboard } from "@vueuse/core";
 import { useGlobal } from "@pureadmin/utils";
 import { useI18n } from "vue-i18n";
-import { message } from "@/utils/message";
+import { copyText } from "@/utils/clipboard";
 import { useConfirm } from "@/hooks/useConfirm";
 import { buildRestorePayload } from "@/utils/preferenceRestore";
 import { buildPlatformConfigSnapshot } from "@/utils/preferenceDiff";
@@ -25,7 +24,6 @@ export function usePanelActions(deps: {
 }) {
   const { t, locale: i18nLocale } = useI18n();
   const confirm = useConfirm();
-  const { copy } = useClipboard({ legacy: true });
   const { $storage } = useGlobal<GlobalPropertiesApi>();
   const { storageConfigureChange } = useConfigureStorage();
   const siteConfig = useSiteConfigStoreHook();
@@ -33,11 +31,13 @@ export function usePanelActions(deps: {
     useAppearancePackActions({ contentKey: deps.contentKey });
 
   // 复制偏好：一键导出完整平台配置（含 Version / 存储命名空间等非偏好键），
-  // 可整文件覆盖 public/platform-config.json，或整段粘贴为「系统管理 → 系统配置」的 WEB_SITE_CONFIG 值
-  const copyPreferences = async () => {
-    await copy(JSON.stringify(buildPlatformConfigSnapshot(), null, 2));
-    message(t("layout.copyPreferencesSuccess"), { type: "success" });
-  };
+  // 可整文件覆盖 public/platform-config.json，或整段粘贴为「系统管理 → 系统配置」的 WEB_SITE_CONFIG 值。
+  // 写入与提示统一走 utils/clipboard（非安全上下文走 execCommand 回退，失败给失败文案，
+  // 不再无论结果都提示「已复制」）
+  const copyPreferences = () =>
+    copyText(JSON.stringify(buildPlatformConfigSnapshot(), null, 2), {
+      successText: t("layout.copyPreferencesSuccess")
+    });
 
   /**
    * 撤销本次调整：把三命名空间回填到「打开面板时的同步基线」并立即落库。

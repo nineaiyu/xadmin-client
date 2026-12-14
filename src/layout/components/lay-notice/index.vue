@@ -5,6 +5,7 @@ import { computed, onMounted, ref } from "vue";
 import NoticeList from "./components/NoticeList.vue";
 import BellIcon from "~icons/lucide/bell";
 import { userNoticeReadApi } from "@/api/user/notice";
+import { message } from "@/utils/message";
 import { TabItem, ListItem } from "@/layout/components/lay-notice/data";
 import { openNoticeDetailDialog } from "@/components/ReNoticeShow/noticeDetailDialog";
 import { useRouter } from "vue-router";
@@ -105,7 +106,21 @@ const goUserNotice = () => {
 const handleItemClick = (item: ListItem) => {
   dropdownRef.value?.handleClose();
   if (item.unread) {
-    userNoticeReadApi.batchRead({ pks: [item.pk] }).then(() => getNoticeData());
+    // 标记已读失败不阻断详情弹窗：业务码失败点名提示，HTTP 层异常由拦截器提示，
+    // 这里只补可读口径（否则产生未处理拒绝）；无论成败都刷新未读角标与列表
+    userNoticeReadApi
+      .batchRead({ pks: [item.pk] })
+      .then(res => {
+        if (!isSuccess(res)) {
+          message(String(res.detail || t("userNotice.readFailed")), {
+            type: "warning"
+          });
+        }
+      })
+      .catch(() => {
+        message(t("userNotice.readFailed"), { type: "warning" });
+      })
+      .finally(() => getNoticeData());
   }
   openNoticeDetailDialog({ ...item });
 };

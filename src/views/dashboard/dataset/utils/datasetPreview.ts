@@ -29,13 +29,20 @@ type AggregateForm = {
   date_trunc: "" | "day" | "month";
 };
 
+/**
+ * 对象 URL 释放延迟：下载是浏览器的异步动作，同帧 `revokeObjectURL` 在 Safari /
+ * WebKit 上会赶在读取 blob 之前释放，落成 0 字节文件。取与图片导出同一延迟口径
+ * （`@/utils/imageExport` 的 10s），有界且不长期占用内存。
+ */
+const CSV_REVOKE_DELAY_MS = 10_000;
+
 /** 预览结果导出 CSV（前端生成，字段权限已在执行侧收敛，导出的即所见行） */
 function downloadCsv(lines: string[], filename: string) {
   // BOM 头保证 Excel 打开中文不乱码
   const blob = new Blob([`\uFEFF${lines.join("\r\n")}`], {
     type: "text/csv;charset=utf-8"
   });
-  downloadBlob(filename, blob);
+  downloadBlob(filename, blob, CSV_REVOKE_DELAY_MS);
 }
 
 /** 预览取数结果：网络失败与业务失败分开，供调用方选提示文案 */

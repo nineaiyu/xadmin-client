@@ -9,6 +9,7 @@ import {
   type PaneRenderHandle
 } from "./screenExportFiles";
 import { composeScreenSnapshot } from "./screenSnapshot";
+import { runScreenExport } from "./screenExportRunner";
 
 /**
  * 大屏导出（自 display.vue 抽出，行数门禁）：收集当前屏全部卡片内容，
@@ -19,7 +20,7 @@ import { composeScreenSnapshot } from "./screenSnapshot";
  * 收集与 ZIP 组装下沉 screenExportFiles（实现域纯函数），本 hook 只留接线。
  * 图片导出实现按需动态加载（保持首屏体积）。
  */
-export function useScreenExport(deps: {
+export interface ScreenExportDeps {
   isCanvas: ComputedRef<boolean>;
   /** 轮播模式：当前看板卡片（应有图片数 = 卡片数） */
   currentCards: ComputedRef<
@@ -39,7 +40,9 @@ export function useScreenExport(deps: {
     bottom?: string;
     surface?: string;
   };
-}) {
+}
+
+export function useScreenExport(deps: ScreenExportDeps) {
   const { t } = useI18n();
   const exporting = ref(false);
 
@@ -53,11 +56,13 @@ export function useScreenExport(deps: {
     paneCards: deps.paneCards
   });
 
+  /** 导出入口统一包装：防重入 + 失败提示 + loading 复位 */
+  const withExport = (job: () => Promise<void>) =>
+    runScreenExport(exporting, t("results.failed"), job);
+
   /** 导出当前屏：逐卡渲染图片并按 ZIP 打包（一次下载，规避浏览器对连续下载的拦截） */
-  const exportScreen = async () => {
-    if (exporting.value) return;
-    exporting.value = true;
-    try {
+  const exportScreen = () =>
+    withExport(async () => {
       const { buildZipStore, downloadBlob } =
         await import("@/utils/imageExport");
       const { images, total } = await collect();
@@ -75,16 +80,11 @@ export function useScreenExport(deps: {
           type: "warning"
         });
       }
-    } finally {
-      exporting.value = false;
-    }
-  };
+    });
 
   /** 导出当前屏快照：图表位图 + 文本内容合成为单张 PNG 长图（标题/时间戳/水印叠加） */
-  const exportScreenSnapshot = async () => {
-    if (exporting.value) return;
-    exporting.value = true;
-    try {
+  const exportScreenSnapshot = () =>
+    withExport(async () => {
       const { tiles } = await collectTiles();
       if (tiles.length === 0) {
         message(t("dataScreen.exportNoChart"), { type: "warning" });
@@ -108,10 +108,7 @@ export function useScreenExport(deps: {
         blob,
         `${safeFileName(deps.screenTitle(), "screen")}-snapshot.png`
       );
-    } finally {
-      exporting.value = false;
-    }
-  };
+    });
 
   return { exporting, exportScreen, exportScreenSnapshot };
 }

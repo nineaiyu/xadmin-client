@@ -2,7 +2,7 @@ import { isEqual } from "lodash-es";
 import type { RouteConfigs } from "../../../types";
 import type { useTags } from "../../../hooks/useTag";
 import { readConfigurePreferences } from "@/utils/preferences";
-import { previousVisitHistory } from "@/utils/visitHistory";
+import { latestVisitedAmong } from "@/utils/visitHistory";
 
 type TagRouter = ReturnType<typeof useTags>["router"];
 
@@ -34,12 +34,12 @@ export function resolveVisitTarget(
 ): RouteConfigs | undefined {
   if (readConfigurePreferences().tagsVisitHistory === false) return undefined;
   const remaining = tags.filter(item => item.path !== closedPath);
-  if (!remaining.length) return undefined;
-  const path = previousVisitHistory([
-    closedPath,
-    ...remaining.map(item => String(item.path ?? ""))
-  ]);
-  return remaining.find(item => item.path === path);
+  const candidates = remaining
+    .map(item => String(item.path ?? ""))
+    .filter(Boolean);
+  if (!candidates.length) return undefined;
+  const path = latestVisitedAmong(candidates);
+  return path ? remaining.find(item => item.path === path) : undefined;
 }
 
 /** 按目标标签形态跳转（query > params > path 逐级回落） */

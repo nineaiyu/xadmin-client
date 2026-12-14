@@ -84,3 +84,40 @@ describe("Preferences 偏好开关初态加载", () => {
     }
   });
 });
+
+describe("Preferences 开关保存中态", () => {
+  const mountReady = async () => {
+    mocks.getConfig.mockResolvedValue({
+      code: SUCCESS_CODE,
+      config: { value: true }
+    });
+    return mountPreferences();
+  };
+
+  it("两个开关各自独立 loading：先回来的请求只收口自己的开关", async () => {
+    const wrapper = await mountReady();
+    const [first, second] = switches(wrapper);
+
+    await first.vm.$emit("change", false);
+    await second.vm.$emit("change", false);
+    await wrapper.vm.$nextTick();
+
+    expect(mocks.handleOperation).toHaveBeenCalledTimes(2);
+    expect(first.props("loading")).toBe(true);
+    expect(second.props("loading")).toBe(true);
+
+    const [firstRequest, secondRequest] = mocks.handleOperation.mock.calls.map(
+      call => call[0] as { requestEnd: () => void }
+    );
+    firstRequest.requestEnd();
+    await wrapper.vm.$nextTick();
+
+    // 旧实现在这里会把两个开关一起收口（共用 loading）：另一个请求仍未结束
+    expect(first.props("loading")).toBe(false);
+    expect(second.props("loading")).toBe(true);
+
+    secondRequest.requestEnd();
+    await wrapper.vm.$nextTick();
+    expect(second.props("loading")).toBe(false);
+  });
+});

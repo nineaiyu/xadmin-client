@@ -1,17 +1,19 @@
 import type { Component } from "vue";
 import type { PanelActionGroup, PanelActionType, PanelTagItem } from "./types";
+import { formatList } from "@/utils/listFormat";
 
 /**
  * 行数据形态容错：标量 / 对象（{name|label|username|nickname}）/ 数组都收敛为
  * 展示文本，空值统一回退「—」占位符。用户 / 部门等各管理抽屉的资料卡共用。
+ * `locale` 只影响数组项的连接符（英文界面不出现顿号）。
  */
-export function toDisplayText(value: unknown): string {
+export function toDisplayText(value: unknown, locale?: string): string {
   if (value === null || value === undefined || value === "") return "—";
   if (Array.isArray(value)) {
     const text = value
-      .map(item => toDisplayText(item))
+      .map(item => toDisplayText(item, locale))
       .filter(item => item !== "—");
-    return text.length ? text.join("、") : "—";
+    return text.length ? formatList(text, locale) : "—";
   }
   if (typeof value === "object") {
     const record = value as Record<string, unknown>;

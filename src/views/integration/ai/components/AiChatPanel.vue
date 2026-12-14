@@ -105,6 +105,9 @@ const lastAssistantId = computed(() => {
 });
 
 function submit() {
+  // 生成中：发送按钮已切换为「停止」，Enter 同口径不发（流式域对并发生成直接丢弃），
+  // 否则草稿先被清空而消息未发出，用户输入静默丢失
+  if (props.streaming) return;
   const content = draft.value.trim();
   if (!content) return;
   draft.value = "";

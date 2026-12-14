@@ -49,6 +49,18 @@ const autoRefreshSeconds = defineModel<number>("autoRefreshSeconds", {
 });
 
 const { t } = useI18n();
+
+/**
+ * 删除入口：与编辑 / 设置同口径——非 owner 即使有 destroy 权限也不展示。
+ * 后端对非 owner 的删除恒回 1003 拒绝，露出入口只会点出一次失败提示。
+ */
+const canRemoveDashboard = computed(
+  () =>
+    props.editing &&
+    props.canDestroy &&
+    Boolean(props.current) &&
+    props.current?.is_owner !== false
+);
 </script>
 
 <template>
@@ -93,12 +105,12 @@ const { t } = useI18n();
         {{ t("dashboard.saveLayout") }}
       </el-button>
       <el-divider
-        v-if="editing && canDestroy"
+        v-if="canRemoveDashboard"
         direction="vertical"
         class="mx-1!"
       />
       <el-button
-        v-if="editing && canDestroy"
+        v-if="canRemoveDashboard"
         type="danger"
         plain
         @click="emit('remove')"

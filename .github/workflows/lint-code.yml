@@ -108,7 +108,7 @@ jobs:
         run: pnpm check:hook-length
 
       - name: Function length gate (anti-regression)
-        # 单函数 ≤100 行（工作区红线）：新超限函数即失败，存量按文件::函数名基线只减不增
+        # 单函数 ≤100 有效代码行（剔除空行/纯注释）：新超限函数即失败，存量按文件::函数名基线只减不增
         # （scripts/check-function-length.mjs）
         run: pnpm check:function-length
 

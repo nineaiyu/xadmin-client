@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { FormField } from "@/api/dataset/dform";
 import {
   FIELD_KEY_RE,
+  fieldRowErrorHint,
   fieldRowErrorOf,
   findFieldError
 } from "../fieldValidate";
@@ -60,5 +61,20 @@ describe("fieldValidate", () => {
       field({ key: "ok2", label: "" })
     ];
     expect(findFieldError(fields)).toEqual({ index: 1, error: "keyInvalid" });
+  });
+
+  it("行内提示复用保存兜底词条，重复标识带上重复的那串 key", () => {
+    expect(fieldRowErrorHint("keyInvalid", "bad key")).toEqual({
+      messageKey: "dform.fieldKeyInvalid",
+      params: {}
+    });
+    expect(fieldRowErrorHint("keyDuplicated", "dup")).toEqual({
+      messageKey: "dform.fieldKeyDuplicated",
+      params: { key: "dup" }
+    });
+    expect(fieldRowErrorHint("labelRequired", "name")).toEqual({
+      messageKey: "dform.fieldLabelRequired",
+      params: {}
+    });
   });
 });

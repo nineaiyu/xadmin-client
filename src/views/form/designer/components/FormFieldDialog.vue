@@ -5,7 +5,10 @@ import { getDictTypes } from "@/utils/dict";
 import type { FormField, FormFieldType } from "@/api/dataset/dform";
 import { message } from "@/utils/message";
 import { FIELD_KEY_RE } from "../utils/fieldValidate";
-import { convergeFieldAttributes } from "../utils/fieldConverge";
+import {
+  convergeFieldAttributes,
+  carryRequiredMemo
+} from "../utils/fieldConverge";
 import { FIELD_TYPE_OPTIONS as TYPE_OPTIONS } from "../utils/schemaMeta";
 import {
   FormulaError,
@@ -115,7 +118,8 @@ const getField = (): FormField | null => {
     next.formula = expression;
   }
   // 类型切换后的属性收敛（与字段表行内改类型同源）：不相关属性一律清除，
-  // 避免提交 schema 携带无效键
+  // 避免提交 schema 携带无效键；必填记忆随新的行对象转移（回写会替换 fields[index]）
+  carryRequiredMemo(props.field, next);
   return convergeFieldAttributes(next);
 };
 

@@ -27,8 +27,11 @@ export function useDashboardView(options: {
   const datasets = ref<DatasetItem[]>([]);
   /** 卡片刷新信号：自增经 refreshToken prop 下发，ChartCard 原位重拉（不销毁 ECharts 实例） */
   const refreshKey = ref(0);
+  /** 刷新是否静默（随 refreshKey 同帧下发）：自动刷新 / 轮询不闪骨架，手动刷新保留 */
+  const refreshSilent = ref(false);
   let switchGuard: SwitchGuard | null = null;
-  const refreshCards = () => {
+  const refreshCards = (options?: { silent?: boolean }) => {
+    refreshSilent.value = Boolean(options?.silent);
     refreshKey.value += 1;
   };
 
@@ -85,6 +88,7 @@ export function useDashboardView(options: {
     loadError,
     refreshCards,
     refreshKey,
+    refreshSilent,
     selectDashboard,
     setSwitchGuard,
     shareDashboard,

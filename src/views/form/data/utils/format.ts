@@ -1,5 +1,6 @@
 import type { FormField } from "@/api/dataset/dform";
 import { formatFormulaValue } from "@/views/form/utils/formulaEval";
+import { formatList } from "@/utils/listFormat";
 
 /**
  * 表单字段值的列表展示口径（管理端「表单数据」动态列）。
@@ -18,6 +19,8 @@ export type FieldValueResolvers = {
   tableRows?: (count: number) => string;
   /** 空值占位（缺省 "-"） */
   emptyText?: string;
+  /** 界面语言：多值分隔符跟随（英文界面不出现顿号） */
+  locale?: string;
 };
 
 /** 内联选项（schema options，字符串数组或 {value,label} 节点）→ 展示文本 */
@@ -52,7 +55,7 @@ export function fieldValueText(
     case "checkbox":
     case "daterange":
       return Array.isArray(value)
-        ? value.map(item => String(item)).join("、") || empty
+        ? formatList(value, resolvers.locale) || empty
         : String(value);
     case "cascader":
       return Array.isArray(value)
@@ -71,13 +74,18 @@ export function fieldValueText(
             : String(item)
         )
         .filter(Boolean);
-      return names.length ? names.join("、") : empty;
+      return names.length ? formatList(names, resolvers.locale) : empty;
     }
     case "user": {
       const pks = (Array.isArray(value) ? value : [value])
         .map(item => String(item))
         .filter(Boolean);
-      return pks.map(pk => resolvers.user?.(pk) ?? pk).join("、") || empty;
+      return (
+        formatList(
+          pks.map(pk => resolvers.user?.(pk) ?? pk),
+          resolvers.locale
+        ) || empty
+      );
     }
     case "select":
     case "radio": {

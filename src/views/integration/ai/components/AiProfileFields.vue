@@ -116,6 +116,14 @@ const FIELD_PLACEHOLDERS: Record<string, string> = {
 };
 
 /**
+ * 密钥类字段的控件面：元数据只下发表单类型，`write_only` 的密钥字段仍是普通
+ * 文本框（键入即明文可见）；与 MCP 服务器令牌同口径改成密码框 + 可切换显示。
+ */
+const FIELD_CONTROL_PROPS: Record<string, Record<string, unknown>> = {
+  api_key: { type: "password", showPassword: true }
+};
+
+/**
  * 半宽字段（两列栅格，与框架 boolean 列同口径 colProps：md/lg/xl=12）：
  * 短控件（数字框 / 开关 / 短文本）两列排布；长文本（接口地址 / 备注 /
  * 人设）与下拉留整行，避免控件被压成窄条。
@@ -148,11 +156,13 @@ const formColumns = computed<PlusColumn[]>(() => {
     if (isEmbedding.value && HIDDEN_FOR_EMBEDDING.includes(prop)) return null;
     const testId = FIELD_TEST_IDS[prop];
     const placeholder = FIELD_PLACEHOLDERS[prop];
+    const controlProps = FIELD_CONTROL_PROPS[prop];
     const fieldProps: Record<string, unknown> = {
       ...(column.fieldProps ?? {})
     };
     if (testId) fieldProps["data-testid"] = testId;
     if (placeholder) fieldProps.placeholder = placeholder;
+    if (controlProps) Object.assign(fieldProps, controlProps);
     const colProps = HALF_WIDTH_FIELDS.includes(prop)
       ? { xs: 24, sm: 24, md: 12, lg: 12, xl: 12 }
       : { xs: 24, sm: 24 };

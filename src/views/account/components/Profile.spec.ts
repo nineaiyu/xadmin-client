@@ -1,6 +1,7 @@
 import { mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
-import { defineComponent, reactive } from "vue";
+import { defineComponent, reactive, ref } from "vue";
+import { ElAlert, ElButton } from "element-plus";
 
 vi.mock("vue-i18n", async importOriginal => {
   const actual = await importOriginal<typeof import("vue-i18n")>();
@@ -8,6 +9,9 @@ vi.mock("vue-i18n", async importOriginal => {
 });
 
 const userInfo = reactive<Record<string, unknown>>({ posts: [] });
+/** 资料回刷失败态（hook 返回面的 ref，用例按需翻转） */
+const profileFailed = ref(false);
+const getUserInfo = vi.fn();
 
 vi.mock("../utils/hook", () => ({
   useUserProfileForm: () => ({
@@ -16,6 +20,8 @@ vi.mock("../utils/hook", () => ({
     columns: [{ prop: "nickname", label: "userinfo.nickname" }],
     userInfo,
     userinfoStore: { avatar: "" },
+    userInfoFailed: profileFailed,
+    getUserInfo,
     handleUpload: vi.fn(),
     handleUpdate: vi.fn()
   })
@@ -38,6 +44,7 @@ const TagChipStub = defineComponent({
 const mountPanel = () =>
   mount(Profile, {
     global: {
+      components: { ElAlert, ElButton },
       stubs: {
         PlusForm: PlusFormStub,
         ElAvatar: true,
@@ -77,5 +84,28 @@ describe("个人信息页签", () => {
     const wrapper = mountPanel();
 
     expect(wrapper.findAll(".tag-chip").length).toBe(0);
+  });
+
+  it("资料加载失败：给出错误态与重试入口，重试沿用同一回刷方法", async () => {
+    profileFailed.value = true;
+    const wrapper = mountPanel();
+    await wrapper.vm.$nextTick();
+
+    const alert = wrapper.find('[data-testid="profile-load-failed"]');
+    expect(alert.exists()).toBe(true);
+    expect(alert.text()).toContain("reState.error");
+
+    await wrapper.findComponent(ElButton).trigger("click");
+    expect(getUserInfo).toHaveBeenCalledTimes(1);
+    profileFailed.value = false;
+  });
+
+  it("加载正常：不渲染错误态", async () => {
+    profileFailed.value = false;
+    const wrapper = mountPanel();
+
+    expect(wrapper.find('[data-testid="profile-load-failed"]').exists()).toBe(
+      false
+    );
   });
 });

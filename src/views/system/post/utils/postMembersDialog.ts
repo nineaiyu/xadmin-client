@@ -51,7 +51,10 @@ export function openPostMembersDialog({
   });
 
   addDialog({
-    title: `${t("post.members")}：${row.name}`,
+    title: t("labels.labelValue", {
+      label: t("post.members"),
+      value: row.name
+    }),
     width: dialogSize("md"),
     draggable: true,
     destroyOnClose: true,

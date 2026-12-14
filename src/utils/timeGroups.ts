@@ -35,15 +35,18 @@ export function groupByTime<T extends { id: number; created_time: string }>(
   let lastTime = 0;
   for (const item of items) {
     const time = new Date(item.created_time).getTime();
-    if (!lastTime || time - lastTime > TIME_GROUP_GAP) {
+    // 非法 / 缺失时间（NaN、空串、0）不参与分组：既不能当分组起点（否则渲染出
+    // 空文案的时间分隔），也不改写上一有效时间，后续有效消息仍按真实间隔分组
+    const hasTime = Number.isFinite(time) && time > 0;
+    if (hasTime && (!lastTime || time - lastTime > TIME_GROUP_GAP)) {
       rows.push({
         type: "divider",
         key: `d-${item.id}`,
         label: formatTimeDivider(time, yesterdayLabel)
       });
     }
+    if (hasTime) lastTime = time;
     rows.push({ type: "message", key: `m-${item.id}`, item });
-    lastTime = time;
   }
   return rows;
 }

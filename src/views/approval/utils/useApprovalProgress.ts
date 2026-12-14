@@ -1,3 +1,4 @@
+import { unref } from "vue";
 import { useI18n } from "vue-i18n";
 import type { RecordType } from "plus-pro-components";
 import { approvalApi } from "@/api/approval/approval";
@@ -10,7 +11,7 @@ import { openApprovalProgressDialog, type TargetSnapshot } from "./dialogs";
  * 再打开；详情拉取失败（网络异常或业务码非成功）显式提示，不再静默无响应。
  */
 export function useApprovalProgress() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   const openProgress = (row?: RecordType) => {
     if (!row?.pk) return;
@@ -24,6 +25,7 @@ export function useApprovalProgress() {
         const detail = res.data as RecordType;
         openApprovalProgressDialog({
           t,
+          locale: unref(locale),
           no: String(row.pk).slice(0, 8).toUpperCase(),
           steps: (detail.steps ?? []) as Array<RecordType>,
           // 脱敏后的请求体快照：没有 target_snapshot 的操作类审批据此展示「批的是什么」

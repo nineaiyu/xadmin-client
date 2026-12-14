@@ -67,4 +67,43 @@ describe("webhook 订阅事件目录加载", () => {
 
     expect(mocks.message).not.toHaveBeenCalled();
   });
+
+  it("失败暴露失败态，重试成功后清标记并回填候选", async () => {
+    mocks.events.mockRejectedValueOnce(new Error("network down"));
+    const store = mountHook();
+    await flushPromises();
+
+    expect(store.eventsFailed.value).toBe(true);
+    expect(store.events.value).toEqual([]);
+
+    mocks.events.mockResolvedValueOnce({
+      code: 1000,
+      data: [{ key: "user.created", label: "用户创建" }]
+    });
+    await store.reloadEvents();
+
+    expect(store.eventsFailed.value).toBe(false);
+    expect(store.events.value).toEqual([
+      { key: "user.created", label: "用户创建" }
+    ]);
+  });
+
+  it("重试仍失败：保留上一次成功的目录，仅标记失败", async () => {
+    mocks.events.mockResolvedValueOnce({
+      code: 1000,
+      data: [{ key: "user.created", label: "用户创建" }]
+    });
+    const store = mountHook();
+    await flushPromises();
+    expect(store.eventsFailed.value).toBe(false);
+
+    mocks.events.mockResolvedValueOnce({ code: 500 });
+    await store.reloadEvents();
+
+    expect(store.eventsFailed.value).toBe(true);
+    // 已选值对应的标签不清空（失败不得影响已有订阅的事件展示）
+    expect(store.events.value).toEqual([
+      { key: "user.created", label: "用户创建" }
+    ]);
+  });
 });

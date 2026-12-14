@@ -12,6 +12,8 @@ import { h } from "vue";
 import type { useI18n } from "vue-i18n";
 import { copyText } from "@/utils/clipboard";
 import { useConfirm } from "@/hooks/useConfirm";
+import { currentLocale } from "@/plugins/i18n";
+import { formatList } from "@/utils/listFormat";
 import { hasAuth } from "@/router/utils";
 import { MenuChoices } from "@/views/system/constants";
 import type { MenuApi } from "./menuMutationTypes";
@@ -293,7 +295,7 @@ function renderContent(
               }),
               child.samples?.length
                 ? t("systemMenu.confirm.impactSamples", {
-                    samples: child.samples.join("、")
+                    samples: formatList(child.samples, currentLocale())
                   })
                 : ""
             ]

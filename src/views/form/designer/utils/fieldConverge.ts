@@ -33,6 +33,35 @@ const hasFlatOptions = (field: FormField) =>
 const hasTreeOptions = (field: FormField) =>
   (field.options ?? []).some(item => typeof item === "string");
 
+/**
+ * 必填记忆：公式字段只读、服务端拒绝 required，切到 formula 时先把原值暂存，
+ * 切回普通控件再恢复（否则「改成公式再改回来」会静默丢掉必填配置）。
+ * 用户显式改过必填（非 formula 状态下有值）时以用户值为准。
+ * 按字段对象记忆：仅在同一行对象的类型切换链路内保持。
+ */
+const requiredMemo = new WeakMap<FormField, boolean>();
+
+function convergeRequired(field: FormField, isFormula: boolean): void {
+  if (isFormula) {
+    if (typeof field.required === "boolean") {
+      requiredMemo.set(field, field.required);
+    }
+    delete field.required;
+    return;
+  }
+  if (field.required === undefined) {
+    const remembered = requiredMemo.get(field);
+    if (remembered !== undefined) field.required = remembered;
+  }
+}
+
+/** 必填记忆随字段对象转移：属性弹窗确认会以新对象替换行对象，不转移就会丢记忆 */
+export function carryRequiredMemo(from: FormField, to: FormField): void {
+  const remembered = requiredMemo.get(from);
+  if (remembered === undefined) return;
+  requiredMemo.set(to, remembered);
+}
+
 /** 可必填判定：公式字段为计算列、只读，服务端拒绝 required（与 dform.py 同口径）。 */
 export function canFieldBeRequired(field: Pick<FormField, "type">): boolean {
   return field.type !== "formula";
@@ -59,11 +88,11 @@ export function convergeFieldAttributes(field: FormField): FormField {
   if (type !== "table") delete field.columns;
   if (!isFormula) {
     delete field.formula;
-  } else {
-    // 计算字段只读：不可必填；展示精度缺省 2（后端同口径）
-    delete field.required;
-    if (field.precision === undefined) field.precision = 2;
+  } else if (field.precision === undefined) {
+    // 计算字段展示精度缺省 2（后端同口径）
+    field.precision = 2;
   }
+  convergeRequired(field, isFormula);
   if (!FILTERABLE_TYPES.includes(type) || !field.filterable)
     delete field.filterable;
 

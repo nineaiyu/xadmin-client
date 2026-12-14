@@ -131,7 +131,9 @@ if (hasAuth("config:SystemUploadFile") && hasAuth("upload:SystemUploadFile")) {
             res.data?.[0]?.access_url ?? ""
           );
         } else {
-          message(`${t("results.failed")}，${res.detail}`, { type: "error" });
+          message(t("results.failedWithDetail", { detail: res.detail }), {
+            type: "error"
+          });
         }
         loading.value = false;
       });
@@ -149,7 +151,9 @@ if (hasAuth("config:SystemUploadFile") && hasAuth("upload:SystemUploadFile")) {
         if (isSuccess(res)) {
           insertFn(res.data?.[0]?.access_url ?? "", "");
         } else {
-          message(`${t("results.failed")}，${res.detail}`, { type: "error" });
+          message(t("results.failedWithDetail", { detail: res.detail }), {
+            type: "error"
+          });
         }
         loading.value = false;
       });
@@ -170,7 +174,9 @@ if (hasAuth("config:SystemUploadFile") && hasAuth("upload:SystemUploadFile")) {
             res.data?.[0]?.access_url ?? ""
           );
         } else {
-          message(`${t("results.failed")}，${res.detail}`, { type: "error" });
+          message(t("results.failedWithDetail", { detail: res.detail }), {
+            type: "error"
+          });
         }
         loading.value = false;
       });

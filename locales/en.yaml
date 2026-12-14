@@ -1347,6 +1347,8 @@ menus:
 impact:
   title: Impact preview
   affected: This operation affects the following related data
+  item: "{label}: {count}"
+  samples: " ({samples})"
   confirmDelete: Confirm delete
   preflightUnavailableTitle: Unable to preflight impact
   preflightUnavailable: The current role lacks the impact preflight permission (impact:*), so related data cannot be verified.
@@ -1693,6 +1695,7 @@ systemApprovalInstance:
   addSignRequired: Please enter the usernames to add
   addSignPlaceholder: Usernames, comma separated
   commentPlaceholder: Comment (optional)
+  commentRequired: Please enter a comment first
   batchApprove: Batch Approve
   batchReject: Batch Reject
   batchApproveConfirm: Batch approve the selected applications?
@@ -2199,6 +2202,7 @@ permissionPreview:
   deptChain: Department-chain Grants
   relation_self: This department
   relation_ancestor: Ancestor department
+  deptChainTitle: "{name} ({relation}, {count})"
   noGrant: No data permission grant at all, invisible by default
   noGrantAtLevel: No grant at this department level
   dataDisabled: Data permission disabled, filtering inactive
@@ -4445,6 +4449,7 @@ aiConfig:
   goProfiles: Go to profiles
   quickStartTitle: Quick start
   quickStartProvider: Provider
+  presetOllamaLocal: Ollama (local)
   ollamaHint: Local Ollama requires the container to reach the host; register host.docker.internal in OUTBOUND_ALLOWED_HOSTS
   quickStartBadge: First-time setup
   quickStartDesc: No profile yet. Fill in an OpenAI-compatible base URL, API key and model to create and activate a chat profile, enabling docs Q&A immediately. NL query and actions can be added later with purpose-specific profiles.

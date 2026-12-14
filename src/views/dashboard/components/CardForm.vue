@@ -137,7 +137,23 @@ const getPayload = (): DashboardCard | null => {
     message(t("dashboard.lineRequiresDate"), { type: "warning" });
     return null;
   }
-  return { ...form };
+  const payload: DashboardCard = { ...form };
+  // 原卡片没有 height / allowed_roles 时，表单补的默认值（224 / 空数组）等价于缺省，
+  // 回写会让草稿与已保存布局的 JSON 不一致——用户没改任何东西也会被判成「有未保存改动」，
+  // 退出编辑/切盘时白弹一次放弃确认。默认值不落草稿。
+  if (
+    props.card.height === undefined &&
+    payload.height === DEFAULT_CARD_HEIGHT
+  ) {
+    delete payload.height;
+  }
+  if (
+    props.card.allowed_roles === undefined &&
+    !payload.allowed_roles?.length
+  ) {
+    delete payload.allowed_roles;
+  }
+  return payload;
 };
 
 defineExpose({ getPayload });
