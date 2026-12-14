@@ -108,7 +108,11 @@ describe("PureHttp 刷新失败反馈", () => {
     });
 
     const pending = triggerRefresh();
-    await expect(pending).rejects.toMatchObject({ _refreshFailed: true });
+    await expect(pending).rejects.toMatchObject({
+      code: 401,
+      detail: expect.any(String),
+      _refreshFailed: true
+    });
 
     // 401 策略已在刷新请求自身收尾时提示业务 detail，这里不得再弹一次
     expect(elMessageMock).not.toHaveBeenCalled();
@@ -123,7 +127,11 @@ describe("PureHttp 刷新失败反馈", () => {
     });
 
     const pending = triggerRefresh();
-    await expect(pending).rejects.toMatchObject({ _refreshFailed: true });
+    await expect(pending).rejects.toMatchObject({
+      code: 401,
+      detail: expect.any(String),
+      _refreshFailed: true
+    });
 
     expect(elMessageMock).toHaveBeenCalledWith("刷新凭证已失效", {
       type: "warning"

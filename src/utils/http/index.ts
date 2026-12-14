@@ -25,11 +25,7 @@ import { refreshAccessToken } from "./refreshToken";
 import { message } from "@/utils/message";
 import { announce } from "@/utils/announcer";
 import { getCaptchaFingerprint } from "@/utils/captchaSignal/env";
-import { downloadByData } from "@pureadmin/utils";
-import {
-  parseDownloadEnvelopeError,
-  resolveDownloadFilename
-} from "@/utils/download";
+import { autoDownloadByUrl } from "./autoDownload";
 import {
   approvalKey,
   clearPendingApprovals,
@@ -142,11 +138,16 @@ class PureHttp {
     return new Promise((resolve, reject) => {
       PureHttp.requests.push((token: string | null) => {
         if (!token) {
-          const error = new Error("refresh token failed") as Error & {
-            _refreshFailed?: boolean;
-          };
-          error._refreshFailed = true;
-          reject(error);
+          // 刷新失败：以统一失败壳收尾（不再抛裸 Error，调用方始终拿到
+          // {code, detail} 契约）；_refreshFailed 供 send() 静默收尾，避免重复提示
+          reject({
+            code: 401,
+            detail: transportError.resolveDetailOrFallback(
+              "",
+              "http.sessionExpired"
+            ),
+            _refreshFailed: true
+          });
           return;
         }
         config.headers!["Authorization"] = formatToken(token);
@@ -294,6 +295,9 @@ class PureHttp {
       { params },
       {
         responseType: "blob",
+        // 下载不沿用 60s 全局超时：导出/附件常超过该时长，超时会中止大文件传输；
+        // 仍保留有界超时（10 分钟），避免连接挂死无反馈。调用方可经 config 覆盖。
+        timeout: 600000,
         ...config
       }
     );
@@ -306,36 +310,14 @@ class PureHttp {
     params?: object,
     config?: PureHttpRequestConfig
   ): Promise<void> {
-    return new Promise((resolve, reject) => {
-      // JSON 响应走拦截器的 response.data 分支（此时返回的是 Blob，没有 headers），
-      // 二进制文件则是完整 AxiosResponse；两种形状都要能落盘/报错
-      this.download<AxiosResponse<Blob> | Blob>(url, params, config)
-        .then(async (response: AxiosResponse<Blob> | Blob) => {
-          try {
-            // 产物缺失时后端仍回 200 + 错误信封，必须先识别，
-            // 否则错误 JSON 会被当成文件存成随机 UUID 的「假文件」。
-            const data = response instanceof Blob ? response : response.data;
-            const envelopeError = await parseDownloadEnvelopeError(data);
-            if (envelopeError !== null) {
-              // 后端错误信封通常带 detail；缺失时给一句可读兜底，避免空提示
-              const text = envelopeError || "download failed";
-              message(text, { type: "error" });
-              announce(text);
-              throw new Error(text);
-            }
-            // 文件名解析规则（RFC 5987 优先等）见 utils/download.ts
-            const finalFilename = resolveDownloadFilename(
-              response instanceof Blob ? undefined : response.headers,
-              (params as { type?: string } | undefined)?.type
-            );
-            downloadByData(data, filename ?? finalFilename);
-            resolve();
-          } catch (err) {
-            reject(err);
-          }
-        })
-        .catch(err => reject(err));
-    });
+    return autoDownloadByUrl(
+      (target, query, requestConfig) =>
+        this.download<AxiosResponse<Blob> | Blob>(target, query, requestConfig),
+      url,
+      filename,
+      params,
+      config
+    );
   }
 
   /** 请求拦截 */

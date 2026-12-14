@@ -129,14 +129,15 @@ describe("PureHttp 请求分发", () => {
     );
   });
 
-  it("download 设置 responseType=blob", async () => {
+  it("download 设置 responseType=blob 且放宽超时", async () => {
     await http.download("/api/system/export", { type: "xlsx" });
     expect(instanceMock.request).toHaveBeenCalledWith(
       expect.objectContaining({
         method: "get",
         url: "/api/system/export",
         params: { type: "xlsx" },
-        responseType: "blob"
+        responseType: "blob",
+        timeout: 600000
       })
     );
   });

@@ -169,7 +169,7 @@ export default defineComponent({
           <el-button
             type="primary"
             link
-            onClick={() => controller.onReset(true)}
+            onClick={() => controller.resetToDefault()}
           >
             {t("buttons.reset")}
           </el-button>

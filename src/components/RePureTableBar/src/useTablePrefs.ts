@@ -80,9 +80,10 @@ export function useTablePrefs(pageKey?: string) {
     scheduleRemote();
   };
 
-  /** 重置偏好（恢复默认列配置后由调用方重新 apply 默认值） */
+  /** 清空偏好（本地即清 + 远端防抖清空）：密度同时回落默认（跟随全局界面密度），列由调用方按默认列重建 */
   const reset = () => {
     prefs.value = {};
+    size.value = resolveInitialTableSize(undefined, $storage.configure?.uiSize);
     storage.writeLocal(key, {});
     scheduleRemote();
   };

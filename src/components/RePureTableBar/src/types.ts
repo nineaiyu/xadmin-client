@@ -36,8 +36,10 @@ type ColumnSettingsController = ReturnType<typeof createColumnSettings> & {
   checkColumnList: Ref<string[]>;
   dynamicColumns: Ref<TableColumnLike[]>;
   persistPrefs: () => void;
-  /** 以 props 列为基线重置并重新套用偏好；persist 为真时随后保存 */
+  /** 内部路径（首帧 / 列元数据变化）：按列元数据重算并套用已保存偏好；persist 为真时随后保存 */
   onReset: (persist?: boolean) => void;
+  /** 用户显式重置：清空持久化偏好后按 props 默认列重建，密度回落默认；与 onReset 的区别是不再套用偏好 */
+  resetToDefault: () => void;
 };
 
 export type {

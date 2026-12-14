@@ -255,64 +255,83 @@ describe("RePureTableBar 列设置面板：固定列", () => {
 });
 
 describe("RePureTableBar 列设置面板：重置", () => {
-  it("清除固定并补发一次偏好保存", async () => {
+  it("清空已存偏好并补发一次远端清除：显隐 / 固定 / 勾选态回到 props 默认", async () => {
     vi.useFakeTimers();
     try {
       const bar = await mountTableBar();
+
+      // 先制造定制态：左固定「名称」、取消勾选「状态」（后者即时落本地偏好）
       await bar.pinIcons(0)[0].trigger("click");
-      expect(tableBarEnv().setSiteConfig).not.toHaveBeenCalled();
+      await bar.columnCheckbox("状态").trigger("click");
+      expect(readStoredPrefs()[ROUTE_PATH].hidden).toEqual(["状态"]);
 
       await bar.resetButton().trigger("click");
+
+      expect(changeHidden(bar.lastChange())).toEqual([false, false, false]);
       expect(fixedOf(bar.lastChange())).toEqual([
         undefined,
         undefined,
         undefined
       ]);
       expect(bar.pinIcons(0)[0].attributes("aria-label")).toBe(PIN_LEFT);
-      expect(readStoredPrefs()[ROUTE_PATH]).toEqual({
-        size: "default",
-        hidden: [],
-        order: ["名称", "状态", "备注"]
-      });
+      expect(panelChecked(bar)).toEqual([true, true, true]);
 
+      // 持久化偏好被清空：本地写入空偏好，远端防抖后下发清除
+      expect(readStoredPrefs()[ROUTE_PATH]).toEqual({});
       await vi.advanceTimersByTimeAsync(SAVE_DEBOUNCE_MS);
       expect(tableBarEnv().setSiteConfig).toHaveBeenCalledTimes(1);
+      expect(tableBarEnv().setSiteConfig).toHaveBeenCalledWith({
+        TablePrefs: { [ROUTE_PATH]: {} }
+      });
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it("不恢复被隐藏的列：显隐回到当前已存偏好（显隐操作均已即时保存）", async () => {
+  it("已存偏好里被隐藏的列恢复显示，隐藏清单清空", async () => {
+    seedPrefs({ hidden: ["状态"] });
     const bar = await mountTableBar();
+    expect(bar.columnCheckbox("状态").element.checked).toBe(false);
 
-    await bar.columnCheckbox("状态").trigger("click");
     await bar.resetButton().trigger("click");
 
-    expect(changeHidden(bar.lastChange())).toEqual([false, true, false]);
-    expect(bar.columnCheckbox("状态").element.checked).toBe(false);
-    expect(readStoredPrefs()[ROUTE_PATH].hidden).toEqual(["状态"]);
+    expect(changeHidden(bar.lastChange())).toEqual([false, false, false]);
+    expect(bar.columnCheckbox("状态").element.checked).toBe(true);
+    const all = bar.checkboxInputs()[0];
+    expect(all.element.checked).toBe(true);
+    expect(all.element.indeterminate).toBe(false);
+    expect(readStoredPrefs()[ROUTE_PATH]).toEqual({});
   });
 
-  it("已存列序重新套用，面板行序仍为元数据顺序", async () => {
+  it("已存列序在重置后失效：列序回到 props 默认，面板行序仍为元数据顺序", async () => {
     seedPrefs({ order: ["备注", "名称", "状态"] });
     const bar = await mountTableBar();
+    expect(changeLabels(bar.lastChange())).toEqual(["备注", "名称", "状态"]);
 
     await bar.resetButton().trigger("click");
-    expect(changeLabels(bar.lastChange())).toEqual(["备注", "名称", "状态"]);
+
+    expect(changeLabels(bar.lastChange())).toEqual(["名称", "状态", "备注"]);
     expect(panelValues(bar)).toEqual(["名称", "状态", "备注"]);
+    expect(readStoredPrefs()[ROUTE_PATH]).toEqual({});
   });
 
-  it("切过密度再重置：无 label 的选择列不被甩到队尾，列序保持元数据顺序", async () => {
+  it("切过密度再重置：密度回落默认，无 label 的选择列仍在队首，默认态不写回偏好", async () => {
     const bar = await mountTableBar({
       columns: [{ type: "selection", fixed: "left" }, ...defaultColumns()]
     });
 
-    // 切密度会立即保存列序（无 label 的列不入序），随后重置按该列序重新套用
-    await bar.densityItems()[2].trigger("click");
+    // 切密度会立即保存偏好（含列序，无 label 的列不入序）
+    await bar.densityItems()[0].trigger("click");
+    expect(bar.lastChange()?.size).toBe("large");
+    expect(readStoredPrefs()[ROUTE_PATH].size).toBe("large");
+
     await bar.resetButton().trigger("click");
 
+    expect(bar.lastChange()?.size).toBe("default");
+    expect(bar.tableScopes.at(-1)?.size).toBe("default");
     expect(
       bar.lastChange()?.dynamicColumns.map(col => col.label ?? col.type)
     ).toEqual(["selection", "名称", "状态", "备注"]);
+    expect(readStoredPrefs()[ROUTE_PATH]).toEqual({});
   });
 });

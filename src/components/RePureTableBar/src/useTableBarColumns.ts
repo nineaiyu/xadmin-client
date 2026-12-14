@@ -69,6 +69,13 @@ export function useTableBarColumns(options: TableBarColumnsOptions) {
     if (persist) persistPrefs();
   }
 
+  /** 用户显式重置：清空持久化偏好（含密度）后按默认列重建——先重建会把已存偏好重新套回 */
+  function resetToDefault() {
+    tablePrefs.reset();
+    size.value = tablePrefs.size.value;
+    onReset(false);
+  }
+
   const handleChange = () => {
     options.emitChange({
       dynamicColumns: dynamicColumns.value,
@@ -104,7 +111,8 @@ export function useTableBarColumns(options: TableBarColumnsOptions) {
     checkColumnList,
     dynamicColumns,
     persistPrefs,
-    onReset
+    onReset,
+    resetToDefault
   };
 
   return { size, dynamicColumns, setSize, settings };
