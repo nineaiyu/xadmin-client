@@ -96,6 +96,41 @@ describe("PureHttp 默认错误兜底", () => {
   });
 });
 
+describe("PureHttp 错误体契约", () => {
+  beforeEach(() => {
+    instanceMock.request.mockReset();
+    elMessageMock.mockClear();
+  });
+
+  it("blob 响应未命中策略时以 {code, detail} 拒绝，不透出 Blob 给调用方", async () => {
+    // 下载链路（responseType: blob）命中 5xx：无对应策略，走默认兜底
+    instanceMock.request.mockRejectedValueOnce({
+      response: {
+        status: 500,
+        statusText: "Internal Server Error",
+        headers: {},
+        data: new Blob(
+          [JSON.stringify({ code: 1050, detail: "导出服务异常，请稍后重试" })],
+          { type: "application/json" }
+        )
+      }
+    });
+
+    const rejected = await http
+      .download("/api/system/export", { type: "xlsx" })
+      .catch((error: unknown) => error);
+
+    expect(rejected).not.toBeInstanceOf(Blob);
+    expect(rejected).toMatchObject({
+      code: 1050,
+      detail: "导出服务异常，请稍后重试"
+    });
+    expect(elMessageMock).toHaveBeenCalledWith("导出服务异常，请稍后重试", {
+      type: "error"
+    });
+  });
+});
+
 describe("PureHttp 无响应错误提示", () => {
   beforeEach(() => {
     instanceMock.request.mockReset();

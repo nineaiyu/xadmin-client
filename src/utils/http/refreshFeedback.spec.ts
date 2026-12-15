@@ -87,6 +87,7 @@ describe("PureHttp 刷新失败反馈", () => {
     elMessageMock.mockClear();
     redirectToLoginMock.mockClear();
     vi.mocked(removeToken).mockClear();
+    vi.mocked(getRefreshToken).mockReset().mockReturnValue("");
     refreshAccessTokenMock.mockReset();
   });
 
@@ -137,5 +138,33 @@ describe("PureHttp 刷新失败反馈", () => {
       type: "warning"
     });
     expect(redirectToLoginMock).toHaveBeenCalled();
+  });
+
+  it("刷新失败时排队中的多个请求全部按失败契约收尾（队列不泄漏）", async () => {
+    refreshAccessTokenMock.mockResolvedValueOnce({
+      ok: false,
+      detail: "刷新凭证已失效"
+    });
+    vi.mocked(getRefreshToken).mockReturnValue("refresh-1");
+
+    const pendings = ["/api/identity/user?a=1", "/api/identity/user?b=2"].map(
+      url =>
+        interceptorHooks.requestResolved?.({
+          method: "get",
+          url,
+          headers: {}
+        })
+    );
+
+    const results = await Promise.allSettled(pendings);
+    expect(results).toHaveLength(2);
+    for (const result of results) {
+      expect(result.status).toBe("rejected");
+      expect((result as PromiseRejectedResult).reason).toMatchObject({
+        code: 401,
+        detail: "http.sessionExpired",
+        _refreshFailed: true
+      });
+    }
   });
 });

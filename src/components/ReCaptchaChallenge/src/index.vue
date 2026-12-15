@@ -1,24 +1,17 @@
 <script lang="ts" setup>
-import { computed, nextTick, ref } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import OverlayDialog from "@/components/overlay/OverlayDialog.vue";
 import { dialogSize } from "@/components/overlay/size";
-import { isSuccess } from "@/api/types";
-import { captchaChallengeApi, captchaVerifyApi } from "@/api/auth";
-import type {
-  CaptchaChallengeData,
-  CaptchaScene,
-  CaptchaType
-} from "@/api/auth";
-import { collectCaptchaEnv } from "@/utils/captchaSignal/env";
-import { solvePow } from "@/utils/captchaSignal/pow";
-import type { CaptchaDisplay, CaptchaSubmitPayload } from "./types";
-import { buildVerifyBody } from "./verifyPayload";
-import { VerifySignError } from "./verifySign";
+import type { CaptchaScene, CaptchaType } from "@/api/auth";
+import type { CaptchaDisplay } from "./types";
 import ReCaptchaBody from "./ReCaptchaBody.vue";
 import { useSuccessFinish } from "@/hooks/useSuccessFinish";
 import { useChallengeSession } from "./useChallengeSession";
+import { useCaptchaChallenge } from "./useCaptchaChallenge";
+import { useCaptchaDisplay } from "./useCaptchaDisplay";
+import { useCaptchaSubmit } from "./useCaptchaSubmit";
 
 defineOptions({ name: "ReCaptchaChallenge" });
 
@@ -58,56 +51,46 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const visible = ref(false);
-const inlineActive = ref(false);
-const floatActive = ref(false);
-const boundActive = ref(false);
-const loading = ref(false);
-const submitting = ref(false);
-const powSolving = ref(false);
-const challenge = ref<CaptchaChallengeData | null>(null);
-const error = ref("");
-const success = ref(false);
-const shake = ref(false);
 const honeyPot = ref("");
-const dialogRef = ref<HTMLElement>();
-const bodyBindings = computed(() => ({
-  challenge: challenge.value,
-  loading: loading.value,
-  submitting: submitting.value || powSolving.value,
-  error: error.value,
-  success: success.value,
-  imageFallback: props.imageFallback,
-  shake: shake.value
-}));
 
-const renderMode = computed<CaptchaDisplay>(
-  () => props.display || (props.inline ? "inline" : "popup")
-);
-const bindTarget = ref<string | HTMLElement>("");
+/** 展示态（弹窗 / 内联 / 浮层 / 绑定）与打开关闭切换，实现见 useCaptchaDisplay */
+const {
+  renderMode,
+  visible,
+  inlineActive,
+  floatActive,
+  boundActive,
+  bindTarget,
+  dialogRef,
+  activate,
+  isActive,
+  hideAll
+} = useCaptchaDisplay({
+  display: () => props.display,
+  inline: () => props.inline,
+  target: () => props.target
+});
 
-function resolveBindTarget() {
-  const target = props.target;
-  if (!target) {
-    bindTarget.value = "";
-    return;
-  }
-  if (typeof target !== "string") {
-    bindTarget.value = target;
-    return;
-  }
-  bindTarget.value =
-    typeof document === "undefined"
-      ? ""
-      : document.querySelector<HTMLElement>(target) || "";
-}
-
-function reloadType(): CaptchaType | undefined {
-  // pow 是决策下发的临时题型，不能作为下一次 challenge 的 type 参数
-  return challenge.value?.type && challenge.value.type !== "pow"
-    ? challenge.value.type
-    : undefined;
-}
+/** 挑战获取与题目状态，实现见 useCaptchaChallenge */
+const {
+  loading,
+  challenge,
+  error,
+  success,
+  shake,
+  errorDetail,
+  reloadType,
+  triggerShake,
+  loadChallenge,
+  resetState
+} = useCaptchaChallenge({
+  scene: () => props.scene,
+  action: () => props.action,
+  account: () => props.account,
+  types: () => props.types,
+  honeyPot,
+  loadFailed: () => t("captchaChallenge.loadFailed")
+});
 
 const session = useChallengeSession({
   deactivate,
@@ -126,171 +109,50 @@ const cancel = session.cancel;
 const { schedule: scheduleSuccess, clear: clearSuccessTimer } =
   useSuccessFinish(session.finish);
 
-function isActive() {
-  return (
-    visible.value ||
-    inlineActive.value ||
-    floatActive.value ||
-    boundActive.value
-  );
-}
-
-function activate() {
-  if (renderMode.value === "inline") inlineActive.value = true;
-  else if (renderMode.value === "float") floatActive.value = true;
-  else if (renderMode.value === "bind") {
-    resolveBindTarget();
-    boundActive.value = true;
-  } else visible.value = true;
-  // 浮层/绑定态没有遮罩与内置焦点管理：打开后把焦点移入对话框，Esc 可关闭
-  if (renderMode.value === "float" || renderMode.value === "bind") {
-    void nextTick(() => dialogRef.value?.focus());
-  }
-}
-
 function deactivate() {
   clearSuccessTimer();
-  visible.value = false;
-  inlineActive.value = false;
-  floatActive.value = false;
-  boundActive.value = false;
-  bindTarget.value = "";
+  hideAll();
 }
 
-/** 图片题型只作为显式回退，不参与常规随机；由用户点击「使用图片验证码」触发 */
-function pickType(): CaptchaType | undefined {
-  const candidates = props.types.filter(type => type !== "image");
-  if (!candidates.length) return undefined;
-  return candidates[Math.floor(Math.random() * candidates.length)];
-}
+/** 答题提交 / 失败换题 / PoW 求解，实现见 useCaptchaSubmit */
+const { submitting, powSolving, onSubmit, onPowSolve } = useCaptchaSubmit({
+  challenge,
+  context: () => ({
+    scene: props.scene,
+    action: props.action,
+    account: props.account
+  }),
+  honeyPot,
+  success,
+  error,
+  reloadType,
+  loadChallenge,
+  isActive,
+  triggerShake,
+  errorDetail,
+  // 成功态保活 ≥1s：读屏 aria-live 需要可感知的播报窗口
+  onPassed: ticket => scheduleSuccess(ticket),
+  texts: () => ({
+    verifyFailed: t("captchaChallenge.verifyFailed"),
+    signFailed: t("captchaChallenge.signFailed"),
+    powFailed: t("captchaChallenge.powFailed")
+  })
+});
 
-function errorDetail(value: unknown): string {
-  // http 层 reject 的是 AxiosError：业务 detail 在 response.data 里，不在 err 顶层
-  const payload = (
-    value as { response?: { data?: { detail?: unknown } } } | null
-  )?.response?.data;
-  const detail =
-    payload?.detail ?? (value as { detail?: unknown } | null)?.detail;
-  if (typeof detail === "string" && detail) return detail;
-  if (Array.isArray(detail) && detail.length) return String(detail[0]);
-  return t("captchaChallenge.loadFailed");
-}
-
-function triggerShake() {
-  shake.value = true;
-  setTimeout(() => {
-    shake.value = false;
-  }, 450);
-}
-
-async function loadChallenge(
-  type?: CaptchaType,
-  { keepError = false }: { keepError?: boolean } = {}
-) {
-  loading.value = true;
-  // 答错后的换题要保留失败文案（否则用户只看到抖动 + 题目被换掉）
-  if (!keepError) error.value = "";
-  success.value = false;
-  shake.value = false;
-  challenge.value = null;
-  try {
-    const selected = type ?? pickType();
-    const res = await captchaChallengeApi({
-      scene: props.scene,
-      action: props.action,
-      account: props.account,
-      env: collectCaptchaEnv(),
-      hp: honeyPot.value,
-      ...(selected ? { type: selected } : {})
-    });
-    if (!isSuccess(res)) {
-      error.value = res.detail || t("captchaChallenge.loadFailed");
-      return;
-    }
-    challenge.value = res.data;
-  } catch (err) {
-    error.value = errorDetail(err);
-  } finally {
-    loading.value = false;
-  }
-}
+const bodyBindings = computed(() => ({
+  challenge: challenge.value,
+  loading: loading.value,
+  submitting: submitting.value || powSolving.value,
+  error: error.value,
+  success: success.value,
+  imageFallback: props.imageFallback,
+  shake: shake.value
+}));
 
 /** 打开挑战并等待 ticket；重复调用返回同一个进行中的 Promise */
 function open(): Promise<string> {
   if (session.hasPending()) activate();
   return session.open();
-}
-
-async function buildPayload(payload: CaptchaSubmitPayload) {
-  if (!challenge.value) return {};
-  return buildVerifyBody({
-    challenge: challenge.value,
-    scene: props.scene,
-    action: props.action,
-    account: props.account,
-    payload,
-    honeyPot: honeyPot.value
-  });
-}
-
-async function onSubmit(payload: CaptchaSubmitPayload) {
-  // 已通过后不再发第二次 verify（服务端挑战通常一次/限次，会抖出失败）
-  if (!challenge.value || submitting.value || success.value) return;
-  submitting.value = true;
-  error.value = "";
-  try {
-    const res = await captchaVerifyApi(await buildPayload(payload));
-    if (!isSuccess(res)) {
-      error.value = res.detail || t("captchaChallenge.verifyFailed");
-      await loadChallenge(reloadType());
-      return;
-    }
-    const data = res.data;
-    if (data.passed && data.ticket) {
-      success.value = true;
-      const ticket = data.ticket;
-      // 成功态保活 ≥1s：读屏 aria-live 需要可感知的播报窗口
-      scheduleSuccess(ticket);
-      return;
-    }
-    // 失败响应不携带剩余次数（防探测）：给出可读文案并换题，保持可重试
-    error.value = t("captchaChallenge.verifyFailed");
-    triggerShake();
-    await loadChallenge(reloadType(), { keepError: true });
-  } catch (err) {
-    if (err instanceof VerifySignError) {
-      // 加签失败不提交未签请求，给用户明确可重试的提示
-      error.value = t("captchaChallenge.signFailed");
-      triggerShake();
-      return;
-    }
-    // HTTP 400（无效 / 耗尽）已由 http 层提示；这里直接换题，避免留一张死题
-    error.value = errorDetail(err);
-    triggerShake();
-    if (isActive()) await loadChallenge(reloadType(), { keepError: true });
-  } finally {
-    submitting.value = false;
-  }
-}
-
-async function onPowSolve() {
-  if (
-    !challenge.value?.pow ||
-    powSolving.value ||
-    submitting.value ||
-    success.value
-  )
-    return;
-  powSolving.value = true;
-  error.value = "";
-  try {
-    const solution = await solvePow(challenge.value.pow);
-    await onSubmit({ answer: solution, track: [] });
-  } catch {
-    error.value = t("captchaChallenge.powFailed");
-  } finally {
-    powSolving.value = false;
-  }
 }
 
 function refresh() {
@@ -307,9 +169,7 @@ function useImageFallback() {
 
 function reset() {
   deactivate();
-  challenge.value = null;
-  error.value = "";
-  success.value = false;
+  resetState();
   if (session.hasPending()) session.cancel();
 }
 

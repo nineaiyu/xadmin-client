@@ -1,28 +1,29 @@
 <script lang="ts" setup>
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { cardRenderHeight } from "@/utils/cardHeight";
-import { ChartCardAsync as ChartCard } from "@/views/dashboard/components/ChartCardAsync";
-import type { DashboardCard } from "@/api/dataset/datasets";
 import type { ScreenLayoutPane } from "@/api/dataset/analysis";
+import type { DashboardCard } from "@/api/dataset/datasets";
 import {
   clampRotate,
   paneAnimationClass,
   paneAnimationStyle
 } from "../utils/paneEffects";
-import { renderRichText } from "../utils/richText";
 import { injectScreenDark } from "../utils/screenTheme";
 import { usePaneCards } from "../utils/paneCards";
 import { buildPaneSnapshotTiles } from "../utils/paneMediaSnapshot";
 import PaneMediaView from "./PaneMediaView.vue";
+import PaneTextBody from "./PaneTextBody.vue";
+import PaneClockBody from "./PaneClockBody.vue";
+import PaneCardsBody from "./PaneCardsBody.vue";
 
 /**
  * 画布窗格渲染（设计器与投屏共用同一组件，所见即所得）。
  *
- * 纯展示 + 暴露数据动作：窗格内容 = 仪表盘卡片组（嵌套 12 列栅格）/ 文本 / 时钟；
- * 拖拽与缩放由外层画布处理——栅格模式上抛 pointerdown（`pane-drag` / `pane-resize`），
- * 自由模式由 `ReResize` 包裹并整块接管手势；时钟文本由父组件统一按秒下发
- * （多窗格共用定时器，避免每窗格一个 interval）。
+ * 本组件只做**窗格外壳与内容分派**：窗格内容按类型交给 PaneTextBody /
+ * PaneClockBody / PaneMediaView / PaneCardsBody；拖拽与缩放由外层画布处理——
+ * 栅格模式上抛 pointerdown（`pane-drag` / `pane-resize`），自由模式由 `ReResize`
+ * 包裹并整块接管手势；时钟文本由父组件统一按秒下发（多窗格共用定时器，
+ * 避免每窗格一个 interval）。
  *
  * `layout` 决定定位方式：栅格模式按 `x/y/w/h` 落到 CSS Grid 行列；自由模式由
  * 外层盒模型定位，本组件铺满宿主（`position: absolute; inset: 0`）且不渲染
@@ -58,9 +59,6 @@ const { t } = useI18n();
 
 /** 大屏生效明暗（设计器 / 投屏根节点提供）：图表配色随大屏主题，不受站点主题污染 */
 const screenDark = injectScreenDark();
-const chartAttrs = computed(() =>
-  screenDark.value ? { forceDark: true } : { forceLight: true }
-);
 
 const paneTitle = computed(() => props.pane.title || props.dashboardName || "");
 const hasContent = computed(
@@ -145,15 +143,6 @@ const paneStyle = computed(() => ({
   ...animationStyle.value
 }));
 
-/** 富文本渲染结果（受限标记 → 白名单 HTML；纯文本为空串，走插值分支） */
-const richHtml = computed(() =>
-  props.pane.type === "text" &&
-  props.pane.text_format === "rich" &&
-  props.pane.text
-    ? renderRichText(props.pane.text)
-    : ""
-);
-
 /** 媒体类窗格（图片 / 视频 / 自定义 HTML）：内容交给 PaneMediaView 渲染 */
 const isMediaPane = computed(() =>
   ["image", "video", "html"].includes(props.pane.type)
@@ -161,15 +150,6 @@ const isMediaPane = computed(() =>
 
 /** 栅格模式由本组件承接拖拽 / 缩放入口；自由模式手势归外层 ReResize */
 const gridEditable = computed(() => props.editable && props.layout !== "free");
-
-const textStyle = computed(() => ({
-  textAlign: props.pane.align ?? "left",
-  fontSize: `${props.pane.size ?? 24}px`
-}));
-
-const clockStyle = computed(() => ({
-  fontSize: `${props.pane.size ?? 40}px`
-}));
 
 const paneLabel = computed(
   () => `${props.pane.title || props.pane.type} · ${props.pane.type}`
@@ -225,29 +205,15 @@ const onPaneKeydown = (event: KeyboardEvent) => {
 
     <div v-if="paneTitle" class="screen-pane__title">{{ paneTitle }}</div>
 
-    <div
-      v-if="pane.type === 'text'"
-      class="screen-pane__text"
-      :style="textStyle"
-      data-testid="pane-text"
-    >
-      <!-- 富文本：内容由 utils/richText 生成（先转义再套白名单），不接受外部 HTML -->
-      <span v-if="richHtml" v-html="richHtml" />
-      <template v-else>{{
-        pane.text || t("dataScreen.textPlaceholder")
-      }}</template>
-    </div>
+    <!-- 内容按窗格类型分派：文本 / 时钟 / 媒体 / 卡片组各有独立子组件（行数门禁拆分） -->
+    <PaneTextBody v-if="pane.type === 'text'" :pane="pane" />
 
-    <div
+    <PaneClockBody
       v-else-if="pane.type === 'clock'"
-      class="screen-pane__clock"
-      :style="clockStyle"
-      data-testid="pane-clock"
-    >
-      {{ clock || "--:--:--" }}
-    </div>
+      :pane="pane"
+      :clock="clock"
+    />
 
-    <!-- 媒体类内容（图片 / 视频 / 自定义 HTML）由子组件渲染：行数门禁拆分，口径见 PaneMediaView -->
     <PaneMediaView
       v-else-if="isMediaPane"
       :pane="pane"
@@ -255,38 +221,12 @@ const onPaneKeydown = (event: KeyboardEvent) => {
       :play-animation="playAnimation"
     />
 
-    <div v-else-if="hasContent" class="screen-pane__grid">
-      <section
-        v-for="card in innerCards"
-        :key="card.id"
-        class="screen-card"
-        :data-card-id="card.id"
-        :class="{
-          'col-span-3': (card.span ?? 6) === 3,
-          'col-span-6': (card.span ?? 6) === 6,
-          'col-span-9': (card.span ?? 6) === 9,
-          'col-span-12': (card.span ?? 6) === 12
-        }"
-      >
-        <div v-if="card.title" class="screen-card__title">
-          {{ card.title }}
-        </div>
-        <div
-          class="screen-card__body"
-          :class="{
-            'screen-card__body--plain':
-              card.chart_type === 'number' || card.chart_type === 'metric'
-          }"
-          :style="{ height: `${cardRenderHeight(card.height)}px` }"
-        >
-          <ChartCard
-            :ref="setCardRef(card.id)"
-            :card="card"
-            v-bind="chartAttrs"
-          />
-        </div>
-      </section>
-    </div>
+    <PaneCardsBody
+      v-else-if="hasContent"
+      :cards="innerCards"
+      :dark="screenDark"
+      :set-card-ref="setCardRef"
+    />
 
     <div v-else class="screen-pane__empty" data-testid="pane-empty">
       {{ t("dataScreen.paneNoCard") }}
@@ -306,7 +246,6 @@ const onPaneKeydown = (event: KeyboardEvent) => {
 /* 入场动画：类名由 utils/paneEffects 给出，样式定义在共享 partial 里
    （keyframes 与本组件 scoped 样式一起编译，命名口径一致；编辑态不挂类 = 不播） */
 @use "@/style/screen-animations";
-@use "@/style/screen-richtext";
 
 /* 窗格视觉与投屏页一致（恒深色画布）：设计器与展示端共用，保证所见即所得 */
 .screen-pane {
@@ -341,14 +280,6 @@ const onPaneKeydown = (event: KeyboardEvent) => {
   }
 }
 
-.screen-pane__grid {
-  display: grid;
-  flex: 1;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--space-3);
-  align-content: start;
-}
-
 .screen-pane__title {
   display: flex;
   flex: none;
@@ -367,54 +298,8 @@ const onPaneKeydown = (event: KeyboardEvent) => {
   }
 }
 
-.screen-card {
-  position: relative;
-  padding: var(--space-2-5) var(--space-3) var(--space-3);
-  background: var(--screen-surface-raised);
-  border: 1px solid var(--screen-border);
-  border-radius: var(--radius-xl);
-}
-
-.screen-card__title {
-  margin-bottom: var(--space-2);
-  font-size: var(--el-font-size-extra-small);
-  color: var(--screen-fg-dense);
-}
-
-/* 图表直接浮在窗格表面上（不铺站点主题底色作「画框」）：图表配色由大屏主题
-   决定（深色 → force-dark，浅色 → force-light），站点明暗不参与 */
-.screen-card__body {
-  overflow: hidden;
-  color: var(--screen-fg-strong);
-  background: transparent;
-  border-radius: var(--radius-lg);
-
-  &--plain {
-    color: var(--screen-fg-bold);
-    background: transparent;
-    border-radius: 0;
-  }
-}
-
-.screen-pane__text {
-  flex: 1;
-  overflow: auto;
-  font-weight: var(--font-weight-semibold);
-  line-height: var(--line-height-normal);
-  color: var(--screen-fg-bold);
-  white-space: pre-wrap;
-}
-
-.screen-pane__clock {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  font-variant-numeric: tabular-nums;
-  color: var(--screen-fg-bold);
-}
-
-/* 图片窗格：占满窗格内容区，填充方式由窗格配置（object-fit）决定 */
+/* 图片窗格：占满窗格内容区，填充方式由窗格配置（object-fit）决定。
+   PaneMediaView 的分支根节点带本组件 scope id，故样式留在外壳这里。 */
 .screen-pane__image {
   flex: 1;
   width: 100%;

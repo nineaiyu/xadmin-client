@@ -1,35 +1,20 @@
 <script lang="ts" setup>
 import ReEmpty from "@/components/ReEmpty";
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useFormDisabled } from "element-plus";
 import { useRenderIcon } from "@/components/ReIcon/src/hooks";
 import AddFill from "~icons/ri/add-circle-line";
-import EditPen from "~icons/ep/edit-pen";
-import CopyDocument from "~icons/ri/file-copy-line";
-import Delete from "~icons/ep/delete";
 import RuleEditForm from "./RuleEditForm.vue";
+import RuleRowItem from "./RuleRowItem.vue";
 import TrialPanel from "./TrialPanel.vue";
-import {
-  RULE_PRESETS,
-  ruleTypeOption,
-  ruleValueInput,
-  type RulePreset
-} from "./utils/ruleMeta";
+import { useRuleListEditor } from "./useRuleListEditor";
+import { RULE_PRESETS, ruleTypeOption, ruleValueInput } from "./utils/ruleMeta";
 import {
   buildFieldIndex,
   describeRule,
   type RuleDescribeContext
 } from "./utils/ruleSummary";
-import {
-  appendRule,
-  copyRule,
-  removeRule,
-  replaceRule,
-  stripRuleIds,
-  withRuleIds,
-  type EditableRule
-} from "./utils/ruleRows";
 import type {
   FieldLookupItem,
   FieldLookupNode,
@@ -72,17 +57,25 @@ const { t } = useI18n();
 const formDisabled = useFormDisabled();
 const disabledState = computed(() => props.disabled || formDisabled.value);
 
-const rules = ref<EditableRule[]>([]);
-/** 编辑中的行稳定身份；null 表示不在编辑既有行 */
-const editingRid = ref<number | null>(null);
-/** 新增规则卡片（编辑身份与既有行互斥） */
-const creating = ref(false);
-const draft = ref<FieldRuleRow>({
-  table: "*",
-  field: "",
-  match: "",
-  type: "",
-  value: ""
+// 行状态与行操作（编辑身份 / 草稿 / 与表单值同步）见 useRuleListEditor
+const {
+  rules,
+  editingRid,
+  creating,
+  draft,
+  plainRules,
+  isEditing,
+  handleAdd,
+  handleEdit,
+  handleCopy,
+  handleRemove,
+  resetEditing: handleCancelEdit,
+  handleSubmitEdit,
+  applyPreset
+} = useRuleListEditor({
+  dataList: () => props.dataList,
+  disabled: disabledState,
+  onChange: payload => emit("change", payload)
 });
 
 /** 字段索引：`表.字段` → 中文标签 */
@@ -146,109 +139,6 @@ function describe(rule: FieldRuleRow): string {
     describeCtx.value
   );
 }
-
-/**
- * 与表单值的双向同步守卫：外部回写的值与上次上抛的一致时不再重置内部状态，
- * 避免「emit → 表单值更新 → props 变化 → 再 emit」的循环（编辑态会被打断）。
- */
-let lastEmitted = "";
-
-watch(
-  () => props.dataList,
-  value => {
-    const next = withRuleIds(value ?? []);
-    if (JSON.stringify(stripRuleIds(next)) === lastEmitted) return;
-    // 外部整体替换：旧身份作废，编辑中的草稿不能落到新数据上
-    rules.value = next;
-    editingRid.value = null;
-    creating.value = false;
-  },
-  { immediate: true }
-);
-
-watch(
-  rules,
-  value => {
-    const payload = stripRuleIds(value);
-    lastEmitted = JSON.stringify(payload);
-    emit("change", payload);
-  },
-  { deep: true }
-);
-
-function emptyRule(type = "", match = ""): FieldRuleRow {
-  return { table: "", field: "", match, type, value: "" };
-}
-
-function isEditing(rule: EditableRule): boolean {
-  return editingRid.value === rule._rid;
-}
-
-function handleAdd() {
-  if (disabledState.value) return;
-  draft.value = emptyRule();
-  creating.value = true;
-  editingRid.value = null;
-}
-
-function handleEdit(rule: EditableRule) {
-  if (disabledState.value) return;
-  const { _rid, ...source } = rule;
-  draft.value = source;
-  editingRid.value = _rid;
-  creating.value = false;
-}
-
-function handleCopy(rule: EditableRule) {
-  if (disabledState.value) return;
-  rules.value = copyRule(rules.value, rule._rid);
-}
-
-function handleRemove(rule: EditableRule) {
-  if (disabledState.value) return;
-  rules.value = removeRule(rules.value, rule._rid);
-  // 编辑中的行被删除：草稿随之作废，避免提交时覆盖到别的规则
-  if (isEditing(rule)) handleCancelEdit();
-}
-function handleCancelEdit() {
-  editingRid.value = null;
-  creating.value = false;
-}
-
-function handleSubmitEdit() {
-  if (disabledState.value) return;
-  if (creating.value) {
-    rules.value = appendRule(rules.value, draft.value);
-  } else if (editingRid.value !== null) {
-    rules.value = replaceRule(rules.value, editingRid.value, draft.value);
-  }
-  editingRid.value = null;
-  creating.value = false;
-}
-/** 常用模板：只预置类型与匹配符；「全部数据」直接落成完整规则 */
-function applyPreset(preset: RulePreset) {
-  if (disabledState.value) return;
-  if (preset.wildcard) {
-    const exists = rules.value.some(rule => rule.type === preset.type);
-    if (!exists) {
-      rules.value = appendRule(rules.value, {
-        table: "*",
-        field: "*",
-        match: "all",
-        exclude: false,
-        type: preset.type,
-        value: "*"
-      });
-    }
-    return;
-  }
-  draft.value = emptyRule(preset.type, preset.match);
-  creating.value = true;
-  editingRid.value = null;
-}
-
-/** 试算面板只消费纯规则行（编辑器内部身份不外泄） */
-const plainRules = computed(() => stripRuleIds(rules.value));
 </script>
 
 <template>
@@ -300,69 +190,25 @@ const plainRules = computed(() => stripRuleIds(rules.value));
     </div>
 
     <div v-if="rules.length || creating" class="rule-list">
-      <div
+      <RuleRowItem
         v-for="(rule, index) in rules"
         :key="rule._rid"
-        class="rule-row"
-        data-testid="rule-row"
-        :class="{ 'is-editing': isEditing(rule) }"
-      >
-        <RuleEditForm
-          v-if="isEditing(rule)"
-          :key="rule._rid"
-          :field-lookups-data="ruleList"
-          :model-value="draft"
-          :values-data="valuesData"
-          @cancel="handleCancelEdit"
-          @submit="handleSubmitEdit"
-          @update:model-value="draft = $event"
-        />
-        <template v-else>
-          <div class="rule-row-main">
-            <span class="rule-row-index">{{ index + 1 }}</span>
-            <span class="rule-row-summary">{{ describe(rule) }}</span>
-            <el-tag effect="plain" size="small">{{
-              typeLabel(rule.type)
-            }}</el-tag>
-          </div>
-          <div class="rule-row-actions">
-            <el-button
-              :aria-label="t('buttons.edit')"
-              :icon="useRenderIcon(EditPen)"
-              link
-              size="small"
-              type="primary"
-              :disabled="disabledState"
-              @click="handleEdit(rule)"
-            />
-            <el-button
-              v-tippy="t('systemPermission.copyRule')"
-              :aria-label="t('systemPermission.copyRule')"
-              :icon="useRenderIcon(CopyDocument)"
-              link
-              size="small"
-              type="primary"
-              :disabled="disabledState"
-              @click="handleCopy(rule)"
-            />
-            <el-popconfirm
-              :title="t('buttons.confirmDelete')"
-              @confirm="handleRemove(rule)"
-            >
-              <template #reference>
-                <el-button
-                  :aria-label="t('buttons.delete')"
-                  :icon="useRenderIcon(Delete)"
-                  link
-                  size="small"
-                  type="danger"
-                  :disabled="disabledState"
-                />
-              </template>
-            </el-popconfirm>
-          </div>
-        </template>
-      </div>
+        :rule="rule"
+        :index="index + 1"
+        :summary="describe(rule)"
+        :type-label="typeLabel(rule.type)"
+        :editing="isEditing(rule)"
+        :draft="draft"
+        :rule-list="ruleList"
+        :values-data="valuesData"
+        :disabled="disabledState"
+        @edit="handleEdit(rule)"
+        @copy="handleCopy(rule)"
+        @remove="handleRemove(rule)"
+        @cancel="handleCancelEdit"
+        @submit="handleSubmitEdit"
+        @update:draft="draft = $event"
+      />
 
       <div v-if="creating" class="rule-row is-editing">
         <RuleEditForm
@@ -463,38 +309,5 @@ const plainRules = computed(() => stripRuleIds(rules.value));
   padding: 0;
   background: transparent;
   border: none;
-}
-
-.rule-row-main {
-  display: flex;
-  gap: var(--space-2-5);
-  align-items: center;
-  min-width: 0;
-}
-
-.rule-row-index {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  font-size: var(--el-font-size-extra-small);
-  color: var(--el-text-color-secondary);
-  background: var(--el-fill-color);
-  border-radius: 50%;
-}
-
-.rule-row-summary {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: var(--el-font-size-small);
-  color: var(--el-text-color-primary);
-  white-space: nowrap;
-}
-
-.rule-row-actions {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
 }
 </style>

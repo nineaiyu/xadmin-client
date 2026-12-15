@@ -70,25 +70,30 @@ export function useMenuMeta({ api }: { api: Reactive<typeof menuApi> }) {
     fetchAllRows(modelLabelFieldApi.list, {
       parent: 0,
       field_type: FieldChoices.ROLE
-    }).then(res => {
-      if (!isSuccess(res)) {
-        warnDegraded("关联模型候选", res?.detail);
-        return;
-      }
-      const results: RecordType[] = [];
-      res.data.results.forEach(item => {
-        // 级联值取 pk：与行数据 model（pk 列表）及提交载荷同口径，
-        // 取对象会让「已有选中项回显」与提交形态不一致
-        results.push({
-          pk: item.pk,
-          name: item.name,
-          label: item.label,
-          value: item.pk
+    })
+      .then(res => {
+        if (!isSuccess(res)) {
+          warnDegraded("关联模型候选", res?.detail);
+          return;
+        }
+        const results: RecordType[] = [];
+        res.data.results.forEach(item => {
+          // 级联值取 pk：与行数据 model（pk 列表）及提交载荷同口径，
+          // 取对象会让「已有选中项回显」与提交形态不一致
+          results.push({
+            pk: item.pk,
+            name: item.name,
+            label: item.label,
+            value: item.pk
+          });
         });
-      });
-      formatFiledAppParent(results);
-      modelList.value = handleTree(results) as ModelTreeItem[];
-    });
+        formatFiledAppParent(results);
+        modelList.value = handleTree(results) as ModelTreeItem[];
+      })
+      // 候选为可选能力：请求失败同样降级留痕（不接住会变成未捕获的 Promise 拒绝）
+      .catch(error =>
+        warnDegraded("关联模型候选", normalizeError(error).detail)
+      );
   };
 
   // 组件路径清单只枚举视图文件键（不 import chunk），名称由菜单元数据带入

@@ -1,23 +1,9 @@
 <script setup lang="ts">
-import { useRoute } from "vue-router";
 import { useNav } from "@/layout/hooks/useNav";
-import { isAllEmpty, useGlobal } from "@pureadmin/utils";
 import { useRenderIcon } from "@/components/ReIcon/src/hooks";
 import { transformI18n } from "@/plugins/i18n";
-import { useSidebarResize } from "@/layout/hooks/useSidebarResize";
-import { useSidebarMenu } from "@/layout/hooks/useSidebarMenu";
-import { useSplitSidebar } from "@/layout/hooks/useSplitSidebar";
-import {
-  useMenuScrollActive,
-  type ScrollbarExpose
-} from "@/layout/hooks/useMenuScrollActive";
-import { useSidebarHoverExpand } from "@/layout/hooks/useSidebarHoverExpand";
-import { useSidebarPinned } from "@/layout/hooks/useSidebarPinned";
-import { useConfigureStorage } from "../lay-setting/hooks/useConfigureStorage";
-import { hasNavbarLogo, isTwoColumnSidebar } from "@/layout/hooks/layoutModes";
-import { resolveBrandVisible } from "@/layout/hooks/logoPreferences";
-import { useSidebarNarrow } from "@/layout/hooks/useSidebarNarrow";
-import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { useSidebarMenuStack } from "@/layout/hooks/useSidebarMenuStack";
+import { useSidebarControls } from "@/layout/hooks/useSidebarControls";
 import ReEmpty from "@/components/ReEmpty";
 import LaySidebarLogo from "../lay-sidebar/components/SidebarLogo.vue";
 import LaySidebarItem from "../lay-sidebar/components/SidebarItem.vue";
@@ -25,21 +11,6 @@ import LaySidebarLeftCollapse from "../lay-sidebar/components/SidebarLeftCollaps
 import LaySidebarCenterCollapse from "../lay-sidebar/components/SidebarCenterCollapse.vue";
 import PushpinIcon from "~icons/ri/pushpin-line";
 import PushpinActiveIcon from "~icons/ri/pushpin-2-line";
-
-const route = useRoute();
-const isShow = ref(false);
-const { $storage } = useGlobal<GlobalPropertiesApi>();
-const { storageConfigureChange } = useConfigureStorage();
-
-/** 侧栏手风琴：同级菜单只展开一项（默认开，等同项目历史行为） */
-const sidebarAccordion = computed(
-  () => $storage?.configure?.sidebarAccordion ?? true
-);
-
-/** 侧栏底部折叠按钮显隐（默认显示） */
-const sidebarCollapseButton = computed(
-  () => $storage?.configure?.sidebarCollapseButton ?? true
-);
 
 const {
   t,
@@ -51,131 +22,44 @@ const {
   toggleSideBar
 } = useNav();
 
-/** 侧栏「钉住」按钮（设置面板 →「钉住按钮」，默认关；实现见 hooks/useSidebarPinned） */
-const { sidebarFixedButton, pinnedExpanded, toggleFixedExpand } =
-  useSidebarPinned({
-    expandOnHover: () => $storage?.configure?.sidebarExpandOnHover ?? true,
-    fixedButton: () => $storage?.configure?.sidebarFixedButton ?? false,
-    saveExpandOnHover: value =>
-      storageConfigureChange("sidebarExpandOnHover", value),
-    toggleSideBar: (value, mode) => pureApp.toggleSideBar(value, mode)
-  });
-
-/** 侧栏根节点（折叠态悬停展开的检测锚点，模板 ref） */
-const sidebarRootRef = ref<HTMLElement>();
-
-/** 拖拽调宽：实现见 hooks/useSidebarResize（越界态视觉反馈 + 松开才落库） */
+// 菜单数据装配：整树 / 切割形态 / 双列窄列 / 品牌位 / 激活项滚动定位
 const {
-  draggable: sidebarDraggable,
-  resizing,
-  resizeOutOfRange,
-  startResize
-} = useSidebarResize(
-  () =>
-    ($storage?.configure?.sidebarDraggable ?? false) &&
-    !isCollapse.value &&
-    device.value !== "mobile"
-);
-
-const defaultActive = computed(() =>
-  !isAllEmpty(route.meta?.activePath) ? route.meta.activePath : route.path
-);
-
-/** 侧栏语义模式 + 切割形态（口径见 useSplitSidebar，与外壳守卫同一来源） */
-const { sidebarMode, splitActive, splitMenus, narrowSubmenuMode } =
-  useSplitSidebar(defaultActive);
-/** 双列侧栏（一级窄列 + 二级展开列） */
-const twoColumn = computed(() => isTwoColumnSidebar(sidebarMode.value));
-
-/**
- * 侧栏品牌位可见性：Logo 归顶栏的布局（混合 / 侧边导航）不在侧栏重复渲染，
- * 顶栏被配置隐藏（顶栏整块不渲染）时回落侧栏，避免品牌位整体消失。
- * 品牌内容显隐（图片 / 标题两个正交开关）由 resolveBrandVisible 统一判定，
- * 同时决定 `has-logo` / `no-logo`（菜单滚动区高度）。
- */
-const sidebarLogoVisible = computed(
-  () =>
-    resolveBrandVisible($storage?.configure) &&
-    (!hasNavbarLogo(sidebarMode.value) ||
-      ($storage?.configure?.headerHidden ?? false))
-);
-/** 侧栏只显示「当前一级路由的子菜单」（一级导航在顶栏 / 窄列；受「导航切割」控制） */
-const submenuSidebar = splitActive;
-
-/** 折叠态悬停临时展开（设置面板 →「侧栏悬停展开」，默认开；实现见 hooks/useSidebarHoverExpand） */
-const { sidebarHovered, hoverExpanded, menuCollapse, collapseShowTitle } =
-  useSidebarHoverExpand({
-    rootRef: sidebarRootRef,
-    collapsed: isCollapse,
-    device,
-    expandOnHover: () => $storage?.configure?.sidebarExpandOnHover ?? true,
-    submenuSidebar,
-    collapsedShowTitle: () =>
-      $storage?.configure?.sidebarCollapsedShowTitle ?? false
-  });
-
-/** 悬停进入 / 离开：驱动折叠按钮显隐 */
-watch(sidebarHovered, inside => {
-  isShow.value = inside;
-});
-
-/** 菜单数据装配（整树 / 二级列 + 一级高亮），实现见 hooks/useSidebarMenu */
-const { menuData, loading, empty, topLevelActive } = useSidebarMenu(
-  submenuSidebar,
   defaultActive,
-  menuSelect
-);
-
-/** 激活项滚入可视区（长菜单下进入深层路由时保持高亮项可见） */
-const mainScrollbarRef = ref<ScrollbarExpose>();
-const { scrollToActive } = useMenuScrollActive(mainScrollbarRef, [
-  () => defaultActive.value,
-  () => menuData.value
-]);
-
-/** 双列窄列的数据与交互（窄列菜单装配 + 混合双列的悬停联动），实现见 hooks/useSidebarNarrow */
-const {
+  submenuSidebar,
+  twoColumn,
+  sidebarLogoVisible,
+  loading,
+  empty,
+  topMenuData,
   narrowMenuData,
   extraVisible,
   narrowActive,
   handleNarrowMouseEnter,
   handleNarrowMouseLeave,
   handleNarrowSelect,
-  topMenuData
-} = useSidebarNarrow(
-  sidebarMode,
-  narrowSubmenuMode,
-  splitMenus,
-  defaultActive,
-  topLevelActive,
-  menuData
-);
+  activeTopMenuTitle,
+  activeTopMenuIcon,
+  mainScrollbarRef,
+  handleMenuOpen
+} = useSidebarMenuStack(menuSelect);
 
-/** 双列次级列的分区标题：当前激活的一级菜单 */
-const activeTopMenu = computed(() => {
-  const path = topLevelActive.value;
-  return (
-    [...topMenuData.value, ...narrowMenuData.value].find(
-      item => item.path === path
-    ) ?? null
-  );
-});
-const activeTopMenuTitle = computed(() =>
-  transformI18n(activeTopMenu.value?.meta?.title ?? "")
-);
-const activeTopMenuIcon = computed(() => activeTopMenu.value?.meta?.icon ?? "");
-
-/**
- * 子菜单展开后重算滚动定位：EP 会自动展开激活项所在的目录（初始化与路由切换时），
- * 展开事件即「激活项首次渲染」的信号（位置仍会随展开动画变化，hook 内自有重试校正）。
- */
-function handleMenuOpen() {
-  nextTick(scrollToActive);
-}
-
-onMounted(() => {
-  scrollToActive();
-});
+// 交互控件：手风琴 / 折叠按钮 / 钉住按钮 / 拖拽调宽 / 折叠态悬停展开
+const {
+  sidebarAccordion,
+  sidebarCollapseButton,
+  sidebarFixedButton,
+  pinnedExpanded,
+  toggleFixedExpand,
+  sidebarRootRef,
+  sidebarDraggable,
+  resizing,
+  resizeOutOfRange,
+  startResize,
+  hoverExpanded,
+  menuCollapse,
+  collapseShowTitle,
+  isShow
+} = useSidebarControls({ collapsed: isCollapse, device, submenuSidebar });
 </script>
 
 <template>

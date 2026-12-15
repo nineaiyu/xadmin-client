@@ -243,11 +243,13 @@ function postTitle(item: DirectoryPostOption) {
           </el-tree>
           <ReEmpty
             v-else
-            :description="
-              canUseDept
-                ? t('directory.emptyDept')
-                : t('directory.noDeptPermission')
-            "
+            :description="t('directory.noDeptPermission')"
+            :image-size="60"
+          />
+          <!-- 有权限但部门树为空（含加载失败后的空结果）：补空态，避免只剩「全部成员」 -->
+          <ReEmpty
+            v-if="canUseDept && !deptLoading && !deptTree.length"
+            :description="t('directory.emptyDept')"
             :image-size="60"
           />
         </template>

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { message } from "@/utils/message";
 import { downloadBlob } from "@/utils/download";
@@ -39,6 +39,18 @@ const currentUsername = useUserStoreHook().username;
 
 /** 当前选中项（按主键，允许本人与共享方案同名共存） */
 const selected = ref("");
+/**
+ * 清单刷新后选中项可能已不存在（他人删除了共享方案 / 服务端重载）：
+ * 此时必须清空选中，否则按钮仍可点、动作却静默无响应。
+ */
+watch(
+  () => props.plans,
+  plans => {
+    if (selected.value && !plans.some(item => item.pk === selected.value)) {
+      selected.value = "";
+    }
+  }
+);
 /** 共享方案仅创建者可删除；本人方案始终可删 */
 const canRemoveSelected = computed(() => {
   const plan = props.plans.find(item => item.pk === selected.value);

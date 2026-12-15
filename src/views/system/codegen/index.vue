@@ -1,27 +1,16 @@
 <script lang="ts" setup>
 import ReEmpty from "@/components/ReEmpty";
-import {
-  computed,
-  onBeforeUnmount,
-  onMounted,
-  reactive,
-  ref,
-  watch
-} from "vue";
+import { computed, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { MagicStick, Download } from "@element-plus/icons-vue";
-import { normalizeError } from "@/utils/apiError";
+import { MagicStick } from "@element-plus/icons-vue";
 import { formatList } from "@/utils/listFormat";
 import { message } from "@/utils/message";
 import { hasAuth } from "@/router/utils";
 import { useDesignerGuard } from "@/hooks/useDesignerGuard";
-import { isSuccess } from "@/api/types";
-import { systemCodeGenApi } from "@/api/system/codegen";
 import RePage from "@/components/RePage";
 import type {
   CodegenArtifact,
   CodegenFieldOverride,
-  CodegenModelItem,
   CodegenModelPlan,
   CodegenPayload
 } from "@/api/system/codegen";
@@ -35,11 +24,15 @@ import { useCodegenPlans } from "./utils/useCodegenPlans";
 import { useCodegenPlanLoader } from "./utils/useCodegenPlanLoader";
 import { useCodegenPreview } from "./utils/useCodegenPreview";
 import { useCodegenDownload } from "./utils/useCodegenDownload";
+import { useCodegenModels } from "./utils/useCodegenModels";
+import { useCodegenAutoPreview } from "./utils/useCodegenAutoPreview";
 import BaseConfig from "./components/BaseConfig.vue";
+import CodegenBatchPicker from "./components/CodegenBatchPicker.vue";
 import OptionSwitches from "./components/OptionSwitches.vue";
 import FieldConfigTable from "./components/FieldConfigTable.vue";
 import AiDraftDialog from "./components/AiDraftDialog.vue";
-import ArtifactPreview from "./components/ArtifactPreview.vue";
+import CodegenActionBar from "./components/CodegenActionBar.vue";
+import CodegenPreviewPanel from "./components/CodegenPreviewPanel.vue";
 import SavedPlans from "./components/SavedPlans.vue";
 import CodegenLoadError from "./components/CodegenLoadError.vue";
 
@@ -50,8 +43,6 @@ const { t, locale } = useI18n();
 type Mode = "single" | "batch";
 
 const mode = ref<Mode>("single");
-const models = ref<CodegenModelItem[]>([]);
-const modelsLoading = ref(false);
 const batchModels = ref<string[]>([]);
 
 /** 全量表单状态（生成方案的序列化单元） */
@@ -113,11 +104,8 @@ function applyAiDraft(overrides: CodegenFieldOverride[]) {
   state.fields = [...(pkRow ? [pkRow] : []), ...adopted, ...untouched];
 }
 
-const modelsError = ref("");
 const planError = ref("");
 const artifacts = ref<CodegenArtifact[]>([]);
-/** 实时预览：首次手动预览后，表单/字段变更自动防抖刷新右侧产物 */
-const autoPreview = ref(true);
 
 const canPreview = computed(
   () => Boolean(state.model) && hasAuth("preview:SystemCodeGen")
@@ -132,6 +120,12 @@ const canRemovePlan = hasAuth("destroy:CodegenPlan");
 const payloadSignature = computed(() => JSON.stringify(buildSinglePayload()));
 /** 当前模型计划装配完成时的载荷快照：与实时载荷比较判定草稿是否改动 */
 const baselineSignature = ref("");
+
+const { models, modelsLoading, modelsError, loadModels } = useCodegenModels({
+  t,
+  canLoadModels
+});
+
 const {
   previewLoading,
   previewError,
@@ -171,26 +165,6 @@ const selectedLabel = computed(
   () => models.value.find(item => item.label === state.model) ?? null
 );
 
-async function loadModels() {
-  if (!canLoadModels) return;
-  modelsLoading.value = true;
-  modelsError.value = "";
-  try {
-    const res = await systemCodeGenApi.models().catch(error => {
-      modelsError.value = normalizeError(error).detail || t("results.failed");
-      return null;
-    });
-    if (!res) return;
-    if (!isSuccess(res)) {
-      modelsError.value = String(res.detail ?? t("results.failed"));
-      return;
-    }
-    models.value = res.data ?? [];
-  } finally {
-    modelsLoading.value = false;
-  }
-}
-
 const {
   savedPlans,
   refreshPlans,
@@ -212,7 +186,12 @@ function buildSinglePayload(): CodegenPayload {
 }
 
 /** 实时预览：载荷签名变化 → 600ms 防抖静默刷新（模型切换由 loadPlan 清场，不触发） */
-let previewTimer: ReturnType<typeof setTimeout> | null = null;
+const { autoPreview } = useCodegenAutoPreview({
+  mode,
+  payloadSignature,
+  hasPreviewed,
+  runPreview
+});
 const dirty = computed(
   () =>
     Boolean(state.model) && payloadSignature.value !== baselineSignature.value
@@ -228,26 +207,6 @@ const { downloadLoading, downloadError, handleDownload } = useCodegenDownload({
   baselineSignature,
   buildSinglePayload,
   buildBatchPayload: () => buildBatchPayload(batchModels.value, state)
-});
-
-watch(payloadSignature, () => {
-  if (mode.value !== "single" || !hasPreviewed.value || !autoPreview.value)
-    return;
-  if (previewTimer) clearTimeout(previewTimer);
-  previewTimer = setTimeout(() => {
-    previewTimer = null;
-    // 窗口内切到批量模式：不再发单模型预览请求
-    if (mode.value === "single" && hasPreviewed.value && autoPreview.value) {
-      void runPreview();
-    }
-  }, 600);
-});
-watch(mode, () => {
-  if (previewTimer) clearTimeout(previewTimer);
-  previewTimer = null;
-});
-onBeforeUnmount(() => {
-  if (previewTimer) clearTimeout(previewTimer);
 });
 
 onMounted(() => {
@@ -319,33 +278,11 @@ onMounted(() => {
             :plan-loading="planLoading"
             @model-change="loadPlan"
           />
-          <el-form v-else label-width="90px" label-position="left" class="mb-2">
-            <el-form-item :label="t('codegen.model')" required>
-              <el-select
-                v-model="batchModels"
-                multiple
-                filterable
-                :aria-label="t('codegen.model')"
-                collapse-tags
-                collapse-tags-tooltip
-                :loading="modelsLoading"
-                :placeholder="t('codegen.batchModelPlaceholder')"
-              >
-                <el-option
-                  v-for="item in models"
-                  :key="item.label"
-                  :value="item.label"
-                  :label="`${item.label}（${item.verbose_name}）`"
-                />
-              </el-select>
-            </el-form-item>
-          </el-form>
-          <el-alert
-            v-if="mode === 'batch'"
-            :title="t('codegen.batchTip')"
-            type="info"
-            :closable="false"
-            class="mb-2!"
+          <CodegenBatchPicker
+            v-else
+            v-model="batchModels"
+            :models="models"
+            :models-loading="modelsLoading"
           />
           <OptionSwitches v-model="stateModel" />
           <template v-if="mode === 'single'">
@@ -389,94 +326,30 @@ onMounted(() => {
               :description="t('codegen.planEmpty')"
               :image-size="60"
             />
-            <el-form-item class="mt-3!">
-              <el-button
-                v-if="hasAuth('preview:SystemCodeGen')"
-                type="primary"
-                :icon="MagicStick"
-                :loading="previewLoading"
-                :disabled="!canPreview"
-                @click="handlePreview"
-              >
-                {{ t("codegen.preview") }}
-              </el-button>
-              <el-button
-                v-if="hasAuth('download:SystemCodeGen')"
-                :icon="Download"
-                :loading="downloadLoading"
-                :disabled="!canDownload"
-                @click="handleDownload"
-              >
-                {{ t("codegen.download") }}
-              </el-button>
-              <el-checkbox v-model="autoPreview" class="ml-2!">
-                {{ t("codegen.autoPreview") }}
-              </el-checkbox>
-            </el-form-item>
-            <div v-if="downloadError" class="mt-2">
-              <el-alert
-                type="error"
-                :closable="false"
-                show-icon
-                :title="t('codegen.downloadFailed')"
-                :description="downloadError"
-              />
-            </div>
           </template>
-          <el-form-item v-else class="mt-3!">
-            <el-button
-              v-if="hasAuth('download:SystemCodeGen')"
-              type="primary"
-              :icon="Download"
-              :loading="downloadLoading"
-              :disabled="!canDownload"
-              @click="handleDownload"
-            >
-              {{ t("codegen.batchDownload") }}
-            </el-button>
-          </el-form-item>
-          <div v-if="downloadError && mode === 'batch'" class="mt-2">
-            <el-alert
-              type="error"
-              :closable="false"
-              show-icon
-              :title="t('codegen.downloadFailed')"
-              :description="downloadError"
-            />
-          </div>
+          <CodegenActionBar
+            v-model:auto-preview="autoPreview"
+            :mode="mode"
+            :preview-loading="previewLoading"
+            :download-loading="downloadLoading"
+            :can-preview="canPreview"
+            :can-download="canDownload"
+            :download-error="downloadError"
+            @preview="handlePreview"
+            @download="handleDownload"
+          />
         </el-col>
         <!-- 右：产物预览（flex 纵列：候选/错误条自然高，预览区吃满剩余空间——
              产物预览高度由左列表单列决定，不再按视口推算） -->
         <el-col :xs="24" :md="14" class="flex flex-col">
-          <el-alert
-            v-if="mode === 'single' && selectedLabel"
-            :title="`${selectedLabel.label} → ${t('codegen.artifactTip')}`"
-            type="info"
-            :closable="false"
-            class="mb-2!"
+          <CodegenPreviewPanel
+            :mode="mode"
+            :selected="selectedLabel"
+            :artifacts="artifacts"
+            :preview-loading="previewLoading"
+            :preview-error="previewError"
+            @retry="runPreview"
           />
-          <template v-if="mode === 'single'">
-            <div v-if="previewError" class="mb-2 flex items-start gap-2">
-              <el-alert
-                class="flex-1"
-                type="error"
-                :closable="false"
-                show-icon
-                :title="t('codegen.previewLoadFailed')"
-                :description="previewError"
-              />
-              <el-button link type="primary" @click="runPreview">
-                {{ t("plus.retry") }}
-              </el-button>
-            </div>
-            <ArtifactPreview
-              v-if="artifacts.length"
-              :artifacts="artifacts"
-              :loading="previewLoading"
-            />
-            <ReEmpty v-else :description="t('codegen.previewEmptyTip')" />
-          </template>
-          <ReEmpty v-else :description="t('codegen.batchPreviewEmpty')" />
         </el-col>
       </el-row>
       <AiDraftDialog

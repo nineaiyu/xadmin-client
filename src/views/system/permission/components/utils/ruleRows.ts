@@ -1,3 +1,4 @@
+import type { RulePreset } from "./ruleMeta";
 import type { FieldRuleRow } from "./types";
 
 /** 规则行 + 编辑器内部稳定身份（_rid 不回传表单值 / 试算 / 保存载荷） */
@@ -52,4 +53,30 @@ export function copyRule(rules: EditableRule[], rid: number): EditableRule[] {
   if (index === -1) return rules;
   const copy = { ...rules[index], _rid: nextRuleId() };
   return [...rules.slice(0, index + 1), copy, ...rules.slice(index + 1)];
+}
+
+/** 空白规则（新增卡片 / 常用模板的初始值） */
+export function emptyRule(type = "", match = ""): FieldRuleRow {
+  return { table: "", field: "", match, type, value: "" };
+}
+
+/**
+ * 常用模板落行：「全部数据」直接追加完整通配规则（同类已存在则不重复追加），
+ * 其余模板只预置类型与匹配符，表与字段留给管理员选择。
+ * 返回 null 表示该模板需要进入新增卡片（由调用方置编辑态）。
+ */
+export function appendPresetRule(
+  rules: EditableRule[],
+  preset: RulePreset
+): EditableRule[] | null {
+  if (!preset.wildcard) return null;
+  if (rules.some(rule => rule.type === preset.type)) return rules;
+  return appendRule(rules, {
+    table: "*",
+    field: "*",
+    match: "all",
+    exclude: false,
+    type: preset.type,
+    value: "*"
+  });
 }

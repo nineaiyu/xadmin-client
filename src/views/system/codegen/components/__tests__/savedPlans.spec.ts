@@ -1,4 +1,5 @@
 import { mount } from "@vue/test-utils";
+import type { ComponentPublicInstance } from "vue";
 import { describe, expect, it, vi } from "vitest";
 import { ElButton, ElCheckbox, ElOption, ElSelect, ElTag } from "element-plus";
 
@@ -72,5 +73,24 @@ describe("Codegen SavedPlans 权限门控", () => {
     expect(wrapper.find('[data-testid="codegen-plan-delete"]').exists()).toBe(
       false
     );
+  });
+
+  it("清单刷新后选中项消失时清空选中，避免点击载入静默无响应", async () => {
+    const wrapper = mountPlans();
+    const vm = wrapper.vm as ComponentPublicInstance & {
+      selected?: string;
+    };
+    vm.selected = "p1";
+    await wrapper.vm.$nextTick();
+    expect(
+      wrapper.find('[data-testid="codegen-plan-load"]').attributes("disabled")
+    ).toBeUndefined();
+
+    // 服务端重载后该方案已不存在（如共享方案被创建者删除）
+    await wrapper.setProps({ plans: [] });
+    expect(vm.selected).toBe("");
+    expect(
+      wrapper.find('[data-testid="codegen-plan-load"]').attributes("disabled")
+    ).toBeDefined();
   });
 });

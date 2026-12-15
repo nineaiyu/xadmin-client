@@ -41,10 +41,12 @@ export function useTrialDataPanel({
       !loading.value
   );
 
-  /** 结果与当前草稿是否一致（规则/模式/绑定菜单变化后提示重新试算） */
+  /** 结果与当前选择是否一致（规则/模式/绑定菜单/目标用户/模型变化后提示重新试算） */
   const lastRunKey = ref("");
   const draftKey = computed(() =>
     JSON.stringify({
+      user: targetPk.value,
+      model: model.value,
       rules: props.rules,
       mode: effectiveMode.value,
       menu: boundMenuPks.value

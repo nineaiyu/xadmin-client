@@ -71,3 +71,32 @@ describe("权限试算业务码处理", () => {
     expect(messageMock).toHaveBeenCalledWith("无权模型", { type: "error" });
   });
 });
+
+describe("数据试算结果的过期判定", () => {
+  /** 试算成功的最小结果载荷 */
+  const okResult = { code: 1000, detail: "", data: { count: 3 } };
+
+  it("换模型或换目标用户后旧结果标记为过期，切回原选择则恢复", async () => {
+    api.previewTrial.mockResolvedValue(okResult);
+    const ctx = context();
+    const state = useTrialDataPanel({
+      props: { rules: [{ field: "x" }], ruleList: [] } as never,
+      ctx: ctx as never
+    });
+
+    state.model.value = "identity.userinfo";
+    await state.runDataTrial();
+    expect(state.dataStale.value).toBe(false);
+
+    // 同一组规则换一个模型试算：旧结果不再代表当前选择
+    state.model.value = "identity.dept";
+    expect(state.dataStale.value).toBe(true);
+
+    state.model.value = "identity.userinfo";
+    expect(state.dataStale.value).toBe(false);
+
+    // 目标用户同理（命中行数随用户变化）
+    ctx.targetPk.value = "user-2";
+    expect(state.dataStale.value).toBe(true);
+  });
+});

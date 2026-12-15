@@ -26,18 +26,8 @@ const THRESHOLD = 500;
 const WARN_THRESHOLD = Math.floor(THRESHOLD * 0.9);
 
 //: >450 行文件的拆分计划（非豁免；登记后仍参与 500 行门禁）
-const SPLIT_PLAN = {
-  "src/components/ReCaptchaChallenge/src/index.vue":
-    "验证码编排下沉 composable（挑战状态 / 提交与重试），模板只留展示",
-  "src/views/system/codegen/index.vue":
-    "字段表与预览下载拆为子组件（字段表格 / 生成结果面板）",
-  "src/views/dashboard/components/ChartCard.vue":
-    "取数与 ECharts 生命周期下沉 useChartCard，模板只留壳",
-  "src/views/system/directory/components/DirectoryMembers.vue":
-    "成员表格与详情抽屉拆分（列表列配置 / 操作编排）",
-  "src/views/system/permission/components/RuleListEditor.vue":
-    "规则行编辑与预览拆为子组件（行状态 / 规则渲染）"
-};
+//: 2026-12-15：原登记项均已拆到预警线内，保留空表承接后续新增
+const SPLIT_PLAN = {};
 
 // 数据文件豁免（不计入源码行数口径）
 const EXEMPT = {

@@ -1,11 +1,6 @@
 <script lang="ts" setup>
 import OverlayDialog from "@/components/overlay/OverlayDialog.vue";
 import ReEmpty from "@/components/ReEmpty";
-import { isSuccess } from "@/api/types";
-import { match } from "pinyin-pro";
-import { useI18n } from "vue-i18n";
-import { getConfig, responsiveStorageNameSpace } from "@/config";
-import { createRequestSeqGuard } from "@/utils/requestSeq";
 import { useRouter } from "vue-router";
 import { PALETTE_LISTBOX_ID, paletteOptionId } from "../paletteA11y";
 import { applyPaletteComboboxRole } from "../paletteA11y";
@@ -14,16 +9,11 @@ import SearchResult from "./SearchResult.vue";
 import SearchFooter from "./SearchFooter.vue";
 import { useNav } from "@/layout/hooks/useNav";
 import { useCommandPalette } from "../useCommandPalette";
-import { transformI18n } from "@/plugins/i18n";
 import SearchHistory from "./SearchHistory.vue";
+import { useMenuSearch } from "../useMenuSearch";
+import { useMenuSearchHistory } from "../useMenuSearchHistory";
 import type { InputInstance } from "element-plus";
-import type { dragItem, optionsItem } from "../types";
-import { computed, ref, shallowRef, watch } from "vue";
-import { useDebounceFn } from "@vueuse/core";
-import { usePermissionStoreHook } from "@/store/modules/permission";
-import { cloneDeep, isAllEmpty, storageLocal } from "@pureadmin/utils";
-import { hasAuth } from "@/router/utils";
-import { searchGlobal, type GlobalSearchGroup } from "@/api/system/search";
+import { computed, ref, watch } from "vue";
 import SearchGlobalResults from "./SearchGlobalResults.vue";
 import { useRenderIcon } from "@/components/ReIcon/src/hooks";
 import SearchIcon from "~icons/ri/search-line";
@@ -42,39 +32,11 @@ const emit = defineEmits<{
 const props = withDefaults(defineProps<Props>(), {});
 
 const router = useRouter();
-const { locale } = useI18n();
 
-const HISTORY_TYPE = "history";
-const COLLECT_TYPE = "collect";
-// 与其它本地偏好同用部署命名空间：同源多套部署（不同 base path）互不污染历史/收藏
-const LOCALEHISTORYKEY = `${responsiveStorageNameSpace()}menu-search-history`;
-const LOCALECOLLECTKEY = `${responsiveStorageNameSpace()}menu-search-collect`;
-
-const keyword = ref("");
 const resultRef = ref();
 const historyRef = ref();
 const scrollbarRef = ref();
-const activePath = ref("");
-const historyPath = ref("");
-// 全局搜索权限点：无权限时不触发跨实体检索请求（否则用户输入即 403），
-// 菜单检索与命令面板不依赖该权限，不受影响。
-// 必须用 computed：路由/授权异步注册完成前组件可能已挂载，一次性求值会把
-// 「暂时没权限」固化为永久关闭（全局搜索静默失效）。
-const globalSearchAuth = computed(() => hasAuth("retrieve:SystemGlobalSearch"));
-// 「问 AI」入口权限：与 AI 控制台问答入口（docs）同一权限点，无权限不出现
-const askAiAuth = computed(() => hasAuth("ask:AiAssistant"));
-const resultOptions = shallowRef<optionsItem[]>([]);
-const historyOptions = shallowRef<optionsItem[]>([]);
-// 全局搜索：菜单结果之外跨实体检索的分组结果
-const globalGroups = shallowRef<GlobalSearchGroup[]>([]);
-const globalLoading = ref(false);
-const handleSearch = useDebounceFn(search, 300);
-const historyNum = getConfig().MenuSearchHistory;
 const inputRef = ref<InputInstance | null>(null);
-
-const menusData = computed(() => {
-  return cloneDeep(usePermissionStoreHook().wholeMenus);
-});
 
 const show = computed({
   get() {
@@ -84,6 +46,33 @@ const show = computed({
     emit("update:value", val);
   }
 });
+
+// 检索：关键词 / 菜单命中 / 激活项 / 全局（跨实体）分组，实现见 useMenuSearch
+const {
+  keyword,
+  activePath,
+  resultOptions,
+  globalGroups,
+  globalLoading,
+  globalSearchAuth,
+  askAiAuth,
+  handleSearch,
+  goGlobalResult,
+  runAskAi,
+  resetSearch
+} = useMenuSearch({ close: () => handleClose() });
+
+// 历史与收藏的本地持久化，实现见 useMenuSearchHistory
+const {
+  historyOptions,
+  historyPath,
+  getHistory,
+  saveHistory,
+  updateHistory,
+  handleDelete,
+  handleCollect,
+  handleDrag
+} = useMenuSearchHistory({ resultOptions, activePath });
 
 watch(
   () => props.value,
@@ -150,113 +139,12 @@ const showEmpty = computed(() =>
   })
 );
 
-const getStorageItem = (key: string) =>
-  storageLocal().getItem<optionsItem[]>(key) || [];
-
-const setStorageItem = (key: string, value: optionsItem[]) =>
-  storageLocal().setItem(key, value);
-
-/** 将菜单树形结构扁平化为一维数组，用于菜单查询 */
-function flatTree(arr: optionsItem[]) {
-  const res: optionsItem[] = [];
-
-  function deep(arr: optionsItem[], parentIcon?: string) {
-    arr.forEach(item => {
-      if (!item.children || item.children.length === 0) {
-        const menuItem =
-          !item.meta?.icon && parentIcon
-            ? { ...item, meta: { ...item.meta, icon: parentIcon } }
-            : item;
-        res.push(menuItem);
-      } else {
-        deep(item.children, item.meta?.icon);
-      }
-    });
-  }
-
-  deep(arr);
-  return res;
-}
-
-/** 查询 */
-async function search() {
-  const flatMenusData = flatTree(menusData.value);
-  resultOptions.value = flatMenusData.filter(menu =>
-    keyword.value
-      ? transformI18n(menu.meta?.title)
-          .toLocaleLowerCase()
-          .includes(keyword.value.toLocaleLowerCase().trim()) ||
-        (locale.value === "zh" &&
-          !isAllEmpty(
-            match(
-              transformI18n(menu.meta?.title).toLocaleLowerCase(),
-              keyword.value.toLocaleLowerCase().trim()
-            )
-          ))
-      : false
-  );
-  activePath.value =
-    resultOptions.value?.length > 0 ? resultOptions.value[0].path : "";
-  await fetchGlobalResults();
-}
-
-/** 全局搜索请求序号：仅最新一次请求可写结果（网络乱序时旧响应作废），
- * 与列表页 plusPageRequest 的 latestRequestSeq 同源；300ms 防抖只降低并发
- * 窗口、不消除乱序 */
-const globalSearchSeq = createRequestSeqGuard();
-
-/** 全局搜索：跨实体检索，失败静默降级为仅菜单结果 */
-async function fetchGlobalResults() {
-  if (!globalSearchAuth.value) return;
-  const kw = keyword.value.trim();
-  if (!kw) {
-    // 清空关键词也使在途请求过期：否则旧词的响应后到会把已清空的结果区回填
-    globalSearchSeq.start();
-    globalGroups.value = [];
-    globalLoading.value = false;
-    return;
-  }
-  const ticket = globalSearchSeq.start();
-  globalLoading.value = true;
-  try {
-    const res = await searchGlobal(kw);
-    if (!globalSearchSeq.isLatest(ticket)) return;
-    globalGroups.value = isSuccess(res) ? res.data.groups : [];
-  } catch {
-    if (!globalSearchSeq.isLatest(ticket)) return;
-    globalGroups.value = [];
-  } finally {
-    // 仅最新一次负责收口 loading：过期请求不得提前关掉新请求的加载态
-    if (globalSearchSeq.isLatest(ticket)) globalLoading.value = false;
-  }
-}
-
-/** 跳转到命中实体对应的页面：有承接字段时携带关键词（列表页 routeParams
- *  装配自动过滤到命中），无承接字段跳转由该页面自身的搜索能力承接 */
-function goGlobalResult(group: GlobalSearchGroup) {
-  const keywordQuery = group.search_field
-    ? { [group.search_field]: keyword.value.trim() }
-    : {};
-  router.push({ path: group.route, query: keywordQuery });
-  handleClose();
-}
-
-/** 问 AI：跳 AI 控制台问答入口并携带搜索词（控制台读 query 预填输入框） */
-function runAskAi() {
-  const question = keyword.value.trim();
-  if (!question) return;
-  router.push({ path: "/integration/ai/index", query: { q: question } });
-  handleClose();
-}
-
 function handleClose() {
   show.value = false;
   /** 延时处理防止用户看到某些操作 */
   setTimeout(() => {
-    resultOptions.value = [];
+    resetSearch();
     historyPath.value = "";
-    keyword.value = "";
-    globalGroups.value = [];
   }, 200);
 }
 
@@ -264,83 +152,6 @@ function scrollTo(index: number) {
   const ref = resultOptions.value.length ? resultRef.value : historyRef.value;
   const scrollTop = ref.handleScroll(index);
   scrollbarRef.value.setScrollTop(scrollTop);
-}
-
-/** 删除历史记录 */
-function handleDelete(item: optionsItem) {
-  const key = item.type === HISTORY_TYPE ? LOCALEHISTORYKEY : LOCALECOLLECTKEY;
-  let list = getStorageItem(key);
-  list = list.filter(listItem => listItem.path !== item.path);
-  setStorageItem(key, list);
-  getHistory();
-}
-
-/** 收藏历史记录 */
-function handleCollect(item: optionsItem) {
-  let searchHistoryList = getStorageItem(LOCALEHISTORYKEY);
-  let searchCollectList = getStorageItem(LOCALECOLLECTKEY);
-  searchHistoryList = searchHistoryList.filter(
-    historyItem => historyItem.path !== item.path
-  );
-  setStorageItem(LOCALEHISTORYKEY, searchHistoryList);
-  if (!searchCollectList.some(collectItem => collectItem.path === item.path)) {
-    searchCollectList.unshift({ ...item, type: COLLECT_TYPE });
-    setStorageItem(LOCALECOLLECTKEY, searchCollectList);
-  }
-  getHistory();
-}
-
-/** 存储搜索记录 */
-function saveHistory() {
-  const found = resultOptions.value.find(
-    item => item.path === activePath.value
-  );
-  if (!found) return;
-  const { path, meta } = found;
-  const searchHistoryList = getStorageItem(LOCALEHISTORYKEY);
-  const searchCollectList = getStorageItem(LOCALECOLLECTKEY);
-  const isCollected = searchCollectList.some(item => item.path === path);
-  const existingIndex = searchHistoryList.findIndex(item => item.path === path);
-  if (!isCollected) {
-    if (existingIndex !== -1) searchHistoryList.splice(existingIndex, 1);
-    if (searchHistoryList.length >= (historyNum ?? 0)) searchHistoryList.pop();
-    searchHistoryList.unshift({ path, meta, type: HISTORY_TYPE });
-    storageLocal().setItem(LOCALEHISTORYKEY, searchHistoryList);
-  }
-}
-
-/** 更新存储的搜索记录 */
-function updateHistory() {
-  let searchHistoryList = getStorageItem(LOCALEHISTORYKEY);
-  const historyIndex = searchHistoryList.findIndex(
-    item => item.path === historyPath.value
-  );
-  if (historyIndex !== -1) {
-    const [historyItem] = searchHistoryList.splice(historyIndex, 1);
-    searchHistoryList.unshift(historyItem);
-    setStorageItem(LOCALEHISTORYKEY, searchHistoryList);
-  }
-}
-
-/** 获取本地历史记录 */
-function getHistory() {
-  const searchHistoryList = getStorageItem(LOCALEHISTORYKEY);
-  const searchCollectList = getStorageItem(LOCALECOLLECTKEY);
-  historyOptions.value = [...searchHistoryList, ...searchCollectList];
-  historyPath.value = historyOptions.value[0]?.path;
-}
-
-/** 拖拽改变收藏顺序 */
-function handleDrag(item: dragItem) {
-  const searchCollectList = getStorageItem(LOCALECOLLECTKEY);
-  const [reorderedItem] = searchCollectList.splice(item.oldIndex, 1);
-  searchCollectList.splice(item.newIndex, 0, reorderedItem);
-  storageLocal().setItem(LOCALECOLLECTKEY, searchCollectList);
-  historyOptions.value = [
-    ...getStorageItem(LOCALEHISTORYKEY),
-    ...getStorageItem(LOCALECOLLECTKEY)
-  ];
-  historyPath.value = reorderedItem.path;
 }
 </script>
 

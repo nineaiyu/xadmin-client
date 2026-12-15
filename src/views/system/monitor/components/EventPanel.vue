@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { formatDateTime } from "@/utils/format";
 import { isSuccess } from "@/api/types";
+import { createRequestSeqGuard } from "@/utils/requestSeq";
 import {
   monitorApi,
   type MonitorErrorEvent,
@@ -32,9 +33,12 @@ const taskRows = ref<MonitorTaskEvent[]>([]);
 const canReadEvents = hasAuth("events:SystemMonitor");
 const errorFailed = ref(false);
 const taskFailed = ref(false);
+/** 请求序号：快速切区间 / 连点刷新时旧响应不得覆盖新结果，也不得提前收口加载态 */
+const fetchSeq = createRequestSeqGuard();
 
 const fetchEvents = async () => {
   if (!canReadEvents) return;
+  const ticket = fetchSeq.start();
   loading.value = true;
   errorFailed.value = false;
   taskFailed.value = false;
@@ -44,6 +48,7 @@ const fetchEvents = async () => {
       monitorApi.events({ kind: "error", range: range.value }),
       monitorApi.events({ kind: "task", range: range.value })
     ]);
+    if (!fetchSeq.isLatest(ticket)) return;
     // 业务码失败（HTTP 200 + code≠1000）与请求失败同口径：保留旧数据并标记失败
     if (results[0].status === "fulfilled" && isSuccess(results[0].value))
       errorRows.value = results[0].value.data.results;
@@ -52,7 +57,7 @@ const fetchEvents = async () => {
       taskRows.value = results[1].value.data.results;
     else taskFailed.value = true;
   } finally {
-    loading.value = false;
+    if (fetchSeq.isLatest(ticket)) loading.value = false;
   }
 };
 

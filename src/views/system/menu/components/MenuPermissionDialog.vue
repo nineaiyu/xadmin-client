@@ -86,7 +86,11 @@ let previewSeq = 0;
 const fetchPreview = () => {
   if (timer) clearTimeout(timer);
   if (!views.value.length) {
+    // 清空视图即作废在途预览：上一个视图的慢响应不得回填成「当前预览」，
+    // 加载态也必须立刻收口（在途请求的 finally 已因序号过期被丢弃）
+    previewSeq += 1;
     preview.value = null;
+    loading.value = false;
     return;
   }
   timer = setTimeout(async () => {

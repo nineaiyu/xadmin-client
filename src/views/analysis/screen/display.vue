@@ -7,7 +7,6 @@ import type {
   DatasetItem
 } from "@/api/dataset/datasets";
 import { useI18n } from "vue-i18n";
-import { useRouter } from "vue-router";
 import { useScreenDisplay } from "./utils/useScreenDisplay";
 import { useScreenExport } from "./utils/useScreenExport";
 import { useScreenPageExport } from "./utils/useScreenPageExport";
@@ -16,21 +15,13 @@ import { useScreenCards } from "./utils/useScreenCards";
 import { useFreeStage } from "./utils/useFreeStage";
 import { useDisplayTheme } from "./utils/useDisplayTheme";
 import { visiblePanes } from "./utils/paneVisibility";
-import { cardRenderHeight } from "@/utils/cardHeight";
 import { chartColorScheme, cssVarColor } from "@/utils/chartTheme";
 import { canvasGridVars } from "./utils/layout";
-import { ChartCardAsync as ChartCard } from "@/views/dashboard/components/ChartCardAsync";
 import ScreenPane from "./components/ScreenPane.vue";
-import DisplayThemePanel from "./components/DisplayThemePanel.vue";
+import DisplayHeader from "./components/DisplayHeader.vue";
+import DisplayCarouselGrid from "./components/DisplayCarouselGrid.vue";
 import ScreenFreeStage from "./components/ScreenFreeStage.vue";
 import ReEmpty from "@/components/ReEmpty";
-import PauseIcon from "~icons/ep/video-pause";
-import PlayIcon from "~icons/ep/video-play";
-import FullscreenIcon from "~icons/ep/full-screen";
-import DownloadIcon from "~icons/ep/download";
-import CameraIcon from "~icons/ep/camera";
-import PictureIcon from "~icons/ep/picture";
-import BackIcon from "~icons/ep/back";
 
 defineOptions({
   name: "DataScreenDisplay"
@@ -151,24 +142,11 @@ const { exporting: pageExporting, exportScreenPage } = useScreenPageExport({
   canvasColors: snapshotCanvasColors
 });
 
-const toggleFullscreen = () => {
-  if (document.fullscreenElement) {
-    void document.exitFullscreen();
-  } else {
-    // 浏览器策略拒绝（非用户手势触发 / 已有全屏方等）是常态：静默吞掉，
-    // 避免控制台 unhandled rejection；投屏页保持当前渲染即可
-    void Promise.resolve(document.documentElement.requestFullscreen?.()).catch(
-      () => undefined
-    );
-  }
-};
-
 /**
  * 大屏主题（深色缺省 / 浅色 / 跟随站点）：根节点令牌与图表配色统一由此驱动。
  * 投屏端允许本机临时切换（不落库），创建者可在面板里「保存为默认」。
  */
 const themeRoot = ref<HTMLElement>();
-const router = useRouter();
 const {
   screenDark,
   theme: displayTheme,
@@ -180,12 +158,6 @@ const {
   reset: resetTheme,
   save: saveThemeAsDefault
 } = useDisplayTheme({ t, screen, root: themeRoot });
-
-/** 返回大屏列表：直达打开（无站内历史）时兜底到列表页 */
-const goBack = () => {
-  if (window.history.state?.back) router.back();
-  else router.push("/analysis/screen/index");
-};
 
 /** 详情装载（失败标记 + 重试入口，实现见 utils/useScreenLoader.ts，行数门禁抽出） */
 const { loadFailed, loadScreen } = useScreenLoader({
@@ -216,97 +188,31 @@ onMounted(loadScreen);
     <!-- 氛围底：径向光晕 + 纵向渐变（明暗由大屏主题决定，不随站点主题） -->
     <div class="screen-ambient" aria-hidden="true" />
 
-    <header class="screen-header">
-      <el-button
-        size="small"
-        :icon="BackIcon"
-        :aria-label="t('dataScreen.backToList')"
-        :title="t('dataScreen.backToList')"
-        data-testid="screen-back"
-        @click="goBack"
-      />
-      <div class="flex items-baseline gap-3">
-        <!-- 标题内外层保留「大屏名 · 看板名」连读文本（用例按该文本定位），
-             视觉层次由内层 span 的字号/透明度表达 -->
-        <span class="screen-title">
-          {{ screen?.name }}
-          <!-- 画布态（栅格 / 自由）没有「当前看板」概念：副标题与页码仅轮播态渲染 -->
-          <span v-if="!isStage" class="screen-subtitle"
-            >· {{ currentDashboard?.name }}</span
-          >
-        </span>
-      </div>
-      <span v-if="!isStage" class="screen-page"
-        >{{ pageIndex + 1 }} / {{ dashboards.length }}</span
-      >
-      <!-- 远程接管指示：manual 态停本地轮播，回到 auto 后指示消失 -->
-      <el-tag
-        v-if="controlMode === 'manual'"
-        size="small"
-        type="warning"
-        effect="dark"
-      >
-        {{ t("dataScreen.remoteControlling") }}
-      </el-tag>
-      <div class="flex-1" />
-      <span class="screen-clock">{{ clock }}</span>
-      <DisplayThemePanel
-        :theme="displayTheme"
-        :theme-color="displayThemeColor"
-        :overridden="themeOverridden"
-        :can-save="canSaveTheme"
-        :saving="themeSaving"
-        @change="onThemeChange"
-        @reset="resetTheme"
-        @save="saveThemeAsDefault"
-      />
-      <el-button
-        size="small"
-        :icon="DownloadIcon"
-        :loading="exporting"
-        data-testid="screen-export"
-        @click="exportScreen"
-      >
-        {{ t("dataScreen.exportScreen") }}
-      </el-button>
-      <el-button
-        size="small"
-        :icon="CameraIcon"
-        :loading="exporting"
-        data-testid="screen-export-snapshot"
-        :title="t('dataScreen.exportSnapshotTip')"
-        @click="exportScreenSnapshot"
-      >
-        {{ t("dataScreen.exportSnapshot") }}
-      </el-button>
-      <el-button
-        size="small"
-        :icon="PictureIcon"
-        :loading="pageExporting"
-        data-testid="screen-export-page"
-        :title="t('dataScreen.exportPageSnapshotTip')"
-        @click="exportScreenPage"
-      >
-        {{ t("dataScreen.exportPageSnapshot") }}
-      </el-button>
-      <el-button
-        v-if="!isStage"
-        size="small"
-        :icon="paused ? PlayIcon : PauseIcon"
-        :aria-label="paused ? t('dataScreen.resume') : t('dataScreen.pause')"
-        :title="paused ? t('dataScreen.resume') : t('dataScreen.pause')"
-        data-testid="screen-pause"
-        @click="paused = !paused"
-      />
-      <el-button
-        size="small"
-        :icon="FullscreenIcon"
-        :aria-label="t('dataScreen.fullscreen')"
-        :title="t('dataScreen.fullscreen')"
-        data-testid="screen-fullscreen"
-        @click="toggleFullscreen"
-      />
-    </header>
+    <!-- 顶栏：标题 / 页码 / 远程接管指示 / 主题 / 导出 / 暂停 / 全屏（实现见 DisplayHeader） -->
+    <DisplayHeader
+      :screen-name="screen?.name"
+      :carousel="!isStage"
+      :dashboard-name="currentDashboard?.name"
+      :page-index="pageIndex"
+      :page-count="dashboards.length"
+      :control-mode="controlMode"
+      :clock="clock"
+      :paused="paused"
+      :theme="displayTheme"
+      :theme-color="displayThemeColor"
+      :theme-overridden="themeOverridden"
+      :can-save-theme="canSaveTheme"
+      :theme-saving="themeSaving"
+      :exporting="exporting"
+      :page-exporting="pageExporting"
+      @toggle-pause="paused = !paused"
+      @export-screen="exportScreen"
+      @export-snapshot="exportScreenSnapshot"
+      @export-page="exportScreenPage"
+      @theme-change="onThemeChange"
+      @theme-reset="resetTheme"
+      @theme-save="saveThemeAsDefault"
+    />
 
     <ReEmpty
       v-if="loadFailed"
@@ -356,45 +262,18 @@ onMounted(loadScreen);
       />
     </div>
 
-    <div v-else class="screen-grid" data-testid="screen-grid">
-      <section
-        v-for="card in currentCards"
-        :key="`${currentDashboard?.pk}-${card.id}`"
-        class="screen-card"
-        :data-card-id="card.id"
-        :class="{
-          'col-span-3': (card.span ?? 6) === 3,
-          'col-span-6': (card.span ?? 6) === 6,
-          'col-span-9': (card.span ?? 6) === 9,
-          'col-span-12': (card.span ?? 6) === 12
-        }"
-      >
-        <div class="screen-card__title">{{ card.title }}</div>
-        <!-- 高度跟随卡片配置（与仪表盘页所见即所得），缺省档位见 utils/cardHeight -->
-        <div
-          class="screen-card__body"
-          :class="{
-            'screen-card__body--plain':
-              card.chart_type === 'number' || card.chart_type === 'metric'
-          }"
-          :style="{ height: `${cardRenderHeight(card.height)}px` }"
-        >
-          <ChartCard
-            :key="`${currentDashboard?.pk}-${card.id}`"
-            :ref="setCardRef(card.id)"
-            :card="card"
-            :force-dark="screenDark"
-            :force-light="!screenDark"
-          />
-        </div>
-      </section>
-    </div>
+    <!-- 仪表盘轮播（存量形态）：卡片栅格与高度口径见 DisplayCarouselGrid -->
+    <DisplayCarouselGrid
+      v-else
+      :dashboard-pk="currentDashboard?.pk"
+      :cards="currentCards"
+      :dark="screenDark"
+      :set-card-ref="setCardRef"
+    />
   </div>
 </template>
 
 <style lang="scss" scoped>
-@use "@/style/screen-carousel";
-
 /* 大屏投屏页：明暗由大屏主题决定（深色缺省 / 浅色成对覆写），色值一律走 --screen-* 令牌 */
 .screen-root {
   background: var(--screen-canvas);
@@ -441,46 +320,6 @@ onMounted(loadScreen);
       var(--screen-canvas-top) 0%,
       var(--screen-canvas) 100%
     );
-}
-
-/* 顶部工具条与卡片同一视觉语言：半透明玻璃 + 细分隔线 */
-.screen-header {
-  position: relative;
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-  padding: var(--space-3-5) var(--space-6);
-  margin-bottom: var(--space-1);
-  background: var(--screen-surface);
-  border-bottom: 1px solid var(--screen-border-subtle);
-  backdrop-filter: blur(8px);
-}
-
-.screen-title {
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.02em;
-}
-
-/* 看板名：同层级内的次要信息（字号与透明度降一档） */
-.screen-subtitle {
-  font-size: var(--el-font-size-base);
-  font-weight: var(--font-weight-normal);
-  color: var(--screen-fg-subtle);
-}
-
-.screen-page {
-  padding: 1px var(--space-2);
-  font-size: var(--el-font-size-extra-small);
-  color: var(--screen-fg-muted);
-  background: var(--screen-surface-strong);
-  border-radius: var(--radius-full);
-}
-
-.screen-clock {
-  font-size: var(--font-size-lg);
-  font-variant-numeric: tabular-nums;
-  color: var(--screen-fg);
 }
 
 /* 空态：插画与图标改取大屏前景色（不随站点主题的深浅） */
