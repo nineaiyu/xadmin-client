@@ -2,6 +2,7 @@ import { onMounted, ref, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 import type { RecordType } from "plus-pro-components";
 import { useUserStoreHook } from "@/store/modules/user";
+import { normalizeError } from "@/utils/apiError";
 import { useApiAuth } from "./useApiAuth";
 import { useAvatarUpload } from "./useAvatarUpload";
 import {
@@ -43,9 +44,15 @@ export function useUserProfileForm(formRef: Ref) {
   };
   onMounted(() => {
     getUserInfo();
-    api.choices().then(res => {
-      choicesDict.value = res.choices_dict;
-    });
+    // 选择项字典属附加数据：异常经 normalizeError 归一（提示由 http 拦截器统一给），
+    // 且业务码失败的信封里没有 choices_dict —— 必须落回空字典，否则列定义里的
+    // options 计算（choicesDict["gender"]）会在渲染期取 undefined 的键而崩掉资料页
+    api
+      .choices()
+      .then(res => {
+        choicesDict.value = res?.choices_dict ?? {};
+      })
+      .catch(normalizeError);
   });
 
   const { handleUpload } = useAvatarUpload({ api, onUploaded: getUserInfo });

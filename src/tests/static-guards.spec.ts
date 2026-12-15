@@ -31,6 +31,77 @@ function walk(dir: string): string[] {
 
 const files = walk(SRC);
 
+/** 从 start（指向 {）匹配到配对 }；跳过字符串与注释，避免块内文案/模板干扰。 */
+function matchBrace(text: string, start: number): number {
+  let depth = 0;
+  let quote: '"' | "'" | "`" | null = null;
+  let lineComment = false;
+  let blockComment = false;
+  for (let index = start; index < text.length; index += 1) {
+    const char = text[index];
+    const next = text[index + 1];
+    if (lineComment) {
+      if (char === "\n") lineComment = false;
+      continue;
+    }
+    if (blockComment) {
+      if (char === "*" && next === "/") {
+        blockComment = false;
+        index += 1;
+      }
+      continue;
+    }
+    if (quote) {
+      if (char === "\\") {
+        index += 1;
+      } else if (char === quote) {
+        quote = null;
+      }
+      continue;
+    }
+    if (char === "/" && next === "/") {
+      lineComment = true;
+      index += 1;
+      continue;
+    }
+    if (char === "/" && next === "*") {
+      blockComment = true;
+      index += 1;
+      continue;
+    }
+    if (char === '"' || char === "'" || char === "`") {
+      quote = char;
+      continue;
+    }
+    if (char === "{") depth += 1;
+    if (char === "}") {
+      depth -= 1;
+      if (depth === 0) return index;
+    }
+  }
+  return -1;
+}
+
+/** 提取 handleOperation({ ... }) 的配置对象文本与起始行号。 */
+function handleOperationBlocks(
+  text: string
+): Array<{ body: string; line: number }> {
+  const blocks: Array<{ body: string; line: number }> = [];
+  const pattern = /handleOperation\s*\(\s*\{/g;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text))) {
+    const open = text.indexOf("{", match.index);
+    const end = matchBrace(text, open);
+    if (end < 0) continue;
+    blocks.push({
+      body: text.slice(open, end + 1),
+      line: text.slice(0, match.index).split("\n").length
+    });
+    pattern.lastIndex = end + 1;
+  }
+  return blocks;
+}
+
 describe("静态范式守护", () => {
   it("外链 target=_blank 必须带 noopener noreferrer", () => {
     const violations: string[] = [];
@@ -101,6 +172,25 @@ describe("静态范式守护", () => {
             `${path.relative(process.cwd(), file)}:${index + 1} -> ${name}`
           );
         });
+    }
+    expect(violations).toEqual([]);
+  });
+
+  it("handleOperation 自定义成功提示必须显式关闭框架默认提示（防双 toast）", () => {
+    const violations: string[] = [];
+    for (const file of files) {
+      const text = fs.readFileSync(file, "utf8");
+      for (const block of handleOperationBlocks(text)) {
+        const hasSuccessToast =
+          /(?:ElMessage|ElNotification)\.success\s*\(/.test(block.body) ||
+          (/\b(?:message|ElMessage|ElNotification)\s*\(/.test(block.body) &&
+            /type\s*:\s*["']success["']/.test(block.body));
+        if (!hasSuccessToast) continue;
+        if (/showSuccessMsg\s*:/.test(block.body)) continue;
+        violations.push(
+          `${path.relative(process.cwd(), file)}:${block.line} -> 自定义成功提示需 showSuccessMsg: false`
+        );
+      }
     }
     expect(violations).toEqual([]);
   });

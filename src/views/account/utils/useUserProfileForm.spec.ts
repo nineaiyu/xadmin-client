@@ -226,6 +226,30 @@ describe("useUserProfileForm 资料回刷失败态", () => {
   });
 });
 
+describe("useUserProfileForm 选择项字典失败态", () => {
+  it("业务码失败（信封无 choices_dict）：落回空字典，性别选项计算不抛错", async () => {
+    mocks.choices.mockResolvedValueOnce({ code: 1001, detail: "boom" });
+    const wrapper = await mountHost();
+    await flushPromises();
+
+    // 空字典而非 undefined：列定义的 options 计算会就地取 gender 键
+    expect(current().choicesDict.value).toEqual({});
+    const options = current().columns[3].options as { value: unknown };
+    expect(() => options.value).not.toThrow();
+    expect(mocks.formatOptions).toHaveBeenLastCalledWith(undefined);
+    wrapper.unmount();
+  });
+
+  it("请求异常：归一为失败信封，不抛未捕获拒绝且字典保持空", async () => {
+    mocks.choices.mockRejectedValueOnce(new Error("network down"));
+    const wrapper = await mountHost();
+    await flushPromises();
+
+    expect(current().choicesDict.value).toEqual({});
+    wrapper.unmount();
+  });
+});
+
 describe("useUserProfileForm.update", () => {
   it("校验通过：只提交 username/nickname/gender，成功后再次回刷", async () => {
     let validCallback: ((valid: boolean) => void) | undefined;

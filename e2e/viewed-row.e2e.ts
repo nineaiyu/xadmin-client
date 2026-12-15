@@ -11,14 +11,19 @@ import { login, openMenuPath, waitForLoadingMaskGone } from "./helpers";
  * 建行段与 notice-crud 对齐（级别选择是用户选择器就绪的前置等待，勿省）。
  */
 
-/** 弹窗内选下拉项：按可见选项文案匹配（与 notice-crud 同款） */
-async function pickSelectOption(page: Page, dialog: Locator, label: string) {
+/** 弹窗内选下拉项：展开失败时重试点击，直到选项真正可见（全量并发下偶发点击落空） */
+async function pickSelectOption(page: Page, select: Locator, label: string) {
   const option = page
     .locator(".el-select-dropdown__item")
     .filter({ hasText: label })
     .locator("visible=true")
     .first();
-  await expect(option).toBeVisible({ timeout: 10_000 });
+  await expect(async () => {
+    if (!(await option.isVisible().catch(() => false))) {
+      await select.click();
+    }
+    await expect(option).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
   await option.click();
 }
 test("表格已读行：打开详情后行挂 is-viewed 且刷新保持", async ({ page }) => {
@@ -46,9 +51,16 @@ test("表格已读行：打开详情后行挂 is-viewed 且刷新保持", async 
     .first();
   await expect(dialog).toBeVisible({ timeout: 10_000 });
   await dialog.getByPlaceholder("请输入标题").first().fill(title);
-  // 通知级别（notice_level 字典下发）
-  await dialog.locator(".el-select").first().click();
-  await pickSelectOption(page, dialog, "普遍通知");
+  // 通知级别（notice_level 字典下发）：按表单项标签定位，避免表单字段顺序变化
+  // 使 .el-select.first() 落到其它下拉；展开/选项加载偶发慢时由 helper 重试
+  const levelSelect = dialog
+    .locator(".el-form-item")
+    .filter({ hasText: "通知级别" })
+    .first()
+    .locator(".el-select")
+    .first();
+  await expect(levelSelect).toBeVisible();
+  await pickSelectOption(page, levelSelect, "普遍通知");
   // 通知类型保持默认「用户通知」时必须选择用户：api-search-user 表格弹层
   // 定位纪律：按表单项标签取「用户」下拉——表单尾部新增「正文格式」下拉后，
   // `.el-select` 的 last() 会落到正文格式上，用户弹层永远不出现（勿用序号定位）。

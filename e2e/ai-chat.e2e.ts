@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { FRONT_URL, login, openMenuPath } from "./helpers";
+import { FRONT_URL, login } from "./helpers";
 import {
   cleanupAiIsolation,
   resetAiIsolation,
@@ -62,7 +62,9 @@ test("聊天室 AI 多轮：思考过程 + 流式回答（桩 LLM）", async ({ 
   await startAiIsolation(page);
   await useStubProfile(page);
 
-  await openMenuPath(page, [], "/default/chat/index");
+  // 直接走 hash 路由：聊天室是顶级单页菜单，激活态下 pure-admin 不渲染 a[href]，
+  // openMenuPath 在并发全量档会因找不到链接失败（6 分片实测 flaky）
+  await page.goto("/#/chat/index");
   await expect(page.locator('[data-testid="chat-page"]')).toBeVisible({
     timeout: 20_000
   });

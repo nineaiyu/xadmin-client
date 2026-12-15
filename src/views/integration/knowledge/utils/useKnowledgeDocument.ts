@@ -49,6 +49,8 @@ export function useKnowledgeDocument({
   const removeDocument = (row: KnowledgeRow) => {
     handleOperation({
       t,
+      // 成功文案用本页「已删除」口径，关闭框架默认成功提示，避免两次 toast
+      showSuccessMsg: false,
       apiReq: knowledgeApi.destroy(row.pk),
       success() {
         message(t("aiKnowledge.deleteDone"), { type: "success" });
