@@ -10,6 +10,15 @@ import zhLocale from "element-plus/es/locale/lang/zh-cn";
 // 语言包按需加载：zh-CN 是默认语言与源语言（transformI18n 的同步 key 探测依赖它），
 // 随首屏 eager 加载；其余语言（en）在「初始语言为 en」或「切换到 en」时动态加载，
 // 避免 en 语料（约 15 KB gzip）进入首屏闭包。
+type LocaleMessages = Record<string, unknown>;
+type LocaleModule = { default?: LocaleMessages };
+
+/** 扩展词条来源：顶层键作为扩展命名空间，dir 用于冲突报错定位 */
+export type ExtensionLocaleSource = {
+  dir: string;
+  messages: LocaleMessages;
+};
+
 const eagerLocaleFiles = import.meta.glob("../../locales/zh-CN.{yaml,yml}", {
   eager: true
 });
@@ -17,14 +26,22 @@ const lazyLocaleFiles = import.meta.glob([
   "../../locales/*.{yaml,yml}",
   "!../../locales/zh-CN.{yaml,yml}"
 ]);
+// 扩展独立词条：zh-CN 随首屏 eager 合并；en 与宿主 en 一同懒加载
+const extensionZhFiles = import.meta.glob(
+  "../extensions/*/locales/zh-CN.{yaml,yml}",
+  { eager: true }
+);
+const lazyExtensionEnFiles = import.meta.glob(
+  "../extensions/*/locales/en.{yaml,yml}"
+);
 
 const siphonI18n = (function () {
   // 仅初始化一次国际化配置
-  const cache = Object.fromEntries(
+  const cache: Record<string, LocaleMessages> = Object.fromEntries(
     Object.entries(eagerLocaleFiles).map(([key, value]) => {
       // 语料文件名格式固定（zh-CN.yaml 等），未匹配到前缀时退回空串
       const matched = key.match(/([A-Za-z0-9-_]+)\./i)?.[1] ?? "";
-      return [matched, (value as { default: Record<string, string> }).default];
+      return [matched, (value as LocaleModule).default ?? {}];
     })
   );
   return (prefix = "zh-CN") => {
@@ -32,19 +49,88 @@ const siphonI18n = (function () {
   };
 })();
 
+/** 从 glob 路径（如 ../extensions/demo-plugin/locales/zh-CN.yaml）提取扩展目录 */
+function extensionDirOf(path: string) {
+  const matched = path.match(/(?:^|\/)extensions\/([^/]+)\/locales\//);
+  return matched ? `src/extensions/${matched[1]}` : path;
+}
+
+/**
+ * 合并扩展词条：顶层键即扩展命名空间，与宿主或其它扩展同名时抛错（fail-fast）。
+ * 无扩展词条时返回空对象，宿主行为不变。
+ */
+export function mergeExtensionLocales(
+  hostMessages: LocaleMessages,
+  sources: ExtensionLocaleSource[]
+): LocaleMessages {
+  const merged: LocaleMessages = {};
+  const owners = new Map<string, string>();
+  for (const key of Object.keys(hostMessages)) owners.set(key, "宿主 locales");
+  for (const source of sources) {
+    for (const [key, value] of Object.entries(source.messages)) {
+      const owner = owners.get(key);
+      if (owner) {
+        throw new Error(
+          `扩展词条顶层键冲突: ${key}（扩展目录 ${source.dir} 与 ${owner} 同名）`
+        );
+      }
+      owners.set(key, `扩展目录 ${source.dir}`);
+      merged[key] = value;
+    }
+  }
+  return merged;
+}
+
+function toExtensionSources(
+  modules: Record<string, LocaleModule>
+): ExtensionLocaleSource[] {
+  return Object.entries(modules)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([path, mod]) => ({
+      dir: extensionDirOf(path),
+      messages: mod.default ?? {}
+    }));
+}
+
+const hostZhMessages = siphonI18n("zh-CN");
+const extensionZhMessages = mergeExtensionLocales(
+  hostZhMessages,
+  toExtensionSources(extensionZhFiles as Record<string, LocaleModule>)
+);
+const mergedZhMessages: LocaleMessages = {
+  ...hostZhMessages,
+  ...extensionZhMessages
+};
+
 /** 读取 lazy glob 中的语料（按文件名精确匹配，形如 `../../locales/en.yaml`） */
-async function loadLazyLocale(name: string) {
+async function loadLazyLocale(name: string): Promise<LocaleMessages> {
   const entry = Object.entries(lazyLocaleFiles).find(([key]) =>
     new RegExp(`/${name}\\.[a-z]+$`, "i").test(key)
   );
   if (!entry) return {};
-  const mod = (await entry[1]()) as { default: Record<string, unknown> };
+  const mod = (await entry[1]()) as LocaleModule;
   return mod.default ?? {};
+}
+
+/** 懒加载并合并全部扩展 en 词条（逐个加载全部匹配文件，而非只取首个） */
+async function loadExtensionEn(
+  hostMessages: LocaleMessages
+): Promise<LocaleMessages> {
+  const entries = Object.entries(lazyExtensionEnFiles).sort(([a], [b]) =>
+    a.localeCompare(b)
+  );
+  const sources = await Promise.all(
+    entries.map(async ([path, loader]) => ({
+      dir: extensionDirOf(path),
+      messages: ((await loader()) as LocaleModule).default ?? {}
+    }))
+  );
+  return mergeExtensionLocales(hostMessages, sources);
 }
 
 export const localesConfigs = {
   zh: {
-    ...siphonI18n("zh-CN"),
+    ...mergedZhMessages,
     ...zhLocale
   }
 };
@@ -89,7 +175,9 @@ const keysCache: Map<string, Set<string>> = new Map();
 const flatI18n = (prefix = "zh-CN") => {
   let cache = keysCache.get(prefix);
   if (!cache) {
-    cache = getObjectKeys(siphonI18n(prefix));
+    cache = getObjectKeys(
+      prefix === "zh-CN" ? mergedZhMessages : siphonI18n(prefix)
+    );
     keysCache.set(prefix, cache);
   }
   return cache;
@@ -120,7 +208,7 @@ export function transformI18n(message: string | Record<string, string> = "") {
 
   if (matchedInput && flatI18n("zh-CN").has(matchedInput)) {
     return composer.t(message);
-  } else if (!matchedInput && Object.hasOwn(siphonI18n("zh-CN"), message)) {
+  } else if (!matchedInput && Object.hasOwn(mergedZhMessages, message)) {
     // 兼容非嵌套形式的国际化写法
     return composer.t(message);
   } else {
@@ -161,12 +249,14 @@ export async function ensureLocale(locale?: string) {
   if (target !== "en" || enLoaded) return;
   if (enLoading) return enLoading;
   enLoading = (async () => {
-    const [yaml, ep] = await Promise.all([
+    const [hostEn, ep] = await Promise.all([
       loadLazyLocale("en"),
       import("element-plus/es/locale/lang/en")
     ]);
+    const extensionEn = await loadExtensionEn({ ...hostZhMessages, ...hostEn });
     (i18n.global as Composer).setLocaleMessage("en", {
-      ...yaml,
+      ...hostEn,
+      ...extensionEn,
       ...ep.default
     });
     enLoaded = true;

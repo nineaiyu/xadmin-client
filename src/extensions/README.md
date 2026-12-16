@@ -25,6 +25,70 @@
 3. **灌种子**：宿主侧 `python manage.py load_init_json`（应用需在
    `XADMIN_APPS` 中，插件同理——装了才收集，未装不残留菜单）。
 
+## 扩展贡献运行时（SDK）
+
+`@/sdk/plugin` 导出 `defineExtension` / `registerExtension` 等扩展贡献 API，
+可声明元数据 `inputType` 渲染器贡献（`inputRenderers`，注册时写入 RePlusPage
+既有 search / form / detail 渲染器表）与宿主壳层插槽贡献（`shellSlots`，排序
+按 `order` 升序、缺省 0）。最小用法：
+
+```ts
+import { defineExtension, registerExtension } from "@/sdk/plugin";
+
+const ext = defineExtension({
+  id: "my-plugin",
+  contributions: {
+    shellSlots: [{ slot: "navbar-actions", component: MyButton, order: 10 }]
+  }
+});
+registerExtension(ext);
+```
+
+`defineExtension` 只校验并返回冻结副本；`registerExtension` 先做完整校验
+（含 id 重复），失败不留下半注册状态。
+
+## Shell 槽位
+
+宿主壳层通过 `ExtensionSlot`（`@/sdk/plugin` 同名导出，与
+`@/components/ExtensionSlot` 同一引用）预留扩展注入点：
+
+```vue
+<template>
+  <ExtensionSlot name="navbar-actions" />
+</template>
+
+<script setup lang="ts">
+import { ExtensionSlot } from "@/sdk/plugin";
+</script>
+```
+
+- **宿主槽位名**：`navbar-actions`，挂载在顶栏右侧动作区（纵向 / 混合 / 横向布局共用，
+  `NavbarActions` 内）；扩展用 `shellSlots: [{ slot: "navbar-actions", component, order? }]`
+  贡献组件，按 `order` 升序（缺省 0，同 order 保持注册顺序）渲染，每个贡献平铺直出、无额外包裹。
+- **无贡献零 DOM**：槽位没有任何贡献时不渲染元素 / 文本 / 注释占位，默认顶栏视觉与布局零变化。
+- **响应式**：已挂载的 `ExtensionSlot` 会随 `registerExtension` / `resetExtensions` 自动更新，
+  不要求在页面加载期一次性注册。
+
+## 导入边界
+
+扩展代码只能从三类来源导入，越界会被 `pnpm check:extension-boundary` 拦下：
+
+- 同一扩展根目录内的相对路径（`./` / `../` 不得越出 `src/extensions/<ext>/`）；
+- SDK 门面 `@/sdk/plugin`（精确匹配，禁止 `@/components/*`、`@/views/*` 等内部路径）；
+- 白名单共享依赖：`vue`、`vue-router`、`pinia`、`element-plus`、`@element-plus/icons-vue`。
+
+本地复跑：`pnpm check:extension-boundary`（加 `--report` 仅报告不失败）。
+
+## 扩展词条（i18n）
+
+- 词条目录：`src/extensions/<ext>/locales/zh-CN.yaml` 与 `en.yaml`（可选；存在时必须成对，兼容 `.yml`）。
+- 顶层键即扩展词条命名空间（如 `pluginNote:`），不得与宿主 `locales/*.yaml` 或其它扩展的顶层键重名；
+  冲突会在模块初始化与 `pnpm check:i18n` 双侧 fail-fast（报错含冲突键与扩展目录）。
+- 运行时由 `src/plugins/i18n.ts` 自动合并：zh-CN 随首屏 eager 合并，en 在 `ensureLocale("en")`
+  懒加载时与宿主 en 合并；`RePlusPage` 的 `locale-name="<命名空间>"` 自动翻译对扩展词条同样生效。
+- 每个语言内部沿用宿主词条规则（zh/en 键集合与占位符对称、禁止 HTML 标签与裸 `|` / `@`）；
+  校验入口：`pnpm check:i18n`。
+
 ## 约定与边界
 
 - 页面形态与 `views/` 完全同构：列表页用 `RePlusPage`（列 / 表单 / 按钮可全部

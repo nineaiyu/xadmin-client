@@ -27,6 +27,7 @@ import { parse as parseYaml } from "yaml";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const SRC_DIR = join(ROOT, "src");
+const EXTENSIONS_DIR = join(SRC_DIR, "extensions");
 const ZH_FILE = join(ROOT, "locales/zh-CN.yaml");
 const EN_FILE = join(ROOT, "locales/en.yaml");
 const ALLOWLIST_FILE = join(ROOT, "scripts/i18n-dynamic-allowlist.json");
@@ -78,7 +79,117 @@ function loadLocale(file) {
     });
   };
   visit(doc ?? {}, "");
-  return { leaves };
+  const topKeys = new Set(
+    doc && typeof doc === "object" && !Array.isArray(doc)
+      ? Object.keys(doc)
+      : []
+  );
+  return { leaves, topKeys };
+}
+
+/** 定位扩展 locales 目录下的语言文件（支持 .yaml / .yml） */
+function findLocaleFile(dir, base) {
+  for (const ext of [".yaml", ".yml"]) {
+    const file = join(dir, `${base}${ext}`);
+    if (existsSync(file)) return file;
+  }
+  return null;
+}
+
+/**
+ * 扫描并校验扩展词条：每扩展 zh/en 成对、可解析、顶层键不与宿主/其它扩展冲突、
+ * zh/en 顶层键与叶子键集合对称。返回扩展叶子合并表与问题清单。
+ */
+function loadExtensionLocales(hostTopOwners) {
+  const zhLeaves = new Map();
+  const enLeaves = new Map();
+  const violations = [];
+  let count = 0;
+  if (!existsSync(EXTENSIONS_DIR)) {
+    return { zhLeaves, enLeaves, violations, count };
+  }
+  const owners = new Map(hostTopOwners);
+  const extensions = readdirSync(EXTENSIONS_DIR, { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && !entry.name.startsWith("."))
+    .map(entry => entry.name)
+    .sort();
+  for (const name of extensions) {
+    const localeDir = join(EXTENSIONS_DIR, name, "locales");
+    if (!existsSync(localeDir)) continue;
+    count += 1;
+    const extRel = `src/extensions/${name}/locales`;
+    const zhFile = findLocaleFile(localeDir, "zh-CN");
+    const enFile = findLocaleFile(localeDir, "en");
+    if (!zhFile || !enFile) {
+      const missing = [!zhFile && "zh-CN", !enFile && "en"]
+        .filter(Boolean)
+        .join(" / ");
+      violations.push(
+        `扩展词条必须成对: ${extRel}（缺 ${missing}，zh-CN 与 en 需同时提供）`
+      );
+    }
+    const loaded = [];
+    for (const [lang, file] of [
+      ["zh", zhFile],
+      ["en", enFile]
+    ]) {
+      if (!file) continue;
+      const rel = relative(ROOT, file).split("\\").join("/");
+      const result = loadLocale(file);
+      if (result.error) {
+        violations.push(
+          `扩展词条 YAML 解析失败（${rel}）：${String(result.error.message ?? result.error).split("\n")[0]}`
+        );
+        continue;
+      }
+      loaded.push({ lang, rel, result });
+      const target = lang === "zh" ? zhLeaves : enLeaves;
+      for (const [key, leaf] of result.leaves) {
+        if (!target.has(key)) target.set(key, leaf);
+      }
+    }
+    // 同一扩展的 zh/en 共享命名空间，先汇总顶层键再对账外部归属
+    const topKeys = new Set();
+    for (const item of loaded)
+      for (const key of item.result.topKeys) topKeys.add(key);
+    for (const key of topKeys) {
+      const owner = owners.get(key);
+      if (owner) {
+        const source = loaded.find(item => item.result.topKeys.has(key));
+        violations.push(
+          `扩展词条顶层键冲突: ${key} <- ${source?.rel ?? extRel}（与 ${owner} 重名）`
+        );
+      } else {
+        owners.set(key, extRel);
+      }
+    }
+    const zhLoaded = loaded.find(item => item.lang === "zh");
+    const enLoaded = loaded.find(item => item.lang === "en");
+    if (zhLoaded && enLoaded) {
+      const onlyZhTop = [...zhLoaded.result.topKeys].filter(
+        key => !enLoaded.result.topKeys.has(key)
+      );
+      const onlyEnTop = [...enLoaded.result.topKeys].filter(
+        key => !zhLoaded.result.topKeys.has(key)
+      );
+      if (onlyZhTop.length > 0 || onlyEnTop.length > 0) {
+        violations.push(
+          `扩展词条顶层键不对称: ${extRel}（仅 zh [${onlyZhTop.join(", ")}] / 仅 en [${onlyEnTop.join(", ")}]）`
+        );
+      }
+      const onlyZh = [...zhLoaded.result.leaves.keys()]
+        .filter(key => !enLoaded.result.leaves.has(key))
+        .sort();
+      const onlyEn = [...enLoaded.result.leaves.keys()]
+        .filter(key => !zhLoaded.result.leaves.has(key))
+        .sort();
+      for (const key of onlyZh)
+        violations.push(`仅 zh 存在: ${key}（${extRel}/zh-CN）`);
+      for (const key of onlyEn)
+        violations.push(`仅 en 存在: ${key}（${extRel}/en）`);
+    }
+  }
+  return { zhLeaves, enLeaves, violations, count };
 }
 
 /** vue-i18n 的 HTML 标签形态（`<pk>` / `</pk>` / `<br/>`；数学比较符 "a < b" 不命中） */
@@ -218,8 +329,28 @@ if (zh.error || en.error) {
   process.exit(1);
 }
 
-const zhLeaves = zh.leaves;
-const enLeaves = en.leaves;
+const hostZhLeaves = zh.leaves;
+const hostEnLeaves = en.leaves;
+const hostTopOwners = new Map();
+for (const [file, locale] of [
+  [ZH_FILE, zh],
+  [EN_FILE, en]
+]) {
+  const rel = relative(ROOT, file).split("\\").join("/");
+  for (const key of locale.topKeys) {
+    if (!hostTopOwners.has(key)) hostTopOwners.set(key, rel);
+  }
+}
+const extensionLocales = loadExtensionLocales(hostTopOwners);
+// 合并后词条集用于模板引用 / 动态键前缀 / 值级校验
+const zhLeaves = new Map(hostZhLeaves);
+for (const [key, leaf] of extensionLocales.zhLeaves) {
+  if (!zhLeaves.has(key)) zhLeaves.set(key, leaf);
+}
+const enLeaves = new Map(hostEnLeaves);
+for (const [key, leaf] of extensionLocales.enLeaves) {
+  if (!enLeaves.has(key)) enLeaves.set(key, leaf);
+}
 const references = collectReferences(walk(SRC_DIR));
 const allowlist = loadAllowlist();
 
@@ -230,8 +361,8 @@ for (const [key, files] of references.staticKeys) {
   if (!enLeaves.has(key)) missingEn.push([key, [...files].join(", ")]);
 }
 
-const onlyZh = [...zhLeaves.keys()].filter(key => !enLeaves.has(key));
-const onlyEn = [...enLeaves.keys()].filter(key => !zhLeaves.has(key));
+const onlyZh = [...hostZhLeaves.keys()].filter(key => !hostEnLeaves.has(key));
+const onlyEn = [...hostEnLeaves.keys()].filter(key => !hostZhLeaves.has(key));
 
 /** 同键的值类型 / 占位符 / 语法检查 */
 const valueViolations = [];
@@ -330,6 +461,7 @@ const staleFiles = [...allowlist.files.keys()].filter(
 console.log(
   `国际化词条门禁：静态引用 ${references.staticKeys.size} 个 key；` +
     `zh ${zhLeaves.size} 条 / en ${enLeaves.size} 条；` +
+    `扩展词条 ${extensionLocales.count} 个扩展、问题 ${extensionLocales.violations.length} 项；` +
     `动态前缀 ${references.dynamicPrefixes.size} 个、动态模板 ${references.dynamicTemplates.size} 个、` +
     `动态调用文件 ${references.dynamicFiles.size} 个。`
 );
@@ -337,12 +469,17 @@ console.log(
 if (process.argv.includes("--report")) {
   console.log(
     `  缺 zh ${missingZh.length} / 缺 en ${missingEn.length} / 仅 zh ${onlyZh.length} / ` +
-      `仅 en ${onlyEn.length} / 值级问题 ${valueViolations.length} / 动态键问题 ${dynamicViolations.length}`
+      `仅 en ${onlyEn.length} / 值级问题 ${valueViolations.length} / 动态键问题 ${dynamicViolations.length} / ` +
+      `扩展问题 ${extensionLocales.violations.length}`
   );
   process.exit(0);
 }
 
-const violations = [...dynamicViolations, ...valueViolations];
+const violations = [
+  ...extensionLocales.violations,
+  ...dynamicViolations,
+  ...valueViolations
+];
 for (const [key, files] of missingZh.sort()) {
   violations.push(`缺少 zh 词条: ${key}  <- ${files}`);
 }

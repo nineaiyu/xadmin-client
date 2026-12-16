@@ -1,11 +1,13 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import * as sdk from "../index";
+import * as extension from "../extension";
 import * as apiBase from "@/api/base";
 import * as apiTypes from "@/api/types";
 import * as rePlusPage from "@/components/RePlusPage";
 import * as reDialog from "@/components/ReDialog";
 import * as reDrawer from "@/components/ReDrawer";
 import * as reStateContainer from "@/components/ReStateContainer";
+import * as extensionSlot from "@/components/ExtensionSlot";
 import * as routerUtils from "@/router/utils";
 import * as dictUtils from "@/utils/dict";
 import dataTable from "@/components/DataTable";
@@ -19,17 +21,25 @@ import dataTable from "@/components/DataTable";
 const RUNTIME_EXPORTS = [
   "BaseApi",
   "DataTable",
+  "ExtensionSlot",
+  "PLUGIN_SDK_VERSION",
   "RePlusPage",
   "ReStateContainer",
   "SUCCESS_CODE",
   "addDialog",
   "addDrawer",
   "clearDictCache",
+  "defineExtension",
   "defineListPage",
   "getDictItem",
   "getDictItems",
+  "getExtension",
+  "getShellSlotContributions",
   "isSuccess",
+  "listExtensions",
   "listRows",
+  "registerExtension",
+  "resetExtensions",
   "useDict",
   "usePageAuth"
 ];
@@ -64,6 +74,10 @@ describe("src/sdk/plugin 稳定面", () => {
     expect(sdk.ReStateContainer).toBe(reStateContainer.ReStateContainer);
   });
 
+  it("宿主扩展槽位与源模块是同一引用", () => {
+    expect(sdk.ExtensionSlot).toBe(extensionSlot.ExtensionSlot);
+  });
+
   it("页面权限位与源模块是同一引用", () => {
     expect(sdk.usePageAuth).toBe(routerUtils.usePageAuth);
   });
@@ -73,6 +87,19 @@ describe("src/sdk/plugin 稳定面", () => {
     expect(sdk.getDictItems).toBe(dictUtils.getDictItems);
     expect(sdk.getDictItem).toBe(dictUtils.getDictItem);
     expect(sdk.clearDictCache).toBe(dictUtils.clearDictCache);
+  });
+
+  it("扩展贡献运行时与源模块是同一引用", () => {
+    expect(sdk.PLUGIN_SDK_VERSION).toBe("1");
+    expect(sdk.PLUGIN_SDK_VERSION).toBe(extension.PLUGIN_SDK_VERSION);
+    expect(sdk.defineExtension).toBe(extension.defineExtension);
+    expect(sdk.registerExtension).toBe(extension.registerExtension);
+    expect(sdk.getExtension).toBe(extension.getExtension);
+    expect(sdk.listExtensions).toBe(extension.listExtensions);
+    expect(sdk.getShellSlotContributions).toBe(
+      extension.getShellSlotContributions
+    );
+    expect(sdk.resetExtensions).toBe(extension.resetExtensions);
   });
 
   it("契约类型可被插件页面直接消费（与源模块结构一致）", () => {
@@ -94,5 +121,16 @@ describe("src/sdk/plugin 稳定面", () => {
     expectTypeOf<sdk.DictItem>().not.toBeAny();
     expectTypeOf<sdk.DictTypeItem>().toMatchTypeOf<dictUtils.DictTypeItem>();
     expectTypeOf<sdk.DictTypeItem>().not.toBeAny();
+  });
+
+  it("扩展贡献类型可被插件页面直接消费（与源模块结构一致）", () => {
+    expectTypeOf<sdk.InputRendererContribution>().toMatchTypeOf<extension.InputRendererContribution>();
+    expectTypeOf<sdk.InputRendererContribution>().not.toBeAny();
+    expectTypeOf<sdk.ShellSlotContribution>().toMatchTypeOf<extension.ShellSlotContribution>();
+    expectTypeOf<sdk.ShellSlotContribution>().not.toBeAny();
+    expectTypeOf<sdk.ExtensionContributions>().toMatchTypeOf<extension.ExtensionContributions>();
+    expectTypeOf<sdk.ExtensionContributions>().not.toBeAny();
+    expectTypeOf<sdk.ExtensionDefinition>().toMatchTypeOf<extension.ExtensionDefinition>();
+    expectTypeOf<sdk.ExtensionDefinition>().not.toBeAny();
   });
 });

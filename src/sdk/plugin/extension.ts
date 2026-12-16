@@ -1,0 +1,228 @@
+import type { Component } from "vue";
+import {
+  registerDetailRenderer,
+  registerFormRenderer,
+  registerSearchRenderer
+} from "@/components/RePlusPage";
+import type { PlusColumnHandler } from "@/components/RePlusPage";
+import {
+  clearRegisteredExtensions,
+  getRegisteredExtension,
+  hasRegisteredExtension,
+  listRegisteredExtensions,
+  setRegisteredExtension
+} from "./extensionRegistry";
+
+// 查询 API 由轻量注册表模块提供并同源再导出（宿主壳层组件直接依赖该模块，
+// 避免把 RePlusPage 桶拖进首屏闭包；SDK 公共面与函数引用保持不变）
+export { getShellSlotContributions } from "./extensionRegistry";
+
+/** 插件前端 SDK 协议版本（与后端 PLUGIN_SDK_VERSION 对齐） */
+export const PLUGIN_SDK_VERSION = "1";
+
+/** 元数据 input_type 渲染器贡献：可分别覆盖搜索 / 表单 / 详情三个面 */
+export interface InputRendererContribution {
+  inputType: string;
+  search?: PlusColumnHandler;
+  form?: PlusColumnHandler;
+  detail?: PlusColumnHandler;
+}
+
+/** 宿主壳层插槽贡献：由宿主 `ExtensionSlot` 按槽位名渲染（如 navbar-actions） */
+export interface ShellSlotContribution {
+  slot: string;
+  component: Component;
+  order?: number;
+}
+
+export interface ExtensionContributions {
+  inputRenderers?: readonly InputRendererContribution[];
+  shellSlots?: readonly ShellSlotContribution[];
+}
+
+export interface ExtensionDefinition {
+  id: string;
+  name?: string;
+  version?: string;
+  contributions?: ExtensionContributions;
+}
+
+const EXTENSION_ID_PATTERN = /^[a-z][a-z0-9_-]*$/;
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value.trim() !== "";
+}
+
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === "object" && value !== null
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
+function normalizeInputRenderers(
+  raw: unknown
+): readonly InputRendererContribution[] {
+  if (!Array.isArray(raw)) {
+    throw new Error("extension 贡献项不合法：inputRenderers 必须是数组");
+  }
+  const rows = raw.map((item, index) => {
+    const row = asRecord(item);
+    if (!row) {
+      throw new Error(
+        `extension 贡献项不合法：inputRenderers[${index}] 必须是对象`
+      );
+    }
+    if (!isNonEmptyString(row.inputType)) {
+      throw new Error(
+        `extension 贡献项不合法：inputRenderers[${index}].inputType 不能为空`
+      );
+    }
+    const normalized: InputRendererContribution = {
+      inputType: row.inputType
+    };
+    if (row.search !== undefined) {
+      normalized.search = row.search as PlusColumnHandler;
+    }
+    if (row.form !== undefined) {
+      normalized.form = row.form as PlusColumnHandler;
+    }
+    if (row.detail !== undefined) {
+      normalized.detail = row.detail as PlusColumnHandler;
+    }
+    return Object.freeze(normalized);
+  });
+  return Object.freeze(rows);
+}
+
+function normalizeShellSlots(raw: unknown): readonly ShellSlotContribution[] {
+  if (!Array.isArray(raw)) {
+    throw new Error("extension 贡献项不合法：shellSlots 必须是数组");
+  }
+  const rows = raw.map((item, index) => {
+    const row = asRecord(item);
+    if (!row) {
+      throw new Error(
+        `extension 贡献项不合法：shellSlots[${index}] 必须是对象`
+      );
+    }
+    if (!isNonEmptyString(row.slot)) {
+      throw new Error(
+        `extension 贡献项不合法：shellSlots[${index}].slot 不能为空`
+      );
+    }
+    const component = row.component;
+    if (
+      component === undefined ||
+      component === null ||
+      (typeof component !== "object" && typeof component !== "function")
+    ) {
+      throw new Error(
+        `extension 贡献项不合法：shellSlots[${index}].component 不存在`
+      );
+    }
+    if (
+      row.order !== undefined &&
+      (typeof row.order !== "number" || !Number.isFinite(row.order))
+    ) {
+      throw new Error(
+        `extension 贡献项不合法：shellSlots[${index}].order 必须是有限数字`
+      );
+    }
+    const normalized: ShellSlotContribution = {
+      slot: row.slot,
+      component: component as Component
+    };
+    if (typeof row.order === "number") normalized.order = row.order;
+    return Object.freeze(normalized);
+  });
+  return Object.freeze(rows);
+}
+
+function normalizeContributions(
+  raw: unknown
+): ExtensionContributions | undefined {
+  if (raw === undefined) return undefined;
+  const row = asRecord(raw);
+  if (!row) {
+    throw new Error("extension 贡献项不合法：contributions 必须是对象");
+  }
+  const contributions: ExtensionContributions = {};
+  if (row.inputRenderers !== undefined) {
+    contributions.inputRenderers = normalizeInputRenderers(row.inputRenderers);
+  }
+  if (row.shellSlots !== undefined) {
+    contributions.shellSlots = normalizeShellSlots(row.shellSlots);
+  }
+  return Object.freeze(contributions);
+}
+
+/** 校验并生成冻结副本；任何不合法形态都直接抛错，不触碰任何全局状态 */
+function normalizeDefinition(def: unknown): ExtensionDefinition {
+  const row = asRecord(def);
+  if (!row) {
+    throw new Error("extension 定义不合法：必须是对象");
+  }
+  if (typeof row.id !== "string" || !EXTENSION_ID_PATTERN.test(row.id)) {
+    throw new Error(
+      `extension id 不合法：${String(row.id)}（需匹配 ${EXTENSION_ID_PATTERN.source}）`
+    );
+  }
+  if (row.name !== undefined && typeof row.name !== "string") {
+    throw new Error("extension 定义不合法：name 必须是字符串");
+  }
+  if (row.version !== undefined && typeof row.version !== "string") {
+    throw new Error("extension 定义不合法：version 必须是字符串");
+  }
+  const contributions = normalizeContributions(row.contributions);
+  const normalized: ExtensionDefinition = { id: row.id };
+  if (typeof row.name === "string") normalized.name = row.name;
+  if (typeof row.version === "string") normalized.version = row.version;
+  if (contributions !== undefined) {
+    normalized.contributions = contributions;
+  }
+  return Object.freeze(normalized);
+}
+
+/** 校验并冻结扩展定义（纯函数，不写入注册表） */
+export function defineExtension(def: ExtensionDefinition): ExtensionDefinition {
+  return normalizeDefinition(def);
+}
+
+/**
+ * 注册扩展：先完整校验（含 id 重复），再写入注册表并把 `inputRenderers`
+ * 应用到 RePlusPage 既有渲染器注册表（同源引用，不复制实现）。
+ * 校验失败不留下任何半注册状态。
+ */
+export function registerExtension(def: ExtensionDefinition): void {
+  const normalized = normalizeDefinition(def);
+  if (hasRegisteredExtension(normalized.id)) {
+    throw new Error(`extension 已注册：${normalized.id}`);
+  }
+  const inputRenderers = normalized.contributions?.inputRenderers ?? [];
+  for (const contribution of inputRenderers) {
+    if (contribution.search) {
+      registerSearchRenderer(contribution.inputType, contribution.search);
+    }
+    if (contribution.form) {
+      registerFormRenderer(contribution.inputType, contribution.form);
+    }
+    if (contribution.detail) {
+      registerDetailRenderer(contribution.inputType, contribution.detail);
+    }
+  }
+  setRegisteredExtension(normalized);
+}
+
+export function getExtension(id: string): ExtensionDefinition | undefined {
+  return getRegisteredExtension(id);
+}
+
+/** 已注册扩展的副本数组（保持注册顺序，调用方增删不影响注册表） */
+export function listExtensions(): ExtensionDefinition[] {
+  return listRegisteredExtensions();
+}
+
+/** 清空扩展注册表（测试 / 热重载用）；不清空 RePlusPage 渲染器注册表 */
+export function resetExtensions(): void {
+  clearRegisteredExtensions();
+}

@@ -7,7 +7,7 @@
  *
  * 稳定性契约：
  *
- * 1. **稳定面，新增不删**：新能力以「新增导出名」的方式进入；确需废弃时先在
+ * 1. **稳定面，只增不删**：新能力以「新增导出名」的方式进入；确需废弃时先在
  *    本注释标注原因，保留至少两个小版本的过渡期后再移除；
  * 2. **只做再导出，不复制实现**：每个名字都是 `export ... from` 同源转发，
  *    与源模块是同一引用（`is` 判定成立，组件 / 类型 / 函数补丁都不会错位）；
@@ -32,6 +32,10 @@ export { default as DataTable } from "@/components/DataTable";
 
 // 通用四态容器（loading / empty / denied / error / ready）
 export { ReStateContainer } from "@/components/ReStateContainer";
+
+// 宿主扩展槽位：渲染某槽位已注册扩展的 shellSlots 贡献（空贡献无 DOM）
+export { ExtensionSlot } from "@/components/ExtensionSlot";
+export type { ExtensionSlotProps } from "@/components/ExtensionSlot";
 
 // 页面权限位：按当前组件实例推导 `<动作>:<组件名>` 权限码
 export { usePageAuth } from "@/router/utils";
@@ -67,3 +71,20 @@ export type {
   SearchFieldsItem,
   SearchFieldsResult
 } from "@/api/types";
+
+// 扩展贡献运行时：define / register 扩展定义、查询贡献与测试重置
+export {
+  PLUGIN_SDK_VERSION,
+  defineExtension,
+  getExtension,
+  getShellSlotContributions,
+  listExtensions,
+  registerExtension,
+  resetExtensions
+} from "./extension";
+export type {
+  ExtensionContributions,
+  ExtensionDefinition,
+  InputRendererContribution,
+  ShellSlotContribution
+} from "./extension";

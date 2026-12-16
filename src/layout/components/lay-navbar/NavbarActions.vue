@@ -10,6 +10,7 @@ import {
 } from "./widgets/catalog";
 import { isFullContent } from "@/layout/hooks/layoutModes";
 import { resolvePreferencesEntry } from "@/layout/hooks/preferencesEntry";
+import { ExtensionSlot } from "@/components/ExtensionSlot";
 import AccountSettingsIcon from "~icons/ri/user-settings-line";
 import LogoutCircleRLine from "~icons/ri/logout-circle-r-line";
 import Setting from "~icons/ri/settings-3-line";
@@ -86,6 +87,9 @@ const preferencesInDropdown = computed(() => preferencesEntry.value.dropdown);
 
 <template>
   <div class="navbar-actions">
+    <!-- 宿主扩展槽位：扩展经 shellSlots 贡献 { slot: "navbar-actions", component }
+         注入；默认无贡献时不产生任何元素/文本节点，不影响现有顶栏布局与视觉 -->
+    <ExtensionSlot name="navbar-actions" />
     <component
       :is="entry.item.component"
       v-for="entry in widgetLayout.header"

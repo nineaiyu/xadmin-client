@@ -1,0 +1,8 @@
+# 插件示例（src/extensions/demo-plugin，配套 xadmin-demo-plugin 后端插件）
+pluginNote:
+  title: 标题
+  content: 内容
+  is_active: 是否启用
+  creator: 创建人
+  created_time: 创建时间
+  updated_time: 更新时间

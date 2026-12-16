@@ -32,6 +32,7 @@
     "check:request-races": "node scripts/check-request-races.mjs",
     "check:candidate-lists": "node scripts/check-candidate-lists.mjs",
     "check:module-cycles": "node scripts/check-module-cycles.mjs",
+    "check:extension-boundary": "node scripts/check-extension-boundary.mjs",
     "check:forms": "node scripts/check-handwritten-forms.mjs",
     "check:tables": "node scripts/check-bare-tables.mjs",
     "check:overlays": "node scripts/check-declarative-overlays.mjs",

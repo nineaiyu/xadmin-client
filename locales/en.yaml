@@ -5501,15 +5501,6 @@ authorizedApps:
   status_disabled: Application disabled
   status_expired: Expired
 
-# 插件示例（src/extensions/demo-plugin，配套 xadmin-demo-plugin 后端插件）
-pluginNote:
-  title: Title
-  content: Content
-  is_active: Active
-  creator: Creator
-  created_time: Created time
-  updated_time: Updated time
-
 phoneInput:
   number: Phone number
   regionCode: Country or region code

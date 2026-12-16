@@ -105,6 +105,13 @@ jobs:
         # （scripts/check-module-cycles.mjs；豁免项在脚本顶部登记并附原因）
         run: pnpm check:module-cycles
 
+      - name: Extension boundary gate
+        # 二开扩展（src/extensions/**）只能从 @/sdk/plugin 门面、同扩展相对路径与
+        # 白名单共享依赖（vue / vue-router / pinia / element-plus / @element-plus/icons-vue）
+        # 导入，禁止穿透内部实现路径 / 跨扩展引用 / 其它裸包
+        # （scripts/check-extension-boundary.mjs）
+        run: pnpm check:extension-boundary
+
       - name: Hook length gate (anti-regression)
         # 超长 hook 形态文件防回潮：useXxx / hook 文件 ≥120 行新增即失败（scripts/check-hook-length.mjs）
         run: pnpm check:hook-length
