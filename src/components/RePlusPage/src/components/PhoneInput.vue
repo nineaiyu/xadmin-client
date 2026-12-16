@@ -5,6 +5,7 @@
       required
       clearable
       :disabled="disabled"
+      :aria-label="t('phoneInput.number')"
       @input="onInputChange"
     >
       <template v-slot:prepend>
@@ -14,6 +15,7 @@
           filterable
           class="w-40"
           default-first-option
+          :aria-label="t('phoneInput.regionCode')"
           @change="onCodeChange"
         >
           <el-option
@@ -36,8 +38,13 @@
 import { isSuccess } from "@/api/types";
 import { computed, onMounted, ref, watch } from "vue";
 import { countriesApi } from "@/api/common";
+import { useI18n } from "vue-i18n";
 import type { PhoneInputProps } from "../utils/types";
 defineOptions({ name: "PhoneInput" });
+
+// 可访问名：手机号输入与区号下拉各自独立取名（表单里的 el-form-item 标签
+// 只关联到外层 el-input，prepend 内的 filterable select 需要显式 aria-label）
+const { t } = useI18n();
 
 type CountryOption = { name: string; value: string };
 

@@ -1,4 +1,4 @@
-import { BaseApi } from "@/api/base";
+import { BaseApi } from "@/sdk/plugin";
 
 /**
  * 插件示例 API：构造方式与业务页面完全一致（BaseApi 家族 + 资源路径）。

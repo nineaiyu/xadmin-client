@@ -129,6 +129,200 @@
   --el-button-text-color: var(--el-color-primary-dark-2);
 }
 
+/* 主色实心按钮的 hover 底色：EP 取 light-3（主色 70% + 白 ≈ #4d97ed），白字只有
+   3.02:1；亮色改取 dark-2 档（#0056b8，白字 6.95:1）。暗色下 light-3 是向深表面
+   混色（#0854a8，白字 7.38:1），保持 EP 缺省不动。 */
+html:not(.dark) .el-button--primary:not(.is-plain, .is-text, .is-link) {
+  --el-button-hover-bg-color: var(--el-color-primary-dark-2);
+  --el-button-hover-border-color: var(--el-color-primary-dark-2);
+}
+
+/* ================ 语义色分层：文字档 / 实心档 ================
+   品牌语义色（success / warning / danger / info）是「填充档」，直接当文字
+   （1.7~3.5:1）或拿它承白字（success 1.92 / warning 1.74 / danger 3.50）都不达
+   AA。按用途换档：文字 → `--*-text`（令牌层文字档，掺黑）；白字实心底 →
+   `--el-color-*-dark-3`（实心档）。`--el-color-success` 等本色不动——浅 tint
+   色阶与图表仍依赖它。 */
+
+/* 提示条：标题 / 描述继承本色（浅底 1.6~1.9:1），改用中性正文色 */
+.el-alert.is-light .el-alert__title,
+.el-alert.is-light .el-alert__description {
+  color: var(--el-text-color-regular);
+}
+
+/* 文本组件（el-text）：语义色形态取文字档——本色当文字在浅底上只有 1.7~3.1:1 */
+.el-text.el-text--primary {
+  --el-text-color: var(--primary-text);
+}
+
+.el-text.el-text--success {
+  --el-text-color: var(--success-text);
+}
+
+.el-text.el-text--warning {
+  --el-text-color: var(--warning-text);
+}
+
+.el-text.el-text--danger,
+.el-text.el-text--error {
+  --el-text-color: var(--danger-text);
+}
+
+.el-text.el-text--info {
+  --el-text-color: var(--info-text);
+}
+
+/* 标签：light / plain 形态的文字换文字档（底色仍是浅 tint，不动） */
+.el-tag.el-tag--primary:not(.el-tag--dark) {
+  --el-tag-text-color: var(--primary-text);
+}
+
+.el-tag.el-tag--success:not(.el-tag--dark) {
+  --el-tag-text-color: var(--success-text);
+}
+
+.el-tag.el-tag--warning:not(.el-tag--dark) {
+  --el-tag-text-color: var(--warning-text);
+}
+
+.el-tag.el-tag--danger:not(.el-tag--dark),
+.el-tag.el-tag--error:not(.el-tag--dark) {
+  --el-tag-text-color: var(--danger-text);
+}
+
+.el-tag.el-tag--info:not(.el-tag--dark) {
+  --el-tag-text-color: var(--info-text);
+}
+
+/* 标签：dark effect 是本色实心底 + 白字（warning 1.74:1）→ 换实心档 */
+.el-tag--dark.el-tag--success {
+  --el-tag-bg-color: var(--el-color-success-dark-3);
+  --el-tag-border-color: var(--el-color-success-dark-3);
+}
+
+.el-tag--dark.el-tag--warning {
+  --el-tag-bg-color: var(--el-color-warning-dark-3);
+  --el-tag-border-color: var(--el-color-warning-dark-3);
+}
+
+.el-tag--dark.el-tag--danger,
+.el-tag--dark.el-tag--error {
+  --el-tag-bg-color: var(--el-color-danger-dark-3);
+  --el-tag-border-color: var(--el-color-danger-dark-3);
+}
+
+.el-tag--dark.el-tag--info {
+  --el-tag-bg-color: var(--el-color-info-dark-3);
+  --el-tag-border-color: var(--el-color-info-dark-3);
+}
+
+/* 实心语义按钮（不带 is-plain / is-text / is-link 的默认形态）：白字压在本色上
+   1.74~3.50:1 → 底色换实心档。hover / active 留在同一档（再浅一档白字即跌破
+   4.5:1）。浅底形态由下方 plain 规则单独处理，不在此列。 */
+.el-button--success:not(.is-plain, .is-text, .is-link) {
+  --el-button-bg-color: var(--el-color-success-dark-3);
+  --el-button-border-color: var(--el-color-success-dark-3);
+  --el-button-hover-bg-color: var(--el-color-success-dark-3);
+  --el-button-hover-border-color: var(--el-color-success-dark-3);
+  --el-button-active-bg-color: var(--el-color-success-dark-3);
+  --el-button-active-border-color: var(--el-color-success-dark-3);
+}
+
+.el-button--warning:not(.is-plain, .is-text, .is-link) {
+  --el-button-bg-color: var(--el-color-warning-dark-3);
+  --el-button-border-color: var(--el-color-warning-dark-3);
+  --el-button-hover-bg-color: var(--el-color-warning-dark-3);
+  --el-button-hover-border-color: var(--el-color-warning-dark-3);
+  --el-button-active-bg-color: var(--el-color-warning-dark-3);
+  --el-button-active-border-color: var(--el-color-warning-dark-3);
+}
+
+.el-button--danger:not(.is-plain, .is-text, .is-link) {
+  --el-button-bg-color: var(--el-color-danger-dark-3);
+  --el-button-border-color: var(--el-color-danger-dark-3);
+  --el-button-hover-bg-color: var(--el-color-danger-dark-3);
+  --el-button-hover-border-color: var(--el-color-danger-dark-3);
+  --el-button-active-bg-color: var(--el-color-danger-dark-3);
+  --el-button-active-border-color: var(--el-color-danger-dark-3);
+}
+
+/* 文字 / 链接形态按钮：EP 用本色当文字（白底 1.7~3.5:1）→ 文字档；
+   链接形态的 hover / active 默认回落到浅色阶（light-3 白底 3.02:1），
+   一并锁在文字档，避免悬停即掉出 AA */
+.el-button--primary.is-text,
+.el-button--primary.is-link {
+  --el-button-text-color: var(--primary-text);
+  --el-button-hover-link-text-color: var(--primary-text);
+  --el-button-active-color: var(--primary-text);
+}
+
+.el-button--success.is-text,
+.el-button--success.is-link {
+  --el-button-text-color: var(--success-text);
+  --el-button-hover-link-text-color: var(--success-text);
+  --el-button-active-color: var(--success-text);
+}
+
+.el-button--warning.is-text,
+.el-button--warning.is-link {
+  --el-button-text-color: var(--warning-text);
+  --el-button-hover-link-text-color: var(--warning-text);
+  --el-button-active-color: var(--warning-text);
+}
+
+.el-button--danger.is-text,
+.el-button--danger.is-link {
+  --el-button-text-color: var(--danger-text);
+  --el-button-hover-link-text-color: var(--danger-text);
+  --el-button-active-color: var(--danger-text);
+}
+
+.el-button--info.is-text,
+.el-button--info.is-link {
+  --el-button-text-color: var(--info-text);
+  --el-button-hover-link-text-color: var(--info-text);
+  --el-button-active-color: var(--info-text);
+}
+
+/* plain 语义按钮：常态是浅 tint 底 + 本色字（1.7~3.1:1）→ 文字换文字档；
+   hover / active 是本色实心底 + 白字（warning 1.74:1）→ 底色换实心档 */
+.el-button--success.is-plain {
+  --el-button-text-color: var(--success-text);
+  --el-button-hover-bg-color: var(--el-color-success-dark-3);
+  --el-button-hover-border-color: var(--el-color-success-dark-3);
+  --el-button-active-bg-color: var(--el-color-success-dark-3);
+  --el-button-active-border-color: var(--el-color-success-dark-3);
+}
+
+.el-button--warning.is-plain {
+  --el-button-text-color: var(--warning-text);
+  --el-button-hover-bg-color: var(--el-color-warning-dark-3);
+  --el-button-hover-border-color: var(--el-color-warning-dark-3);
+  --el-button-active-bg-color: var(--el-color-warning-dark-3);
+  --el-button-active-border-color: var(--el-color-warning-dark-3);
+}
+
+.el-button--danger.is-plain {
+  --el-button-text-color: var(--danger-text);
+  --el-button-hover-bg-color: var(--el-color-danger-dark-3);
+  --el-button-hover-border-color: var(--el-color-danger-dark-3);
+  --el-button-active-bg-color: var(--el-color-danger-dark-3);
+  --el-button-active-border-color: var(--el-color-danger-dark-3);
+}
+
+/* 输入框前后缀：EP 取 --el-color-info（#909399），暗色填充底 #2e3033 上只有
+   4.30:1，亮色 #f5f7fa 上 2.86:1 → 常规文字色 */
+.el-input-group__prepend,
+.el-input-group__append {
+  color: var(--el-text-color-regular);
+}
+
+/* 开关的激活侧文字：EP 取主色本色，暗色表面（#1c1e23）上 3.37:1 → 文字档
+   （亮色 dark-2 档 / 暗色提亮档，令牌层已按明暗分档） */
+.el-switch__label.is-active {
+  color: var(--primary-text);
+}
+
 /* ================ 数字排版 ================
    表格单元格的数字列（ID / 次数 / 大小）刷新或横向滚动时，等宽数字避免列宽
    跳动与逐行错位；统计数值组件同理。 */

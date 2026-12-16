@@ -78,18 +78,18 @@ export function selectionBounds(
 }
 
 /**
- * 组位移的统一夹取：任何一个成员都不得越出画幅（越界即整组停住）——
- * 逐格夹取会出现「一个成员贴边、其余继续动」的撕扯。
+ * 位移夹取的唯一实现（按**已算好的包围盒**）：任何一个成员都不得越出画幅
+ * （越界即整组停住）——逐格夹取会出现「一个成员贴边、其余继续动」的撕扯。
+ *
+ * 两种调用形态都收敛到这里：选区（panes + pks → 包围盒）见 `clampGroupDelta`，
+ * 手势起手快照已有包围盒时见 `freeBoardGeometry.clampGroupDelta`。
  */
-export function clampGroupDelta(
-  panes: readonly ScreenLayoutPane[],
-  pks: readonly string[],
+export function clampDeltaToDesign(
+  bounds: FreeRect,
+  design: FreeDesign,
   dx: number,
-  dy: number,
-  design: FreeDesign
+  dy: number
 ): { dx: number; dy: number } {
-  const bounds = selectionBounds(panes, pks);
-  if (!bounds) return { dx, dy };
   return {
     dx: Math.min(
       Math.max(dx, -bounds.x),
@@ -100,4 +100,21 @@ export function clampGroupDelta(
       design.design_h - (bounds.y + bounds.h)
     )
   };
+}
+
+/**
+ * 组位移的统一夹取（选区形态：按 panes + pks 现算包围盒）。
+ *
+ * 夹取实现在 `clampDeltaToDesign`；空选区（无包围盒）时原样返回。
+ */
+export function clampGroupDelta(
+  panes: readonly ScreenLayoutPane[],
+  pks: readonly string[],
+  dx: number,
+  dy: number,
+  design: FreeDesign
+): { dx: number; dy: number } {
+  const bounds = selectionBounds(panes, pks);
+  if (!bounds) return { dx, dy };
+  return clampDeltaToDesign(bounds, design, dx, dy);
 }

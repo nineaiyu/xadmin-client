@@ -1,10 +1,12 @@
 import { flushPromises, mount } from "@vue/test-utils";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   listDirectory: vi.fn(),
   message: vi.fn(),
-  addDrawer: vi.fn()
+  addDrawer: vi.fn(),
+  /** search-fields 元数据（标签下拉候选的来源） */
+  fields: vi.fn()
 }));
 
 vi.mock("vue-i18n", () => ({
@@ -12,9 +14,9 @@ vi.mock("vue-i18n", () => ({
 }));
 vi.mock("@pureadmin/utils", () => ({ deviceDetection: () => false }));
 vi.mock("@/api/identity/directory", () => ({
-  // 标签候选为可选能力：返回空 choices，页面降级为不显示标签筛选
+  // 标签候选为可选能力：默认返回空 choices，页面降级为不显示标签筛选
   directoryApi: {
-    fields: vi.fn(() => Promise.resolve({ code: 1000, data: [] }))
+    fields: mocks.fields
   },
   listDirectory: mocks.listDirectory
 }));
@@ -62,14 +64,18 @@ const member: DirectoryMember = {
 const stubs = {
   "el-input": { template: "<div><slot name='prefix' /></div>" },
   "el-button": { template: "<button><slot /></button>" },
-  "el-select": { template: "<div><slot /></div>" },
+  "el-select": { template: "<div class='el-select-stub'><slot /></div>" },
   "el-option": { template: "<div />" },
   "el-radio-group": { template: "<div><slot /></div>" },
   "el-radio-button": { template: "<div><slot /></div>" },
   "el-icon": { template: "<span><slot /></span>" },
   "el-divider": { template: "<div />" },
   "el-scrollbar": { template: "<div><slot /></div>" },
-  "el-pagination": { template: "<div />" },
+  "el-pagination": {
+    // 真实分页器内部会渲染「每页条数」下拉，按同一结构给断言用
+    template:
+      "<div class='el-pagination'><input class='el-select__input' /></div>"
+  },
   "el-avatar": { template: "<span><slot /></span>" },
   "el-tag": { template: "<span><slot /></span>" },
   IconifyIconOffline: { template: "<i />" }
@@ -86,6 +92,10 @@ const okEnvelope = {
   detail: "",
   data: { results: [member], total: 1 }
 };
+
+beforeEach(() => {
+  mocks.fields.mockResolvedValue({ code: 1000, data: [] });
+});
 
 describe("通讯录成员名录的空态与失败态", () => {
   it("加载成功：渲染成员卡片，不出现空态", async () => {
@@ -125,6 +135,34 @@ describe("通讯录成员名录的空态与失败态", () => {
 
     expect(wrapper.findAll(".member-card")).toHaveLength(1);
     expect(wrapper.find(".re-empty").exists()).toBe(false);
+  });
+});
+
+describe("成员名录筛选控件的可访问名", () => {
+  it("标签筛选下拉带业务字段名（非「请选择」类泛称）", async () => {
+    mocks.listDirectory.mockResolvedValue(okEnvelope);
+    mocks.fields.mockResolvedValue({
+      code: 1000,
+      data: [{ key: "tag", choices: [{ value: "vip", label: "VIP" }] }]
+    });
+
+    const wrapper = mountMembers();
+    await flushPromises();
+
+    expect(wrapper.find(".el-select-stub").attributes("aria-label")).toBe(
+      "directory.filterByTag"
+    );
+  });
+
+  it("分页「每页条数」下拉带可访问名（EP 内部渲染，无 props 入口）", async () => {
+    mocks.listDirectory.mockResolvedValue(okEnvelope);
+
+    const wrapper = mountMembers();
+    await flushPromises();
+
+    expect(
+      wrapper.find(".el-pagination .el-select__input").attributes("aria-label")
+    ).toBe("tableA11y.pageSize");
   });
 });
 

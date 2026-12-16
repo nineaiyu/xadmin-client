@@ -1,27 +1,22 @@
 <script lang="ts" setup>
-import { computed, h, onActivated, onMounted, ref, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { hasAuth } from "@/router/utils";
-import { message } from "@/utils/message";
 import type { AiConsoleFeature } from "@/api/ai/ai";
 import { useAiConsole } from "./hooks/useAiConsole";
 import { useAiConsoleStatus } from "./utils/useAiConsoleStatus";
 import { resolveAiConsoleReady } from "./utils/aiConsoleState";
+import { useAiConsolePermissions } from "./utils/useAiConsolePermissions";
+import { useAiFeatureNav } from "./utils/useAiFeatureNav";
+import { useAiConsoleTexts } from "./utils/useAiConsoleTexts";
+import { useAiToolsCatalog } from "./utils/useAiToolsCatalog";
+import { useAiConversationActions } from "./utils/useAiConversationActions";
+import { useAiAskQuery } from "./utils/useAiAskQuery";
 import { useFullHeightPanel } from "@/hooks/useFullHeightPanel";
-import { addDrawer } from "@/components/ReDrawer";
-import { drawerSize } from "@/components/ReDialog/size";
 import { ReNavDrawer } from "@/components/ReNavDrawer";
 import ReResult from "@/components/ReResult";
 import ReEmpty from "@/components/ReEmpty";
-import AiFeatureNav, {
-  type AiFeatureEntry
-} from "./components/AiFeatureNav.vue";
+import AiFeatureNav from "./components/AiFeatureNav.vue";
 import AiChatPanel from "./components/AiChatPanel.vue";
-import ToolCatalogDrawer from "./components/ToolCatalogDrawer.vue";
-import DocIcon from "~icons/ep/document";
-import DataIcon from "~icons/ep/data-analysis";
-import ActionIcon from "~icons/ri/terminal-window-line";
 
 /**
  * AI 助手控制台：微信式左右分栏（与聊天室同一套布局口径）。
@@ -40,126 +35,56 @@ defineOptions({
 const { t } = useI18n();
 const aiConsole = useAiConsole();
 
-// 权限点响应式求值：权限表是异步就绪的 store 状态，setup 期一次性快照会失真
-const canAsk = computed(() => hasAuth("ask:AiAssistant"));
-const canInterpret = computed(() => hasAuth("interpret:AiAssistant"));
-const canRun = computed(() => hasAuth("run:AiAssistant"));
-const canExecute = computed(() => hasAuth("actionExecute:AiAssistant"));
-const canUseConsole = computed(
-  () => canAsk.value || canInterpret.value || canExecute.value
-);
-/** 配置页有独立权限面：无权限的账号不渲染跳转（否则落到 404），降级提示联系管理员 */
-const canOpenConfig = computed(() => hasAuth("list:AiAssistantConfig"));
+const {
+  canAsk,
+  canInterpret,
+  canRun,
+  canExecute,
+  canUseConsole,
+  canOpenConfig
+} = useAiConsolePermissions();
 
-// 状态与工具清单（含失败态与请求序号守卫）见 utils/useAiConsoleStatus
 const { status, tools, statusFailed, toolsFailed, loadStatus } =
   useAiConsoleStatus({ canExecute: () => canExecute.value });
 
-/** 工具目录（只读）：命令式抽屉，内容组件只接收工具清单 */
-const openToolCatalog = () => {
-  addDrawer({
-    title: t("ai.toolCatalogTitle"),
-    size: drawerSize("sm"),
-    hideFooter: true,
-    contentRenderer: () =>
-      h(ToolCatalogDrawer, { tools: tools.value?.tools ?? [] })
-  });
-};
-
-/** 工具目录入口只在「指令执行」入口出现：问答 / 数据查询不消费工具清单 */
-const showToolCatalog = computed(
-  () =>
-    aiConsole.feature.value === "action" && Boolean(tools.value?.tools.length)
-);
-
+// 只授 ask:AiAssistant 等单入口权限时不再把整页判死：页顶给出降级说明
 const ready = computed(() =>
-  // 状态接口不可用（如只授 ask:AiAssistant）时不再把整页判死：
-  // 问答入口本身不依赖 status，允许直接使用，页面顶部给出降级说明
   resolveAiConsoleReady(status.value, canUseConsole.value)
 );
 
-/** 左栏入口按权限点组装（无权限的入口不出现） */
-const entries = computed<AiFeatureEntry[]>(() => {
-  const list: AiFeatureEntry[] = [];
-  if (canAsk.value) {
-    list.push({
-      key: "docs",
-      title: t("ai.featureDocs"),
-      description: t("ai.featureDocsDesc"),
-      icon: DocIcon
-    });
-  }
-  if (canInterpret.value) {
-    list.push({
-      key: "nl",
-      title: t("ai.featureNl"),
-      description: t("ai.featureNlDesc"),
-      icon: DataIcon
-    });
-  }
-  if (canExecute.value) {
-    list.push({
-      key: "action",
-      title: t("ai.featureAction"),
-      description: t("ai.featureActionDesc"),
-      icon: ActionIcon
-    });
-  }
-  return list;
+const { entries, activeEntry } = useAiFeatureNav({
+  feature: aiConsole.feature,
+  canAsk,
+  canInterpret,
+  canExecute
 });
 
-const activeEntry = computed(
-  () =>
-    entries.value.find(item => item.key === aiConsole.feature.value) ??
-    entries.value[0] ??
-    null
-);
+const { placeholder, emptyText, examples, subtitle, navFooter } =
+  useAiConsoleTexts({
+    feature: aiConsole.feature,
+    ready,
+    status,
+    tools,
+    activeEntry
+  });
 
-// 权限变化时当前入口可能不可见：回落第一个可用入口
-watch(entries, list => {
-  if (list.length && !list.some(item => item.key === aiConsole.feature.value)) {
-    aiConsole.feature.value = list[0].key;
-  }
+const { showToolCatalog, openToolCatalog } = useAiToolsCatalog({
+  feature: aiConsole.feature,
+  tools
 });
 
-const placeholder = computed(() => {
-  if (aiConsole.feature.value === "nl") return t("ai.nlPlaceholder");
-  if (aiConsole.feature.value === "action") return t("ai.actionPlaceholder");
-  return t("ai.askPlaceholder");
-});
+const { onNewConversation, onRenameConversation, onRemoveConversation } =
+  useAiConversationActions({
+    newConversation: aiConsole.newConversation,
+    renameConversation: aiConsole.renameConversation,
+    deleteConversation: aiConsole.deleteConversation
+  });
 
-const emptyText = computed(() => {
-  const name = activeEntry.value?.title ?? t("ai.featureDocs");
-  if (aiConsole.feature.value === "nl") {
-    // 数据查询依赖「对当前账号可见的数据集」：空态直接给出前置条件，避免首问即失败
-    return `${t("ai.emptyMessages", { name })} ${t("ai.nlDatasetHint")}`;
-  }
-  return t("ai.emptyMessages", { name });
+const { askPayload } = useAiAskQuery({
+  feature: aiConsole.feature,
+  canAsk,
+  loadStatus
 });
-
-/** 空态示例问题（按入口）：点击即发送，替代「不知道能问什么」的空白首屏 */
-const examples = computed(() => {
-  const prefix =
-    aiConsole.feature.value === "nl"
-      ? "exampleNl"
-      : aiConsole.feature.value === "action"
-        ? "exampleAction"
-        : "exampleDocs";
-  return [1, 2, 3].map(index => t(`ai.${prefix}${index}`));
-});
-
-const subtitle = computed(() => {
-  if (!activeEntry.value) return "";
-  if (aiConsole.feature.value === "docs" && status.value) {
-    return `${t("ai.knowledgeChunks")}: ${status.value.chunks}`;
-  }
-  if (aiConsole.feature.value === "action" && tools.value) {
-    return t("ai.actionToolCount", { count: tools.value.tools.length });
-  }
-  return activeEntry.value.description;
-});
-
-const navFooter = computed(() => (ready.value ? t("ai.persistHint") : ""));
 
 const drawerVisible = ref(false);
 /** 控制台面板高度与窄屏折叠：与聊天室同一布局口径（视口实测），
@@ -170,56 +95,6 @@ function selectFeature(key: AiConsoleFeature) {
   aiConsole.feature.value = key;
   if (isNarrow.value) drawerVisible.value = false;
 }
-
-/** 「新对话」：新建并选中会话（不破坏历史，多话题各自独立上下文） */
-async function onNewConversation() {
-  const ok = await aiConsole.newConversation();
-  if (ok) message(t("ai.newConversationDone"), { type: "success" });
-}
-
-/** 会话操作结果提示（重命名/删除由导航组件收集意图） */
-async function onRenameConversation(id: string, title: string) {
-  const ok = await aiConsole.renameConversation(id, title);
-  if (ok) message(t("ai.renameDone"), { type: "success" });
-}
-
-async function onRemoveConversation(id: string) {
-  const ok = await aiConsole.deleteConversation(id);
-  if (ok) message(t("ai.deleteConversationDone"), { type: "success" });
-}
-
-const route = useRoute();
-const router = useRouter();
-/** 命令面板「问 AI」预填载荷（经 ?q= 携带）：seq 保证同词两次进入也触发预填 */
-const askPayload = ref<{ seq: number; text: string } | null>(null);
-let askSeq = 0;
-
-/** 消费 ?q=：切到问答入口并预填输入框（消费后从 URL 移除，避免刷新重复预填） */
-function consumeAskQuery() {
-  const question =
-    typeof route.query.q === "string" ? route.query.q.trim() : "";
-  if (!question || !canAsk.value) return;
-  aiConsole.feature.value = "docs";
-  askPayload.value = { seq: ++askSeq, text: question };
-  router.replace({ query: { ...route.query, q: undefined } });
-}
-
-let activatedOnce = false;
-onMounted(() => {
-  loadStatus();
-  consumeAskQuery();
-  activatedOnce = true;
-});
-
-// keep-alive 二次进入重新拉取状态；首次挂载已由 onMounted 拉取，避免双请求
-onActivated(() => {
-  if (!activatedOnce) {
-    activatedOnce = true;
-    return;
-  }
-  loadStatus();
-  consumeAskQuery();
-});
 </script>
 
 <template>

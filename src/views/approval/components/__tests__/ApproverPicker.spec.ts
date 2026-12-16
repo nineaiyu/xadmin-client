@@ -139,4 +139,29 @@ describe("ApproverPicker", () => {
       "approval.candidateTruncated"
     );
   });
+
+  it("可访问名：未传 aria-label 时用默认名，传了以调用方为准", () => {
+    const candidate = mountPicker({ modelValue: "", type: "user" });
+    expect(candidate.find(".select-stub").attributes("aria-label")).toBe(
+      "approval.approver"
+    );
+
+    const search = mountPicker({
+      modelValue: "",
+      type: "role",
+      source: "search"
+    });
+    expect(search.find(".search-picker-stub").attributes("aria-label")).toBe(
+      "approval.approver"
+    );
+
+    const custom = mountPicker({
+      modelValue: "",
+      type: "post",
+      "aria-label": "指定审批岗位"
+    });
+    expect(custom.find(".select-stub").attributes("aria-label")).toBe(
+      "指定审批岗位"
+    );
+  });
 });

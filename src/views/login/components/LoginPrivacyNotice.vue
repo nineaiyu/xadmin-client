@@ -27,7 +27,7 @@ const visible = ref(false);
     destroy-on-close
     append-to-body
   >
-    <p class="whitespace-pre-wrap text-sm leading-6">
+    <p class="whitespace-pre-wrap text-sm/6">
       {{ t("login.privacyPolicyBody") }}
     </p>
     <template #footer>

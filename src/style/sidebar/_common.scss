@@ -684,7 +684,9 @@
     font-weight: var(--font-weight-medium);
     line-height: var(--line-height-none);
     color: var(--el-color-white);
-    background: var(--el-color-danger);
+
+    /* 白字承本色 #ff3860 只有 3.50:1，取实心档（danger dark-3，#d93052 → 4.67:1） */
+    background: var(--el-color-danger-dark-3);
     border-radius: 9px;
 
     &.is-dot {

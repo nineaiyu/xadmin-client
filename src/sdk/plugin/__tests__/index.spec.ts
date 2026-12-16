@@ -1,0 +1,98 @@
+import { describe, expect, expectTypeOf, it } from "vitest";
+import * as sdk from "../index";
+import * as apiBase from "@/api/base";
+import * as apiTypes from "@/api/types";
+import * as rePlusPage from "@/components/RePlusPage";
+import * as reDialog from "@/components/ReDialog";
+import * as reDrawer from "@/components/ReDrawer";
+import * as reStateContainer from "@/components/ReStateContainer";
+import * as routerUtils from "@/router/utils";
+import * as dictUtils from "@/utils/dict";
+import dataTable from "@/components/DataTable";
+
+/**
+ * 插件 SDK 稳定面守护（`src/sdk/plugin/index.ts`）。
+ *
+ * 锁三件事：导出名清单不被悄悄增删、每个运行时导出与源模块**同一引用**
+ * （再导出不得复制实现）、契约类型可被插件消费（类型面由 typecheck 覆盖）。
+ */
+const RUNTIME_EXPORTS = [
+  "BaseApi",
+  "DataTable",
+  "RePlusPage",
+  "ReStateContainer",
+  "SUCCESS_CODE",
+  "addDialog",
+  "addDrawer",
+  "clearDictCache",
+  "defineListPage",
+  "getDictItem",
+  "getDictItems",
+  "isSuccess",
+  "listRows",
+  "useDict",
+  "usePageAuth"
+];
+
+describe("src/sdk/plugin 稳定面", () => {
+  it("运行时导出名与稳定面清单一致", () => {
+    expect(Object.keys(sdk).sort()).toEqual(RUNTIME_EXPORTS);
+  });
+
+  it("组件与源模块是同一引用", () => {
+    expect(sdk.RePlusPage).toBe(rePlusPage.RePlusPage);
+    expect(sdk.DataTable).toBe(dataTable);
+  });
+
+  it("弹层命令式 API 与源模块是同一引用", () => {
+    expect(sdk.addDialog).toBe(reDialog.addDialog);
+    expect(sdk.addDrawer).toBe(reDrawer.addDrawer);
+  });
+
+  it("接口基座与响应工具与源模块是同一引用", () => {
+    expect(sdk.BaseApi).toBe(apiBase.BaseApi);
+    expect(sdk.listRows).toBe(apiBase.listRows);
+    expect(sdk.SUCCESS_CODE).toBe(apiTypes.SUCCESS_CODE);
+    expect(sdk.isSuccess).toBe(apiTypes.isSuccess);
+  });
+
+  it("页面装配函数与源模块是同一引用", () => {
+    expect(sdk.defineListPage).toBe(rePlusPage.defineListPage);
+  });
+
+  it("状态容器与源模块是同一引用", () => {
+    expect(sdk.ReStateContainer).toBe(reStateContainer.ReStateContainer);
+  });
+
+  it("页面权限位与源模块是同一引用", () => {
+    expect(sdk.usePageAuth).toBe(routerUtils.usePageAuth);
+  });
+
+  it("字典读取能力与源模块是同一引用", () => {
+    expect(sdk.useDict).toBe(dictUtils.useDict);
+    expect(sdk.getDictItems).toBe(dictUtils.getDictItems);
+    expect(sdk.getDictItem).toBe(dictUtils.getDictItem);
+    expect(sdk.clearDictCache).toBe(dictUtils.clearDictCache);
+  });
+
+  it("契约类型可被插件页面直接消费（与源模块结构一致）", () => {
+    expectTypeOf<sdk.ListResult>().toMatchTypeOf<apiTypes.ListResult>();
+    expectTypeOf<sdk.DetailResult>().toMatchTypeOf<apiTypes.DetailResult>();
+    expectTypeOf<sdk.BaseResult>().toMatchTypeOf<apiTypes.BaseResult>();
+    expectTypeOf<sdk.Envelope>().toMatchTypeOf<apiTypes.Envelope>();
+    expectTypeOf<sdk.SearchColumnsResult>().toMatchTypeOf<apiTypes.SearchColumnsResult>();
+    expectTypeOf<sdk.SearchFieldsResult>().toMatchTypeOf<apiTypes.SearchFieldsResult>();
+    expectTypeOf<sdk.SearchColumnsItem>().toMatchTypeOf<apiTypes.SearchColumnsItem>();
+    expectTypeOf<sdk.SearchFieldsItem>().toMatchTypeOf<apiTypes.SearchFieldsItem>();
+    expectTypeOf<sdk.DefineListPageOptions<sdk.BaseApi>>().not.toBeAny();
+    expectTypeOf<sdk.PageColumn>().toMatchTypeOf<rePlusPage.PageColumn>();
+    expectTypeOf<sdk.DialogOptions>().toMatchTypeOf<reDialog.DialogOptions>();
+    expectTypeOf<sdk.DrawerOptions>().toMatchTypeOf<reDrawer.DrawerOptions>();
+    expectTypeOf<sdk.Auths>().toMatchTypeOf<routerUtils.Auths>();
+    expectTypeOf<sdk.Auths>().not.toBeAny();
+    expectTypeOf<sdk.DictItem>().toMatchTypeOf<dictUtils.DictItem>();
+    expectTypeOf<sdk.DictItem>().not.toBeAny();
+    expectTypeOf<sdk.DictTypeItem>().toMatchTypeOf<dictUtils.DictTypeItem>();
+    expectTypeOf<sdk.DictTypeItem>().not.toBeAny();
+  });
+});

@@ -70,6 +70,8 @@ const activeKey = ref();
 
 const canViewNotice = computed(() => hasAuth("list:UserNotice"));
 const getNoticeData = () => {
+  // 重拉也点亮加载态：否则点开铃铛后的刷新没有任何反馈（内容忽然整块替换）
+  loading.value = true;
   userNoticeReadApi
     .unread()
     .then(res => {

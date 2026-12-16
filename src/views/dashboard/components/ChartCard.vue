@@ -1,27 +1,16 @@
 <script lang="ts" setup>
-import { isSuccess } from "@/api/types";
 import { computed, nextTick, onMounted, ref, watch, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 import ReSkeleton from "@/components/ReSkeleton";
 import { useDark, useECharts, useResizeObserver } from "@pureadmin/utils";
-import { useChartDrill } from "./useChartDrill";
-import { buildChartSeriesOption } from "./chartSeriesOptions";
-import type { UtilsEChartsOption } from "@pureadmin/utils";
 import { usePageLoading } from "@/hooks/usePageLoading";
+import type { DashboardCard } from "@/api/dataset/datasets";
+import { useChartCardData } from "../utils/useChartCardData";
 import {
-  datasetApi,
-  type AggregateResult,
-  type DashboardCard,
-  type ExecuteResult
-} from "@/api/dataset/datasets";
-import {
-  CHART_ACCENT,
-  chartColorScheme,
-  chartLightColorScheme,
-  epColor
-} from "@/utils/chartTheme";
-import { waitChartSized } from "@/utils/chart";
-import { normalizeError } from "@/utils/apiError";
+  chartCardOption,
+  chartCardScheme,
+  chartCardSnapshotValue
+} from "../utils/chartCardOptions";
 // 仅类型引用（不进包）：导出实现按需动态加载（保持首屏体积）
 import type { EChartsLike, ExportedImage } from "@/utils/imageExport";
 
@@ -73,16 +62,15 @@ const theme = computed(() => (dark.value ? "dark" : "light"));
 /** 取色作用域：卡片自身（大屏根节点内联覆写的主色对后代可见） */
 const rootRef = ref<HTMLElement>();
 const colorScope = computed(() => rootRef.value ?? null);
+/** 主题标记：站点明暗 + 页面级强制深 / 浅（配色与导出底色共用） */
+const themeFlags = computed(() => ({
+  dark: dark.value,
+  forceDark: props.forceDark,
+  forceLight: props.forceLight
+}));
 
 const chartRef = ref();
 const { loading, runWithLoading } = usePageLoading();
-const total = ref(0);
-/** 数据加载请求序号：竞态防护（自动刷新 / 手动刷新 / 草稿变动并发时丢弃过期响应） */
-let loadSeq = 0;
-/** 加载失败原因：图表/数字区域改为可读提示 + 重试（业务码非 1000 与网络异常统一收敛） */
-const errorMsg = ref("");
-/** 联动过滤期间的静默重拉计数：仅显示轻量指示，不闪整卡骨架 */
-const refreshingCount = ref(0);
 /** 解构 resize：容器尺寸（卡片高度/宽度档位）变化后手动重算，window resize 监听不覆盖容器变化 */
 const { setOptions, resize, getInstance } = useECharts(chartRef, {
   theme,
@@ -100,202 +88,46 @@ useResizeObserver(rootRef as Ref<HTMLDivElement>, () => {
   resize();
 });
 
-/** 分类色板：EP 语义色跟随主题（第 6 色为图表专用强调色，集中定义于 chartTheme）；调用时读取 */
-const palette = () => [
-  epColor("primary", colorScope.value),
-  epColor("success", colorScope.value),
-  epColor("warning", colorScope.value),
-  epColor("danger", colorScope.value),
-  epColor("info", colorScope.value),
-  CHART_ACCENT
-];
-
-/** 配色方案：强制浅色走固定浅色基线（站点暗色时也不被污染） */
-const schemeOf = () =>
-  props.forceLight && !props.forceDark
-    ? chartLightColorScheme()
-    : chartColorScheme(dark.value, colorScope.value);
-
 /** 联动过滤载荷：请求级 filters（字段能力判定在父级，服务端 validate_filters 兜底） */
 const activeFilters = computed(() =>
   props.linkageFilter
     ? [
         {
           field: props.linkageFilter.field,
-          op: "exact",
+          op: "exact" as const,
           value: props.linkageFilter.value
         }
       ]
     : undefined
 );
 
-const buildSeriesOptions = (result: AggregateResult): UtilsEChartsOption =>
-  buildChartSeriesOption({
-    card: props.card,
-    result,
-    colors: palette(),
-    primary: epColor("primary", colorScope.value),
-    scheme: schemeOf()
-  });
-
-/**
- * 取数核心（不含 loading 包裹）：失败就地转骨架错误态（errorMsg），不外抛。
- * 与 ``loadData`` 分离是为了让「实时推送期间的静默重拉」复用同一取数与竞态守卫，
- * 又不闪加载骨架。
- */
-const fetchData = async () => {
-  const card = props.card;
-  // 请求序号：自动刷新（10s 档）与手动刷新 / 编辑草稿变动 / 推送帧竞态时，
-  // 丢弃过期响应，防旧数据后到覆盖新数据或把已恢复的错误态又打成错误
-  const seq = ++loadSeq;
-  /** 本次请求是否仍是最新（过期响应直接丢弃，不触碰共享状态） */
-  const fresh = () => seq === loadSeq;
-  errorMsg.value = "";
-  try {
-    if (card.chart_type === "number") {
-      // count_only：数字卡只读 total，服务端跳过全量行物化
-      const res = await datasetApi.execute<ExecuteResult>(card.dataset, {
-        count_only: true,
-        filters: activeFilters.value
-      });
-      if (!fresh()) return;
-      if (isSuccess(res)) {
-        total.value = Number(res.data?.total ?? 0);
-        return;
-      }
-      errorMsg.value = String(res.detail ?? t("dashboard.loadFailed"));
-      return;
-    }
-    if (card.chart_type === "metric") {
-      // 指标卡：无分组 / 无时间粒度时，count 走 count_only（只读行总数）、sum/avg 走无分组
-      // 纯聚合单值；配置了 group_by / date_trunc（仪表盘卡片或大屏指标卡窗格）时原样透传——
-      // 服务端 WS 推送帧按窗格配置出数，这里硬编码空分组会让「推送」与「HTTP 重拉」两路不一致。
-      const metric = card.metric ?? "count";
-      if (metric === "count" && !card.group_by && !card.date_trunc) {
-        const res = await datasetApi.execute<ExecuteResult>(card.dataset, {
-          count_only: true,
-          filters: activeFilters.value
-        });
-        if (!fresh()) return;
-        if (isSuccess(res)) {
-          total.value = Number(res.data?.total ?? 0);
-          return;
-        }
-        errorMsg.value = String(res.detail ?? t("dashboard.loadFailed"));
-        return;
-      }
-      const res = await datasetApi.aggregate<AggregateResult>(card.dataset, {
-        group_by: card.group_by ?? "",
-        metric,
-        value_field: card.value_field,
-        filters: activeFilters.value,
-        ...(card.date_trunc ? { date_trunc: card.date_trunc } : {})
-      });
-      if (!fresh()) return;
-      if (isSuccess(res)) {
-        total.value = Number(res.data?.series?.[0]?.value ?? 0);
-        return;
-      }
-      errorMsg.value = String(res.detail ?? t("dashboard.loadFailed"));
-      return;
-    }
-    const res = await datasetApi.aggregate<AggregateResult>(card.dataset, {
-      group_by: card.group_by,
-      metric: card.metric ?? "count",
-      date_trunc:
-        card.chart_type === "line" ? (card.date_trunc ?? "day") : undefined,
-      value_field: card.value_field,
-      filters: activeFilters.value
-    });
-    if (!fresh()) return;
-    if (isSuccess(res)) {
-      await renderAggregate(res.data);
-      return;
-    }
-    // 200 + 业务码非 1000（字段权限/数值字段校验等）：显式提示，避免图表空白无解释
-    errorMsg.value = String(res.detail ?? t("dashboard.loadFailed"));
-  } catch (error) {
-    if (!fresh()) return;
-    errorMsg.value =
-      normalizeError(error).detail || String(t("dashboard.loadFailed"));
-  }
-};
-
-/**
- * 卡片加载：首次挂载 / 手动刷新 / 重试入口（整卡闪骨架）。
- * `silent` 只给自动刷新 / 轮询这类无需用户等待的路径——与实时推送帧的免拉直渲
- * 同一观感，避免每个刷新周期都把卡片闪成骨架。
- */
-const loadData = (options?: { silent?: boolean }) =>
-  options?.silent ? fetchData() : runWithLoading(fetchData);
-
-/** 最近一次聚合序列（下钻点击时按维度名反查 raw 原始值） */
-const lastSeries = ref<AggregateResult["series"]>([]);
-/** 图表点击下钻（实例重建后的重绑见 useChartDrill） */
-const { bindDrillClick } = useChartDrill({
-  isDrillable: () => Boolean(props.drillable),
+/** 取数 / 渲染状态与入口（拆至 useChartCardData：竞态守卫 + 错误态 + 下钻接线） */
+const {
+  total,
+  errorMsg,
+  refreshingCount,
+  loadData,
+  applyData,
+  bindDrillClick
+} = useChartCardData({
+  card: () => props.card,
+  filters: () => activeFilters.value,
+  buildOptions: result =>
+    chartCardOption({
+      card: props.card,
+      result,
+      theme: themeFlags.value,
+      scope: colorScope.value
+    }),
+  resolveEl: () => chartRef.value as HTMLElement | undefined,
+  resize,
+  setOptions,
   getInstance: () => getInstance() as EChartsLike | null,
-  series: lastSeries,
   theme,
-  emitDrill: point => emit("drill", point)
+  drillable: () => Boolean(props.drillable),
+  emitDrill: point => emit("drill", point),
+  runWithLoading
 });
-
-/** 渲染聚合数据（HTTP 拉取与 WS 注入共用同一渲染路径） */
-const renderAggregate = async (result: AggregateResult) => {
-  if (await waitChartSized(() => chartRef.value as HTMLElement | undefined)) {
-    // 尺寸可能因卡片高度/宽度配置变化而与上次渲染不同，先重算再 set
-    resize();
-    setOptions(buildSeriesOptions(result));
-    lastSeries.value = result.series;
-    bindDrillClick();
-    return;
-  }
-  // 30 帧内仍拿不到非 0 尺寸（容器隐藏 / 布局未落定）：不再静默留白，
-  // 落到与取数失败同一条可读兜底分支（带重试入口），尺寸恢复后点重试即可渲染
-  errorMsg.value = String(t("dashboard.loadFailed"));
-};
-
-/**
- * 注入服务端聚合帧数据（screen_data），免拉直渲——投屏页 WS 推送通道用。
- * kind=execute 渲染指标数字；kind=aggregate 渲染图表；带 detail（服务端
- * 单卡失败进 errors，与 HTTP 业务码非 1000 同语义）时显示可读错误。
- * 数据非本卡时由调用方过滤，此处不做归属校验。
- */
-const applyData = async (entry: {
-  kind?: string;
-  data?: unknown;
-  detail?: string;
-}) => {
-  if (typeof entry?.detail === "string" && entry.detail) {
-    errorMsg.value = entry.detail;
-    return;
-  }
-  if (activeFilters.value?.length) {
-    // 联动过滤生效期间：推送帧由服务端按卡片定义聚合，载荷不含请求级 filters，
-    // 直接落盘会把已过滤的结果覆盖成全量（chip 还在、数据已错）。此处丢弃帧，
-    // 按当前 filters 静默重拉——与 HTTP 路径同一取数口径，服务端再校验一次。
-    refreshingCount.value += 1;
-    void fetchData().finally(() => {
-      refreshingCount.value = Math.max(0, refreshingCount.value - 1);
-    });
-    return;
-  }
-  // 推送帧与在途 HTTP 请求互斥：先作废在途序号，避免早发晚到的响应覆盖更新的帧
-  loadSeq++;
-  errorMsg.value = "";
-  if (props.card.chart_type === "metric" && entry.kind === "aggregate") {
-    // 服务端对 metric 卡统一走聚合（count 也是单桶 Total 帧），取首值渲染大数字
-    total.value = Number(
-      (entry.data as AggregateResult)?.series?.[0]?.value ?? 0
-    );
-    return;
-  }
-  if (entry.kind === "execute") {
-    total.value = Number((entry.data as ExecuteResult)?.total ?? 0);
-    return;
-  }
-  await renderAggregate(entry.data as AggregateResult);
-};
 
 onMounted(async () => {
   await nextTick();
@@ -342,13 +174,15 @@ async function renderImage(options?: {
     pixelRatio: 2,
     // 透明底在深色面板/暗色主题下不可读：按当前配色方案取不透明底色；
     // 快照长图要叠在大屏画布上，调用方传 transparent 让图表与页面同底
-    backgroundColor: options?.backgroundColor ?? schemeOf().exportBg
+    backgroundColor:
+      options?.backgroundColor ??
+      chartCardScheme(themeFlags.value, colorScope.value).exportBg
   });
 }
 
 /** 快照文本：数字 / 指标卡没有图表位图，取当前展示值（失败态展示错误文案）供长图绘制 */
 function snapshotValue(): string {
-  return errorMsg.value ? errorMsg.value : String(total.value);
+  return chartCardSnapshotValue(errorMsg.value, total.value);
 }
 
 defineExpose({ loadData, applyData, renderImage, snapshotValue });

@@ -69,7 +69,11 @@ function stopPresencePolling() {
   }
 }
 
+/** keep-alive 首挂载会连续触发 mounted 与 activated：首轮 activated 不重复拉取 */
+let skipFirstActivated = false;
+
 onMounted(async () => {
+  skipFirstActivated = true;
   await Promise.all([
     chat.roomState.loadRooms(),
     chat.roomState.loadContacts()
@@ -83,6 +87,10 @@ watch(() => route.query.room, applyRouteRoom);
 
 onActivated(() => {
   // keep-alive 返回聊天页：刷新在线态并重连（离开时已在 onDeactivated 断开）
+  if (skipFirstActivated) {
+    skipFirstActivated = false;
+    return;
+  }
   refreshPresence();
   if (!chat.connected.value) chat.connect();
   startPresencePolling();

@@ -95,7 +95,12 @@ const objectValue = defineModel<object | object[] | string | undefined>(
       value-format="YYYY-MM-DD HH:mm:ss"
     />
     <div v-else-if="props.input === 'seconds'" class="flex items-center gap-2">
-      <el-select v-model="secondsEditor.future" class="w-28" :teleported="true">
+      <el-select
+        v-model="secondsEditor.future"
+        class="w-28"
+        :teleported="true"
+        :aria-label="t('systemPermission.editor.secondsDirection')"
+      >
         <el-option
           :label="t('systemPermission.editor.secondsPast')"
           :value="false"
@@ -112,7 +117,11 @@ const objectValue = defineModel<object | object[] | string | undefined>(
         :max="9999"
         controls-position="right"
       />
-      <el-select v-model="secondsEditor.unit" class="w-28">
+      <el-select
+        v-model="secondsEditor.unit"
+        class="w-28"
+        :aria-label="t('systemPermission.editor.secondsUnitLabel')"
+      >
         <el-option
           v-for="unit in SECOND_UNIT_CHOICES"
           :key="unit"

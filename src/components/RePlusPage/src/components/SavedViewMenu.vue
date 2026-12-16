@@ -126,9 +126,7 @@ const filtered = computed(() => {
             link
             class="mt-0.5 shrink-0"
             :icon="row.is_default ? StarFilled : Star"
-            :class="
-              row.is_default ? 'text-(--el-color-warning)' : 'text-fg-subtle'
-            "
+            :class="row.is_default ? 'text-(--warning-text)' : 'text-fg-subtle'"
             :disabled="!isOwner(row)"
             :title="
               row.is_default
@@ -150,7 +148,7 @@ const filtered = computed(() => {
               </el-tag>
               <span
                 v-if="isActive(row)"
-                class="shrink-0 text-xs text-(--el-color-primary)"
+                class="shrink-0 text-xs text-(--primary-text)"
               >
                 {{ t("savedView.current") }}
               </span>

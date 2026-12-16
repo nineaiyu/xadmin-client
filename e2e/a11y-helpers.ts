@@ -9,6 +9,13 @@ import { expect } from "@playwright/test";
 const IMPACT_BLOCKING = new Set(["critical", "serious"]);
 
 /**
+ * 定位开关（`E2E_A11Y_DETAIL=1`）：违规摘要附带命中节点的 HTML 与 axe 实测
+ * 对比度（前景 / 背景 / 实测值 / 要求值）。只在本地排障时打开——对比度修复要按
+ * 实测数值选令牌档位，靠选择器猜颜色档位会反复返工。
+ */
+const DETAIL = process.env.E2E_A11Y_DETAIL === "1";
+
+/**
  * 豁免登记（规则 id → 节点选择器摘要的匹配正则）。
  *
  * 2026-10-11 收尾：侧栏菜单最后两项结构性违规已本地收口——EP 的 `el-menu` 根渲染
@@ -38,7 +45,23 @@ const IMPACT_BLOCKING = new Set(["critical", "serious"]);
 const ALLOWED_VIOLATIONS: Record<string, RegExp[]> = {
   "scrollable-region-focusable": [
     /^div\[data-testid="palette-results-scrollbar"\] > \.el-scrollbar__wrap/
-  ]
+  ],
+  // 2026-12-15 新增（全页面巡检首次真正生效后暴露，均为**第三方编辑器**的 DOM 结构问题，
+  // 不是本仓页面代码）：wangEditor 的内容区 `#w-e-textarea-*` 自带不合法的 role
+  // （aria-roles），工具栏按钮只有 `data-tooltip` 没有可访问名（button-name）；
+  // CodeMirror 的 `.cm-content` 是 contenteditable 却无可访问名（aria-input-field-name）；
+  // vue3-ts-jsoneditor 状态栏文字对比度由组件内部 svelte 样式决定（color-contrast）。
+  // 不在第三方 DOM 上打补丁（升级即被覆盖），**复核条件**：升级到支持 ARIA 命名的版本、
+  // 或改用自研编辑器时摘除。登记项只覆盖上述选择器：同规则下其它命中节点仍会阻断。
+  // 注意 `data-tooltip` / `data-menu-key` 是本仓目前只有 wangEditor 工具栏使用的属性约定；
+  // 若将来自研组件也用同名属性做悬浮提示，需把匹配收窄到更精确的选择器，避免掩盖缺名按钮。
+  "aria-roles": [/^#w-e-textarea-\d+$/],
+  "button-name": [
+    /^button\[data-tooltip="[^"]*"\]$/,
+    /^button\[data-menu-key="[^"]*"\]$/
+  ],
+  "aria-input-field-name": [/^\.cm-content$/],
+  "color-contrast": [/^\.jse-status-bar-info/]
 };
 
 /** axe 阻断级违规摘要（豁免剔除后的最小结构） */
@@ -47,7 +70,41 @@ type ViolationSummary = {
   impact: string | null | undefined;
   help: string;
   nodes: string;
+  /** `E2E_A11Y_DETAIL=1` 时按节点顺序附带的 HTML + 对比度实测（与 nodes 同序） */
+  details?: string[];
 };
+
+/** color-contrast 命中节点在 axe 里的实测数据 */
+type ContrastData = {
+  contrastRatio?: number;
+  expectedContrastRatio?: string;
+  fgColor?: string;
+  bgColor?: string;
+};
+
+/** 从 check 结果里取对比度实测（非对比度规则返回 null） */
+function contrastDataOf(node: {
+  any?: Array<{ data?: unknown }>;
+}): ContrastData | null {
+  const hit = node.any?.find(check => {
+    const data = check.data as ContrastData | undefined;
+    return typeof data?.contrastRatio === "number";
+  });
+  return hit ? (hit.data as ContrastData) : null;
+}
+
+/** 单节点定位摘要：HTML 片段 + （对比度规则）实测数值 */
+function describeNode(node: {
+  html?: string;
+  any?: Array<{ data?: unknown }>;
+}): string {
+  const contrast = contrastDataOf(node);
+  const measured = contrast
+    ? ` 对比度 ${contrast.contrastRatio}:1（要求 ${contrast.expectedContrastRatio}）` +
+      `前景 ${contrast.fgColor} 背景 ${contrast.bgColor}`
+    : "";
+  return `${node.html ?? ""}${measured}`;
+}
 
 /** 判断单条违规是否被豁免：所有命中节点都匹配登记的选择器才算豁免 */
 function isAllowed(violation: ViolationSummary): boolean {
@@ -77,7 +134,10 @@ async function scanOnce(
       impact: violation.impact,
       help: violation.help,
       // 保留全部命中节点：豁免判定要求「每个节点都匹配」，截断会让第 6 个起的新命中静默放行
-      nodes: violation.nodes.map(node => node.target.join(" ")).join(" | ")
+      nodes: violation.nodes.map(node => node.target.join(" ")).join(" | "),
+      details: DETAIL
+        ? violation.nodes.map(node => describeNode(node))
+        : undefined
     }))
     .filter(violation => !isAllowed(violation));
 }
@@ -104,7 +164,11 @@ export function formatViolations(violations: ViolationSummary[]): string {
     .map(violation => {
       // 汇报只展示前 5 个节点（完整集合已在豁免判定中使用）
       const nodes = violation.nodes.split(" | ").slice(0, 5).join(" | ");
-      return `[${violation.impact}] ${violation.id}（${violation.help}）→ ${nodes}`;
+      const details = (violation.details ?? [])
+        .slice(0, 5)
+        .map(detail => `\n    ↳ ${detail}`)
+        .join("");
+      return `[${violation.impact}] ${violation.id}（${violation.help}）→ ${nodes}${details}`;
     })
     .join("\n");
 }

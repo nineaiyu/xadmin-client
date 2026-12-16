@@ -1,4 +1,4 @@
-import { ref, shallowRef } from "vue";
+import { getCurrentScope, onScopeDispose, ref, shallowRef } from "vue";
 
 import { isSuccess } from "@/api/types";
 import { normalizeError } from "@/utils/apiError";
@@ -9,7 +9,9 @@ import type { DataEnvelope } from "@/api/types";
  *
  * 口径与 RePlusPage 的列表请求一致：统一信封判定（isSuccess）、异常归一
  * （normalizeError，网络错误与业务失败同分支）、**成功才替换行与总数**、
- * **请求序号守卫**（快速切页 / 连续触发时只接纳最新一次响应，防旧响应覆盖）。
+ * **请求序号守卫**（快速切页 / 连续触发时只接纳最新一次响应，防旧响应覆盖）、
+ * **loading 收口**（只有最新一次请求能熄灯；被取代的旧请求不提前熄灯；
+ * 同步抛错与作用域销毁同样复位，避免挂起请求让 loading 永久停留）。
  *
  * 响应 data 形态因接口契约而异（分页对象 / 裸数组 / 自定义键），故声明为
  * `unknown`，由调用点经 `pickRows`（必填）与 `pickTotal` 显式提取——
@@ -38,6 +40,16 @@ export function usePagedList<TRow>(options: {
   const rows = shallowRef<TRow[]>([]);
 
   let seq = 0;
+  /** 宿主作用域已销毁：挂起请求的响应落地后不再写状态（也不再熄灯） */
+  let disposed = false;
+
+  if (getCurrentScope()) {
+    onScopeDispose(() => {
+      disposed = true;
+      // 卸载即收口：挂起的请求可能永不落地，不能让 loading 永久停留
+      loading.value = false;
+    });
+  }
 
   const pickTotal =
     options.pickTotal ??
@@ -49,19 +61,29 @@ export function usePagedList<TRow>(options: {
     if (resetPage) page.value = 1;
     const current = ++seq;
     loading.value = true;
-    const res = await options
-      .fetch({ page: page.value, size: size.value })
-      .catch(normalizeError);
-    if (current !== seq) return false;
-    loading.value = false;
-    if (!isSuccess(res)) {
-      options.onFail?.(res as PagedResponse);
+    try {
+      const res = await options
+        .fetch({ page: page.value, size: size.value })
+        .catch(normalizeError);
+      if (disposed) return false;
+      // 被更新请求取代：丢弃本次结果，loading 交给最新一次请求收口
+      if (current !== seq) return false;
+      if (!isSuccess(res)) {
+        options.onFail?.(res as PagedResponse);
+        return false;
+      }
+      const envelope = res as PagedResponse;
+      rows.value = options.pickRows(envelope);
+      total.value = pickTotal(envelope);
+      return true;
+    } catch {
+      // 同步抛错的 fetch / 行提取异常：与网络失败同口径（保持现状、不外抛），
+      // 否则调用点的 loading 会永久停留
       return false;
+    } finally {
+      // 只有最新请求能熄灯：旧请求提前返回不得盖掉最新请求的加载态
+      if (current === seq && !disposed) loading.value = false;
     }
-    const envelope = res as PagedResponse;
-    rows.value = options.pickRows(envelope);
-    total.value = pickTotal(envelope);
-    return true;
   }
 
   /** 切页（直接绑定 el-pagination 的 current-change） */

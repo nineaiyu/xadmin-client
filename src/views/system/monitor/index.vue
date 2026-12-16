@@ -266,6 +266,7 @@ onMounted(() => {
             v-model="interval"
             size="small"
             class="w-28!"
+            :aria-label="t('systemMonitor.intervalLabel')"
             :placeholder="t('systemMonitor.intervalLabel')"
           >
             <el-option
@@ -281,6 +282,7 @@ onMounted(() => {
             collapse-tags
             size="small"
             class="w-64!"
+            :aria-label="t('systemMonitor.metricsLabel')"
             :placeholder="t('systemMonitor.metricsLabel')"
           >
             <el-option

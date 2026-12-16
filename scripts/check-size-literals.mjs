@@ -70,6 +70,8 @@ const BASELINE = {
   // 新增定尺寸优先复用布局令牌或 Tailwind 数值类，确需新增在此登记语义。
   "src/style/sidebar/_common.scss": 20,
   "src/layout/components/lay-panel/index.vue": 11,
+  // 偏好面板样式搬迁：面板最大宽、图标/按钮/拖拽条等元件私有尺寸
+  "src/layout/components/lay-panel/panel.scss": 5,
   "src/layout/components/lay-tag/index.scss": 10,
   "src/components/AiThinking/index.vue": 9,
   "src/components/ReActionPanel/src/PanelProfile.vue": 8,
@@ -133,7 +135,7 @@ const BASELINE = {
   "src/views/account/components/BindEmailOrPhone.vue": 2,
   "src/views/account/index.vue": 2,
   "src/views/analysis/report/components/ReportDesignSidebar.vue": 2,
-  "src/views/analysis/report/designer.vue": 2,
+  "src/views/analysis/report/designer.scss": 2,
   "src/views/login/components/LoginPrivacyNotice.vue": 2,
   "src/views/settings/captcha/components/CaptchaImageSetting.vue": 2,
   "src/views/settings/captcha/components/CaptchaRiskSetting.vue": 2,

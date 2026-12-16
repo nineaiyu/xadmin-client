@@ -149,6 +149,20 @@ describe("useLoginFlow 登录流收敛", () => {
     expect(flow.loading.value).toBe(false);
   });
 
+  it("跳转被导航守卫中断时不产生未处理拒绝，且复位 disabled", async () => {
+    // 守卫重定向 / 重复导航会让 router.push 返回 rejected promise
+    pushMock.mockRejectedValueOnce(new Error("navigation aborted"));
+    const flow = useLoginFlow();
+    flow.handleLoginSuccess("login");
+    await flushAsync();
+
+    expect(pushMock).toHaveBeenCalled();
+    expect(flow.disabled.value).toBe(false);
+    expect(flow.loading.value).toBe(false);
+    // 成功提示照旧，不因导航中断再弹错误
+    expect(messageMock).toHaveBeenCalledTimes(1);
+  });
+
   it("afterTokenIssued 写入 token、提取改密标记并进入系统", async () => {
     const flow = useLoginFlow();
     flow.afterTokenIssued(

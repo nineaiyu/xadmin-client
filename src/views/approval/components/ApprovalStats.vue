@@ -139,15 +139,24 @@ function fetchStats() {
 }
 
 let unregister: (() => void) | undefined;
+/** keep-alive 首挂载会连续触发 mounted 与 activated：首轮 activated 不重复拉取 */
+let skipFirstActivated = false;
 
 onMounted(() => {
+  skipFirstActivated = true;
   fetchStats();
   // 审批动作成功后由 refreshApprovalStats() 触发（轻量审批 / 流程实例两轨共用）
   unregister = registerApprovalStatsRefresh(fetchStats);
 });
 
 /** keep-alive 页面切回时重拉：离开期间在其它页面发生的审批动作不会漏刷 */
-onActivated(fetchStats);
+onActivated(() => {
+  if (skipFirstActivated) {
+    skipFirstActivated = false;
+    return;
+  }
+  fetchStats();
+});
 
 onUnmounted(() => unregister?.());
 

@@ -1,4 +1,6 @@
+import { flushPromises, mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
+import { defineComponent, h, nextTick } from "vue";
 
 import { SUCCESS_CODE } from "@/api/types";
 import { usePagedList } from "./usePagedList";
@@ -147,5 +149,90 @@ describe("usePagedList（远程分页列表原语）", () => {
     expect(list.size.value).toBe(20);
     await list.load();
     expect(fetch).toHaveBeenLastCalledWith({ page: 1, size: 20 });
+  });
+});
+
+describe("usePagedList loading 收口", () => {
+  it("fetch 同步抛错：返回 false 且复位 loading（不外抛给调用点）", async () => {
+    const fetch: Fetch = () => {
+      throw new Error("同步失败");
+    };
+    const list = makeList(fetch);
+
+    expect(await list.load()).toBe(false);
+    expect(list.loading.value).toBe(false);
+    expect(list.rows.value).toEqual([]);
+  });
+
+  it("行提取抛错：不把异常抛给调用点，loading 同样复位", async () => {
+    const fetch = vi.fn(async () => ok(["a"]));
+    const list = usePagedList<string>({
+      fetch,
+      pickRows: () => {
+        throw new Error("pickRows 失败");
+      }
+    });
+
+    expect(await list.load()).toBe(false);
+    expect(list.loading.value).toBe(false);
+  });
+
+  it("被更新请求取代的旧请求不提前熄灯（loading 由最新一次收口）", async () => {
+    let resolveFirst!: (value: PagedResponse) => void;
+    let resolveSecond!: (value: PagedResponse) => void;
+    let call = 0;
+    const fetch = () => {
+      call += 1;
+      return new Promise<PagedResponse>(resolve => {
+        if (call === 1) resolveFirst = resolve;
+        else resolveSecond = resolve;
+      });
+    };
+    const list = makeList(fetch);
+    const first = list.load();
+    const second = list.load();
+
+    resolveFirst(ok(["stale"], 99));
+    expect(await first).toBe(false);
+    // 旧响应落地时最新请求仍在飞：不得提前熄灯
+    expect(list.loading.value).toBe(true);
+    expect(list.rows.value).toEqual([]);
+
+    resolveSecond(ok(["new"], 1));
+    expect(await second).toBe(true);
+    expect(list.loading.value).toBe(false);
+    expect(list.rows.value).toEqual(["new"]);
+  });
+
+  it("宿主卸载：复位 loading，挂起响应落地后不再写状态", async () => {
+    let resolveFetch!: (value: PagedResponse) => void;
+    let list!: ReturnType<typeof usePagedList<string>>;
+    const Host = defineComponent({
+      setup() {
+        list = usePagedList<string>({
+          fetch: () =>
+            new Promise<PagedResponse>(resolve => {
+              resolveFetch = resolve;
+            }),
+          pickRows: res =>
+            (res.data as { results?: string[] } | null)?.results ?? []
+        });
+        return () => h("div");
+      }
+    });
+    const wrapper = mount(Host);
+    void list.load();
+    await nextTick();
+    expect(list.loading.value).toBe(true);
+
+    wrapper.unmount();
+    // 挂起请求可能永不落地：卸载即熄灯
+    expect(list.loading.value).toBe(false);
+
+    resolveFetch(ok(["late"], 1));
+    await flushPromises();
+    expect(list.rows.value).toEqual([]);
+    expect(list.total.value).toBe(0);
+    expect(list.loading.value).toBe(false);
   });
 });

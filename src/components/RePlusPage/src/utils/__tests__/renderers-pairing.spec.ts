@@ -229,6 +229,46 @@ describe("RePlusPage 详情/列表渲染器成对守护", () => {
  * 四通道契约守护扩展（§3.3）：元数据的 input_type 同时驱动「搜索 / 列表 / 详情 / 表单」，
  * 除详情/列表成对外，表单与搜索通道的注册表同样纳入分类守护，防「只补一侧」的静默退化。
  */
+/**
+ * 表单下拉字段的可访问名（读屏）。
+ *
+ * EP `el-select` 的内层 combobox（`input.el-select__input`）拿不到 `el-form-item`
+ * 的标签关联，未补 `aria-label` 时 axe 报 `label`（critical）。守护各「下拉分支」
+ * 都把元数据 label 写进 `fieldProps["aria-label"]`。
+ */
+describe("表单下拉字段的可访问名", () => {
+  /** 按表单注册表执行处理器；fieldProps 由列装配阶段创建，这里手工补齐 */
+  function applyForm(inputType: string, patch: Record<string, unknown> = {}) {
+    const handler = builtinFormRenderers[inputType];
+    expect(handler, `表单渲染器注册表缺少 ${inputType}`).toBeTypeOf("function");
+    const item = Object.assign(makeColumn(inputType), {
+      fieldProps: {},
+      ...patch
+    }) as PageColumn & PlusColumnMeta;
+    handler(item, makeContext(item));
+    return (item as PageColumn).fieldProps as Record<string, unknown>;
+  }
+
+  it.each(["choice", "multiple choice", "labeled_choice"])(
+    "%s：带元数据 label 作可访问名",
+    inputType => {
+      expect(applyForm(inputType)["aria-label"]).toBe("A");
+    }
+  );
+
+  it("list（child 带候选值，多选下拉）：带元数据 label 作可访问名", () => {
+    const fieldProps = applyForm("list", {
+      child: { choices: [{ value: "a", label: "A" }] }
+    });
+    expect(fieldProps["multiple"]).toBe(true);
+    expect(fieldProps["aria-label"]).toBe("A");
+  });
+
+  it("list（无候选值的自由列表，走 TagInput）：不写 aria-label", () => {
+    expect(applyForm("list")["aria-label"]).toBeUndefined();
+  });
+});
+
 describe("渲染器四通道契约守护（表单 / 搜索通道）", () => {
   it("详情注册表的 input_type 必须能在表单通道编辑（或登记 FORM_EXEMPT_TYPES）", () => {
     const missing = Object.keys(builtinDetailRenderers).filter(

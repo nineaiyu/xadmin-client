@@ -5,6 +5,10 @@ import type { DetailResult } from "@/api/types";
 /** 数据集与仪表盘 */
 export type DatasetVisibility = "personal" | "shared";
 
+/** 读侧为 LabeledChoiceField（{value,label}），写入侧为标量：两种形态都接受 */
+export type DatasetVisibilityValue =
+  DatasetVisibility | { value?: DatasetVisibility; label?: string };
+
 export type DatasetFilter = {
   field: string;
   op:
@@ -34,7 +38,7 @@ export type DatasetItem = {
   ordering: string;
   row_limit: number;
   config: { date_field?: string };
-  visibility: DatasetVisibility;
+  visibility: DatasetVisibilityValue;
   /** inherit = 未配置字段权限不裁剪；strict = 未配置即空结果（共享数据集默认） */
   field_permission_mode?: "inherit" | "strict";
   /** 行级归属：creator 本人/超管为 true；非本人修改删除会被后端守卫拒绝（1003） */
@@ -94,7 +98,12 @@ export type DashboardItem = {
 /** 数据集 API：CRUD 复用 BaseApi，执行/聚合/元数据为自定义动作 */
 class DatasetApi extends BaseApi {
   meta = () => {
-    return this.request<DetailResult>("get", {}, {}, `${this.baseApi}/meta`);
+    return this.request<DetailResult<DatasetMeta>>(
+      "get",
+      {},
+      {},
+      `${this.baseApi}/meta`
+    );
   };
   execute = <T = RecordType>(pk: string, data?: object) => {
     return this.request<DetailResult<T>>(

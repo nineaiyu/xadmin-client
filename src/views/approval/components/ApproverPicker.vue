@@ -11,7 +11,7 @@
  * 载荷形状保持调用方原样：字符串（逗号分隔）进 → 字符串出，数组进 → 数组出；
  * `source="search"` 时原样透传 SearchPicker 的 `{pk,label}` 载荷。
  */
-import { computed, watch } from "vue";
+import { computed, useAttrs, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import SearchPicker from "@/components/SearchPicker";
 import type { CandidateFetcher } from "@/views/approval/utils/useAssigneeCandidates";
@@ -122,6 +122,14 @@ const searchValue = computed({
 
 const roleOrPostLabel = (item: { code: string; name: string }) =>
   props.showCode ? `${item.name}(${item.code})` : item.name;
+
+/**
+ * 透传 attrs 时补一个默认可访问名：「审批人」对用户 / 角色 / 岗位三类取值都成立；
+ * 调用方显式传 `aria-label` 时以调用方为准（读取放在渲染期，避免 attrs 非响应式导致取值陈旧）。
+ */
+const attrs = useAttrs();
+const ariaLabel = () =>
+  (attrs["aria-label"] as string | undefined) || t("approval.approver");
 </script>
 
 <template>
@@ -132,6 +140,7 @@ const roleOrPostLabel = (item: { code: string; name: string }) =>
       :entity="type"
       :multiple="multiple"
       v-bind="$attrs"
+      :aria-label="ariaLabel()"
     />
     <template v-else>
       <!-- 用户：远程搜索，允许直接输入用户名兜底 -->
@@ -148,6 +157,7 @@ const roleOrPostLabel = (item: { code: string; name: string }) =>
         :remote-method="searchUsers"
         :loading="userLoading"
         v-bind="$attrs"
+        :aria-label="ariaLabel()"
         @focus="ensureSelectedUsers"
         @update:model-value="emitCandidateValue"
       >
@@ -169,6 +179,7 @@ const roleOrPostLabel = (item: { code: string; name: string }) =>
         allow-create
         default-first-option
         v-bind="$attrs"
+        :aria-label="ariaLabel()"
         @update:model-value="emitCandidateValue"
       >
         <el-option

@@ -41,6 +41,7 @@ const { t } = useI18n();
         v-if="card.ring && card.value !== null"
         class="mt-2"
         type="dashboard"
+        :aria-label="card.label"
         :percentage="Math.min(100, Math.round(Number(card.value) || 0))"
         :color="
           Number(card.value) > 80 ? epColor('danger') : epColor('primary')

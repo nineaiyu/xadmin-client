@@ -939,6 +939,7 @@ messageNotifications:
   editRecipient: 修改消息接收人
   editRecipientTitle: 修改 { title } 的消息接收人
   sendTestMessage: 发送测试
+  channelCheckbox: "{type} · {channel}"
 
 taskCenter:
   title: 任务中心
@@ -2103,6 +2104,8 @@ systemPermission:
     pickerAuthMissing: 缺少通讯录搜索权限，无法选择对象
     secondsPast: 过去
     secondsFuture: 未来
+    secondsDirection: 时间方向
+    secondsUnitLabel: 时间单位
     secondsUnit:
       "60": 分钟
       "3600": 小时
@@ -2240,6 +2243,8 @@ permissionPreview:
   emptyUsers: 暂无持有该角色的用户（或不在你的数据权限范围内）
   sampleTruncated: 仅显示前 { limit } 个，共 { total } 个
   model: 试算模型
+  trialUser: 试算用户
+  modeLabel: 组合模式
   menuContext: 菜单上下文
   hasRules: 有规则
   run: 试算
@@ -3013,6 +3018,7 @@ apiApp:
     statusCode: 业务码
     empty: 暂无调用数据
 apiScope:
+  selectLabel: 接口范围
   grantTip: 下拉列出的是你有权限的接口，勾选后凭证只能调用这些接口（越界返回 403）；留空 = 不限，保存后可随时回来调整
   selectPlaceholder: 搜索并选择允许调用的接口
   noOptions: 暂无可授权的接口（请联系管理员开通菜单权限）
@@ -3791,6 +3797,7 @@ dataDataset:
   previewNetworkFailed: 预览请求失败（网络或服务异常），请稍后重试
   inValuesPlaceholder: 输入值后回车添加；值可包含逗号
   metaLoadFailed: 数据集元数据加载失败，编辑与字段选项暂不可用
+  detailLoadFailed: 数据集详情加载失败，未打开编辑弹窗
   previewFailed: 预览执行失败，请检查数据集配置或稍后重试
   title: 数据集
   create: 新建数据集
@@ -5448,6 +5455,8 @@ oauthProvider:
   scope: Scope
   subjectField: 用户标识字段
   autoCreate: 首次登录自动创建用户
+  enableSwitch: 启用 · {name}
+  autoCreateSwitch: 首次登录自动创建用户 · {name}
   advanced: 高级配置
   issuer: Issuer
   discoveryUrl: Discovery URL
@@ -5496,3 +5505,7 @@ pluginNote:
   creator: 创建人
   created_time: 创建时间
   updated_time: 更新时间
+
+phoneInput:
+  number: 手机号
+  regionCode: 国家或地区区号

@@ -60,6 +60,7 @@ const { t } = useI18n();
       <el-switch
         data-testid="permission-link-switch"
         :model-value="linked"
+        :aria-label="t('rolePermission.linked')"
         :active-text="t('rolePermission.linked')"
         :inactive-text="t('rolePermission.independent')"
         @update:model-value="emit('update:linked', Boolean($event))"

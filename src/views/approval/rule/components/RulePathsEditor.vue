@@ -158,6 +158,7 @@ onMounted(async () => {
       collapse-tags-tooltip
       :max-collapse-tags="3"
       class="w-full"
+      :aria-label="t('approvalRule.formPaths')"
       :placeholder="t('approvalRule.pathsPlaceholder')"
       @change="emitValue"
     >

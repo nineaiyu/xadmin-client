@@ -178,7 +178,7 @@ watch(
 }
 
 .md-view a {
-  color: var(--el-color-primary);
+  color: var(--primary-text);
   text-decoration: none;
 }
 
@@ -198,7 +198,8 @@ watch(
   border-radius: var(--radius-sm);
 }
 
-/* 代码高亮配色：统一消费 Element Plus 语义色，随明暗主题自动切换 */
+/* 代码高亮配色：统一消费 Element Plus 语义色，随明暗主题自动切换。
+   语义色本色是填充档，当文字在代码块浅底上不足 4.5:1，故一律取文字档。 */
 .md-view .hljs-comment,
 .md-view .hljs-quote {
   font-style: italic;
@@ -208,37 +209,37 @@ watch(
 .md-view .hljs-keyword,
 .md-view .hljs-selector-tag,
 .md-view .hljs-literal {
-  color: var(--el-color-danger);
+  color: var(--danger-text);
 }
 
 .md-view .hljs-string,
 .md-view .hljs-doctag,
 .md-view .hljs-regexp {
-  color: var(--el-color-success);
+  color: var(--success-text);
 }
 
 .md-view .hljs-number,
 .md-view .hljs-symbol,
 .md-view .hljs-bullet {
-  color: var(--el-color-warning);
+  color: var(--warning-text);
 }
 
 .md-view .hljs-title,
 .md-view .hljs-section,
 .md-view .hljs-name {
-  color: var(--el-color-primary);
+  color: var(--primary-text);
 }
 
 .md-view .hljs-attr,
 .md-view .hljs-attribute,
 .md-view .hljs-variable,
 .md-view .hljs-template-variable {
-  color: var(--el-color-primary-light-3);
+  color: var(--primary-text);
 }
 
 .md-view .hljs-built_in,
 .md-view .hljs-type {
-  color: var(--el-color-info);
+  color: var(--info-text);
 }
 
 .md-view .hljs-meta {

@@ -9,6 +9,8 @@
  * 先改令牌层，本层只做映射。
  */
 
+@use "sass:map";
+
 /* ================ 排版 ================ */
 :root {
   --el-font-family: var(--font-family-base);
@@ -200,16 +202,11 @@ html.dark {
   /* 遮罩：EP 弹层遮罩统一走 --overlay 语义槽（带透明度） */
   --el-overlay-color-lighter: hsl(var(--overlay));
 
-  /* 成功/危险文本（正文可读档）：success / dark-2 档做数字与徽标装饰色，但白底上
-     对比度不足 4.5:1（WCAG AA，axe color-contrast 拦截）；正文级语义色文字（增长
-     百分比等）用本档——亮色向黑再压暗，暗色深底本色已可读保持原值。 */
-  --success-text: var(--el-color-success-dark-2);
-  --danger-text: var(--el-color-danger-dark-2);
-
-  /* 白字徽标底色兜底：EP 色阶只到 dark-2（dark-2 配白字仍不足 4.5:1），
-     补一档 dark-3（见下方 color-mix 派生）。不支持 color-mix 时回退 danger
-     本色——至少保证徽标有实心底，不会因缺变量退化成透明 */
+  /* 白字徽标 / 实心块的兜底底色：EP 色阶只到 dark-2（dark-2 配白字仍不足
+     4.5:1），补一档 dark-3（见下方 color-mix 派生）。不支持 color-mix 时回退
+     本色——至少保证有实心底，不会因缺变量退化成透明 */
   --el-color-danger-dark-3: var(--el-color-danger);
+  --el-color-info-dark-3: var(--el-color-info);
 }
 
 @supports (color: color-mix(in srgb, red, blue)) {
@@ -228,15 +225,18 @@ html.dark {
     "error": "danger"
   );
 
-  :root {
-    --success-text: color-mix(in srgb, hsl(var(--success)) 55%, black);
-    --danger-text: color-mix(in srgb, hsl(var(--danger)) 55%, black);
-  }
-
-  html.dark {
-    --success-text: hsl(var(--success));
-    --danger-text: hsl(var(--danger));
-  }
+  /* dark-3（承白字的实心档）掺黑比例：按色阶名逐档给出。统一 80% 时只有 danger
+     白字能过（5.19），success 2.99 / warning 2.72 远低于 4.5:1——浅黄与浅绿压到
+     80% 仍然太亮。故 success / warning 压到 60%、danger 压到 85%：
+     success #347d52（5.00）、warning #8f712b（4.60）、danger #d93052（4.67）；
+     primary 维持 80%（#0056b8，6.95），info 单独见下方声明。 */
+  $dark-3-mix: (
+    "primary": 80%,
+    "success": 60%,
+    "warning": 60%,
+    "danger": 85%,
+    "error": 85%
+  );
 
   :root,
   html.dark {
@@ -248,12 +248,12 @@ html.dark {
         black
       );
 
-      /* dark-3：白字实心徽标底色（EP 无此档）。不做"再压一档"——取与亮色
-         dark-2 同档的 80% 本色 + 黑，亮暗同值（暗色下不提亮反转，保持白字
-         ≥4.5:1）；继续压暗会变成发闷的深枣红 */
+      /* dark-3：白字实心块（徽标 / 实心标签 / 实心语义按钮）底色，EP 无此档。
+         亮暗同值（暗色下不提亮反转，保持白字 ≥4.5:1）；掺黑比例按色阶名取
+         $dark-3-mix（每个色阶名都必须登记，缺登记由 epColorLadder 单测拦下） */
       --el-color-#{$name}-dark-3: color-mix(
         in srgb,
-        hsl(var(--#{$token})) 80%,
+        hsl(var(--#{$token})) #{map.get($dark-3-mix, $name)},
         black
       );
 
@@ -275,5 +275,12 @@ html.dark {
         white
       );
     }
+  }
+
+  /* info 不在 $derived-colors 内（EP 侧 info 是中性灰，不属品牌语义色），
+     但它同样要承白字：统一 80% 本色 + 黑 = #73767a（4.56:1），亮暗同值 */
+  :root,
+  html.dark {
+    --el-color-info-dark-3: color-mix(in srgb, hsl(var(--info)) 80%, black);
   }
 }

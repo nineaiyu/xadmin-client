@@ -67,7 +67,11 @@ runs:
       # 会回退英文源串，用例断言的中文文案（锁定提示等）全部落空
       shell: bash
       run: |
-        sudo apt-get update -qq && sudo apt-get install -y -qq gettext > /dev/null
+        if ! command -v msgfmt >/dev/null 2>&1; then
+          # runner 第三方 apt 源偶发 403 会让 update 非零退出；不阻断后续安装
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq gettext > /dev/null
+        fi
         cd ${{ inputs.server-dir }} && django-admin compilemessages -l zh
 
     - name: Install frontend dependencies

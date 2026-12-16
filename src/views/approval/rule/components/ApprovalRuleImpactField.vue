@@ -137,7 +137,7 @@ const preview = async () => {
       <span v-if="result" class="text-xs text-(--el-text-color-secondary)">
         {{ t("approvalRule.impactTotal", { total: result.total }) }}
       </span>
-      <span v-if="error" class="text-xs text-(--el-color-danger)">
+      <span v-if="error" class="text-xs text-(--danger-text)">
         {{ error }}
       </span>
     </div>

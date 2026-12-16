@@ -60,6 +60,8 @@ export function methodsColumn(
           collapseTags: true,
           collapseTagsTooltip: true,
           placeholder: t("approvalRule.methodsPlaceholder"),
+          // 可访问名：EP 的 el-select 内层 combobox 拿不到 el-form-item 的标签关联
+          ariaLabel: t("approvalRule.formMethods"),
           class: "w-full",
           "onUpdate:modelValue": (next: string[]) => {
             draft.methods = next;

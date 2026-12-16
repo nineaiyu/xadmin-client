@@ -344,6 +344,7 @@ const moduleColumns = computed<ReadonlyColumn[]>(() => [
           :rows="4"
           readonly
           data-testid="module-snippet"
+          :aria-label="t('systemModule.configSnippet')"
         />
         <div class="mt-2 text-xs text-(--el-text-color-secondary)">
           {{ t("systemModule.docsTip") }} {{ data?.docs }}

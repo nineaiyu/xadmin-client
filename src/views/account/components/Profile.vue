@@ -52,7 +52,7 @@ const {
       label-position="top"
     >
       <template #plus-field-avatar>
-        <el-avatar :size="80" :src="userinfoStore.avatar ?? avatar" />
+        <el-avatar :size="80" :src="userinfoStore.avatar ?? avatar" alt="" />
         <el-button
           v-if="auth.upload"
           class="ml-4!"

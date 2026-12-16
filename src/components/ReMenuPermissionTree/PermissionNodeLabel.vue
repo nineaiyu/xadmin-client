@@ -198,8 +198,10 @@ const showRootActions = computed(
   &__status {
     flex-shrink: 0;
 
+    /* 「未选」态不用 opacity 变淡：透明度会把文字与白底混色（实测 #96979a，
+       2.92:1），低于 WCAG AA；改取次级前景令牌表达同一「弱化」语义 */
     &.is-unchecked {
-      opacity: 0.65;
+      color: var(--el-text-color-secondary);
     }
   }
 

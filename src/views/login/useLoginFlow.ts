@@ -71,6 +71,9 @@ export function useLoginFlow(options: { onMfaBack?: () => void } = {}) {
                   getTopMenu(true)?.path ?? "/"
                 )
           )
+          // 导航被守卫中断（重定向 / 重复导航）时会 reject：登录本身已成功，
+          // 不再额外提示，也不能让它变成未处理拒绝
+          .catch(() => undefined)
           .finally(() => {
             disabled.value = false;
           });

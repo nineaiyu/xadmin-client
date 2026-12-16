@@ -43,6 +43,41 @@ const MODES = {
     env: { E2E_API_PORT: "18896" },
     files: ["e2e/a11y.e2e.ts"]
   },
+  "a11y:pages": {
+    // 全页面 a11y 巡检：逐个启用页面 axe 扫描（重置 E2E 库 + 仅 chromium）
+    kill: [18896, 18897, 8848],
+    env: { E2E_A11Y_ALL: "1", E2E_API_PORT: "18896" },
+    files: ["e2e/a11y-pages.e2e.ts"],
+    args: ["--project=chromium"]
+  },
+  "a11y:pages:dark": {
+    // 全页面暗色 a11y 巡检：同上，扫描前切 html.dark（仅 chromium）
+    kill: [18896, 18897, 8848],
+    env: { E2E_A11Y_ALL_DARK: "1", E2E_API_PORT: "18896" },
+    files: ["e2e/a11y-pages.e2e.ts"],
+    args: ["--project=chromium"]
+  },
+  "a11y:pages:interactive": {
+    // 全页面交互态 a11y 巡检：逐页打开首个「新建类」主操作弹层再扫描（仅 chromium）
+    kill: [18896, 18897, 8848],
+    env: { E2E_A11Y_INTERACTIVE: "1", E2E_API_PORT: "18896" },
+    files: ["e2e/a11y-pages.e2e.ts"],
+    args: ["--project=chromium"]
+  },
+  "a11y:deep": {
+    // 深层交互 a11y 巡检：设置页签逐页签 + 二次弹层（授权编辑器）+ 数据驱动控件（仅 chromium）
+    kill: [18896, 18897, 8848],
+    env: { E2E_A11Y_DEEP: "1", E2E_API_PORT: "18896" },
+    files: ["e2e/a11y-deep.e2e.ts"],
+    args: ["--project=chromium"]
+  },
+  "a11y:deep:dark": {
+    // 深层交互暗色 a11y 巡检：同上扫描面，逐面切 html.dark 并等根画布变暗后再扫（仅 chromium）
+    kill: [18896, 18897, 8848],
+    env: { E2E_A11Y_DEEP_DARK: "1", E2E_API_PORT: "18896" },
+    files: ["e2e/a11y-deep.e2e.ts"],
+    args: ["--project=chromium"]
+  },
   perf: {
     env: { E2E_PERF: "1", E2E_API_PORT: "18896" },
     files: ["e2e/perf.e2e.ts"],
@@ -58,6 +93,12 @@ const MODES = {
     kill: [18899],
     env: { E2E_CSP: "1", E2E_CSP_TLS: "1", E2E_API_PORT: "18896" },
     files: ["e2e/csp-page.e2e.ts"]
+  },
+  pages: {
+    kill: [18896, 18897, 8848],
+    env: { E2E_PAGE_SWEEP: "1", E2E_API_PORT: "18896" },
+    files: ["e2e/page-sweep.e2e.ts"],
+    args: ["--project=chromium"]
   },
   quarantine: { grep: "include", env: { E2E_API_PORT: "18896" } },
   parallel: { parallel: true }

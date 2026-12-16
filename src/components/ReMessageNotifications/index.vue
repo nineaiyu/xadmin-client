@@ -276,9 +276,25 @@ const receiverLabels = (row: DefaultRow) => {
             v-if="header.value !== 'site_msg'"
             v-model="row.receiveBackends[header.value]"
             :disabled="!auth.partialUpdate"
+            :aria-label="
+              t('messageNotifications.channelCheckbox', {
+                type: row.value,
+                channel: header.label
+              })
+            "
             @change="onCheckReceiveBackend(row)"
           />
-          <el-checkbox v-else :disabled="true" :model-value="true" />
+          <el-checkbox
+            v-else
+            :disabled="true"
+            :model-value="true"
+            :aria-label="
+              t('messageNotifications.channelCheckbox', {
+                type: row.value,
+                channel: header.label
+              })
+            "
+          />
         </span>
       </template>
     </el-table-column>

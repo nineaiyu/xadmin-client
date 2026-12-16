@@ -9,212 +9,41 @@ import ReStateContainer from "@/components/ReStateContainer";
  * - 恢复码：绑定确认成功时一次性展示；已绑定态可查剩余数量并重新生成（敏感操作）。
  * 排版对齐同页「个人信息」面板：上置标签的普通 el-form，控件与说明左缘同卡片内边距，
  * 操作按钮置于无标签的尾部 form-item。
+ * 状态与动作接线见 utils/useMfaPanel.ts（绑定流程 / 动态码开关 / 恢复码分别见其子 hook）。
  */
-import { isSuccess } from "@/api/types";
-import { computed, onMounted, ref } from "vue";
-import { useI18n } from "vue-i18n";
-import { message } from "@/utils/message";
-import { copyText } from "@/utils/clipboard";
-import { handleOperation } from "@/components/RePlusPage";
-import { ReQrcode } from "./ReQrcode";
-import {
-  otpCloseApi,
-  otpConfirmApi,
-  otpDisableApi,
-  otpOpenApi,
-  otpStartApi,
-  otpStatusApi,
-  otpTestApi,
-  recoveryCodesRegenerateApi,
-  recoveryCodesStatusApi,
-  type OtpStartResult,
-  type OtpStatus
-} from "@/api/mfa";
 import { dialogSize } from "@/components/ReDialog/size";
+import { useMfaPanel } from "../utils/useMfaPanel";
+import { ReQrcode } from "./ReQrcode";
 
 defineOptions({
   name: "EditUserMfa"
 });
 
-const { t } = useI18n();
-
-const statusLoading = ref(true);
-const status = ref<OtpStatus>({
-  enabled: false,
-  bound: false,
-  phone: "",
-  email: ""
-});
-/** 绑定流程中：非空显示二维码确认步骤 */
-const bindInfo = ref<OtpStartResult["data"] | null>(null);
-const bindLoading = ref(false);
-/** 已绑定状态下的动态码输入：校验自检（两种状态）与重新开启（关闭状态）共用 */
-const verifyCode = ref("");
-const openLoading = ref(false);
-const testLoading = ref(false);
-const code = ref("");
-/** 恢复码：剩余数量（null = 未加载）与一次性展示弹窗 */
-const recoveryRemaining = ref<number | null>(null);
-const recoveryCodes = ref<string[]>([]);
-const recoveryDialogVisible = ref(false);
-const regenerateLoading = ref(false);
-
-const recoveryRemainText = computed(() =>
-  recoveryRemaining.value === null ? "-" : String(recoveryRemaining.value)
-);
-
-const statusText = () => {
-  if (status.value.enabled) return t("mfa.otpEnabled");
-  return status.value.bound ? t("mfa.otpClosed") : t("mfa.otpDisabled");
-};
-
-const loadRecoveryRemaining = () => {
-  recoveryCodesStatusApi()
-    .then(res => {
-      if (isSuccess(res)) {
-        recoveryRemaining.value = res.data.remaining;
-      }
-    })
-    .catch(() => {});
-};
-
-const statusLoadFailed = ref(false);
-const loadStatus = () => {
-  statusLoading.value = true;
-  statusLoadFailed.value = false;
-  otpStatusApi()
-    .then(res => {
-      if (isSuccess(res)) {
-        status.value = res.data;
-        if (res.data.bound) loadRecoveryRemaining();
-      } else {
-        statusLoadFailed.value = true;
-      }
-    })
-    .catch(() => {
-      // 状态未知时不能落到「未绑定」：禁用绑定入口并给重试
-      statusLoadFailed.value = true;
-    })
-    .finally(() => (statusLoading.value = false));
-};
-
-const showRecoveryCodes = (codes: string[]) => {
-  recoveryCodes.value = codes;
-  recoveryDialogVisible.value = true;
-};
-
-const handleStartBind = () => {
-  bindLoading.value = true;
-  otpStartApi()
-    .then(res => {
-      if (isSuccess(res)) {
-        bindInfo.value = res.data;
-      } else {
-        message(res.detail, { type: "warning" });
-      }
-    })
-    .finally(() => (bindLoading.value = false));
-};
-
-const handleConfirmBind = () => {
-  if (!code.value) {
-    message(t("mfa.codeRequired"), { type: "warning" });
-    return;
-  }
-  bindLoading.value = true;
-  otpConfirmApi({ code: code.value })
-    .then(res => {
-      if (isSuccess(res)) {
-        message(res.detail || t("mfa.bindSuccess"), { type: "success" });
-        bindInfo.value = null;
-        code.value = "";
-        loadStatus();
-        if (res.data?.recovery_codes?.length) {
-          showRecoveryCodes(res.data.recovery_codes);
-        }
-      } else {
-        message(res.detail, { type: "warning" });
-      }
-    })
-    .finally(() => (bindLoading.value = false));
-};
-
-const handleClose = () => {
-  handleOperation({
-    t,
-    apiReq: otpCloseApi(),
-    success() {
-      loadStatus();
-    }
-  });
-};
-
-const handleOpen = () => {
-  if (!verifyCode.value) {
-    message(t("mfa.codeRequired"), { type: "warning" });
-    return;
-  }
-  openLoading.value = true;
-  otpOpenApi({ code: verifyCode.value })
-    .then(res => {
-      if (isSuccess(res)) {
-        message(res.detail || t("mfa.otpEnabled"), { type: "success" });
-        verifyCode.value = "";
-        loadStatus();
-      } else {
-        message(res.detail, { type: "warning" });
-      }
-    })
-    .finally(() => (openLoading.value = false));
-};
-
-const handleTest = () => {
-  if (!verifyCode.value) {
-    message(t("mfa.codeRequired"), { type: "warning" });
-    return;
-  }
-  testLoading.value = true;
-  otpTestApi({ code: verifyCode.value })
-    .then(res => {
-      if (isSuccess(res)) {
-        message(res.detail || t("mfa.testSuccess"), { type: "success" });
-      } else {
-        message(res.detail, { type: "warning" });
-      }
-    })
-    .finally(() => (testLoading.value = false));
-};
-
-const handleDisable = () => {
-  handleOperation({
-    t,
-    apiReq: otpDisableApi(),
-    success() {
-      loadStatus();
-    }
-  });
-};
-
-const handleRegenerate = () => {
-  regenerateLoading.value = true;
-  handleOperation({
-    t,
-    apiReq: recoveryCodesRegenerateApi(),
-    success: res => {
-      loadRecoveryRemaining();
-      if (res?.data?.recovery_codes?.length) {
-        showRecoveryCodes(res.data.recovery_codes);
-      }
-    },
-    requestEnd() {
-      regenerateLoading.value = false;
-    }
-  });
-};
-
-const handleCopyCodes = () => copyText(recoveryCodes.value.join("\n"));
-
-onMounted(loadStatus);
+const {
+  statusLoading,
+  statusLoadFailed,
+  status,
+  statusText,
+  loadStatus,
+  handleClose,
+  handleDisable,
+  bindInfo,
+  bindLoading,
+  code,
+  handleStartBind,
+  handleConfirmBind,
+  verifyCode,
+  openLoading,
+  testLoading,
+  handleOpen,
+  handleTest,
+  recoveryCodes,
+  recoveryDialogVisible,
+  regenerateLoading,
+  recoveryRemainText,
+  handleRegenerate,
+  handleCopyCodes
+} = useMfaPanel();
 </script>
 
 <template>

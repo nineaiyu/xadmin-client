@@ -1,32 +1,19 @@
 <script lang="ts" setup>
-import { computed, onMounted, ref, watch } from "vue";
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import ReEmpty from "@/components/ReEmpty";
 import { hasAuth } from "@/router/utils";
-import { useDesignerGuard } from "@/hooks/useDesignerGuard";
-import type { DashboardCard } from "@/api/dataset/datasets";
-import {
-  REALTIME_REFRESH_SECONDS,
-  useDashboardAutoRefresh
-} from "./utils/useDashboardAutoRefresh";
-import {
-  applyDashboardFrame,
-  useDashboardChannel
-} from "./utils/useDashboardChannel";
-import { useCardImageExport } from "./utils/useCardImageExport";
-import { useDashboardSnapshot } from "./utils/useDashboardSnapshot";
-import { useCardDialog } from "./utils/useCardDialog";
-import { useDashboardDialogs } from "./utils/useDashboardDialogs";
-import { useDashboardDelete } from "./utils/useDashboardDelete";
-import { useDashboardEditing } from "./utils/useDashboardEditing";
-import { useDashboardView } from "./utils/useDashboardView";
-import { useCardDrill } from "./utils/useCardDrill";
-import { useDashboardLinkage } from "./utils/useDashboardLinkage";
+import { cardRenderHeight } from "@/utils/cardHeight";
 import { cardColSpan, cardColSpanNarrow } from "./utils/span";
 import { DASHBOARD_MAX_CARDS } from "./utils/cardLimits";
-import { cardRenderHeight } from "@/utils/cardHeight";
-import { syncSelectInputsA11y } from "@/utils/tableA11y";
+import { useDashboardView } from "./utils/useDashboardView";
+import { useDashboardBoot } from "./utils/useDashboardBoot";
+import { useDashboardEditSession } from "./utils/useDashboardEditSession";
+import { useDashboardLive } from "./utils/useDashboardLive";
+import { useCardImageExport } from "./utils/useCardImageExport";
+import { useDashboardCardActions } from "./utils/useDashboardCardActions";
+import { useDashboardToolbarActions } from "./utils/useDashboardToolbarActions";
 // 门控包装：内部等 echarts 就绪后再挂载 ChartCard（useECharts 初始化时同步读 $echarts）
 import { ChartCardAsync as ChartCard } from "./components/ChartCardAsync";
 import CardDrillDrawer from "./components/CardDrillDrawer.vue";
@@ -46,182 +33,40 @@ const canDestroy = hasAuth("destroy:DataDashboard");
 /** 展板路由（meta.kiosk）：隐藏全部编辑/选择工具栏，只读自动刷新 */
 const kiosk = computed(() => route.meta?.kiosk === true);
 
-// ---- 展示态（清单/选中/分享/数据集目录/刷新信号）与编辑态（草稿/拖拽/保存）各归 composable ----
+// ---- 展示态（清单/选中/分享/数据集目录/刷新信号）：切盘收口由编辑态注册 ----
 const view = useDashboardView({ t, route, router });
-const {
-  current,
-  dashboards,
-  datasetName,
-  datasets,
-  loadDashboards,
-  loadDatasets,
-  loading,
-  loadFailed,
-  loadError,
-  refreshCards,
-  refreshKey,
-  refreshSilent,
-  selectDashboard,
-  setSwitchGuard,
-  shareDashboard
-} = view;
+const { current, dashboards, datasetName } = view;
+const { loadDashboards, loadDatasets, loading } = view;
+const { loadFailed, loadError, refreshKey, refreshSilent } = view;
+const { refreshCards, selectDashboard, shareDashboard } = view;
 
-const {
-  dirty,
-  editing,
-  layout,
-  moveCard,
-  removeCard,
-  rowRef,
-  saveLayout,
-  saving,
-  stopEditing,
-  toggleEdit,
-  updateDraft
-} = useDashboardEditing({ t, current, dashboards });
-/** 卡片数量上限（与后端 DASHBOARD_MAX_CARDS 同口径）：达到后禁用「添加卡片」 */
-const cardLimitReached = computed(
-  () => layout.value.length >= DASHBOARD_MAX_CARDS
-);
-const { confirmLeave } = useDesignerGuard({
-  dirty,
-  namespace: "dashboard",
-  // 编辑态是页面内联态：路由离开/刷新同样需要守卫（dialog 模式只做弹窗合并）
-  mode: "page"
-});
-/** 切换仪表盘前先收口编辑态：草稿有改动时确认，取消则保持当前盘 */
-setSwitchGuard(async () => {
-  if (dirty.value && !(await confirmLeave())) return false;
-  stopEditing();
-});
-
-/** 编辑 / 退出编辑：退出路径复用同一 dirty 守卫（取消不再静默丢草稿） */
-const onToggleEdit = async () => {
-  if (editing.value && dirty.value && !(await confirmLeave())) return;
-  toggleEdit();
-};
-
-/* ---------------- 自动刷新（挂屏轮看场景）：间隔选择 + 定时 bump refreshKey ---------------- */
-const dashboardDataFrameAt = ref(Date.now());
-const { seconds: autoRefreshSeconds } = useDashboardAutoRefresh({
-  kiosk,
-  requestedSeconds: route.query.refresh,
-  // 定时刷新是无人值守路径：静默重拉（不闪整卡骨架），与实时推送帧的观感一致
-  refresh: () => refreshCards({ silent: true }),
-  lastFrameAt: dashboardDataFrameAt
-});
+// ---- 编辑态（草稿布局/拖拽/保存）＋ 未保存离开守卫 ----
+const edit = useDashboardEditSession({ t, view });
+const { cardLimitReached, editing, layout, rowRef } = edit;
+const { moveCard, removeCard, saveLayout, saving, onToggleEdit } = edit;
 
 /** 卡片图片导出（composable：句柄收集 + 单卡导出，控制页面体积） */
 const { cardRefs, setCardRef, exportingCard, exportCardImage } =
   useCardImageExport(t);
 
-/* ---------------- 实时推送（ws/dashboard/<pk>）：自动刷新「实时」档的取数替代 ---------------- */
-useDashboardChannel({
-  // 编辑态预览不吃推送（草稿卡片与线上布局不同）；切盘由通道 watch 重连
-  enabled: computed(
-    () =>
-      autoRefreshSeconds.value === REALTIME_REFRESH_SECONDS && !editing.value
-  ),
-  dashboardPk: computed(() => current.value?.pk ?? null),
-  applyFrame: frame => applyDashboardFrame(frame, cardRefs.value),
-  dataFrameAt: dashboardDataFrameAt
-});
+/* ---- 自动刷新 / 实时推送 / 快照导出：共用「数据帧到达时刻」的取数节奏 ---- */
+const live = useDashboardLive({ kiosk, route, view, edit, cardRefs });
+const { autoRefreshSeconds, exportingSnapshot } = live;
+const { exportDashboardSnapshot } = live;
 
-/** 快照导出：整盘卡片按页面布局合成单张 PNG（标题/时间戳/水印叠加） */
-const { exporting: exportingSnapshot, exportDashboardSnapshot } =
-  useDashboardSnapshot({
-    layout,
-    current,
-    cardRefs,
-    rowEl: () => (rowRef.value?.$el as HTMLElement | undefined) ?? null
-  });
+/* ---- 卡片下钻与联动：点维度值开抽屉 + 反向过滤同盘其他卡片 ---- */
+const cards = useDashboardCardActions({ view, edit });
+const { drillVisible, drillCard, drillFilter, openDrill } = cards;
+const { linkage, payloadFor, onCardPoint, onClearLinkage } = cards;
 
-// ---- 卡片弹窗（新建 / 编辑双模式）与图片导出：独立 composable（控制页面体积） ----
-const { openCardSettings, openCardDialog } = useCardDialog({
-  t,
-  datasets,
-  updateDraft
-});
+/* ---- 卡片弹窗（新建/编辑）与仪表盘新建/设置/删除/数据集跳转 ---- */
+const actions = useDashboardToolbarActions({ t, router, view, edit });
+const { openCardSettings, openCardDialog, canManageDatasets } = actions;
+const { openCreateDashboard, openDashboardSettings, removeDashboard } = actions;
+const { goDatasetPage } = actions;
 
-// ---- 新建 / 设置仪表盘弹窗：独立 composable（控制页面体积） ----
-const { openCreateDashboard, openDashboardSettings } = useDashboardDialogs({
-  t,
-  dashboards,
-  current,
-  reload: loadDashboards,
-  syncQuery: view.syncDashboardQuery
-});
-
-const { removeDashboard } = useDashboardDelete({
-  current,
-  reload: loadDashboards,
-  syncQuery: view.syncDashboardQuery
-});
-
-const canManageDatasets = computed(() => hasAuth("list:DataDataset"));
-const goDatasetPage = () => {
-  if (!canManageDatasets.value) return;
-  // 护栏：URL 命名空间 /analysis/dataset/index ≠ 组件目录
-  // views/dashboard/dataset/，靠 menu.json 种子（DataDataset）的显式映射存活，
-  // 线上库菜单行已按该 path 落库。口径结论：保留映射，勿"顺手修齐"（改 URL 或
-  // 移目录都会断链）；详见 xadmin-server/docs/guide/menu-maintenance.md
-  router.push("/analysis/dataset/index");
-};
-
-/* ---------------- 卡片下钻：图表点击 / 查看明细 → 数据集明细抽屉 ---------------- */
-const { drillVisible, drillCard, openDrill, drillFilter } = useCardDrill();
-
-/* ---------------- 卡片联动：点击维度值反向过滤同盘其他卡片（来源卡除外） ---------------- */
-const {
-  linkage,
-  applyFromPoint,
-  clear: clearLinkage,
-  payloadFor
-} = useDashboardLinkage({
-  datasets
-});
-
-/** 卡片点击：下钻抽屉 + 同步联动（带维度原值时）；联动变化即整盘刷新 */
-const onCardPoint = (
-  card: DashboardCard,
-  point: { name: string; raw?: unknown } | null
-) => {
-  openDrill(card, point);
-  if (applyFromPoint(card, point)) refreshCards();
-};
-
-/** 清除联动并复位到全量视图（chip 关闭按钮） */
-const onClearLinkage = () => {
-  clearLinkage();
-  refreshCards();
-};
-
-// 编辑态预览不受浏览态过滤影响；切换仪表盘联动复位（卡片属于另一份布局）
-watch(editing, value => {
-  if (!value || !linkage.value) return;
-  // 清联动必须同时重拉：卡片不监听 linkageFilter，只清不刷会留下「联动提示条已消失、
-  // 数据仍是过滤结果」的错位现场（编辑预览与实际布局对不上）
-  clearLinkage();
-  refreshCards();
-});
-watch(
-  () => current.value?.pk,
-  () => clearLinkage()
-);
-
-onMounted(async () => {
-  await Promise.all([loadDashboards(), loadDatasets()]);
-  // 自动刷新下拉的可访问名（EP el-select 无 props 入口，渲染后补名；
-  // 与分页器下拉同一收口手法）
-  syncSelectInputsA11y(
-    document.querySelector('[data-testid="dashboard-picker"]'),
-    t("dashboard.pickDashboard")
-  );
-  syncSelectInputsA11y(
-    document.querySelector('[data-testid="dashboard-auto-refresh"]'),
-    t("dashboard.autoRefresh")
-  );
-});
+/* ---- 首屏：并行拉清单与数据集目录 + 两个下拉的可访问名 ---- */
+useDashboardBoot({ t, loadDashboards, loadDatasets });
 </script>
 
 <template>

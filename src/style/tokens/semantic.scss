@@ -15,10 +15,14 @@
   --bg-card: 0 0% 100%; /* #ffffff */
   --bg-elevated: 0 0% 100%; /* #ffffff（弹层/浮层） */
 
-  /* ================ 前景（文本 / 图标） ================ */
+  /* ================ 前景（文本 / 图标） ================
+     次要文字（--fg-subtle）取 #676b72 而不是 EP 缺省的 #909399：缺省档当文字只
+     3.07:1（白底）/ 2.86:1（--fill-muted #f5f7fa）/ 2.67:1（主色浅 tint #e6f0fc），
+     达不到 WCAG AA 的 4.5:1；#676b72 在同样底色上为 5.35 / 4.99 / 4.65（仍属
+     「次级」层级，与 --fg-muted #606266 保持可分辨的一档差）。 */
   --fg: 220 3% 19.4%; /* #303133 */
   --fg-muted: 220 3% 38.8%; /* #606266 */
-  --fg-subtle: 220 4.2% 58.2%; /* #909399 */
+  --fg-subtle: 218 5% 42.5%; /* #676b72 */
   --fg-placeholder: 222 6.1% 67.8%; /* #a8abb2 */
   --fg-disabled: 220 10.5% 77.6%; /* #c0c4cc */
 
@@ -44,9 +48,23 @@
   /* ================ 强调 ================ */
   --ring: var(--primary); /* 键盘焦点环：跟随主色 */
 
-  /* 主色作为「文字色」的语义槽：亮色下即主色；暗色下提亮（见 html.dark），
-     避免 #006BE6 深色表面文字对比度 ~2.9:1（链接 / 文字按钮 / 选中页签） */
-  --primary-text: hsl(var(--primary));
+  /* 主色作为「文字色」的语义槽：亮色取主色 dark-2 档（80% 本色 + 黑，与
+     ep-bridge 的色阶派生同口径）——本色 #006BE6 当文字时主色浅 tint #e6f0fc
+     上只有 4.29:1、白底 4.95:1（临界），dark-2 档同底色为 6.03 / 6.95:1；
+     暗色下提亮（见 html.dark），避免深色表面 ~3:1（链接 / 文字按钮 / 选中页签） */
+  --primary-text: color-mix(in srgb, hsl(var(--primary)) 80%, black);
+
+  /* ================ 语义文字档（正文可读档） ================
+     品牌语义色本身是「填充档」（浅 tint 底 / 图表 / 实心块共用），直接当文字
+     或拿它承白字都不达 AA：success #57d188 1.92、warning #efbd48 1.74、
+     danger #ff3860 3.50、info #909399 3.08（均对白底）。文字档在语义色上掺黑，
+     只用于「文字」——不改变 --success / --warning / --danger / --info 本身。
+     取值（白底 / 各自的 light-9 浅 tint）：success 5.71 / 5.33、warning 5.28 /
+     4.99、danger 8.89 / 7.78、info 6.31 / 5.62。 */
+  --success-text: color-mix(in srgb, hsl(var(--success)) 55%, black);
+  --warning-text: color-mix(in srgb, hsl(var(--warning)) 55%, black);
+  --danger-text: color-mix(in srgb, hsl(var(--danger)) 55%, black);
+  --info-text: color-mix(in srgb, hsl(var(--info)) 65%, black);
   --overlay: 0 0% 0% / 50%; /* 遮罩（带透明度） */
 
   /* ================ 导航 ================ */
@@ -109,6 +127,13 @@ html.dark {
   /* 主色文字槽：与白混色提亮（跟随运行期自定义主色，color-mix 在目标浏览器均可用），
      保证链接 / 文字按钮 / 选中页签在深色表面上 ≥4.5:1 */
   --primary-text: color-mix(in srgb, hsl(var(--primary)) 55%, white);
+
+  /* 语义文字档：深表面上语义色本色已可读（success 8.6 / warning 9.6 / info 4.7），
+     只有 danger 本色 #ff3860 压在自己的浅 tint（#332129）上 4.31:1，需向白提亮一档 */
+  --success-text: hsl(var(--success));
+  --warning-text: hsl(var(--warning));
+  --danger-text: color-mix(in srgb, hsl(var(--danger)) 90%, white);
+  --info-text: hsl(var(--info));
 
   /* ================ 前景 ================
      主前景取中性 95%（--foreground）；次级/占位档继续沿用灰阶语义（两侧差异极小，

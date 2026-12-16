@@ -1,0 +1,90 @@
+.designer-header {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-3) var(--space-5);
+  background: var(--el-bg-color);
+  border-bottom: 1px solid var(--el-border-color-lighter);
+}
+
+.designer-title {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+}
+
+.designer-subtitle {
+  font-size: var(--el-font-size-base);
+  font-weight: var(--font-weight-normal);
+  color: var(--el-text-color-secondary);
+}
+
+.designer-body {
+  display: flex;
+  align-items: stretch;
+
+  /* 最低高度按布局 chrome 令牌推导（120px 魔数 → chrome + 内容留白）：
+     跟随「隐藏页签 / 隐藏顶栏 / 紧凑模式 / 模拟横幅」偏好自适应；
+     vh/dvh 双写兼顾移动端动态工具栏（全站惯例） */
+  min-height: calc(100vh - var(--layout-chrome-h) - var(--content-gap));
+  min-height: calc(100dvh - var(--layout-chrome-h) - var(--content-gap));
+}
+
+.designer-inspector {
+  flex: none;
+  width: 280px;
+  padding: var(--space-3);
+  overflow: auto;
+  background: var(--el-bg-color);
+  border-left: 1px solid var(--el-border-color-lighter);
+}
+
+.designer-inspector__hint {
+  font-size: var(--el-font-size-extra-small);
+  line-height: var(--line-height-relaxed);
+  color: var(--el-text-color-secondary);
+}
+
+.designer-canvas {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-4) var(--space-5) var(--space-8);
+  overflow: auto;
+  background: var(--el-fill-color-blank);
+}
+
+.designer-components {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+}
+
+.designer-component {
+  grid-column: span 6;
+  padding: var(--space-3);
+  background: var(--el-bg-color);
+  border: var(--card-border);
+  border-radius: var(--radius-lg);
+
+  &.is-wide {
+    grid-column: span 12;
+  }
+
+  &.is-selected {
+    border-color: var(--el-color-primary);
+    box-shadow: 0 0 0 1px var(--el-color-primary);
+  }
+}
+
+.designer-component__title {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-bottom: var(--space-2);
+  font-size: var(--el-font-size-small);
+  font-weight: var(--font-weight-semibold);
+}
+
+.designer-component__body {
+  height: 220px;
+}

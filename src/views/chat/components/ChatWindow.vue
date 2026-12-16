@@ -1,22 +1,8 @@
 <script lang="ts" setup>
-import { computed, h, nextTick, ref, watch } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { ElMessageBox } from "element-plus";
 import { hasAuth } from "@/router/utils";
-import {
-  addDialog,
-  closeDialog,
-  type DialogOptions
-} from "@/components/ReDialog";
-import { dialogSize } from "@/components/ReDialog/size";
 import { useRenderIcon } from "@/components/ReIcon/src/hooks";
-import { message } from "@/utils/message";
-import {
-  desktopNotifyEnabled,
-  disableDesktopNotify,
-  enableDesktopNotify,
-  isDesktopNotifySupported
-} from "@/utils/desktopNotify";
 import SendIcon from "~icons/ep/promotion";
 import AiIcon from "~icons/ep/cpu";
 import BellIcon from "~icons/ep/bell";
@@ -34,9 +20,11 @@ import MessageTimeDivider from "@/components/MessageTimeDivider";
 import AiStreamingBubble from "@/components/AiStreamingBubble";
 import { useListAppendAnimation } from "@/hooks/useListAppendAnimation";
 import { useChatMention } from "../hooks/useChatMention";
+import { useChatRoomHeader } from "../hooks/useChatRoomHeader";
+import { useChatHeaderActions } from "../hooks/useChatHeaderActions";
+import { useChatComposer } from "../hooks/useChatComposer";
 import MessageBubble from "./MessageBubble.vue";
 import ChatComposerToolbar from "./ChatComposerToolbar.vue";
-import ChatGroupMembersPanel from "./ChatGroupMembersPanel.vue";
 
 /**
  * 右栏：会话头部 + 消息区（时间分组 / 向上加载 / 新消息悬浮条 / AI 流式气泡）+ 输入区。
@@ -45,6 +33,9 @@ import ChatGroupMembersPanel from "./ChatGroupMembersPanel.vue";
  *
  * 输入区约定：Enter 发送、Shift+Enter 换行；`@` 触发在线成员联想；工具条支持表情包
  * 插入（光标处）；AI 会话支持 `/kb 问题` 走知识库问答；头部可开关桌面通知（全站生效）。
+ *
+ * 头部文案 / 头部动作 / 输入区行为分别收敛在 hooks/useChatRoomHeader.ts、
+ * hooks/useChatHeaderActions.ts、hooks/useChatComposer.ts（行数门禁抽出）。
  */
 
 const props = defineProps<{
@@ -101,144 +92,22 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const draft = ref("");
 const inputWrap = ref<HTMLElement | null>(null);
-const desktopOn = ref(desktopNotifyEnabled());
 
-const isAiRoom = computed(() => props.room?.room_type === "ai");
-const isPublicRoom = computed(() => props.room?.room_type === "public");
-const isGroupRoom = computed(() => props.room?.room_type === "group");
-/** 群成员列表是独立能力：无 members:ChatRoom 时不渲染入口（服务端同样 fail-closed） */
-const canViewMembers = computed(() => hasAuth("members:ChatRoom"));
-const canClearAi = computed(() => hasAuth("clear:ChatRoom"));
-const onlineCount = computed(
-  () => props.contacts.filter(item => item.online).length
-);
-
-const title = computed(() => {
-  if (!props.room) return t("chat.selectRoom");
-  if (isAiRoom.value) return t("chat.aiAssistant");
-  if (isPublicRoom.value) return t("chat.publicRoom");
-  if (isGroupRoom.value) return props.room.name || t("chat.groupMembers");
-  return (
-    props.room.peer?.nickname ||
-    props.room.peer?.username ||
-    t("chat.unknownUser")
-  );
-});
-
-const subtitle = computed(() => {
-  if (!props.room) return "";
-  if (isAiRoom.value) return props.aiHint || t("chat.aiRoomHint");
-  if (isPublicRoom.value)
-    return t("chat.onlineCount", { count: onlineCount.value });
-  if (isGroupRoom.value)
-    return t("chat.groupMemberCount", { count: props.room.member_count ?? 0 });
-  return props.room.peer?.online ? t("chat.online") : t("chat.offline");
-});
-
-const placeholder = computed(() => {
-  // aiHint 来自后端（含 /kb 与 /do 的完整提示），空时回落到本地的 /kb 提示
-  if (isAiRoom.value) {
-    return props.aiHint || t("chat.aiPlaceholder", { command: "/kb" });
-  }
-  return t("chat.inputPlaceholder");
-});
+/** 标题 / 副标题 / 输入占位与房间类型判定（口径见 hooks/useChatRoomHeader.ts） */
+const { isAiRoom, isGroupRoom, title, subtitle, placeholder } =
+  useChatRoomHeader({
+    room: computed(() => props.room),
+    contacts: computed(() => props.contacts),
+    aiHint: () => props.aiHint
+  });
 
 /** `@` 成员联想（候选口径与选中替换见 hooks/useChatMention.ts，行数门禁抽出） */
-const {
-  mentionCandidates,
-  mentionIndex,
-  insertMention,
-  moveMention,
-  chooseMention,
-  dismissMentions
-} = useChatMention({
+const mention = useChatMention({
   draft,
   room: computed(() => props.room),
   contacts: computed(() => props.contacts)
 });
-
-/** 表情包：在光标处插入（无选区时追加末尾），插入后恢复焦点与光标位置 */
-function insertEmoji(emoji: string) {
-  const textarea = inputWrap.value?.querySelector("textarea");
-  const start = textarea?.selectionStart ?? draft.value.length;
-  const end = textarea?.selectionEnd ?? start;
-  draft.value = draft.value.slice(0, start) + emoji + draft.value.slice(end);
-  nextTick(() => {
-    if (!textarea) return;
-    const position = start + emoji.length;
-    textarea.focus();
-    textarea.setSelectionRange(position, position);
-  });
-}
-
-/** AI 会话快捷命令：在光标处插入 `/kb ` / `/do ` 前缀（与表情同一插入口径） */
-function insertAiCommand(prefix: string) {
-  insertEmoji(`${prefix} `);
-}
-
-/** 附件入口按权限点收敛（上传走文件中心策略，服务端同样 fail-closed）；
- *  入口与隐藏选择器见 ChatComposerToolbar（行数门禁抽出） */
-const canUploadAttachment = computed(() => hasAuth("upload:ChatMessage"));
-
-/** 桌面通知开关（全站生效）：开启时按需申请权限，拒绝则保持关闭并提示 */
-async function toggleDesktopNotify() {
-  if (desktopOn.value) {
-    disableDesktopNotify();
-    desktopOn.value = false;
-    return;
-  }
-  if (!isDesktopNotifySupported()) {
-    message(t("chat.desktopNotifyUnsupported"), { type: "warning" });
-    return;
-  }
-  const enabled = await enableDesktopNotify();
-  desktopOn.value = enabled;
-  if (!enabled) {
-    message(t("chat.desktopNotifyDenied"), { type: "warning" });
-  }
-}
-
-/** AI 房间「新对话」：确认后由父级清空房间消息（多轮上下文隔离） */
-async function onNewAiConversation() {
-  try {
-    await ElMessageBox.confirm(
-      t("chat.aiClearConfirm"),
-      t("ai.newConversation"),
-      {
-        type: "warning",
-        confirmButtonText: t("ai.newConversation"),
-        cancelButtonText: t("buttons.cancel")
-      }
-    );
-    emit("newAiConversation");
-  } catch {
-    // 取消/关闭：保留历史
-  }
-}
-
-// ------------------------------------------------------------------ 群成员管理
-
-/** 打开群成员管理面板（弹层体系统一收敛：addDialog + 内容组件） */
-function openMembersDialog() {
-  const room = props.room;
-  if (!room || !canViewMembers.value) return;
-  const options: DialogOptions = {
-    title: t("chat.groupMembers"),
-    width: dialogSize("md"),
-    destroyOnClose: true,
-    hideFooter: true,
-    closeOnClickModal: false,
-    contentRenderer: () =>
-      h(ChatGroupMembersPanel, {
-        room,
-        onRoomChanged: (next: ChatRoomItem) => emit("roomChanged", next),
-        onLeft: (roomId: number) => emit("left", roomId),
-        // 面板底部自绘「关闭」按钮 emit close；弹窗体系统一由 closeDialog 收口
-        onClose: () => closeDialog(options, 0)
-      })
-  };
-  addDialog(options);
-}
+const { mentionCandidates, mentionIndex, insertMention } = mention;
 
 /** 流式气泡归属当前会话才渲染（切会话后残留的流不显示） */
 const activeStreaming = computed(() =>
@@ -247,61 +116,39 @@ const activeStreaming = computed(() =>
     : null
 );
 
+/** 输入区行为：光标处插入 / Enter 发送 / 切会话清空草稿（见 hooks/useChatComposer.ts） */
+const { insertEmoji, insertAiCommand, submit, onComposerKeydown } =
+  useChatComposer({
+    draft,
+    inputWrap,
+    roomId: () => props.room?.id,
+    isStreaming: computed(() => Boolean(activeStreaming.value)),
+    mention,
+    onSend: content => emit("send", content)
+  });
+
+/** 附件入口按权限点收敛（上传走文件中心策略，服务端同样 fail-closed）；
+ *  入口与隐藏选择器见 ChatComposerToolbar（行数门禁抽出） */
+const canUploadAttachment = computed(() => hasAuth("upload:ChatMessage"));
+
+/** 头部动作：群成员面板 / AI「新对话」/ 桌面通知（见 hooks/useChatHeaderActions.ts） */
+const {
+  canViewMembers,
+  canClearAi,
+  desktopOn,
+  toggleDesktopNotify,
+  onNewAiConversation,
+  openMembersDialog
+} = useChatHeaderActions({
+  room: () => props.room,
+  onNewAiConversation: () => emit("newAiConversation"),
+  onRoomChanged: next => emit("roomChanged", next),
+  onLeft: roomId => emit("left", roomId)
+});
+
 /** 新增消息的进入动画标记：仅「尾部追加」播一次（切会话整批替换 / 加载更早不播） */
 const { isFresh } = useListAppendAnimation(() =>
   props.groups.map(row => row.key)
-);
-
-function submit() {
-  // 流式回答期间禁用发送：否则草稿被清空后 sendAi 直接早退，消息会静默丢失
-  if (activeStreaming.value) return;
-  const content = draft.value.trim();
-  if (!content) return;
-  draft.value = "";
-  // 由父组件按当前会话类型路由到「普通发送」或「AI 提问」
-  emit("send", content);
-}
-
-/** 输入区键盘：@ 候选打开时上下键/Enter/Esc 由候选接管，否则 Enter 发送 */
-function onComposerKeydown(event: Event | KeyboardEvent) {
-  if (!(event instanceof KeyboardEvent)) return;
-  // 输入法组词确认（isComposing / 229）期间回车只用于选词，不发送
-  if (event.isComposing || event.keyCode === 229) return;
-  if (mentionCandidates.value.length) {
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault();
-      moveMention(event.key === "ArrowDown" ? 1 : -1);
-      return;
-    }
-    if (event.key === "Enter" && !event.shiftKey) {
-      event.preventDefault();
-      chooseMention();
-      return;
-    }
-    if (event.key === "Escape") {
-      event.preventDefault();
-      dismissMentions();
-      return;
-    }
-  }
-  if (event.key === "Enter" && !event.shiftKey) {
-    event.preventDefault();
-    submit();
-  }
-}
-
-// 切换会话时清空草稿（避免把 A 会话的内容发到 B 会话）。
-// 只按「有效会话」比较：会话列表刷新 / 加载态会使 room 短暂为 undefined，
-// 若把它当作一次切换，用户正在输入的内容会被清掉（发送按钮随即置灰）。
-let lastRoomId: string | number | undefined;
-watch(
-  () => props.room?.id,
-  id => {
-    if (id === undefined) return;
-    if (lastRoomId !== undefined && id !== lastRoomId) draft.value = "";
-    lastRoomId = id;
-  },
-  { immediate: true }
 );
 </script>
 

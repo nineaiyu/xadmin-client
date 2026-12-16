@@ -1,6 +1,14 @@
 <script lang="ts" setup>
 import ReEmpty from "@/components/ReEmpty";
-import { computed, nextTick, onMounted, ref, unref, watch } from "vue";
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  unref,
+  watch
+} from "vue";
 import type { Ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { match } from "pinyin-pro";
@@ -22,6 +30,7 @@ import { isSyntheticKey } from "./utils/treeKeys";
 import { useTreeExpansion } from "./utils/useTreeExpansion";
 import { useTreeSync } from "./utils/useTreeSync";
 import { useTreeSelectionMeta } from "./utils/useTreeSelectionMeta";
+import { syncTreeCheckboxA11y } from "./utils/treeCheckboxA11y";
 import type { TreeInstance } from "element-plus";
 
 defineOptions({ name: "MenuPermissionTree" });
@@ -45,6 +54,10 @@ const emit = defineEmits<{
 const { locale, t } = useI18n();
 
 const treeRef = ref<TreeInstance>();
+
+/** 授权树容器：节点勾选框可访问名在渲染后按该容器同步 */
+const treeWrapRef = ref<HTMLElement>();
+let checkboxA11yObserver: MutationObserver | null = null;
 
 const keyword = ref("");
 /** 父子联动：勾选父级自动勾选子级，取消后按剩余子级回算父级 */
@@ -208,6 +221,18 @@ watch(treeData, () => {
 onMounted(() => {
   // 数据早于挂载到达（同步 props）时 watch 不会触发
   applyPending();
+  // 节点勾选框由 el-tree 内部渲染（无 props 入口）：节点增删（数据到达 / 展开折叠）
+  // 后补可访问名，只加属性不改交互（幂等，见 utils/treeCheckboxA11y）
+  const wrap = treeWrapRef.value;
+  if (!wrap) return;
+  syncTreeCheckboxA11y(wrap);
+  checkboxA11yObserver = new MutationObserver(() => syncTreeCheckboxA11y(wrap));
+  checkboxA11yObserver.observe(wrap, { childList: true, subtree: true });
+});
+
+onBeforeUnmount(() => {
+  checkboxA11yObserver?.disconnect();
+  checkboxA11yObserver = null;
 });
 
 defineExpose({ setCheckedKeys });
@@ -228,7 +253,11 @@ defineExpose({ setCheckedKeys });
       @reset="reset()"
     />
 
-    <div v-loading="loading" class="menu-permission__tree-wrap">
+    <div
+      ref="treeWrapRef"
+      v-loading="loading"
+      class="menu-permission__tree-wrap"
+    >
       <el-tree
         v-if="treeData.length"
         ref="treeRef"

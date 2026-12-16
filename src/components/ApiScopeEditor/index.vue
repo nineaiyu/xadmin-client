@@ -130,6 +130,7 @@ defineExpose({ merge });
       :max-collapse-tags="4"
       class="w-full!"
       data-testid="api-scope-select"
+      :aria-label="t('apiScope.selectLabel')"
       :placeholder="t('apiScope.selectPlaceholder')"
       :no-data-text="t('apiScope.noOptions')"
     >

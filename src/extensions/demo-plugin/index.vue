@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { RePlusPage } from "@/sdk/plugin";
+
 import { usePluginNote } from "./utils/hook";
 
 // 组件名即路由匹配键（菜单种子的 name / 权限点后缀都按它对齐），改名即断路由

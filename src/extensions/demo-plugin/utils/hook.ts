@@ -1,4 +1,4 @@
-import { defineListPage } from "@/components/RePlusPage";
+import { defineListPage } from "@/sdk/plugin";
 import { pluginNoteApi } from "./api";
 
 /**

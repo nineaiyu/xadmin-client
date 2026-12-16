@@ -21,7 +21,11 @@ export function useDatasetButtons({
       row: DatasetItem,
       loading?: { value: boolean }
     ) => void | Promise<void>;
-    openDialog: (row: DatasetItem | null) => void;
+    /** 编辑先按 pk 取详情（列表行不含 filters / ordering）；可选注入按钮 loading */
+    openDialog: (
+      row: DatasetItem | null,
+      loading?: { value: boolean }
+    ) => void | Promise<void>;
   };
 }) {
   const operationButtonsProps = shallowRef<OperationProps>({
@@ -42,7 +46,9 @@ export function useDatasetButtons({
         text: t("dataDataset.edit"),
         code: "edit",
         props: { type: "primary", link: true },
-        onClick: ({ row }) => actions.openDialog(row as DatasetItem),
+        // 按钮级 loading：详情取数期间自旋，避免"点击无反馈"
+        onClick: ({ row, loading }) =>
+          actions.openDialog(row as DatasetItem, loading),
         // 非创建者行不显示编辑（保存会被后端守卫拒绝）
         index: 20,
         show: row => flags.canEdit && row?.is_owner !== false

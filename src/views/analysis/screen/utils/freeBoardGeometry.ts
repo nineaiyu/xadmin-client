@@ -1,6 +1,10 @@
 import type { Box } from "@/components/ReResize";
 import type { ScreenLayoutPane } from "@/api/dataset/analysis";
-import { selectionBounds, type FreeRect } from "./freeSelect";
+import {
+  clampDeltaToDesign,
+  selectionBounds,
+  type FreeRect
+} from "./freeSelect";
 import type { FreeDesign } from "./freeLayout";
 
 /** 指针坐标 → 画布内数据坐标（先减画布矩形起点、再除以缩放因子） */
@@ -34,23 +38,18 @@ export function groupSnapshot(
   };
 }
 
-/** 整组夹取：任何一个成员都不得越出画幅（越界即整组停住） */
+/**
+ * 整组夹取（调用方已持有起手快照的包围盒）：夹取实现在
+ * `freeSelect.clampDeltaToDesign`，此处只保留「按 bounds 调用」的导出面
+ * （手势层在 `freeBoardSnap` 中以起手快照的 bounds 调用）。
+ */
 export function clampGroupDelta(
   bounds: FreeRect,
   design: FreeDesign,
   dx: number,
   dy: number
-) {
-  return {
-    dx: Math.min(
-      Math.max(dx, -bounds.x),
-      design.design_w - (bounds.x + bounds.w)
-    ),
-    dy: Math.min(
-      Math.max(dy, -bounds.y),
-      design.design_h - (bounds.y + bounds.h)
-    )
-  };
+): { dx: number; dy: number } {
+  return clampDeltaToDesign(bounds, design, dx, dy);
 }
 
 /** 按位移平移整组盒模型（保持组内相对位置） */

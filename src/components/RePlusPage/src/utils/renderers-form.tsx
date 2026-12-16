@@ -152,6 +152,7 @@ export const builtinFormRenderers: PlusColumnRegistry = {
     if (childChoices?.length) {
       item["fieldProps"]!["multiple"] = true;
       item["fieldProps"]!["filterable"] = true;
+      withFieldA11yLabel(item, column);
       item["options"] = computed(() =>
         formatAddOrEditOptions(childChoices ?? [], false)
       );
@@ -268,10 +269,29 @@ function decimalFormRenderer(item: PageColumn, ctx: PlusColumnContext) {
   }
 }
 
+/**
+ * 给下拉类字段补可访问名。
+ *
+ * plus-pro-components 的 el-form-item 标签只按 `for`/`id` 关联到自身带 id 的输入控件；
+ * filterable 的 `el-select` 内层 combobox（`input.el-select__input`）拿不到该关联，
+ * axe 报 `label`（critical）。这里用元数据 label（界面上同名字段）作 `aria-label`，
+ * 只加无障碍属性、不改视觉。
+ */
+function withFieldA11yLabel(
+  item: PageColumn,
+  column: PlusColumnContext["column"]
+) {
+  const label = column?.label;
+  if (typeof label === "string" && label.trim()) {
+    item["fieldProps"]!["aria-label"] = label;
+  }
+}
+
 /** choice / multiple choice 共用 */
 function choiceFormRenderer(item: PageColumn, { column }: PlusColumnContext) {
   item["valueType"] = "select";
   item["fieldProps"]!["filterable"] = true;
+  withFieldA11yLabel(item, column);
   item["options"] = computed(() =>
     formatAddOrEditOptions(column?.choices ?? [], false)
   );
@@ -287,6 +307,7 @@ function labeledChoiceFormRenderer(
 ) {
   item["valueType"] = "select";
   item["fieldProps"]!["filterable"] = true;
+  withFieldA11yLabel(item, column);
   item["options"] = computed(() =>
     formatAddOrEditOptions(column?.choices ?? [], true)
   );

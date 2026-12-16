@@ -1,11 +1,11 @@
 <script lang="ts" setup>
-import type { Component } from "vue";
 import { useI18n } from "vue-i18n";
 import { ElMessageBox } from "element-plus";
 import { useRenderIcon } from "@/components/ReIcon/src/hooks";
 import ReEmpty from "@/components/ReEmpty";
 import ReScrollbar from "@/components/ReScrollbar";
 import type { AiConsoleFeature, AiConversationItem } from "@/api/ai/ai";
+import type { AiFeatureEntry } from "../types";
 
 /**
  * 左栏：功能入口（文档问答 / 数据查询 / 指令执行）+ 当前入口的最近会话。
@@ -14,12 +14,6 @@ import type { AiConsoleFeature, AiConversationItem } from "@/api/ai/ai";
  * 可见性由页面按权限点组装（entries），会话切换/重命名/删除由页面执行并
  * 回传结果（本组件只收集意图与做确认交互）。
  */
-export type AiFeatureEntry = {
-  key: AiConsoleFeature;
-  title: string;
-  description: string;
-  icon: Component;
-};
 
 defineProps<{
   entries: AiFeatureEntry[];

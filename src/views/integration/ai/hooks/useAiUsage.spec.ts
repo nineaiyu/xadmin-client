@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp, defineComponent, h } from "vue";
+import { createApp, defineComponent, h, KeepAlive, nextTick, ref } from "vue";
 import { useAiUsage } from "./useAiUsage";
 
 const { usageMock } = vi.hoisted(() => ({ usageMock: vi.fn() }));
@@ -20,6 +20,44 @@ function mountHook(days?: number) {
   const app = createApp(Comp);
   app.mount(document.createElement("div"));
   return { api: api!, unmount: () => app.unmount() };
+}
+
+/**
+ * 挂进 KeepAlive 的宿主（与页面真实场景同构）：首挂载会连续触发
+ * mounted 与 activated，`show` 切换模拟离开 / 返回页面。
+ */
+function mountKeepAliveHook() {
+  const show = ref(true);
+  const host = document.createElement("div");
+  const Probe = defineComponent({
+    name: "UsageProbe",
+    setup() {
+      useAiUsage();
+      return () => h("div");
+    }
+  });
+  const Root = defineComponent({
+    name: "UsageKeepAliveHost",
+    setup() {
+      return () =>
+        h(KeepAlive, null, {
+          default: () => (show.value ? h(Probe) : null)
+        });
+    }
+  });
+  const app = createApp(Root);
+  app.mount(host);
+  return {
+    unmount: () => app.unmount(),
+    async deactivate() {
+      show.value = false;
+      await nextTick();
+    },
+    async activate() {
+      show.value = true;
+      await nextTick();
+    }
+  };
 }
 
 const summary = {
@@ -62,6 +100,19 @@ describe("useAiUsage", () => {
     expect(usageMock).toHaveBeenCalledWith(7);
     expect(api.usage.value?.total_calls).toBe(12);
     expect(api.failed.value).toBe(false);
+  });
+
+  it("keep-alive 首挂载只打一次聚合接口", async () => {
+    const live = mountKeepAliveHook();
+    await flush();
+    expect(usageMock).toHaveBeenCalledTimes(1);
+
+    // 离开再返回：latest 用量仍要重拉，守卫不能把二次进入也吞掉
+    await live.deactivate();
+    await live.activate();
+    await flush();
+    expect(usageMock).toHaveBeenCalledTimes(2);
+    live.unmount();
   });
 
   it("首次请求失败：失败标记置位且无数据（供面板区分「加载失败」与「无用量」）", async () => {

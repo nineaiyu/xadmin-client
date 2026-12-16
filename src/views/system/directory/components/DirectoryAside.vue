@@ -324,13 +324,14 @@ function postTitle(item: DirectoryPostOption) {
   border: none;
   border-radius: var(--radius-sm);
 
+  /* 主色本色当文字在主色浅底 / 深色底上不足 4.5:1，取文字档（令牌层已按明暗分档） */
   &:hover {
-    color: var(--el-color-primary);
+    color: var(--primary-text);
     background: var(--el-fill-color-light);
   }
 
   &.is-active {
-    color: var(--el-color-primary);
+    color: var(--primary-text);
     background: var(--el-color-primary-light-9);
   }
 }

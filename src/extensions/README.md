@@ -1,5 +1,9 @@
 # src/extensions/ —— 二开页面扩展区
 
+> 插件页面优先从 `@/sdk/plugin` 导入稳定面（`RePlusPage` / `DataTable` /
+> `ReStateContainer` / `addDialog` / `addDrawer` / `BaseApi` / `usePageAuth` /
+> `useDict` 等字典读取 / 契约类型），不要直接依赖组件与接口层的内部实现路径。
+>
 > 二开（含插件）的前端页面放这里，不污染 `src/views/`。
 > 路由是**菜单驱动**的：本目录已被动态路由 glob 覆盖
 > （`src/router/utils/async-routes.ts` 的 `import.meta.glob` 同时扫

@@ -402,7 +402,8 @@ export interface paths {
          *     按知识块路径与序号返回引用块全文（消息出处点击溯源）
          *
          *     出处载荷只携带 path/chunk_index（消息契约不变），点击时按需回查；
-         *     块已随文档删除/重建更新时返回可读提示。
+         *     可见域与检索同一口径（``_visible_documents``）：他人私有上传与已停用
+         *     文档不得按路径直读；块已随文档删除/重建更新时返回可读提示。
          */
         get: operations["api_ai_assistant_source_retrieve"];
         put?: never;
@@ -9050,7 +9051,8 @@ export interface paths {
          *     绑定的落库动作同样要求密码二次确认：仅持有会话不足以接管登录因子。
          *     绑定成功同时生成一批恢复码（``data.recovery_codes``，明文仅此一次展示）。
          *     候选密钥未入库（check_code 依赖入库密钥），此处直接 verify_code；
-         *     同码重放绑定确认会被「已绑定」前置拦截，无重放收益。
+         *     但同样占用「同码一次」：确认成功后该动态码不可再用于登录/重新开启，
+         *     验码失败自动释放占位，不影响重试（``test`` 端点保持豁免，见其说明）。
          */
         post: operations["api_mfa_otp_confirm_create"];
         delete?: never;
@@ -9726,6 +9728,10 @@ export interface paths {
          * @description 私信全部标记为已读
          *
          *     只处理当前筛选结果；公告族不持久化已读，不在此列。
+         *     作用域与列表可见域同一口径：本列表对管理员展示全部接收记录，若一律按
+         *     本人过滤，「全部已读」在管理页点了等于没点。因此超管作用于列表可见行，
+         *     其余用户仍只回写自己——权限码被授予普通角色时，行级数据范围不等于
+         *     「可代他人标记已读」的写授权。
          */
         patch: operations["api_notifications_user_read_messages_all_read_partial_update"];
         trace?: never;
@@ -16243,7 +16249,7 @@ export interface components {
              * 删除时间
              * Format: date-time
              */
-            deleted_at?: string | null;
+            readonly deleted_at: string | null;
             /**
              * 书籍单个附件
              * @description null
@@ -16579,14 +16585,15 @@ export interface components {
         };
         /** @description 风险策略生效快照（只读）：档位、阈值区间与当前启用规则。 */
         CaptchaRiskPolicy: {
-            /** Decision ranges */
+            /** 决策区间 */
             decisions: components["schemas"]["CaptchaRiskPolicyDecision"][];
             /** 启用 */
             enabled: boolean;
             /** 风险模式 */
             mode: string;
-            /** Active rules */
+            /** 生效规则 */
             rules: components["schemas"]["CaptchaRiskPolicyRule"][];
+            /** 阈值 */
             thresholds: {
                 [key: string]: number;
             };
@@ -16595,7 +16602,9 @@ export interface components {
         CaptchaRiskPolicyDecision: {
             /** 决策 */
             decision: string;
+            /** 最高分 */
             max_score: number;
+            /** 最低分 */
             min_score: number;
         };
         /** @description 生效规则行（只读）：code 对应固定信号判据，运营只能调分/开关/优先级。 */
@@ -16611,7 +16620,7 @@ export interface components {
         };
         /** @description 风险评分演练入参：命中规则清单（按当前规则加权）或直接给分。 */
         CaptchaRiskSimulateIn: {
-            /** Hit rule codes */
+            /** 命中规则编码 */
             hits?: string[];
             /** 风险分 */
             score?: number;
@@ -16620,6 +16629,7 @@ export interface components {
         CaptchaRiskSimulateOut: {
             /** 决策 */
             decision: string;
+            /** 原因 */
             reasons: string[];
             /** 分值 */
             score: number;
@@ -17389,6 +17399,78 @@ export interface components {
              *     }
              */
             visibility: {
+                label?: string;
+                value?: string;
+            };
+        };
+        /**
+         * @description 数据集列表轻量序列化器
+         *
+         *     ``filters`` / ``ordering`` 只服务编辑弹窗的定义回填（过滤条件数组与排序串），
+         *     列表页渲染与执行预览都不读它们：编辑弹窗改为按 ``retrieve`` 取详情回填，
+         *     详情 / 写入路径仍走 ``DatasetSerializer``（与大屏列表的拆分同口径）。
+         *
+         *     ``columns`` / ``config`` / ``row_limit`` / ``numeric_columns`` 保留在列表下发
+         *     ——执行预览的分组字段候选、看板卡片表单的折线日期判据与报表趋势模板都直读
+         *     列表行，裁掉会让这些页面回填不到时间字段；``report_count`` 是列表列本身。
+         */
+        DatasetList: {
+            /**
+             * 绑定模型
+             * @description 白名单模型的 label_lower，如 system.userinfo
+             */
+            readonly bound_model: string;
+            /**
+             * 数据列
+             * @description 白名单内的字段名列表
+             */
+            readonly columns: unknown;
+            /**
+             * 配置
+             * @description {"date_field": ...}，趋势聚合用时间字段
+             */
+            readonly config: unknown;
+            /**
+             * 创建时间
+             * Format: date-time
+             */
+            readonly created_time: string | null;
+            /** 描述 */
+            readonly description: string;
+            /**
+             * 字段权限模式
+             * @description strict = 未配置字段权限的角色看不到列；inherit = 不额外裁剪
+             */
+            readonly field_permission_mode: {
+                label?: string;
+                value?: string;
+            };
+            /** 名称 */
+            readonly name: string;
+            /** 数值列 */
+            readonly numeric_columns: unknown[];
+            /**
+             * 主键ID
+             * Format: uuid
+             */
+            readonly pk: string;
+            /** 报表数量 */
+            readonly report_count: number;
+            /**
+             * 行数上限
+             * @description 硬上限 5000
+             */
+            readonly row_limit: number;
+            /**
+             * 更新时间
+             * Format: date-time
+             */
+            readonly updated_time: string | null;
+            /**
+             * 可见性
+             * @description null
+             */
+            readonly visibility: {
                 label?: string;
                 value?: string;
             };
@@ -18863,6 +18945,7 @@ export interface components {
              */
             readonly updated_time: string | null;
         };
+        /** @description 收发人数 / 已读人数：整页一次聚合，非整页退回逐对象查询。 */
         NoticeMessage: {
             /**
              * 创建时间
@@ -19288,10 +19371,10 @@ export interface components {
             };
             detail?: string;
         };
-        PaginatedDatasetList: {
+        PaginatedDatasetListList: {
             code?: number;
             data?: {
-                results?: components["schemas"]["Dataset"][];
+                results?: components["schemas"]["DatasetList"][];
                 total?: number;
             };
             detail?: string;
@@ -19500,10 +19583,10 @@ export interface components {
             };
             detail?: string;
         };
-        PaginatedScreenList: {
+        PaginatedScreenListList: {
             code?: number;
             data?: {
-                results?: components["schemas"]["Screen"][];
+                results?: components["schemas"]["ScreenList"][];
                 total?: number;
             };
             detail?: string;
@@ -20374,7 +20457,7 @@ export interface components {
              * 删除时间
              * Format: date-time
              */
-            deleted_at?: string | null;
+            readonly deleted_at?: string | null;
             /**
              * 书籍单个附件
              * @description null
@@ -21637,6 +21720,7 @@ export interface components {
              */
             rank: number;
         };
+        /** @description 收发人数 / 已读人数：整页一次聚合，非整页退回逐对象查询。 */
         PatchedNoticeMessage: {
             /**
              * 创建时间
@@ -24213,6 +24297,70 @@ export interface components {
             index?: number;
         };
         /**
+         * @description 大屏列表轻量序列化器
+         *
+         *     列表页只渲染名称 / 形态 / 轮播清单 / 主题等列，``layout`` 与 ``free_layout``
+         *     是整屏窗格载荷（数十至上百窗格），随行回传是列表响应体的主开销，而列定义与
+         *     行内按钮都不读它：设计器与投屏页按 ``retrieve`` 单条取全量载荷（与动态表单
+         *     列表的拆分同口径）。
+         *
+         *     ``render_mode`` 由服务端按布局内部计算，仍在列表下发；``theme_color`` 保留
+         *     ——元数据编辑弹窗以整行回填表单，缺列会在保存时把既有主题色清空。
+         *     写路径与单条详情仍走 ``ScreenSerializer``，行为不变。
+         */
+        ScreenList: {
+            /**
+             * 仪表盘
+             * @description 仪表盘 pk 有序列表
+             */
+            readonly dashboards: unknown;
+            /**
+             * 执行间隔
+             * @description 每个仪表盘停留秒数
+             */
+            readonly interval: number;
+            /** 名称 */
+            readonly name: string;
+            /**
+             * 主键ID
+             * Format: uuid
+             */
+            readonly pk: string;
+            /**
+             * 刷新间隔
+             * @description 数据刷新秒数
+             */
+            readonly refresh: number;
+            /** 渲染模式 */
+            readonly render_mode: string;
+            /**
+             * 主题
+             * @description 投屏主题：深色 / 浅色 / 跟随站点
+             */
+            readonly theme: {
+                label?: string;
+                value?: string;
+            };
+            /**
+             * 主题色
+             * @description 大屏主题色（hex，如 #006be6）：空 = 跟随站点主色
+             */
+            readonly theme_color: string;
+            /**
+             * 更新时间
+             * Format: date-time
+             */
+            readonly updated_time: string | null;
+            /**
+             * 可见性
+             * @description null
+             */
+            readonly visibility: {
+                label?: string;
+                value?: string;
+            };
+        };
+        /**
          * @description 大屏模板（团队共享）：载荷与自由画布同形，复用同一份归一化与校验。
          *
          *     引用可见性口径与保存大屏一致（引用不可见即拒绝）——模板是「将来要落到大屏上的
@@ -26670,7 +26818,7 @@ export interface operations {
                 /** @description 分页结果集中的页码。 */
                 page?: number;
                 path?: string;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 /**
@@ -27216,7 +27364,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -27443,7 +27591,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -27768,7 +27916,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -28189,7 +28337,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -28531,7 +28679,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -28964,7 +29112,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -29961,7 +30109,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 priority?: number;
                 remark?: string;
                 /** @description 每页返回的结果数量。 */
@@ -30335,7 +30483,7 @@ export interface operations {
                 /** @description 分页结果集中的页码。 */
                 page?: number;
                 path?: string;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -30749,7 +30897,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 reason?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
@@ -31162,7 +31310,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -31393,7 +31541,7 @@ export interface operations {
                 path?: string;
                 /** @description 精确路径 */
                 path_exact?: string;
-                pk?: number;
+                pk?: string;
                 request_uuid?: string;
                 /** @description 响应码 */
                 response_code?: number;
@@ -31635,7 +31783,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -32164,7 +32312,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -33378,7 +33526,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -33401,7 +33549,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaginatedDatasetList"];
+                    "application/json": components["schemas"]["PaginatedDatasetListList"];
                 };
             };
         };
@@ -33804,7 +33952,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -34296,7 +34444,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -34695,7 +34843,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -34966,7 +35114,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -35695,7 +35843,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -36046,7 +36194,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -36069,7 +36217,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaginatedScreenList"];
+                    "application/json": components["schemas"]["PaginatedScreenListList"];
                 };
             };
         };
@@ -36506,7 +36654,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 price?: number;
                 publication_date?: string;
                 publisher?: string;
@@ -37149,7 +37297,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -37879,7 +38027,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /**
                  * @description * `password_expired` - 密码已过期
                  *     * `password_stale` - 长期未修改密码
@@ -38201,7 +38349,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -40020,7 +40168,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 posts?: string[];
                 /** @description 每页返回的结果数量。 */
                 size?: number;
@@ -40195,7 +40343,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -40912,7 +41060,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -41912,7 +42060,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -42539,7 +42687,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -43380,7 +43528,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -43504,7 +43652,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -43636,7 +43784,7 @@ export interface operations {
                 /** @description 分页结果集中的页码。 */
                 page?: number;
                 phone?: string;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -43769,7 +43917,7 @@ export interface operations {
                 /** @description 分页结果集中的页码。 */
                 page?: number;
                 phone?: string;
-                pk?: number;
+                pk?: string;
                 posts?: string[];
                 role?: string;
                 /** @description 每页返回的结果数量。 */
@@ -45731,7 +45879,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 publish?: boolean;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
@@ -46185,7 +46333,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -46749,7 +46897,7 @@ export interface operations {
                 owner_id?: number[];
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -48009,7 +48157,7 @@ export interface operations {
                  *     * `decision` - 风险决策
                  */
                 phase?: "challenge" | "consume" | "decision" | "verify";
-                pk?: number;
+                pk?: string;
                 scene?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
@@ -53817,7 +53965,7 @@ export interface operations {
                 /** @description 分页结果集中的页码。 */
                 page?: number;
                 path?: string;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -55648,7 +55796,7 @@ export interface operations {
                 /** @description 分页结果集中的页码。 */
                 page?: number;
                 page_key?: string;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -55901,7 +56049,7 @@ export interface operations {
                 /** @description 分页结果集中的页码。 */
                 page?: number;
                 path?: string;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -56025,7 +56173,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -56985,7 +57133,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -57263,7 +57411,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -57553,7 +57701,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -58715,7 +58863,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;
@@ -58903,7 +59051,7 @@ export interface operations {
                 ordering?: string;
                 /** @description 分页结果集中的页码。 */
                 page?: number;
-                pk?: number;
+                pk?: string;
                 /** @description 每页返回的结果数量。 */
                 size?: number;
                 spm?: unknown;

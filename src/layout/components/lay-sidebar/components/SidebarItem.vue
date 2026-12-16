@@ -8,6 +8,7 @@ import { useNav } from "@/layout/hooks/useNav";
 import { transformI18n } from "@/plugins/i18n";
 import { firstLeafPath } from "@/utils/menuActivate";
 import { groupMenuChildren, isMenuGroupNode } from "@/utils/menuGroups";
+import { applyMenuGroupA11y } from "./menuGroupA11y";
 import SidebarLinkItem from "./SidebarLinkItem.vue";
 import SidebarExtraIcon from "./SidebarExtraIcon.vue";
 import SidebarBadge from "./SidebarBadge.vue";
@@ -102,6 +103,19 @@ const groupedChildren = computed(() =>
 
 /** 分组虚拟节点：渲染 el-menu-item-group（仅展示层，不参与路由与激活推导） */
 const isGroup = computed(() => isMenuGroupNode(props.item));
+
+/**
+ * 分组容器的 ARIA 收口（见 ./menuGroupA11y）。
+ *
+ * EP 的分组结构（li + 标题 div + ul）直接挂在 `ul[role=menu]` 下会同时命中
+ * aria-required-children / aria-required-parent / list / listitem；这里只补 role 属性，
+ * 不改类名与结构（视觉与折叠行为零变化）。用指令而非模板 ref：指令拿到的就是分组根元素，
+ * 挂载与每次更新（展开 / 折叠 / 数据刷新）都会重新同步（幂等）。
+ */
+const vGroupA11y = {
+  mounted: (el: HTMLElement) => applyMenuGroupA11y(el),
+  updated: (el: HTMLElement) => applyMenuGroupA11y(el)
+};
 
 const expandCloseIcon = computed(() => {
   if (!getConfig()?.MenuArrowIconNoTransition) return "";
@@ -230,7 +244,7 @@ function handleSubMenuClick(event: MouseEvent) {
 </script>
 
 <template>
-  <el-menu-item-group v-if="isGroup" class="sidebar-menu-group">
+  <el-menu-item-group v-if="isGroup" v-group-a11y class="sidebar-menu-group">
     <!--
       叶子项的可访问语义由链接包装承担：EP 的 el-menu 根渲染 `ul[role=menubar]`，
       但其 li[role=menuitem] 被这里的 <a>（router-link / 外链）包裹后，

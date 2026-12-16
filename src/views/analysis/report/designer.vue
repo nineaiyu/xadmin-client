@@ -1,35 +1,14 @@
 <script lang="ts" setup>
-import ReEmpty from "@/components/ReEmpty";
-import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { useRouter } from "vue-router";
-import { useDesignerGuard } from "@/hooks/useDesignerGuard";
-import { useSaveShortcut } from "@/hooks/useSaveShortcut";
-import { hasAuth } from "@/router/utils";
-import { isSuccess } from "@/api/types";
-import type { DatasetItem } from "@/api/dataset/datasets";
-import {
-  listReportVersions,
-  type ReportDesign,
-  type ReportDesignComponent,
-  type ReportItem
-} from "@/api/dataset/analysis";
+import ReEmpty from "@/components/ReEmpty";
 import { VersionHistoryDialog } from "@/components/VersionHistoryDialog";
-import type { VersionHistoryRow } from "@/components/VersionHistoryDialog";
 import { ChartCardAsync as ChartCard } from "@/views/dashboard/components/ChartCardAsync";
 import ReportDesignSidebar from "./components/ReportDesignSidebar.vue";
 import ReportTablePreview from "./components/ReportTablePreview.vue";
 import ReportComponentForm from "./components/ReportComponentForm.vue";
-import {
-  REPORT_TABLE_LIMIT,
-  designColumns,
-  designTableLimit,
-  createComponentCardMemo
-} from "./utils/design";
-import { useDesignMutations } from "./utils/useDesignMutations";
-import { useReportBootstrap } from "./utils/useReportBootstrap";
-import { useReportPersistence } from "./utils/useReportPersistence";
-import { createReportVersionActions } from "./utils/reportVersions";
+import { useReportDesigner } from "./utils/useReportDesigner";
+import { useReportDesignerCards } from "./utils/useReportDesignerCards";
+import { useReportVersions } from "./utils/useReportVersions";
 
 defineOptions({ name: "DataReportDesigner" });
 
@@ -43,64 +22,32 @@ defineOptions({ name: "DataReportDesigner" });
  *   时间粒度 / 删除）。
  *
  * 图表组件复用一期 `ChartCard`（组件与看板卡片字段同源），故不重复实现渲染与取数。
- * 保存走 `partialUpdate({design})`，本地先 `normalizeDesign` 收敛，服务端再校验一次；
- * 空 design = 存量口径（全列明细单表），编辑器清空组件与列即回到该口径。
  * 「立即运行」按**已保存**的设计投递执行，有未保存改动时先提示保存。
  * 只读态（非创建者记录）：编辑面板隐藏、保存/运行禁用（写权威在后端，此处为 UX 守卫）。
+ *
+ * 分域实现：设计态状态与页面动作见 utils/useReportDesigner，明细表 / 组件卡句柄与
+ * 刷新见 utils/useReportDesignerCards，历史版本见 utils/useReportVersions；本文件只做接线。
  */
-const router = useRouter();
 const { t } = useI18n();
-const canRun = hasAuth("run:DataReport");
-const canEditDesign = hasAuth("partialUpdate:DataReport");
 
-const report = ref<ReportItem | null>(null);
-const dataset = ref<DatasetItem | null>(null);
-/** 数据集不可见/已删除：进入显式空态（报表绑定的数据集对当前用户无可见行） */
-const datasetMissing = ref(false);
-const design = ref<ReportDesign>({
-  columns: [],
-  table_limit: REPORT_TABLE_LIMIT.default,
-  components: []
-});
-const selectedId = ref("");
-const preview = ref(false);
-const saving = ref(false);
-const dirty = ref(false);
-const loading = ref(true);
-
-/** 只读态：非创建者记录后端会拒绝一切写入（含「立即运行」），前端进入即置只读，
- *  属 UX 层守卫——写权威始终在后端，详情接口未返回 is_owner 时按可编辑放行 */
-const readonly = computed(
-  () => !canEditDesign || report.value?.is_owner === false
-);
-
-/** 保存/运行禁用态的悬浮说明：数据集不可见优先于只读提示 */
-const disabledTitle = computed(() =>
-  datasetMissing.value
-    ? t("dataReport.datasetUnavailable")
-    : readonly.value
-      ? t("dataReport.readonlyHint")
-      : undefined
-);
-
-const tableRef = ref<InstanceType<typeof ReportTablePreview>>();
-const cardRefs = ref<Record<string, { loadData?: () => void } | null>>({});
-const setCardRef = (id: string) => (el: unknown) => {
-  const handle = el as { loadData?: () => void } | null;
-  if (handle) cardRefs.value[id] = handle;
-  else delete cardRefs.value[id];
-};
-
-const components = computed(() => design.value.components ?? []);
-const selected = computed(() =>
-  components.value.find(item => item.id === selectedId.value)
-);
-/** 明细列：空 = 全部列（勾选态按解析后的列展示） */
-const columns = computed(() => designColumns(design.value, dataset.value));
-const tableLimit = computed(() => designTableLimit(design.value));
-
-/* 设计变更（模板 / 明细列 / 行数上限 / 组件增删改排复）：独立 composable（控制页面体积） */
 const {
+  canRun,
+  report,
+  dataset,
+  datasetMissing,
+  design,
+  selectedId,
+  preview,
+  saving,
+  dirty,
+  loading,
+  readonly,
+  disabledTitle,
+  columns,
+  tableLimit,
+  selected,
+  back,
+  components,
   applyTemplate,
   onColumnsChange,
   onLimitChange,
@@ -108,48 +55,16 @@ const {
   updateComponent,
   removeComponent,
   moveComponentBy,
-  duplicateComponentById
-} = useDesignMutations({
-  design,
-  selectedId,
-  dataset,
-  markDirty: () => {
-    dirty.value = true;
-  },
-  t
-});
+  duplicateComponentById,
+  save,
+  running,
+  runNow
+} = useReportDesigner();
 
-const componentTitle = (component: ReportDesignComponent) =>
-  component.title ||
-  t(
-    `dataReport.component${component.type[0].toUpperCase()}${component.type.slice(1)}`
-  );
+const { tableRef, setCardRef, refreshData, componentTitle, componentCard } =
+  useReportDesignerCards({ dataset, components });
 
-const componentCard = createComponentCardMemo(
-  () => dataset.value?.pk ?? "",
-  componentTitle
-);
-
-/** 装载时序（进场校验 / 详情与数据集清单 / design 回填，见 utils/useReportBootstrap.ts） */
-useReportBootstrap({
-  t,
-  report,
-  dataset,
-  datasetMissing,
-  design,
-  loading
-});
-
-const refreshData = () => {
-  tableRef.value?.load?.();
-  // 只刷新当前设计里的组件：已删除组件的旧句柄不能继续发取数请求
-  components.value.forEach(component => {
-    cardRefs.value[component.id]?.loadData?.();
-  });
-};
-
-/** 保存 / 立即运行（校验与落库口径见 utils/useReportPersistence.ts，行数门禁抽出） */
-const { save, running, runNow } = useReportPersistence({
+const { versionsVisible, loadVersions, onRollback } = useReportVersions({
   t,
   report,
   dataset,
@@ -158,46 +73,8 @@ const { save, running, runNow } = useReportPersistence({
   dirty,
   readonly,
   datasetMissing,
-  columns,
-  components
+  refresh: refreshData
 });
-
-/* ---------------- 历史版本（保存即记一版，可回滚） ---------------- */
-const versionsVisible = ref(false);
-const { rollbackTo } = createReportVersionActions({
-  t,
-  report,
-  dataset,
-  design,
-  saving,
-  dirty,
-  readonly,
-  datasetMissing
-});
-
-async function loadVersions(): Promise<VersionHistoryRow[]> {
-  if (!report.value) return [];
-  const res = await listReportVersions(report.value.pk);
-  if (!isSuccess(res)) throw new Error(res.detail ?? "");
-  return (res.data ?? []) as VersionHistoryRow[];
-}
-
-async function onRollback(version: number) {
-  if (await rollbackTo(version)) {
-    versionsVisible.value = false;
-    refreshData();
-  }
-}
-
-/* ---------------- 未保存守卫 / 快捷键 ---------------- */
-useDesignerGuard({ dirty, namespace: "dataReport" });
-
-// Ctrl/Cmd+S 保存（与大屏设计器共用 composable；页面守卫在 save 内收敛）
-useSaveShortcut(() => void save());
-
-const back = () => {
-  router.push("/analysis/report/index");
-};
 </script>
 
 <template>
@@ -360,95 +237,4 @@ const back = () => {
   </div>
 </template>
 
-<style lang="scss" scoped>
-.designer-header {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  padding: var(--space-3) var(--space-5);
-  background: var(--el-bg-color);
-  border-bottom: 1px solid var(--el-border-color-lighter);
-}
-
-.designer-title {
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-semibold);
-}
-
-.designer-subtitle {
-  font-size: var(--el-font-size-base);
-  font-weight: var(--font-weight-normal);
-  color: var(--el-text-color-secondary);
-}
-
-.designer-body {
-  display: flex;
-  align-items: stretch;
-
-  /* 最低高度按布局 chrome 令牌推导（120px 魔数 → chrome + 内容留白）：
-     跟随「隐藏页签 / 隐藏顶栏 / 紧凑模式 / 模拟横幅」偏好自适应；
-     vh/dvh 双写兼顾移动端动态工具栏（全站惯例） */
-  min-height: calc(100vh - var(--layout-chrome-h) - var(--content-gap));
-  min-height: calc(100dvh - var(--layout-chrome-h) - var(--content-gap));
-}
-
-.designer-inspector {
-  flex: none;
-  width: 280px;
-  padding: var(--space-3);
-  overflow: auto;
-  background: var(--el-bg-color);
-  border-left: 1px solid var(--el-border-color-lighter);
-}
-
-.designer-inspector__hint {
-  font-size: var(--el-font-size-extra-small);
-  line-height: var(--line-height-relaxed);
-  color: var(--el-text-color-secondary);
-}
-
-.designer-canvas {
-  flex: 1;
-  min-width: 0;
-  padding: var(--space-4) var(--space-5) var(--space-8);
-  overflow: auto;
-  background: var(--el-fill-color-blank);
-}
-
-.designer-components {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--space-4);
-  margin-top: var(--space-5);
-}
-
-.designer-component {
-  grid-column: span 6;
-  padding: var(--space-3);
-  background: var(--el-bg-color);
-  border: var(--card-border);
-  border-radius: var(--radius-lg);
-
-  &.is-wide {
-    grid-column: span 12;
-  }
-
-  &.is-selected {
-    border-color: var(--el-color-primary);
-    box-shadow: 0 0 0 1px var(--el-color-primary);
-  }
-}
-
-.designer-component__title {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  margin-bottom: var(--space-2);
-  font-size: var(--el-font-size-small);
-  font-weight: var(--font-weight-semibold);
-}
-
-.designer-component__body {
-  height: 220px;
-}
-</style>
+<style lang="scss" scoped src="./designer.scss"></style>

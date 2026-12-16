@@ -204,6 +204,7 @@ defineExpose({ normalize });
           v-model="grant.model"
           class="grant-model"
           filterable
+          :aria-label="t('apiApp.grant.model')"
           :placeholder="t('apiApp.grant.model')"
           @change="onModelChange(grant)"
         >
@@ -220,6 +221,7 @@ defineExpose({ normalize });
           multiple
           collapse-tags
           collapse-tags-tooltip
+          :aria-label="t('apiApp.grant.actions')"
           :placeholder="t('apiApp.grant.actions')"
         >
           <el-option
@@ -231,6 +233,7 @@ defineExpose({ normalize });
         </el-select>
         <el-switch
           v-model="grant.is_active"
+          :aria-label="t('apiApp.grant.enabled')"
           :active-text="t('apiApp.grant.enabled')"
         />
         <el-button
@@ -250,6 +253,7 @@ defineExpose({ normalize });
           filterable
           collapse-tags
           collapse-tags-tooltip
+          :aria-label="t('apiApp.grant.fields')"
           :placeholder="t('apiApp.grant.fieldsPlaceholder')"
         >
           <el-option
@@ -278,6 +282,7 @@ defineExpose({ normalize });
             v-model="rule.field"
             class="rule-field"
             filterable
+            :aria-label="t('apiApp.grant.rowField')"
             :placeholder="t('apiApp.grant.rowField')"
           >
             <el-option
@@ -290,6 +295,7 @@ defineExpose({ normalize });
           <el-select
             v-model="rule.match"
             class="rule-match"
+            :aria-label="t('apiApp.grant.rowMatch')"
             :placeholder="t('apiApp.grant.rowMatch')"
           >
             <el-option
@@ -302,6 +308,7 @@ defineExpose({ normalize });
           <div class="rule-value-cell">
             <el-input
               :model-value="ruleValueText(rule)"
+              :aria-label="t('apiApp.grant.rowValue')"
               :placeholder="t('apiApp.grant.rowValue')"
               @update:model-value="
                 (value: string) => onRuleValueChange(rule, value)

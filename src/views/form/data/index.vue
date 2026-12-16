@@ -61,6 +61,7 @@ const applyFiltersDebounced = debounce(applyFilters, 300);
           v-model="selectedFormPk"
           class="w-80"
           filterable
+          :aria-label="t('formData.selectTitle')"
           :placeholder="t('formData.selectPlaceholder')"
           data-testid="form-data-form-select"
         >
@@ -108,6 +109,7 @@ const applyFiltersDebounced = debounce(applyFilters, 300);
               type="date"
               value-format="YYYY-MM-DD"
               class="w-40!"
+              :aria-label="field.label || field.key"
               :placeholder="field.label"
               clearable
               :data-testid="`form-data-filter-${field.key}`"
@@ -118,6 +120,7 @@ const applyFiltersDebounced = debounce(applyFilters, 300);
               v-model="filterValues[field.key] as boolean"
               class="w-40!"
               clearable
+              :aria-label="field.label || field.key"
               :placeholder="field.label"
               :data-testid="`form-data-filter-${field.key}`"
               @change="applyFilters"
@@ -132,6 +135,7 @@ const applyFiltersDebounced = debounce(applyFilters, 300);
               clearable
               :multiple="field.type === 'checkbox'"
               collapse-tags
+              :aria-label="field.label || field.key"
               :placeholder="field.label"
               :data-testid="`form-data-filter-${field.key}`"
               @change="applyFilters"
@@ -148,6 +152,7 @@ const applyFiltersDebounced = debounce(applyFilters, 300);
               v-model="filterValues[field.key] as number"
               controls-position="right"
               class="w-40!"
+              :aria-label="field.label || field.key"
               :placeholder="field.label"
               :data-testid="`form-data-filter-${field.key}`"
               @change="applyFilters"
@@ -161,6 +166,7 @@ const applyFiltersDebounced = debounce(applyFilters, 300);
               remote
               reserve-keyword
               clearable
+              :aria-label="field.label || field.key"
               :remote-method="
                 (keyword: string) => searchFilterUsers(field, keyword)
               "
@@ -182,6 +188,7 @@ const applyFiltersDebounced = debounce(applyFilters, 300);
               class="w-40!"
               :options="cascaderOptionsOf(field)"
               clearable
+              :aria-label="field.label || field.key"
               :placeholder="field.label"
               :data-testid="`form-data-filter-${field.key}`"
               @change="applyFilters"
@@ -191,6 +198,7 @@ const applyFiltersDebounced = debounce(applyFilters, 300);
               v-model="filterValues[field.key] as string"
               class="w-40!"
               clearable
+              :aria-label="field.label || field.key"
               :placeholder="field.label"
               :data-testid="`form-data-filter-${field.key}`"
               @input="applyFiltersDebounced"

@@ -43,7 +43,6 @@
   "src/views/system/account-risk/components/RiskHandleForm.vue": "账号巡检处置：提交目标是处置指令而非模型字段",
   "src/views/system/codegen/components/BaseConfig.vue": "代码生成器：生成参数为工具配置，无模型元数据",
   "src/views/system/codegen/components/OptionSwitches.vue": "代码生成器：生成选项为工具配置，无模型元数据",
-  "src/views/system/codegen/index.vue": "代码生成器主界面：生成参数与预览为工具形态，无模型元数据",
   "src/views/system/components/BatchUpdateForm.vue": "批量更新通用弹窗：动态选择模型与字段（元数据面本身就是输入），无单一模型",
   "src/views/system/mask/components/MaskPreview.vue": "脱敏规则预览：试算面板，无模型写入",
   "src/views/system/menu/components/MenuDrawerForm.vue": "菜单树主编辑界面：全宽树 + 抽屉形态，不适合表格弹窗",

@@ -32,13 +32,20 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <el-menu :default-active="currentPane" class="pure-account-settings-menu">
+  <div class="pure-account-settings-sidebar">
+    <!--
+      返回入口 / 用户名片 / 动作按钮**不能**放进 el-menu 里：EP 的菜单根是 `ul[role=menubar]`，
+      这些 div / button / img 会成为 menubar 的直接子项，命中 aria-required-children（critical）。
+      这里把它们放到菜单外的同级容器，视觉顺序与宽度不变（块级、同宽、纵向流），
+      菜单只保留真正的页签项。
+    -->
     <div class="account-sidebar__back" @click="goBackOrHome(router)">
       <IconifyIconOffline :icon="leftLine" />
       <span class="ml-2">{{ t("account.back") }}</span>
     </div>
     <div class="account-sidebar__profile">
-      <el-avatar :size="48" :src="userinfoStore.avatar ?? avatar" />
+      <!-- 装饰性头像：昵称紧随其后已可供读屏朗读，无需重复播报 -->
+      <el-avatar :size="48" :src="userinfoStore.avatar ?? avatar" alt="" />
       <div class="account-sidebar__identity">
         <ReText class="font-bold self-baseline!">
           {{ userinfoStore.nickname }}
@@ -56,20 +63,22 @@ const { t } = useI18n();
         {{ t("account.logout") }}
       </el-button>
     </div>
-    <el-menu-item
-      v-for="item in panes.filter(item => item.auth)"
-      :key="item.key"
-      :index="item.key"
-      @click="emit('switchPane', item.key)"
-    >
-      <div class="flex items-center z-10">
-        <el-icon>
-          <IconifyIconOffline :icon="item.icon" />
-        </el-icon>
-        <span>{{ item.label }}</span>
-      </div>
-    </el-menu-item>
-  </el-menu>
+    <el-menu :default-active="currentPane" class="pure-account-settings-menu">
+      <el-menu-item
+        v-for="item in panes.filter(item => item.auth)"
+        :key="item.key"
+        :index="item.key"
+        @click="emit('switchPane', item.key)"
+      >
+        <div class="flex items-center z-10">
+          <el-icon>
+            <IconifyIconOffline :icon="item.icon" />
+          </el-icon>
+          <span>{{ item.label }}</span>
+        </div>
+      </el-menu-item>
+    </el-menu>
+  </div>
 </template>
 
 <style lang="scss" scoped>

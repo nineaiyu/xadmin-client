@@ -285,6 +285,7 @@ defineExpose({ validate });
           v-model="type"
           class="w-full"
           filterable
+          :aria-label="t('systemPermission.editor.type')"
           :placeholder="t('systemPermission.editor.typePlaceholder')"
           @change="handleTypeChange"
         >
@@ -321,6 +322,7 @@ defineExpose({ validate });
           clearable
           filterable
           :reserve-keyword="false"
+          :aria-label="t('systemPermission.editor.match')"
           :placeholder="t('systemPermission.editor.matchPlaceholder')"
         >
           <el-option

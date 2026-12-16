@@ -939,6 +939,7 @@ messageNotifications:
   editRecipient: Edit recipient
   editRecipientTitle: Edit { title } recipient
   sendTestMessage: Send test message
+  channelCheckbox: "{channel} · {type}"
 
 taskCenter:
   title: Task center
@@ -2103,6 +2104,8 @@ systemPermission:
     pickerAuthMissing: Directory search permission is required to select objects
     secondsPast: Past
     secondsFuture: Future
+    secondsDirection: Time direction
+    secondsUnitLabel: Time unit
     secondsUnit:
       "60": minutes
       "3600": hours
@@ -2240,6 +2243,8 @@ permissionPreview:
   emptyUsers: No users hold this role (or they are outside your data scope)
   sampleTruncated: Showing first { limit } of { total } users
   model: Trial model
+  trialUser: Trial user
+  modeLabel: Combination mode
   menuContext: Menu context
   hasRules: Has rules
   run: Run
@@ -3013,6 +3018,7 @@ apiApp:
     statusCode: Code
     empty: No request data yet
 apiScope:
+  selectLabel: API scopes
   grantTip: The list shows the APIs you are allowed to call. Once selected, the credential can only call those (out-of-scope requests get 403). Empty = unrestricted, and you can adjust it later
   selectPlaceholder: Search and select the APIs to allow
   noOptions: No API available for authorization (ask an administrator to grant menu permissions)
@@ -3791,6 +3797,7 @@ dataDataset:
   previewNetworkFailed: Preview request failed (network or service error), please retry
   inValuesPlaceholder: Type a value and press Enter; commas are allowed
   metaLoadFailed: Failed to load dataset metadata; editing and field options are unavailable
+  detailLoadFailed: Failed to load dataset detail; the edit dialog was not opened
   previewFailed: Preview failed. Check the dataset configuration or retry later
   title: Datasets
   create: New Dataset
@@ -5452,6 +5459,8 @@ oauthProvider:
   scope: Scope
   subjectField: Subject Field
   autoCreate: Auto-create user on first login
+  enableSwitch: Enable · {name}
+  autoCreateSwitch: Auto-create user on first login · {name}
   advanced: Advanced
   issuer: Issuer
   discoveryUrl: Discovery URL
@@ -5500,3 +5509,7 @@ pluginNote:
   creator: Creator
   created_time: Created time
   updated_time: Updated time
+
+phoneInput:
+  number: Phone number
+  regionCode: Country or region code

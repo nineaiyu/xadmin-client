@@ -9,10 +9,16 @@
 | `pnpm test:e2e:smoke`                                        | 只跑 `@smoke` 用例 + chromium（快速反馈，约 30s）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `pnpm test:e2e:fresh` / `test:e2e:smoke:fresh`               | **先杀掉 18896/8848 旧进程再跑**（见下）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `pnpm test:e2e:parallel`                                     | 并行分片全量（本地默认 4 路，`E2E_PARALLEL` 可调；每路独立端口 + 独立数据库）。分片按 `e2e/shard-weights.json` 的**文件时长权重**做 LPT 均衡装箱（原生 `--shard` 只按条数均分，实测最重/最轻片差 ~700s）；`E2E_PLAN_ONLY=1` 只打印分片计划，`E2E_SHARD_MODE=count` 回落原生分片。CI 全量档 6 路 + `--reporter=list,json`（json 供抖动榜单解析；`layout-preferences` 已拆成 panel / behavior / decor 三个 spec，避免单文件独占一片）。**注意**：起手会清理本分片段端口，串行跑批运行中勿再执行                                                                                                                                                                                                                                                                   |
+| `pnpm test:e2e:pages`                                        | 全量页面巡检（chromium，重置 E2E 库）：从 `system_menu` 取全部启用页面，超管逐页直开并断言内容区渲染 + 无 console error / pageerror。默认不进入 full / parallel，发布前或大改后跑；单轮耗时随页面数增长                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `pnpm test:e2e:quarantine`                                   | 只跑隔离清单内用例（`--grep`；清单为空时静默跳过）；见「测试隔离（quarantine）与抖动榜单」                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `pnpm test:e2e:perf` / `:perf:update`                        | 体验基线采集（chromium，TTFB/FCP/LCP/CLS；`:update` 写基线）；见「体验基线与时长预算」                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `pnpm test:e2e:csp`                                          | 页面层 CSP 隔离验证（构建产物 + **强制** CSP 头 + **双浏览器**：默认 `E2E_CSP_TLS=1` HTTPS 形态——openssl 自签 + ignoreHTTPSErrors，webkit 可收 Secure Cookie；核心页零违规 + `/__csp_probe` 负对照）；脚本内先 `pnpm build`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `pnpm test:e2e:a11y`                                         | 无障碍门禁定向跑（axe-core，wcag2a/wcag2aa，只阻断 critical/serious；豁免表 `ALLOWED_VIOLATIONS` 只减不增，扩白名单须先登记本文件 / `ALLOWED_VIOLATIONS`）。spec 同时随全量档执行，本命令只做**定向快速反馈**（无需 `E2E_*` 开关，默认双浏览器）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `pnpm test:e2e:a11y:pages`                                   | 全页面 a11y 巡检（chromium，重置 E2E 库）：从 `system_menu` 取全部启用页面（当前 71 页），超管逐页直开 → 等内容区渲染 → axe 阻断级扫描，违规**一次性汇总断言**。默认不进 full / parallel / a11y 快速档，见下节「全页面 a11y 巡检」                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `pnpm test:e2e:a11y:pages:dark`                              | 全页面**暗色** a11y 巡检（chromium，重置 E2E 库）：同上逐页直开，扫描前切 `html.dark` 并等根画布变暗，违规一次性汇总断言；默认不入档，见下节「全页面 a11y 巡检」                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `pnpm test:e2e:a11y:pages:interactive`                       | 全页面**交互态** a11y 巡检（chromium，重置 E2E 库）：逐页找「新增/新建/添加/创建」主操作按钮 → 打开首个 dialog/drawer → 扫描 → 关闭；无安全入口的页面只计数跳过。默认硬门禁，见下节「全页面 a11y 巡检」                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `pnpm test:e2e:a11y:deep`                                    | **深层交互** a11y 巡检（chromium，重置 E2E 库）：逐设置页点开每个页签 + 二次弹层（api-app「添加规则」后）+ 数据驱动控件（选定表单）+ 成员详情抽屉；每面独立整文档重载，默认硬门禁，见下节「深层交互 a11y 巡检」                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `pnpm test:e2e:a11y:deep:dark`                               | **深层交互暗色** a11y 巡检（chromium，重置 E2E 库）：同上扫描面，逐面切 `html.dark` 并等根画布变暗后再扫（与 pages 暗色档共用 `enableDark`）；默认硬门禁，见下节「深层交互 a11y 巡检」                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `pnpm test:e2e -- e2e/screen-designer.e2e.ts`                | 大屏画布设计器：API 建素材（数据集 → 看板 1 卡 → 大屏）→ 设计器加「时钟 / 文本 / 仪表盘」窗格 → 拖动改位次 → 保存并读接口校验窗格落库 → 投屏断言画布渲染（无轮播页码/暂停）；第二例覆盖大屏主题（直开设计器主题已初始化 → 切浅色 → 保存回显 → 投屏浅色 / 深色 + 主题色 / auto 跟随站点）。清理走 API（UI 删除链路由 impact-preview 专测）                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `pnpm test:e2e -- e2e/screen-free-canvas.e2e.ts`             | 大屏自由画布（ADR-086）：切「自由画布」→ 加文本窗格（属性面板 px 语义 + 层级按钮）→ 整块拖动命中画幅边界吸附参考线（停手清空）→ 八向手柄缩放 → 保存后读接口校验 `layout_mode` / 设计画幅 / px 坐标 → 投屏断言舞台 `transform` 为单位比例矩阵（等比不拉伸、无轮播控件）→ 切回栅格再保存，自由载荷原样保留。素材与清理走 API                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `pnpm test:e2e -- e2e/screen-free-canvas-2.e2e.ts`           | 大屏自由画布二期（ADR-087，编辑效率）：适应窗口 → 100% → 档位下拉（50% / 125%）→ `Ctrl+滚轮` 指针锚点缩放（含「放大再缩回滚动量归零」与普通滚轮不改缩放）→ 三个文本窗格 → 空白拖拽框选（多选面板显示 3）→ 键盘撑开间距后垂直等间距 → 对齐左 / 顶（包围盒基准）→ 整组拖动（三个窗格位移一致）→ `Ctrl+C/V` 剪贴板粘贴（6 个窗格，保存后读接口校验 pks 唯一）→ 应用内置「宣传屏」（替换 + 二次确认，画幅与窗格类型落库校验）。素材与清理走 API                                                                                                                                                                                                                                                                                                                     |
@@ -164,9 +170,10 @@ background #006be6, font size 14pt ...)`）。
 
 ### a11y 豁免登记台账（`ALLOWED_VIOLATIONS` 跟踪项）
 
-| 日期       | 规则                          | 命中面                                                                                 | 登记理由与复核条件                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ---------- | ----------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-11-04 | `scrollable-region-focusable` | `div[data-testid="palette-results-scrollbar"] > .el-scrollbar__wrap`（命令面板结果区） | ARIA combobox 模式的规则误报：内容经输入框 `aria-activedescendant` + ↑↓ 全量键盘可达（scrollIntoView 跟随）；ARIA 规定 Tab 离开组合框，补 tabindex=0 会插入多余 Tab 停留点、tabindex=-1 规则不认（axe 实测）。**复核条件**：axe 规则支持 combobox 例外或 EP 滚动结构变化时重评摘除。同日补入「命令面板打开态」扫描用例（此前 12 项基线未覆盖打开态，role 接线缺陷即因此漏网——EP el-input 丢弃 role attr，角色经 `paletteA11y.applyPaletteComboboxRole` 补写原生 input）。 |
+| 日期       | 规则                                                                      | 命中面                                                                                                           | 登记理由与复核条件                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ---------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-15 | `aria-roles` / `button-name` / `aria-input-field-name` / `color-contrast` | wangEditor `#w-e-textarea-*` 与工具栏按钮、CodeMirror `.cm-content`、`vue3-ts-jsoneditor` `.jse-status-bar-info` | 第三方编辑器 DOM 结构问题（内容区 role 非法 / 工具栏按钮只有 `data-tooltip` 无可访问名 / contenteditable 无名 / 状态栏内部 svelte 样式对比度）。不在第三方 DOM 上打补丁（升级即覆盖），登记项只匹配上述选择器，同规则其它节点仍会阻断。**复核条件**：升级到支持 ARIA 命名的版本或改用自研编辑器时摘除。                                                                                                                                                                   |
+| 2026-11-04 | `scrollable-region-focusable`                                             | `div[data-testid="palette-results-scrollbar"] > .el-scrollbar__wrap`（命令面板结果区）                           | ARIA combobox 模式的规则误报：内容经输入框 `aria-activedescendant` + ↑↓ 全量键盘可达（scrollIntoView 跟随）；ARIA 规定 Tab 离开组合框，补 tabindex=0 会插入多余 Tab 停留点、tabindex=-1 规则不认（axe 实测）。**复核条件**：axe 规则支持 combobox 例外或 EP 滚动结构变化时重评摘除。同日补入「命令面板打开态」扫描用例（此前 12 项基线未覆盖打开态，role 接线缺陷即因此漏网——EP el-input 丢弃 role attr，角色经 `paletteA11y.applyPaletteComboboxRole` 补写原生 input）。 |
 
 另：**自定义浅主色（站点配置 EpThemeColor）下的对比度面**不在 a11y 门禁豁免内——
 平台默认主色（#006BE6）全量扫描零违规；用户自定义浅主色时 EP 组件面（primary 按钮白字、
@@ -181,12 +188,124 @@ background #006be6, font size 14pt ...)`）。
 
 - `a11y.e2e.ts` 只扫亮色；暗色由独立 `a11y-dark.e2e.ts` 覆盖（登录 / 用户管理 / 系统设置 /
   大屏列表 / 代码生成 / 首页，双浏览器），公共扫描件抽到 `e2e/a11y-helpers.ts`。
+  2026-12-15 起另有**全页面暗色档**（`a11y-pages.e2e.ts` 的暗色 pass，71 页 × chromium，
+  按需运行），交互态仍由本档覆盖，见下节。
 - 同批专项：66 页明暗双 axe 扫描发现 34 页「亮色达标、暗色翻车」——主色 `#006BE6` 作文字
   在深色表面约 2.9:1；修复为语义槽 `--primary-text`（暗色 color-mix 提亮、跟随运行期
   自定义主色），暗色专属违规清零后补本门禁防回潮。
 - **暗色根画布必须有显式底色**（`html.dark { background-color: hsl(var(--bg-page)) }`）：
   UA 的 color-scheme 画布对 axe 是透明链，会被按白底估算出假违规。探针判据：命中节点
   背景链全透明 + 亮色文字 + 复扫不消失 → 先补根背景再复测。
+
+### 全页面 a11y 巡检（`a11y-pages.e2e.ts`，2026-12-15）
+
+`a11y.e2e.ts` 只覆盖人工挑出的关键页与关键交互态（约 26 个扫描面）。为让门禁覆盖**全部真实页面**，
+`a11y-pages.e2e.ts` 复用 `page-sweep.e2e.ts` 的枚举口径：从 `system_menu` 取全部启用页面菜单
+（`menu_type=1`），超管身份逐页直开 → 等渲染就绪（见下方「渲染就绪信号」）→ （暗色档切 `html.dark` /
+交互态档打开首个新建类弹层）→ `scanBlockingViolations`；**违规逐页收集、最后汇总**，
+不在第一页失败处中断，一轮即可看到全部待修页面。
+
+- 口径与既有门禁完全一致：wcag2a / wcag2aa，只阻断 critical / serious，豁免仍走
+  `a11y-helpers.ts` 的 `ALLOWED_VIOLATIONS`（扩白名单须先登记本文件台账）。
+- **直开必须带 `#`（本轮最大的坑）**：应用是 hash 路由，`goto("${FRONT_URL}${path}")` 会落在
+  `#/welcome`——页面能渲染、URL 里也含目标路径，断言全绿但扫的其实是首页。本 spec 统一走
+  `routeHash()`（`/#${path}`，并剥离菜单里顶层单页的 `/default` 前缀）且断言 hash 真的落在目标
+  路由。`page-sweep.e2e.ts` 已同步修正（`/#${path}` + 同文档 hash 导航响应为 null 的判定），
+  2026-12-15 真实重跑 71/71（0 console error）。
+- **渲染就绪信号**（hash 导航不重建文档，`waitForLoadState("networkidle")` 会立刻返回）：
+  `#main-content` 子树 300ms DOM 静默 + 页面级 in-flight 请求归零并保持 500ms（首屏元数据回来后
+  工具栏 / 表格才渲染，实测约 1.4s）+ `waitForVisibleTreeRows` + `waitForLoadingMaskGone`。
+  静默窗必须观察布局里持久的 `#main-content`：页面根组件自身也带 `class="main-content"`，
+  路由切换时被整体替换，观察它会因节点卸载而「瞬间静默」。
+- **亮色 / 暗色 / 交互态三档**：暗色档在渲染就绪后加 `html.dark` 并**等根画布真的变暗**（非透明 +
+  低亮度，`src/style/dark.scss`）再扫描——既证明暗色令牌生效，也避免根画布透明时 axe 按白底估算的
+  成片假违规；**只加 class、不写站点配置**（`DarkMode` 是跨用例共享的服务端配置，逐页切换会把深色
+  残留带给同库其它 spec）。交互态档只在内容区找**新建类**主操作按钮（`^(新增|新建|添加|创建)`），
+  跳过表格行内按钮，打开首个 dialog / drawer 后扫描再关闭；没有安全入口或点了没弹层的页面
+  **只计数跳过**（保守口径：各页入口文案与层级差异大，强点会点空甚至误触）。
+- 开关（默认不进入 full / parallel / a11y 快速档，页数随菜单增长后单轮成本线性上升）：
+  亮色 `E2E_A11Y_ALL=1`（`a11y:pages`）、暗色 `E2E_A11Y_ALL_DARK=1`（`a11y:pages:dark`）、
+  交互态 `E2E_A11Y_INTERACTIVE=1`（`a11y:pages:interactive`），可同时置位一次跑完；
+  定向排查单页用 `E2E_A11Y_ALL_PATH=<路径片段>`（各档共用，仅本地调试）。
+- **硬门禁（默认）**：三档**违规即失败**（逐页收集后一次性汇总断言）。需要只看统计、
+  不阻断时置 `E2E_A11Y_STRICT=0` 降级为报告模式。2026-12-15 存量清零后转的默认口径，
+  之后新命中即回归，不要用豁免掩盖自家页面缺陷。
+- 定位开关 `E2E_A11Y_DETAIL=1`：违规摘要附带命中节点的 HTML 与 axe 实测对比度
+  （前景 / 背景 / 实测值 / 要求值）——对比度修复按实测数值选令牌档位，靠选择器猜会反复返工。
+- 2026-12-15 基线（chromium，71 页；已扣除第三方编辑器豁免）：首轮真扫 亮色 32 页 / 暗色 16 页 /
+  交互态 20 页；非对比度项清理后 30 / 12 / 17；**对比度与剩余 label 收口后三档均 0 页**
+  （亮色 71/71、暗色 71/71、交互态打开 37 个弹层全通过）。规则级收口路径：
+  `--fg-subtle` 提到 AA（#676b72）+ 语义色「文字档 / 实心档」分层（`--*-text` 与
+  `--el-color-*-dark-3` 逐色阶掺黑比例）+ EP 组件层覆盖（alert / tag / 按钮 / 输入前后缀 /
+  开关激活文字），见 `src/style/tokens/semantic.scss` 与 `src/style/appearance.scss`
+  的「语义色分层」段；`label` 全部改为 EP `ariaLabel` 属性（含授权树节点勾选框与分页下拉的
+  渲染后注入，见 `src/components/ReMenuPermissionTree/utils/treeCheckboxA11y.ts`、
+  `src/utils/tableA11y.ts`）。
+- **对比度收口会改变渲染像素，但仍在视觉基线容差内**：`--fg-subtle` 与语义文字档是全局
+  令牌，改的是文字色（非布局）。2026-12-15 实测 `visual.e2e.ts` chromium 13/13 通过
+  （2% 像素容差），无需重录基线；若将来看收紧容差或改的是填充色，再按平台基线流程
+  （linux 由 `visual-baseline` workflow 生成后人工确认）同批重录，不要在未定性前
+  `--update-snapshots`。
+- **不扩视觉像素基线**：`visual.e2e.ts` 的快照是平台相关产物（linux 基线由 workflow 生成后人工确认），
+  逐页扩 40+ 页会把「渲染差异」与「基线平台漂移」混在一起、显著抬高维护噪声；本轮只扩 axe 门禁，
+  需要像素守护的页面按 `visual.e2e.ts` 既有清单单独加。
+- 修复纪律（门禁转红时）：能小改页面的（缺 `aria-label` / 按钮无文本 / 表单 label 缺失 / 对比度
+  令牌）直接修并补/复用组件级用例；第三方组件结构问题或需产品决策的颜色对比度按
+  `ALLOWED_VIOLATIONS` 登记「规则 + 选择器摘要 + 原因」并同步上方台账；**不允许为了让门禁变绿把
+  匹配放宽到会掩盖新节点的程度**（登记项要求「全部命中节点都匹配」，新增命中节点仍会阻断）。
+
+#### 存量违规清单与处置（2026-12-15 首次真扫；除第三方编辑器豁免外全部清零）
+
+| 分组                                      | 命中面                                                                                                                                                                                                                                                                                                                  | 处置                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 第三方编辑器结构（**已登记豁免**）        | wangEditor 内容区 `#w-e-textarea-*`（`aria-roles`）与工具栏按钮（`button-name`）、CodeMirror `.cm-content`（`aria-input-field-name`）、`vue3-ts-jsoneditor` 状态栏（`color-contrast`）                                                                                                                                  | 不在第三方 DOM 上打补丁；升级到支持 ARIA 的版本或改用自研编辑器时摘除                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| 侧栏分组菜单语义（**已修复** 2026-12-15） | `.el-menu-item-group` 组标题 / 组内 `ul` 落在 `ul[role=menu]` 下：`aria-required-children` / `aria-required-parent` / `list` / `listitem`                                                                                                                                                                               | 修法：`SidebarItem.vue` 的 `v-group-a11y` 指令调用 `menuGroupA11y.ts`，只补 ARIA（分组 `li` → `none`、标题 `div` → `presentation`、组内 `ul` → `group`），类名与 DOM 结构不变（视觉 / 折叠零变化）；守护用例 `__tests__/menuGroupA11y.spec.ts`                                                                                                                                                                                                                                                                                                                                   |
+| 表单可访问名（**已修复** 2026-12-15）     | `filterable` 的 `el-select` 内层 combobox、`el-switch`、`el-checkbox`、只读 textarea 无名（`label` critical），页面筛选区与新建弹层都有                                                                                                                                                                                 | 三层修：①框架层 `renderers-form.tsx`（`choice` / `labeled_choice` / `list` 带候选项）与 `renderers-search.tsx`（`select` / `select-multiple` / `select-ordering`）统一把列 label 写成 `aria-label`；②页面/组件层用 EP 的 `ariaLabel` 属性逐控件补业务字段名（directory / monitor / form-data / settings-message / module / api-app / approval-rule / role / permission / 试算面板）；③无 props 入口的两处渲染后注入——授权树节点勾选框（`ReMenuPermissionTree/utils/treeCheckboxA11y.ts`）与分页器「每页条数」下拉（`utils/tableA11y.ts` 的 `syncPaginationA11y`）。复测三档 0 页 |
+| 账号设置侧栏（**已修** 2026-12-15）       | `.pure-account-settings-menu` 的 `aria-required-children`：EP 菜单根 `ul[role=menubar]` 下混入了 chrome `div` / `button` / `img`                                                                                                                                                                                        | 把「返回 / 名片 / 动作按钮」移出 `el-menu`，与菜单并列为同级块级容器（同宽同序，视觉不变），菜单只留页签项；头像 `alt=""`（装饰性，昵称紧随其后）                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 监控进度环 / 头像（**已修** 2026-12-15）  | `el-progress` 无 `aria-label`（`aria-progressbar-name`）、头像 `img` 无 `alt`（`image-alt`）                                                                                                                                                                                                                            | `HealthBanner` 健康分环补 `aria-label`（健康概览）、`MonitorResourceCards` 用 `card.label`；`AccountSidebar` / `Profile` 头像 `alt=""`                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| 对比度（**已修复** 2026-12-15）           | 次要文字 `--fg-subtle` / `text-(--el-text-color-secondary)`、`el-tag` light·plain·dark 前景与实心底、`el-alert__title`、plain / text / link 语义按钮、`el-input-group__prepend`、`.re-stat-grid__title`、`.setting-page__panel-desc`、`.cron-field__label`、`.sidebar-menu-badge`、授权树「未选」标签（opacity 混色）等 | 令牌分层：亮色 `--fg-subtle` → `#676b72`（AA），新增语义「文字档」`--success-text` / `--warning-text` / `--danger-text` / `--info-text`（本色掺黑，暗色单独取值）与「实心档」`--el-color-*-dark-3`（逐色阶掺黑比例：success/warning 60%、danger 85%、primary 80%、info 80%）；组件层覆盖见 `appearance.scss`「语义色分层」段。**渲染像素会变**，视觉基线需同批重录（linux 走 workflow）                                                                                                                                                                                          |
+| 其它零散（**已修复** 2026-12-15）         | `--el-color-primary` 当文字（目录选中项 / 开关激活文字 / markdown 链接与代码色 / 保存视图角标）、warning 与 danger 本色当文字（默认视图星标 / 表单错误文案）                                                                                                                                                            | 统一改走文字档令牌（`--primary-text` / `--warning-text` / `--danger-text` / `--info-text`），不涉及品牌填充色                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+
+### 深层交互 a11y 巡检（`a11y-deep.e2e.ts`，2026-12-15）
+
+pages 三档只到「页面直开」与「打开首个新建弹层」；以下三类面在首屏不存在、必须再走一步交互，
+由 `a11y-deep.e2e.ts` 单独覆盖（默认硬门禁，`E2E_A11Y_STRICT=0` 降级报告，
+`E2E_A11Y_DEEP_PATH=<路径片段>` 定向收窄）：
+
+- **设置页签**：`settings-shell` 的页签是 `v-show` 切换，直开只渲染默认页签 → 逐页点开每个
+  `[role=tab]`，等 `aria-selected="true"` 后再扫；
+- **二次弹层**：api-app 新建弹层里点「添加规则」后才渲染的授权行编辑器（模型 / 动作 / 字段 /
+  开关 / 行级规则）；
+- **数据驱动控件**：表单数据页选定表单后才出现的字段筛选控件；通讯录成员详情抽屉。
+
+**亮 / 暗两档同文件、同扫描面**：`E2E_A11Y_DEEP=1`（`a11y:deep`）扫亮色，
+`E2E_A11Y_DEEP_DARK=1`（`a11y:deep:dark`）扫暗色——暗色档逐面在扫描前调
+`a11y-theme.ts` 的 `enableDark`（`a11y-pages.e2e.ts` 的暗色档共用同一份，单一来源），
+就绪信号是「根画布非透明 + 低亮度」而非固定延时（原理见本文「暗色根画布」）。
+暗色切换**不写站点配置、不写 localStorage**：`DarkMode` 是跨用例共享的服务端配置，
+逐面切换会把深色残留带给同库其它 spec。
+暗色令牌本身有 ~0.3s 的颜色过渡（实测 `body` 文字色 `rgb(0,0,0)` → `rgb(242,242,242)`）：
+`scanBlockingViolations` 先注入 `transition: none` 再跑 axe，采样落在过渡终态，
+否则会读到「黑字压深表面」的中途态（实测同一页中途态会伪判 20 个 `color-contrast`、
+首节点 1.87:1，终态 0 个）。
+
+**每面独立整文档重载（本文件第二个大坑）**：应用是 hash 路由，连续 `goto` 不同 hash 时新页面是
+**异步挂载**的——旧页面尚未卸载的窗口里读 DOM 会拿到上一页（页签 / 表格 / 工具栏全是旧的），
+据此扫描就是假绿。2026-12-15 实测：连续 `goto` 四个设置页，读到的页签依次滞后一页
+（message 显示 security 的页签、ldap 显示 message 的页签）。故 deep 档的每面都走
+`openPageReady(page, path, { fresh: true })`（`/?e2e=<ts>#<path>` 整文档加载，约 2s/页）。
+pages 三档每页只直开一次、不连续切页，不受该问题影响，保持轻量的 hash 导航。
+
+**表单筛选场景不依赖种子数据**：种子里的示例表单没有 `filterable` 字段，筛选区根本不渲染，
+扫到的只是空壳。deep 档按既有范式（`dform-data.e2e.ts`）在跑批内用 API 建一张自带
+input / number / date / select / switch 五类可筛选字段的表单，选中后**断言筛选区已渲染**
+再扫描，`finally` 里删除表单——这样「筛选控件被改坏」会直接让门禁转红，而不是静默跳过。
+
+**2026-12-15 暗色档首跑基线**：37 个扫描面（11 个设置页的 33 个页签 + 单页签页 +
+授权编辑器 + 字段筛选 + 成员详情）**0 违规**，无需颜色改动——语义令牌的「文字档」分层
+（`--primary-text` / `--*-text`，`html.dark` 段提亮）与组件级覆盖已经同时覆盖这些面。
+负对照证明该档不是空转：注入低对比度文字后同一页命中 14 个 `color-contrast`（首节点 1.16:1），
+故暗色档同样具备判红能力。
 
 ## ⚠️ 视觉基线比对失败：先做「回退改动」对照实验再定性
 

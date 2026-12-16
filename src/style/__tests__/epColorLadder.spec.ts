@@ -72,4 +72,19 @@ describe("EP 语义色阶派生（ep-bridge）", () => {
     expect(bridge).toContain("--el-color-#{$name}-dark-3");
     expect(bridge).toContain("@for $i from 1 through 9");
   });
+
+  /** 定位 `$dark-3-mix: (...)` 掺黑比例块并解析「色阶名 → 百分比」 */
+  const mixStart = bridge.indexOf("$dark-3-mix: (");
+  const mixEnd = bridge.indexOf(");", mixStart);
+  const mixBlock =
+    mixStart === -1 ? "" : bridge.slice(mixStart, mixEnd === -1 ? -1 : mixEnd);
+  const mixEntries = [...mixBlock.matchAll(/"([a-z-]+)":\s*(\d{1,3})%/g)].map(
+    match => match[1]
+  );
+
+  it("每个色阶名都登记了 dark-3 掺黑比例（缺登记会让实心档发散为空值）", () => {
+    expect(mixStart, "缺少 $dark-3-mix 掺黑比例块").toBeGreaterThan(-1);
+    expect([...mixEntries].sort()).toEqual(entries.map(e => e.name).sort());
+    expect(bridge).toContain("map.get($dark-3-mix, $name)");
+  });
 });

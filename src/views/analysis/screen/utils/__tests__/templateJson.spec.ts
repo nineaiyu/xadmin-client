@@ -246,12 +246,18 @@ describe("类型白名单同源守护", () => {
   });
 
   it("导入白名单与服务端 SCREEN_PANE_TYPES 一致", () => {
-    const backendPath = resolve(SERVER_ROOT, "dataset/utils/screen_layout.py");
-    if (!existsSync(backendPath)) {
+    // 常量已拆到 screen_layout_constants，旧路径兜底兼容未拆分前的服务端检出
+    const backendPath = [
+      "dataset/utils/screen_layout_constants.py",
+      "dataset/utils/screen_layout.py"
+    ]
+      .map(path => resolve(SERVER_ROOT, path))
+      .find(existsSync);
+    if (!backendPath) {
       // 只有「工作区里确实没有 server 仓」这一种情况允许跳过（单仓检出）；
       // 双仓工作区里路径写错会走到这里，用 console.warn 留痕便于排查
       console.warn(
-        `[templateJson.spec] 未找到 ${backendPath}，跳过跨仓同源断言`
+        `[templateJson.spec] 未找到 screen_layout 常量模块，跳过跨仓同源断言`
       );
       return;
     }

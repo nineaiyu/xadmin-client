@@ -44,6 +44,7 @@ const { t } = useI18n();
       <div class="flex-1" />
       <el-switch
         :model-value="autoRefresh"
+        :aria-label="t('systemMonitor.autoRefresh')"
         :active-text="t('systemMonitor.autoRefresh')"
         @update:model-value="
           value => emit('update:autoRefresh', Boolean(value))

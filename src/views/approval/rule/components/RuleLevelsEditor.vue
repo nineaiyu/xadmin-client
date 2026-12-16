@@ -97,7 +97,11 @@ function moveLevel(index: number, delta: number) {
       </el-table-column>
       <el-table-column :label="t('approvalRule.approveType')" width="120">
         <template #default="{ row }">
-          <el-select v-model="row.approve_type" size="small">
+          <el-select
+            v-model="row.approve_type"
+            size="small"
+            :aria-label="t('approvalRule.approveType')"
+          >
             <el-option :label="t('approvalRule.approveTypeOR')" value="OR" />
             <el-option :label="t('approvalRule.approveTypeAND')" value="AND" />
           </el-select>
@@ -108,6 +112,7 @@ function moveLevel(index: number, delta: number) {
           <el-select
             v-model="row.assignee_type"
             size="small"
+            :aria-label="t('approvalRule.levelType')"
             @change="onAssigneeTypeChange($index)"
           >
             <el-option :label="t('approvalRule.levelTypeUser')" value="user" />
@@ -123,6 +128,7 @@ function moveLevel(index: number, delta: number) {
             v-if="isApproverType(row.assignee_type)"
             :model-value="row.assignee_list"
             :type="approverTypeOf(row.assignee_type)"
+            :aria-label="t('approvalRule.levelAssignee')"
             show-code
             truncated-hint
             :placeholder="t(LEVEL_HINT_KEYS[approverTypeOf(row.assignee_type)])"

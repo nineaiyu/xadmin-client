@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import ReEmpty from "@/components/ReEmpty";
-import { h, onMounted, ref, watch } from "vue";
+import { h, nextTick, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { deviceDetection } from "@pureadmin/utils";
 import {
@@ -11,6 +11,7 @@ import {
 import { isSuccess } from "@/api/types";
 import { buildDirectoryParams } from "../utils/directoryParams";
 import { usePagedList } from "@/hooks/usePagedList";
+import { syncPaginationA11y } from "@/utils/tableA11y";
 import { message } from "@/utils/message";
 import { normalizeError } from "@/utils/apiError";
 import { addDrawer } from "@/components/ReDrawer";
@@ -88,6 +89,20 @@ const loadMembers = async (resetPage = false) => {
   return fetchData(resetPage);
 };
 
+/** 分页器所在容器：EP `el-pagination` 的「每页条数」下拉无可访问名入口（框架无 props） */
+const rootRef = ref<HTMLElement>();
+
+/**
+ * 每页条数下拉的可访问名：EP 在 `el-pagination` 内部渲染该 `el-select`，
+ * 框架未暴露名称入口，渲染后补（与列表页同口径，见 `@/utils/tableA11y`）。
+ */
+watch(
+  [page, size, () => members.value.length],
+  () =>
+    nextTick(() => syncPaginationA11y(rootRef.value, t("tableA11y.pageSize"))),
+  { flush: "post", immediate: true }
+);
+
 /** 标签候选来自 search-fields 元数据（tag 下拉 choices），不额外要求标签中心权限 */
 async function loadTagOptions() {
   // 元数据失败为可选能力降级（标签下拉缺失）：归一异常，不产生 unhandled rejection
@@ -134,6 +149,7 @@ function openDetail(row: DirectoryMember) {
 
 <template>
   <div
+    ref="rootRef"
     class="directory-members bg-bg-card flex flex-col overflow-hidden"
     :class="
       compact ? 'max-h-150 rounded-lg border border-border-light' : 'app-pane'
@@ -164,6 +180,7 @@ function openDetail(row: DirectoryMember) {
         collapse-tags
         clearable
         filterable
+        :aria-label="t('directory.filterByTag')"
         :placeholder="t('directory.filterByTag')"
         @change="loadMembers(true)"
       >

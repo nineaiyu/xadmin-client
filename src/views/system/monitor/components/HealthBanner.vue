@@ -79,6 +79,7 @@ const itemTagType = (itemStatus: string) =>
           :width="68"
           :stroke-width="8"
           :color="scoreColor"
+          :aria-label="t('systemMonitor.healthOverview')"
         />
         <div v-else class="health-unknown" data-testid="monitor-health-unknown">
           —

@@ -12,6 +12,19 @@ import type {
  * 搜索列内置渲染器：input_type -> 对 PageColumn 就地配置
  * 迁移自 columns.tsx formatSearchColumns 的 switch-case
  */
+/**
+ * 搜索区下拉补可访问名（与表单侧 renderers-form 的 withFieldA11yLabel 同因同法）。
+ *
+ * plus-pro-components 的 `el-form-item` 标签按 `for`/`id` 关联输入控件，filterable 的
+ * `el-select` 内层 combobox（`input.el-select__input`）拿不到该关联 → axe `label`（critical）。
+ * 用列的 label（界面上同名的筛选项）作 `aria-label`，只加无障碍属性、不改视觉。
+ */
+function withSearchA11yLabel(item: PageColumn, label: unknown) {
+  const text = typeof label === "string" ? label.trim() : "";
+  if (!text) return;
+  item.fieldProps = { ...(item.fieldProps ?? {}), "aria-label": text };
+}
+
 export const builtinSearchRenderers: PlusColumnRegistry = {
   text: item => {
     item.valueType = "input";
@@ -60,14 +73,16 @@ export const builtinSearchRenderers: PlusColumnRegistry = {
       teleported: false,
       filterable: true
     };
+    withSearchA11yLabel(item, column.label);
   },
-  "select-multiple": item => {
+  "select-multiple": (item, { column }) => {
     item.valueType = "select";
     item.fieldProps = {
       multiple: true,
       teleported: false,
       filterable: true
     };
+    withSearchA11yLabel(item, column.label);
   },
   "select-ordering": (item, { column, t, te, localeName }) => {
     item.valueType = "select";
@@ -75,6 +90,7 @@ export const builtinSearchRenderers: PlusColumnRegistry = {
       teleported: false,
       filterable: true
     };
+    withSearchA11yLabel(item, column.label);
     item.options = computed(() => {
       const options = formatAddOrEditOptions(column.choices ?? []);
       options?.forEach(option => {

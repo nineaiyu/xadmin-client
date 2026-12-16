@@ -90,12 +90,14 @@ const {
             entity="user"
             :multiple="false"
             class="w-60!"
+            :aria-label="t('permissionPreview.trialUser')"
           />
           <el-select
             v-model="model"
             :placeholder="t('permissionPreview.model')"
             class="w-60!"
             filterable
+            :aria-label="t('permissionPreview.model')"
           >
             <el-option
               v-for="option in modelOptions"
@@ -110,6 +112,7 @@ const {
             class="w-50!"
             clearable
             filterable
+            :aria-label="t('permissionPreview.menuContext')"
           >
             <el-option
               :label="t('permissionPreview.generalGrant')"
@@ -125,6 +128,7 @@ const {
           <el-select
             :model-value="effectiveMode"
             class="w-32!"
+            :aria-label="t('permissionPreview.modeLabel')"
             @update:model-value="handleModeChange"
           >
             <el-option :label="t('permissionPreview.modeOr')" :value="0" />
@@ -194,6 +198,7 @@ const {
               entity="user"
               :multiple="false"
               class="w-60!"
+              :aria-label="t('permissionPreview.trialUser')"
             />
             <el-select
               v-model="menuContext"
@@ -201,6 +206,7 @@ const {
               class="w-50!"
               clearable
               filterable
+              :aria-label="t('permissionPreview.menuContext')"
             >
               <el-option
                 v-for="menu in menus"
@@ -229,6 +235,7 @@ const {
               class="w-50!"
               clearable
               filterable
+              :aria-label="t('permissionPreview.draftModel')"
             >
               <el-option
                 v-for="option in fieldModelOptions"
@@ -245,6 +252,7 @@ const {
               collapse-tags
               filterable
               multiple
+              :aria-label="t('permissionPreview.draftFields')"
             >
               <el-option
                 v-for="option in draftFieldNameOptions"

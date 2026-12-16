@@ -106,6 +106,19 @@ const showSecretHint = computed(() =>
     ? t("oauthProvider.secretConfigured")
     : ""
 );
+
+// 同页多个卡片各有一组开关：可访问名带上提供方名称才能区分
+const providerLabel = computed(
+  () => provider.value.name || provider.value.key || t("oauthProvider.unnamed")
+);
+
+const enabledLabel = computed(() =>
+  t("oauthProvider.enableSwitch", { name: providerLabel.value })
+);
+
+const autoCreateLabel = computed(() =>
+  t("oauthProvider.autoCreateSwitch", { name: providerLabel.value })
+);
 </script>
 
 <template>
@@ -113,7 +126,11 @@ const showSecretHint = computed(() =>
     <template #header>
       <div class="flex-bc flex-wrap gap-2">
         <div class="flex items-center gap-3">
-          <el-switch v-model="provider.enabled" :disabled="!canEdit" />
+          <el-switch
+            v-model="provider.enabled"
+            :disabled="!canEdit"
+            :aria-label="enabledLabel"
+          />
           <span class="font-medium">
             {{ provider.name || t("oauthProvider.unnamed") }}
           </span>
@@ -191,7 +208,10 @@ const showSecretHint = computed(() =>
           <el-input v-model="provider.subject_field" />
         </el-form-item>
         <el-form-item :label="t('oauthProvider.autoCreate')">
-          <el-switch v-model="provider.auto_create" />
+          <el-switch
+            v-model="provider.auto_create"
+            :aria-label="autoCreateLabel"
+          />
         </el-form-item>
       </div>
       <el-collapse v-model="advanced">

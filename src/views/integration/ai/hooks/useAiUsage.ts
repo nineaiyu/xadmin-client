@@ -51,10 +51,22 @@ export function useAiUsage(initialDays: number = AI_USAGE_DAY_OPTIONS[0]) {
     await loadUsage();
   };
 
-  onMounted(loadUsage);
+  /** keep-alive 首挂载会连续触发 mounted 与 activated：首轮 activated 不重复拉取 */
+  let skipFirstActivated = false;
+
+  onMounted(() => {
+    skipFirstActivated = true;
+    void loadUsage();
+  });
 
   // keep-alive 页面二次进入不重跑 onMounted：重拉最新用量
-  onActivated(loadUsage);
+  onActivated(() => {
+    if (skipFirstActivated) {
+      skipFirstActivated = false;
+      return;
+    }
+    void loadUsage();
+  });
 
   return { usageDays, usage, loading, failed, loadUsage, loadUsageWithDays };
 }

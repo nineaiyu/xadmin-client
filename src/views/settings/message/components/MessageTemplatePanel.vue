@@ -234,6 +234,7 @@ onMounted(load);
         v-model="categoryFilter"
         clearable
         class="w-45"
+        :aria-label="t('messageTemplate.filterCategory')"
         :placeholder="t('messageTemplate.filterCategory')"
       >
         <el-option
