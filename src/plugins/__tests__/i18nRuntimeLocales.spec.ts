@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { computed } from "vue";
 import type { Composer } from "vue-i18n";
 import {
   ensureAllModuleLocales,
@@ -48,6 +49,17 @@ describe("registerRuntimeExtensionLocale 基本行为", () => {
       })
     ).not.toThrow();
     expect(transformI18n("runtimeZhAliasPack.title")).toBe("别名中文");
+  });
+
+  it("transformI18n 在响应式上下文中随 runtime 词条后注册而更新", () => {
+    setLocale("zh");
+    const label = computed(() => transformI18n("runtimeReactivePack.title"));
+    expect(label.value).toBe("runtimeReactivePack.title");
+
+    registerRuntimeExtensionLocale("runtime:rt-reactive", "zh-CN", {
+      runtimeReactivePack: { title: "后注册生效" }
+    });
+    expect(label.value).toBe("后注册生效");
   });
 
   it("en 已加载时即时更新，zh 语言包保持各自译文", async () => {

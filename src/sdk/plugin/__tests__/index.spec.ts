@@ -12,6 +12,7 @@ import * as reStateContainer from "@/components/ReStateContainer";
 import * as extensionSlot from "@/components/ExtensionSlot";
 import * as routerUtils from "@/router/utils";
 import * as dictUtils from "@/utils/dict";
+import * as i18nModule from "@/plugins/i18n";
 import dataTable from "@/components/DataTable";
 
 /**
@@ -45,6 +46,7 @@ const RUNTIME_EXPORTS = [
   "parseRuntimeExtensionManifest",
   "registerExtension",
   "resetExtensions",
+  "transformI18n",
   "unloadRuntimeExtension",
   "unregisterExtension",
   "useDict",
@@ -87,6 +89,10 @@ describe("src/sdk/plugin 稳定面", () => {
 
   it("页面权限位与源模块是同一引用", () => {
     expect(sdk.usePageAuth).toBe(routerUtils.usePageAuth);
+  });
+
+  it("国际化翻译能力与宿主源模块是同一引用", () => {
+    expect(sdk.transformI18n).toBe(i18nModule.transformI18n);
   });
 
   it("字典读取能力与源模块是同一引用", () => {

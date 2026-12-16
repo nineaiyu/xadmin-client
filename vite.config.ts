@@ -16,10 +16,18 @@ import {
   createProxyConfig
 } from "./build/utils.ts";
 import { E2E_INSECURE_HOST } from "./e2e/insecure-host.ts";
+import {
+  isRuntimeExtensionSharedEnabled,
+  RUNTIME_SHARED_OPTIMIZE_DEPS
+} from "./build/runtimeExtensionShared.ts";
 
 export default async ({ mode }: ConfigEnv): Promise<UserConfigExport> => {
   const { VITE_CDN, VITE_PORT, VITE_COMPRESSION, VITE_PUBLIC_PATH } =
     wrapperEnv(loadEnv(mode, root));
+  // runtime 扩展共享运行时仅在开关开启的 dev 预构建根包（默认零变化）
+  const runtimeSharedOptimizeDeps = isRuntimeExtensionSharedEnabled()
+    ? RUNTIME_SHARED_OPTIMIZE_DEPS
+    : [];
   // E2E 专用：pnpm test:e2e 注入 E2E_API_PORT=18896，playwright 以该端口拉起独立后端
   // （见 playwright.config.ts），此处以同端口做 /api 代理目标；常规开发（pnpm dev）无
   // 注入时默认 8896，连本机 compose 容器后端，不受影响
@@ -67,7 +75,7 @@ export default async ({ mode }: ConfigEnv): Promise<UserConfigExport> => {
     plugins: await getPluginsList(VITE_CDN, VITE_COMPRESSION),
     // https://cn.vitejs.cn/config/dep-optimization-options.html#dep-optimization-options
     optimizeDeps: {
-      include,
+      include: [...include, ...runtimeSharedOptimizeDeps],
       exclude,
       rolldownOptions: {
         transform: {

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { login } from "./helpers";
 
 /**
  * runtime 扩展运行时加载（条件启用）。
@@ -6,9 +7,19 @@ import { expect, test } from "@playwright/test";
  * 仅当 `VITE_RUNTIME_EXTENSIONS=1` 时运行，默认跳过（不影响默认 E2E / 构建）。
  * 依赖后端 `extensions/acme-demo/1.0.0` 签名示例与
  * `extensions/trusted_keys/acme-demo.pub`：宿主启动后拉取索引并加载扩展，
- * 断言样式 `<link data-xadmin-runtime-ext="acme-demo">` 已注入且无启动报错。
+ * 断言 import map 共享运行时、样式注入以及示例组件的真实交互（登录后在
+ * navbar-actions 槽位渲染：面板开关 / 计数 / 输入回显 / 词条本地化）。
  */
 const RUNTIME_EXTENSIONS_ENABLED = process.env.VITE_RUNTIME_EXTENSIONS === "1";
+
+const EXPECTED_IMPORT_MAP = {
+  vue: "/src/sdk/runtimeShims/vue.ts",
+  "vue-router": "/src/sdk/runtimeShims/vue-router.ts",
+  pinia: "/src/sdk/runtimeShims/pinia.ts",
+  "element-plus": "/src/sdk/runtimeShims/element-plus.ts",
+  echarts: "/src/sdk/runtimeShims/echarts.ts",
+  "@xadmin/sdk": "/src/sdk/runtimeShims/xadmin-sdk.ts"
+};
 
 test.describe("runtime 扩展加载", () => {
   test.skip(
@@ -16,7 +27,7 @@ test.describe("runtime 扩展加载", () => {
     "需要设置 VITE_RUNTIME_EXTENSIONS=1 启用 runtime 扩展"
   );
 
-  test("示例扩展 acme-demo 从索引加载并注入样式", async ({ page }) => {
+  test("示例扩展 acme-demo 从索引加载并经共享运行时交互", async ({ page }) => {
     const pageErrors: string[] = [];
     const runtimeErrors: string[] = [];
     page.on("pageerror", error => pageErrors.push(error.message));
@@ -33,7 +44,11 @@ test.describe("runtime 扩展加载", () => {
     const indexRequest = page.waitForResponse(response =>
       response.url().endsWith("/api/xadmin/extensions/index.json")
     );
-    await page.goto("/#/login", { waitUntil: "domcontentloaded" });
+    const entryRequest = page.waitForResponse(response =>
+      response.url().endsWith("/api/xadmin/extensions/acme-demo/1.0.0/entry.js")
+    );
+    await login(page);
+
     const indexResponse = await indexRequest;
     expect(indexResponse.ok()).toBeTruthy();
     const payload = (await indexResponse.json()) as {
@@ -42,6 +57,21 @@ test.describe("runtime 扩展加载", () => {
     expect(
       (payload.extensions ?? []).some(item => item.id === "acme-demo")
     ).toBe(true);
+    expect((await entryRequest).ok()).toBeTruthy();
+
+    // 共享运行时：宿主注入的同源 import map 指向 shim 模块
+    const importMap = await page.evaluate(() => {
+      const element = document.querySelector('script[type="importmap"]');
+      if (!element) return null;
+      try {
+        return JSON.parse(element.textContent ?? "") as {
+          imports?: Record<string, string>;
+        };
+      } catch {
+        return null;
+      }
+    });
+    expect(importMap?.imports).toEqual(EXPECTED_IMPORT_MAP);
 
     const styleLink = page.locator('link[data-xadmin-runtime-ext="acme-demo"]');
     await expect(styleLink).toHaveCount(1, { timeout: 30_000 });
@@ -49,6 +79,32 @@ test.describe("runtime 扩展加载", () => {
       "href",
       "/api/xadmin/extensions/acme-demo/1.0.0/style.css"
     );
+
+    // 真实组件：登录后挂载到宿主 navbar-actions 槽位（依赖 vue / element-plus / @xadmin/sdk）
+    const trigger = page.getByTestId("acme-demo-trigger").first();
+    await expect(trigger).toBeVisible({ timeout: 30_000 });
+    await expect(trigger).toHaveText(/Acme (示例|Demo)/);
+    expect(await trigger.textContent()).not.toContain("acmeDemo.");
+
+    await trigger.click();
+    const panel = page.getByTestId("acme-demo-panel");
+    await expect(panel).toBeVisible();
+    const count = panel.getByTestId("acme-demo-count");
+    await expect(count).toHaveText("0");
+
+    await panel.getByTestId("acme-demo-increment").click();
+    await expect(count).toHaveText("1");
+    await panel.getByTestId("acme-demo-decrement").click();
+    await expect(count).toHaveText("0");
+
+    await panel.locator(".acme-demo-note input").fill("hello-runtime");
+    const echo = panel.getByTestId("acme-demo-echo");
+    await expect(echo).toContainText("hello-runtime");
+    expect(await echo.textContent()).not.toContain("acmeDemo.");
+
+    await panel.locator(".acme-demo-close").click();
+    await expect(panel).toHaveCount(0);
+
     expect(pageErrors).toEqual([]);
     expect(runtimeErrors).toEqual([]);
   });

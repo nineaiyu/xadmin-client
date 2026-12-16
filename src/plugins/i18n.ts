@@ -1,6 +1,6 @@
 // 多组件库的国际化和本地项目国际化兼容
 import { createI18n, type Composer, type I18n } from "vue-i18n";
-import { watch, type App } from "vue";
+import { ref, watch, type App } from "vue";
 import { responsiveStorageNameSpace } from "@/config";
 import { storageLocal } from "@pureadmin/utils";
 // 启用模块的 locale 懒加载映射由模块裁剪插件按清单生成（禁用模块不进入产物）
@@ -139,11 +139,19 @@ async function loadExtensionEnSources(): Promise<ExtensionLocaleSource[]> {
   );
 }
 
+/**
+ * 词条版本号：`transformI18n` 读取它建立响应式依赖，使动态注册的模块 /
+ * runtime 扩展词条在已渲染组件中即时刷新（vue-i18n 的 setLocaleMessage
+ * 只改浅层 messages 对象属性，不触发渲染 effect 重算）。
+ */
+const localeRevision = ref(0);
+
 /** 刷新 key 缓存并写入 i18n 中文语料（模块词条加载后调用） */
 function syncZhMessage() {
   keysCache.clear();
   localesConfigs.zh = { ...mergedZhMessages, ...zhLocale };
   (i18n.global as Composer).setLocaleMessage("zh", localesConfigs.zh);
+  localeRevision.value += 1;
 }
 
 /** 写入 i18n 英文语料（宿主 en 就绪后才允许调用） */
@@ -156,6 +164,7 @@ function syncEnMessage() {
   };
   localesConfigs.en = messages;
   (i18n.global as Composer).setLocaleMessage("en", messages);
+  localeRevision.value += 1;
 }
 
 /** 写入 runtime 扩展 zh 词条：更新归属并立即刷新中文语料 */
@@ -386,6 +395,8 @@ const flatI18n = (prefix = "zh-CN") => {
  * @returns 转化后的message
  */
 export function transformI18n(message: string | Record<string, string> = "") {
+  // 建立对词条变更的响应式依赖（动态词条注册后已渲染组件随之更新）
+  void localeRevision.value;
   if (!message) {
     return "";
   }

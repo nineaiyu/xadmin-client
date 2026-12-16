@@ -14,6 +14,7 @@ import viteRemove from "unplugin-remove/vite";
 import { codeInspectorPlugin } from "code-inspector-plugin";
 import { vitePluginFakeServer } from "vite-plugin-fake-server";
 import { modulePrunePlugin } from "./modulePrune.ts";
+import { runtimeExtensionSharedPlugin } from "./runtimeExtensionShared.ts";
 
 /** YAML 语言包 → 普通 JS 对象（Vite 原生不解析 YAML；语言包由应用自己 createI18n）。 */
 const yamlLoader: Plugin = {
@@ -33,6 +34,8 @@ export async function getPluginsList(
 ): Promise<PluginOption[]> {
   const lifecycle = process.env.npm_lifecycle_event;
   return [
+    // runtime 扩展共享运行时：仅 VITE_RUNTIME_EXTENSIONS=1 时注入 import map 与 shim chunk
+    runtimeExtensionSharedPlugin(),
     // 构建期模块裁剪：按 VITE_MODULE_PRESET / ENABLE / DISABLE 生成视图与路由声明虚拟模块
     modulePrunePlugin(),
     yamlLoader,

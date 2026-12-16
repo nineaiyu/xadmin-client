@@ -41,6 +41,9 @@ export type { ExtensionSlotProps } from "@/components/ExtensionSlot";
 export { usePageAuth } from "@/router/utils";
 export type { Auths } from "@/router/utils";
 
+// 宿主国际化翻译（runtime 扩展组件读取扩展词条，与宿主共用同一 i18n 实例）
+export { transformI18n } from "@/plugins/i18n";
+
 // 数据字典读取：进程内 TTL 缓存 + 失败降级
 export {
   clearDictCache,

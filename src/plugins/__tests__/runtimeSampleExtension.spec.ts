@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { sha256Hex } from "@/sdk/plugin/runtimeChecksum";
 import { parseRuntimeExtensionManifest } from "@/sdk/plugin/runtimeManifest";
+import { RUNTIME_SHARED_SPECIFIERS } from "@/sdk/plugin/runtimeShared";
 
 const SAMPLE_DIR = resolve(
   process.cwd(),
@@ -60,13 +61,22 @@ describe.skipIf(!hasSample)("示例 runtime 扩展 acme-demo（跨仓守卫）",
     expect(pem).toContain("-----END PUBLIC KEY-----");
   });
 
-  it("入口为纯 ESM 且默认导出 id/version 与清单一致", () => {
+  it("入口为纯 ESM、仅经共享运行时裸说明符导入且默认导出与清单一致", () => {
     const entry = readFileSync(join(SAMPLE_DIR, "entry.js"), "utf-8");
-    expect(entry).not.toMatch(/^\s*import\s/m);
+    const specifiers = [
+      ...entry.matchAll(
+        /(?:^|\n)[ \t]*(?:import|export)\s+(?:[^"'`]*?\s+from\s+)?["']([^"']+)["']/g
+      )
+    ].map(match => match[1]);
     expect(entry).not.toContain("require(");
     expect(entry).toContain("export default");
     expect(entry).toContain('id: "acme-demo"');
     expect(entry).toContain('version: "1.0.0"');
+    expect(entry).toContain("shellSlots");
+    expect(specifiers.length).toBeGreaterThan(0);
+    for (const specifier of specifiers) {
+      expect(RUNTIME_SHARED_SPECIFIERS).toContain(specifier);
+    }
   });
 
   it("locales 顶层命名空间为 acmeDemo 且 zh/en 对称", () => {
