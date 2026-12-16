@@ -1,0 +1,572 @@
+dashboard:
+  moveUp: 上移卡片
+  moveDown: 下移卡片
+  unsaved: 有未保存的布局改动
+  leaveConfirm: 有未保存的布局改动，离开后将丢失，确认离开？
+  leave: 直接离开
+  stay: 留在当前仪表盘
+  refreshing: 联动刷新中
+  datasetsLoadFailed: 数据集列表加载失败，请刷新页面重试
+  exportImage: 导出图片
+  drillViewData: 查看明细
+  drillFilteredBy: 按 {field} = {value} 过滤
+  drillClearFilter: 查看全量
+  drillLoadFailed: 明细加载失败
+  drillRetry: 重试
+  drillRows: 明细行
+  drillTotal: 共 {count} 行（展示前 {limit} 行）
+  exportSnapshot: 导出快照
+  exportSnapshotNote: 有 {count} 个卡片未含图表，已按占位导出
+  exportNoChart: 指标卡没有可导出的图表
+  title: 仪表盘
+  pickDashboard: 选择仪表盘
+  linkageActive: 卡片联动：{name} = {value}
+  linkageTip: 其他卡片已按该维度值联动过滤（来源卡保持全量），点击关闭清除
+  create: 新建仪表盘
+  edit: 编辑布局
+  cancelEdit: 退出编辑
+  saveLayout: 保存布局
+  remove: 删除
+  empty: 暂无仪表盘，点击「新建仪表盘」开始
+  addCard: 添加卡片
+  cardLimitReached: 单个仪表盘最多 {count} 张卡片
+  dataset: 数据集
+  cardTitle: 卡片标题
+  chartType: 图表类型
+  chartNumber: 数字卡片
+  chartLine: 趋势图
+  chartBar: 柱状图
+  chartPie: 饼图
+  chartMetric: 指标卡
+  metricCardTip: 单值指标：计数=行总数，求和/平均需选数值字段
+  groupBy: 分组字段
+  dateTrunc: 时间粒度
+  byDay: 按天
+  byMonth: 按月
+  metric: 聚合方式
+  metricCount: 计数
+  metricSum: 求和
+  metricAvg: 平均
+  cardSpan: 卡片宽度
+  dashName: 仪表盘名称
+  visibility: 可见性
+  personal: 个人
+  shared: 共享
+  cancel: 取消
+  confirm: 确认
+  saveOk: 保存成功
+  cardRequired: 请完整填写卡片配置
+  manageDatasets: 管理数据集
+  cardHeight: 卡片高度
+  cardSettings: 卡片设置
+  editCard: 编辑卡片
+  cardRoles: 可见角色
+  cardRolesPlaceholder: 留空 = 能看此仪表盘的人均可见
+  removeConfirm: 确定删除仪表盘「{name}」吗？布局与卡片将一并移除，引用它的大屏将失去此页
+  valueField: 度量字段
+  valueFieldTip: sum/avg 聚合的数值来源字段（仅数值列可选）
+  lineRequiresDate: 该数据集没有日期字段，折线趋势不可用；请换柱状/饼图或先在数据集配置时间字段
+  valueFieldRequired: 请选择度量字段
+  loadFailed: 数据加载失败
+  retry: 重试
+  settings: 设置
+  refresh: 刷新
+  autoRefreshOff: 不自动刷新
+  autoRefreshRealtime: 实时（推送）
+  autoRefresh10s: 每 10 秒
+  autoRefresh30s: 每 30 秒
+  autoRefresh60s: 每 1 分钟
+  autoRefresh5m: 每 5 分钟
+  autoRefresh: 自动刷新间隔
+  autoRefreshTip: 定时自动刷新当前仪表盘的卡片数据（挂屏轮看用）
+
+  share: 分享
+  shareCopied: 仪表盘链接已复制
+
+dataDataset:
+  opExact: 等于
+  opIn: 属于
+  opGte: 大于等于
+  opGt: 大于
+  opLte: 小于等于
+  opLt: 小于
+  opContains: 包含
+  opStartswith: 开头是
+  opIsnull: 为空
+  previewNetworkFailed: 预览请求失败（网络或服务异常），请稍后重试
+  inValuesPlaceholder: 输入值后回车添加；值可包含逗号
+  metaLoadFailed: 数据集元数据加载失败，编辑与字段选项暂不可用
+  detailLoadFailed: 数据集详情加载失败，未打开编辑弹窗
+  previewFailed: 预览执行失败，请检查数据集配置或稍后重试
+  title: 数据集
+  create: 新建数据集
+  edit: 编辑
+  delete: 删除
+  preview: 执行预览
+  name: 名称
+  model: 绑定模型
+  columns: 数据列
+  filters: 过滤条件
+  addFilter: 添加条件
+  value: 值
+  inHint: 逗号分隔多个值
+  isNullTrue: 字段为空（IS NULL）
+  isNullFalse: 字段非空（IS NOT NULL）
+  ordering: 排序
+  rowLimit: 行数上限
+  dateField: 时间字段（趋势用）
+  visibilityLabel: 可见性
+  personal: 个人
+  shared: 共享
+  description: 描述
+  actions: 操作
+  total: 总行数
+  cancel: 取消
+  confirm: 确认
+  required: 请完整填写名称、模型与数据列
+  saveOk: 保存成功
+  deleteConfirm: 确定删除数据集「{name}」吗？引用它的仪表盘卡片与报表将无法取数
+  dateFieldTip: 折线趋势卡片的默认分组字段（可选）；JSON 日期列需 {'|'}date 标注
+  fieldPermissionMode: 字段权限模式
+  fieldPermissionInherit: 继承（未配置不裁剪）
+  fieldPermissionStrict: 严格（未配置即空结果）
+  fieldPermissionTip: 共享数据集建议使用严格模式；切换前请先运行 dataset_field_permission_audit 巡检
+  jsonColumnTip: "支持 JSON 路径列：{roots}.键；数值加 {'|'}number，日期（趋势用）加 {'|'}date（值须为 YYYY-MM-DD）"
+  exportCsv: 导出 CSV
+  previewRows: 明细
+  previewAggregate: 聚合
+  groupByOptional: 分组字段（可选）
+  metricCount: 计数
+  metricSum: 求和
+  metricAvg: 平均
+  valueField: 数值字段
+  dateTrunc: 时间粒度
+  byDay: 按天
+  byMonth: 按月
+  runAggregate: 聚合
+  groupName: 名称
+  metricValue: 值
+  aggregateEmpty: 设置聚合方式后点「聚合」查看结果
+
+dataScreen:
+  templateDetail: 查看详情
+  templateDetailFailed: 详情加载失败
+  clearCloud: 清空云端剪贴板
+  clipboardCloudCleared: 云端剪贴板已清空
+  clipboardCloudClearFailed: 清空云端剪贴板失败
+  dashboardHidden: 不可见仪表盘
+  designer: 设计
+  designerTitle: 大屏画布设计器
+  pickScreenFirst: 请先从大屏列表进入设计器
+  loadFailed: 大屏加载失败
+  dashboardsLoadFailed: 仪表盘列表加载失败，请刷新页面重试
+  datasetsLoadFailed: 数据集列表加载失败，请刷新页面重试
+  retry: 重试
+  layoutSaved: 画布已保存
+  unsaved: 有未保存改动
+  readonlyHint: 只读（仅创建者可编辑）
+  palette: 组件库
+  paneDashboard: 仪表盘
+  paneText: 文本
+  paneClock: 时钟
+  paneMetric: 指标卡
+  paneImage: 图片
+  paneVideo: 视频
+  paneHtml: 自定义 HTML
+  paneUrl: 地址
+  panePoster: 封面
+  paneCover: 快照封面图
+  paneCoverHint: 自定义 HTML 无法直接截图，导出快照时会用这张图代替（可留空）。
+  urlPlaceholder: https://…
+  videoMuted: 静音
+  videoLoop: 循环
+  videoAutoplay: 自动播放
+  videoHint: 投屏默认静音 + 循环 + 自动播放（带声音的自动播放会被浏览器拦下）；编辑态不自动播。
+  embedHint: 只接受 http(s) 的 iframe 地址（不接受原样 HTML）；内嵌页面在投屏态可交互。
+  videoMissing: 未配置视频地址
+  embedMissing: 未配置嵌入地址
+  embedUrlInvalid: 只接受 http(s) 绝对地址
+  paneTitle: 窗格标题
+  paneTitlePlaceholder: 留空则用仪表盘名
+  paneContent: 文本内容
+  paneFontSize: 字号
+  paneAlign: 对齐
+  alignLeft: 左
+  alignCenter: 居中
+  alignRight: 右
+  panePosition: 位置
+  paneSize: 尺寸
+  gridHint: 栅格 12 列 × 60 行；位置与尺寸为列/行下标
+  modeGrid: 栅格
+  modeFree: 自由画布
+  modeCarousel: 轮播
+  theme: 主题
+  themeDark: 深色
+  themeLight: 浅色
+  themeAuto: 跟随站点
+  themeColor: 主题色
+  themeColorFollow: 跟随站点主色
+  themeLocalHint: 主题切换仅本机生效；需要长期生效请点「保存为默认」。
+  themeReset: 恢复配置
+  themeSaveAsDefault: 保存为默认
+  themeSaved: 主题已保存
+  layer: 层级
+  layerTop: 置顶
+  layerUp: 上移
+  layerDown: 下移
+  layerBottom: 置底
+  freeHint: 自由画布按像素定位（位置与尺寸为 px，允许重叠）；层级 = 数组顺序（后者在上）
+  paneRotate: 旋转
+  paneAnimation: 入场动画
+  paneAnimationDuration: 动画时长(ms)
+  paneAnimationDelay: 动画延迟(ms)
+  paneAnimationLoop: 循环播放
+  paneTextFormat: 文本格式
+  textFormatPlain: 纯文本
+  textFormatRich: 富文本
+  richTextHint: "标记：**粗体** *斜体* __下划线__ ~~删除线~~ [c=#rrggbb]彩字[/c] [文本](https://…) ![图片](https://…)；“- ”无序列表、“1. ”有序列表、{'|'} a {'|'} b {'|'} 表格用 {'|'}---{'|'} 分隔行"
+  richBold: 粗体
+  richItalic: 斜体
+  richUnderline: 下划线
+  richStrike: 删除线
+  richColor: 颜色
+  richLink: 链接
+  richImage: 图片
+  richList: 无序列表
+  richOrderedList: 有序列表
+  richTable: 表格
+  richTableCol1: 标题一
+  richTableCol2: 标题二
+  richTableCell: 内容
+  richPreview: 实时预览
+  richPlaceholder: 文本
+  animationNone: 无
+  animationFade: 淡入
+  animationSlideUp: 上滑入
+  animationSlideDown: 下滑入
+  animationSlideLeft: 左滑入
+  animationSlideRight: 右滑入
+  animationZoomIn: 缩放进入
+  gridSnap: 吸附网格
+  zoomKeyboardHint: 快捷键：Ctrl/⌘ + = / - 切换档位，Ctrl/⌘ + 0 适应窗口
+  zoom: 缩放
+  zoomFit: 适应窗口
+  zoomReset: "100%"
+  multiSelected: 已选 {n} 个窗格
+  multiHint: 拖动画布空白处框选；拖动任一选中窗格可整组移动；方向键整组微调
+  multiBatch: 批量设置
+  multiBatchHint: 改动会统一写到选中的窗格（不适用的窗格自动跳过）
+  align: 对齐
+  alignLeftEdge: 左对齐
+  alignCenterH: 水平居中
+  alignRightEdge: 右对齐
+  alignTopEdge: 顶对齐
+  alignCenterV: 垂直居中
+  alignBottomEdge: 底对齐
+  distribute: 分布
+  distributeH: 水平等间距
+  alignToGrid: 对齐网格
+  distributeV: 垂直等间距
+  copy: 复制
+  paste: 粘贴
+  copyDone: 已复制 {n} 个窗格
+  clipboardBlocked: 浏览器存储不可用，本次复制仅在同一页面内有效
+  pasteNothing: 没有可插入的窗格（剪贴板为空或引用均不可见）
+  insertSkipped: 已跳过 {n} 个引用不可见的窗格
+  insertTruncated: 画布窗格已达上限，已截断 {n} 个窗格
+  mediaPanesDropped: 已跳过 {n} 个未填地址的媒体窗格（画布中保留，补齐地址后再保存）
+  templateMenu: 应用模板
+  templateApplyReplace: 替换应用
+  templateApplyAppend: 追加应用
+  templateSave: 保存为模板
+  templateManage: 管理我的模板
+  templateEmptyMine: 暂无我的模板
+  templateRename: 重命名
+  templateExport: 导出
+  templateDelete: 删除
+  templateNamePrompt: 请输入模板名称（最多 40 字）
+  templateNameRequired: 模板名称不能为空
+  templateEmptyCanvas: 当前画布没有可保存的窗格
+  templateLimit: 模板数量已达上限（20 个）
+  templateStorageFailed: 浏览器存储不可用，模板未保存
+  templateSaved: 已保存模板「{name}」
+  templateApplied: 已应用模板「{name}」
+  templateMissing: 模板不存在（可能已被删除）
+  templateRenamed: 模板已重命名
+  templateRemoved: 模板已删除
+  templateReplaceConfirm: 将替换当前自由画布的全部窗格（画幅随之切换），确认继续？
+  templateDeleteConfirm: 删除该模板？
+  templateExportDone: 模板已导出
+  templateExportFailed: 导出失败（浏览器不支持下载）
+  templateGroupBuiltin: 内置模板
+  templateGroupServer: 团队模板
+  templateServerEmpty: 暂无团队模板
+  templateGroup: 模板分组
+  templateGroupPrompt: 分组名（可留空 = 未分组）：
+  templateName: 模板名称
+  templateVersions: 版本历史
+  templateRollback: 回滚
+  templateRollbackConfirm: 回滚到版本 {n}？当前名称 / 分组 / 画布会被该版本覆盖（历史仍保留，可再回滚回来）
+  templateRolledBack: 已回滚到版本 {n}
+  templateRollbackFailed: 回滚失败（只有创建者可以回滚）
+  templateVersionEmpty: 暂无历史版本
+  templateVersionColumn: 版本
+  versionMode: 画布模式
+  versionHistory: 历史版本
+  versionRolledBack: 已回滚到大屏版本 {n}
+  updatedTime: 最近更新
+  pasteCloud: 云端粘贴
+  clipboardCloudEmpty: 云端剪贴板还是空的（先在另一台设备复制一次）
+  clipboardCloudFailed: 云端剪贴板写入失败（本地剪贴板仍可用）
+  loading: 加载中…
+  templateSaveServer: 另存团队模板
+  templateVisibilityHint: 是否共享给团队（取消 = 仅自己可见）
+  templateVisibilityShared: 团队共享
+  templateVisibilityPersonal: 仅自己可见
+  templateServerSaved: 已保存为团队模板
+  templateServerFailed: 团队模板保存失败（名称重复或引用不可见）
+  templateServerWriteDenied: 仅创建者可修改该团队模板
+  templateImport: 导入 JSON
+  templateImportModeHint: 导入方式：确认 = 替换当前画布，取消 = 追加到当前画布
+  templateImportFormat: JSON 格式不正确，未导入任何窗格
+  templateImportEmpty: 没有可导入的窗格（坐标或类型缺失）
+  templateImportTooLarge: 文件过大，已取消导入
+  templateImported: 已导入 {n} 个窗格
+  templateImportSkipped: 已跳过 {n} 个无法识别的窗格（未知类型或必填项缺失）
+  tplPromo: 宣传屏
+  tplPromoTitle: 标题
+  tplPromoSubtitle: 副标题 / 说明
+  tplReport: 汇报屏
+  tplReportTitle: 汇报标题
+  tplReportBody: 在此输入正文内容
+  tplReportFooter: 页脚：单位 / 日期
+  tplSkeleton: 数据骨架
+  tplSkeletonTitle: 看板标题
+  tplSkeletonSection: 分区标题
+  inspector: 窗格属性
+  noSelection: 选中画布上的窗格后可编辑属性
+  emptyCanvas: 从左侧组件库添加窗格（文本 / 时钟 / 仪表盘）
+  emptyCanvasHint: 拖放落位后在右侧属性面板编辑，Ctrl+S 保存
+  canvasFull: 画布剩余空间放不下该组件，请先调整或删除窗格
+  panesFull: 窗格数量已达上限（{max} 个）
+  overlapRejected: 该位置与其他窗格重叠
+  removePane: 删除窗格
+  dragHint: 拖动移动窗格
+  textPlaceholder: 空文本（在右侧属性面板输入内容）
+  dataset: 数据集
+  imageUrl: 图片地址
+  imageFit: 填充方式
+  fitCover: 填充
+  fitContain: 适配
+  fitFill: 拉伸
+  imageMissing: 未配置图片地址
+  imageUrlInvalid: 图片地址需以 http(s):// 或 / 开头
+  undo: 撤销
+  redo: 重做
+  undoHint: 撤销（Ctrl+Z）
+  redoHint: 重做（Ctrl+Shift+Z / Ctrl+Y）
+  duplicate: 复制窗格
+  duplicateHint: 复制选中窗格（Ctrl+D）
+  leaveConfirm: 有未保存的画布改动，离开后将丢失，确认离开？
+  leave: 直接离开
+  stay: 留在编辑器
+  shortcutsHint: 方向键移动窗格（Shift+方向=缩放）；Ctrl+D 复制 / Delete 删除 / Ctrl+S 保存 / Ctrl+Z 撤销
+  paneNoCard: 该仪表盘暂无可见卡片
+  clearLayout: 清空画布
+  clearLayoutConfirm: 清空后该大屏回到仪表盘轮播模式，确认继续？
+  freeClearConfirm: 清空自由画布窗格？（栅格布局保留；若栅格也为空则回到轮播）
+  preview: 预览
+  editMode: 退出预览
+  refreshData: 刷新数据
+  backToList: 返回列表
+  save: 保存
+  noDashboards: 无可投屏仪表盘
+  exportScreen: 导出当前屏
+  exportSnapshot: 快照长图
+  exportSnapshotTip: 逐卡合成为单张 PNG 长图（含标题、时间戳与水印）
+  exportPageSnapshot: 页面截图
+  exportPageSnapshotTip: 按窗格 / 卡片的实际位置合成为一张整屏图（含标题、时间戳与水印）
+  exportSnapshotNote: 有 { count } 个卡片未含图表，已按占位导出
+  snapshotHtmlPlaceholder: 自定义 HTML 无法写入快照
+  snapshotVideoPlaceholder: 视频画面无法写入快照
+  exportNoChart: 当前屏没有可导出的图表
+  exportSkipped: 有 { count } 个指标卡未导出
+  pause: 暂停轮播
+  resume: 恢复轮播
+  fullscreen: 全屏显示
+  title: 大屏投屏
+  create: 新建大屏
+  edit: 编辑
+  delete: 删除
+  display: 投屏
+  name: 名称
+  dashboards: 仪表盘序列
+  interval: 切换间隔(秒)
+  refresh: 数据刷新(秒)
+  visibilityLabel: 可见性
+  personal: 个人
+  shared: 共享
+  actions: 操作
+  cancel: 取消
+  confirm: 确认
+  required: 请填写名称并选择仪表盘
+  saveOk: 保存成功
+  deleteConfirm: 确定删除大屏「{name}」吗？
+  remoteControl: 远程控制
+  remoteControlling: 远程控制中
+  controlState: 当前状态
+  controlAuto: 自动轮播
+  controlManual: 远程接管
+  controlPageText: 页码
+  controlSwitch: 切换仪表盘
+  controlSwitchHint: 选择要投屏的仪表盘
+  controlApply: 切换
+  controlPage: 翻页与刷新
+  controlPrev: 上一页
+  controlNext: 下一页
+  controlRefresh: 刷新数据
+  controlResume: 恢复轮播
+  controlSent: 指令已下发
+  controlHint: 展示端需已打开投屏页并保持在线；切换或翻页后展示端停轮播，点「恢复轮播」后继续自动切换。
+  close: 关闭
+
+dataReport:
+  datasetUnavailable: 关联数据集不可见或已删除，无法编辑取数配置
+  designer: 设计报表
+  pickReportFirst: 请先从报表列表进入设计器
+  loadFailed: 报表加载失败
+  datasetsLoadFailed: 数据集列表加载失败，请刷新页面重试
+  designSaved: 设计已保存
+  unsaved: 有未保存改动
+  readonlyHint: 只读（仅创建者可编辑）
+  template: 模板
+  templateDetail: 明细表
+  templateSummary: 分组统计
+  templateTrend: 趋势看板
+  templateMetrics: 指标汇总
+  templateApplied: 已套用模板「{name}」
+  designDetail: 明细表设计
+  datasetLabel: 数据集
+  tableLimit: 行数上限
+  componentShelf: 组件库
+  componentNumber: 指标卡
+  componentBar: 柱状图
+  componentLine: 折线图
+  componentPie: 饼图
+  componentProps: 组件属性
+  componentTitle: 标题
+  componentWidth: 宽度
+  widthFull: 整行
+  widthHalf: 半行
+  truncNone: 不按时间
+  truncDay: 按天
+  truncMonth: 按月
+  removeComponent: 删除组件
+  componentLimit: 组件数量已达上限（{max} 个）
+  noComponent: 还没有聚合组件，从左侧组件库添加
+  noComponentSelection: 点击画布上的组件后可编辑属性
+  metricOnly: 整表聚合
+  detailTable: 明细表
+  tableRows: 预览 {shown} 行 / 共 {total} 行
+  tableLoadFailed: 明细预览加载失败
+  tableTruncated: 明细已按行数上限截断（{shown} / {total}）
+  selectAllColumns: 全选
+  clearColumns: 清空
+  columnsResetHint: 已清空勾选，明细列恢复为跟随数据集全部列
+  moveUp: 上移
+  moveDown: 下移
+  duplicateComponent: 复制组件
+  leaveConfirm: 有未保存的设计改动，离开后将丢失，确认离开？
+  leave: 直接离开
+  stay: 留在编辑器
+  runDirty: 有未保存改动，请先保存再运行
+  cronInvalid: Cron 表达式需为 5 段（分 时 日 月 周）
+  imRecipientsRequired: 已勾选 IM 渠道，请至少选择一个 IM 收件人
+  recipientsRequired: 勾选邮件渠道时必须填写邮件接收人
+  recipientsInvalid: 邮件接收人格式不正确：{value}
+  monthDayHint: 每月几号投递（1~28）
+  columnsRequired: 至少保留一列明细
+  groupByRequired: 图表组件必须先选分组字段
+  refreshData: 刷新数据
+  preview: 预览
+  editMode: 退出预览
+  backToList: 返回列表
+  save: 保存
+  title: 定时报表
+  weekday0: 周一
+  weekday1: 周二
+  weekday2: 周三
+  weekday3: 周四
+  weekday4: 周五
+  weekday5: 周六
+  weekday6: 周日
+  create: 新建报表
+  edit: 编辑
+  delete: 删除
+  run: 立即运行
+  runDone: 报表运行完成，产物已进入下载中心
+  runFailed: 报表运行失败
+  runPollTimeout: 报表仍在运行，请稍后到下载中心查看结果
+  runOk: 已派发执行，产物稍后进入下载中心
+  name: 名称
+  dataset: 数据集
+  mode: 内容
+  modeRows: 行数据
+  modeAggregate: 聚合
+  groupBy: 分组字段
+  metric: 聚合方式
+  metricCount: 计数
+  metricSum: 求和
+  metricAvg: 平均
+  dateTrunc: 时间粒度
+  byDay: 按天
+  byMonth: 按月
+  frequency: 频率
+  daily: 每天
+  weekly: 每周
+  monthly: 每月
+  sendTime: 发送时刻
+  cronExpression: Cron 表达式
+  cronHint: 留空则按上方固定频次；填写后优先级更高（如 0 9 * * 1-5 表示工作日 9 点）
+  recipients: 收件人
+  recipientsHint: 多个邮箱用逗号分隔
+  notifyChannels: 投递渠道
+  channelEmail: 邮件
+  channelDingtalk: 钉钉
+  channelWecom: 企业微信
+  channelFeishu: 飞书
+  notifyChannelsHint: 至少选择一个渠道；邮件渠道需填收件人，IM 渠道需选接收人
+  imRecipients: IM 接收人
+  imRecipientsHint: 输入用户名或昵称搜索（需先绑定对应 IM 账号）
+  channelRequired: 请至少选择一个投递渠道
+  isActive: 启用
+  lastStatus: 上次状态
+  actions: 操作
+  cancel: 取消
+  confirm: 确认
+  required: 请填写名称并选择数据集
+  saveOk: 保存成功
+  deleteConfirm: 确定删除报表「{name}」吗？
+  valueField: 度量字段
+  valueFieldTip: sum/avg 聚合的数值来源字段（仅数值列可选）
+  valueFieldRequired: 请选择度量字段
+  versionHistory: 历史版本
+  versionRolledBack: 已回滚到第 {n} 版
+  versionComponents: "{n} 个组件"
+  schedule: 投递计划
+  scheduleTitle: 报表投递计划
+  scheduleInvalid: 调度配置不可解析，该报表不会投递
+  scheduleInactive: 报表已停用，不会投递
+  scheduleLoadFailed: 投递计划加载失败
+  scheduleNever: 暂无
+  scheduleNextRun: 下次投递
+  scheduleLastRun: 最近投递
+  scheduleRecipients: 收件人数
+  scheduleMode: 调度方式
+  scheduleModeCron: Cron 表达式
+  scheduleModeFrequency: 固定频次
+  scheduleWeekday: 星期
+  scheduleMonthDay: 每月日期
+  scheduleStatusSuccess: 成功
+  scheduleStatusDeliveryError: 部分渠道投递失败
+  scheduleStatusFailure: 失败

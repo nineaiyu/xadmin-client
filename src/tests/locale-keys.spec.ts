@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
@@ -43,5 +44,40 @@ describe("i18n 语言包 key 一致性", () => {
   it("en 未缺失 zh-CN 的 key", () => {
     const missing = zhKeys.filter(key => !enKeys.includes(key)).sort();
     expect(missing).toEqual([]);
+  });
+
+  it("每个模块与扩展语言包的 zh-CN / en key 对称", () => {
+    const srcRoot = join(process.cwd(), "src");
+    const scopes = [
+      ["modules", join(srcRoot, "modules")],
+      ["extensions", join(srcRoot, "extensions")]
+    ] as const;
+    const violations: string[] = [];
+    for (const [scope, dir] of scopes) {
+      if (!existsSync(dir)) continue;
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
+        const localeDir = join(dir, entry.name, "locales");
+        const zhFile = join(localeDir, "zh-CN.yaml");
+        const enFile = join(localeDir, "en.yaml");
+        if (!existsSync(zhFile) && !existsSync(enFile)) continue;
+        if (!existsSync(zhFile) || !existsSync(enFile)) {
+          violations.push(
+            `${scope}/${entry.name}: zh-CN.yaml 与 en.yaml 必须成对存在`
+          );
+          continue;
+        }
+        const zh = flattenKeys(parse(readFileSync(zhFile, "utf-8")));
+        const en = flattenKeys(parse(readFileSync(enFile, "utf-8")));
+        const onlyZh = zh.filter(key => !en.includes(key));
+        const onlyEn = en.filter(key => !zh.includes(key));
+        if (onlyZh.length > 0 || onlyEn.length > 0) {
+          violations.push(
+            `${scope}/${entry.name}: 仅 zh [${onlyZh.join(", ")}] / 仅 en [${onlyEn.join(", ")}]`
+          );
+        }
+      }
+    }
+    expect(violations).toEqual([]);
   });
 });

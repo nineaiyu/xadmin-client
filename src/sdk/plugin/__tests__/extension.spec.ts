@@ -7,7 +7,8 @@ import {
   getShellSlotContributions,
   listExtensions,
   registerExtension,
-  resetExtensions
+  resetExtensions,
+  unregisterExtension
 } from "../extension";
 import type {
   ExtensionDefinition,
@@ -277,6 +278,38 @@ describe("getShellSlotContributions", () => {
     expect(second).toHaveLength(1);
     expect(second[0].slot).toBe("content");
     expect(second).not.toBe(first);
+  });
+});
+
+describe("unregisterExtension", () => {
+  it("移除指定扩展：查询与槽位贡献不再命中，重复调用幂等", () => {
+    const inputType = uniqueInputType("unregister");
+    const search: PlusColumnHandler = noopHandler;
+    const component = slotComponent("UnregisterSlot");
+    registerExtension({
+      id: "ext-keep",
+      contributions: { shellSlots: [{ slot: "topbar", component }] }
+    });
+    registerExtension({
+      id: "ext-drop",
+      contributions: {
+        inputRenderers: [{ inputType, search }],
+        shellSlots: [{ slot: "topbar", component }]
+      }
+    });
+
+    unregisterExtension("ext-drop");
+
+    expect(getExtension("ext-drop")).toBeUndefined();
+    expect(getExtension("ext-keep")?.id).toBe("ext-keep");
+    expect(listExtensions().map(item => item.id)).toEqual(["ext-keep"]);
+    expect(getShellSlotContributions("topbar")).toHaveLength(1);
+    // 渲染器注册表独立，unregister 不撤销已应用的渲染器
+    expect(getSearchRenderer(inputType)).toBe(search);
+
+    expect(() => unregisterExtension("ext-drop")).not.toThrow();
+    expect(() => unregisterExtension("missing")).not.toThrow();
+    expect(listExtensions().map(item => item.id)).toEqual(["ext-keep"]);
   });
 });
 

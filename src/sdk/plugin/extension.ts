@@ -7,6 +7,7 @@ import {
 import type { PlusColumnHandler } from "@/components/RePlusPage";
 import {
   clearRegisteredExtensions,
+  deleteRegisteredExtension,
   getRegisteredExtension,
   hasRegisteredExtension,
   listRegisteredExtensions,
@@ -220,6 +221,15 @@ export function getExtension(id: string): ExtensionDefinition | undefined {
 /** 已注册扩展的副本数组（保持注册顺序，调用方增删不影响注册表） */
 export function listExtensions(): ExtensionDefinition[] {
   return listRegisteredExtensions();
+}
+
+/**
+ * 从扩展注册表移除指定扩展（不存在则无操作），供 runtime 加载器版本切换 / 卸载使用。
+ * 不清空 RePlusPage 渲染器注册表（与 `resetExtensions` 保持一致）；
+ * 已挂载的 `ExtensionSlot` 经注册表响应式更新。
+ */
+export function unregisterExtension(id: string): void {
+  deleteRegisteredExtension(id);
 }
 
 /** 清空扩展注册表（测试 / 热重载用）；不清空 RePlusPage 渲染器注册表 */

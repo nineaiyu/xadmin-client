@@ -1,4 +1,10 @@
-import { $t } from "@/plugins/i18n";
+import { $t, ensureModuleLocale } from "@/plugins/i18n";
+
+/** 模块全屏页组件加载前先就绪模块词条（与虚拟视图加载表同口径） */
+const loadScreenPage = async <T>(loader: () => Promise<T>): Promise<T> => {
+  await ensureModuleLocale("analysis");
+  return loader();
+};
 
 /**
  * 大屏「菜单外全屏页」声明（投屏页 / 画布设计器）。
@@ -10,7 +16,7 @@ const screenFullscreenRoutes: Array<RouteConfigsTable> = [
   {
     path: "/analysis/screen/display",
     name: "DataScreenDisplay",
-    component: () => import("./display.vue"),
+    component: () => loadScreenPage(() => import("./display.vue")),
     meta: {
       title: $t("menus.dataScreen"),
       showLink: false,
@@ -22,7 +28,7 @@ const screenFullscreenRoutes: Array<RouteConfigsTable> = [
   {
     path: "/analysis/screen/designer",
     name: "DataScreenDesigner",
-    component: () => import("./designer.vue"),
+    component: () => loadScreenPage(() => import("./designer.vue")),
     meta: {
       title: $t("menus.dataScreen"),
       showLink: false,

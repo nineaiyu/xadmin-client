@@ -1,0 +1,362 @@
+aiConfig:
+  statusUnknown: Global switch status unknown
+  statusUnknownHint: Missing permission to view AI configuration or the request failed; refresh or ask an administrator to grant access
+  retry: Retry
+  assistantOnNotConfigured: Enabled · model not configured
+  credentialsHint: Model credentials and sampling parameters live in "Profiles". When no profile is active, the switches on this page still apply as the fallback path
+  goProfiles: Go to profiles
+  quickStartTitle: Quick start
+  quickStartProvider: Provider
+  presetOllamaLocal: Ollama (local)
+  ollamaHint: Local Ollama requires the container to reach the host; register host.docker.internal in OUTBOUND_ALLOWED_HOSTS
+  quickStartBadge: First-time setup
+  quickStartDesc: No profile yet. Fill in an OpenAI-compatible base URL, API key and model to create and activate a chat profile, enabling docs Q&A immediately. NL query and actions can be added later with purpose-specific profiles.
+  quickStartBaseUrl: Base URL
+  quickStartBaseUrlPlaceholder: https://api.deepseek.com/v1
+  quickStartApiKey: API Key
+  quickStartModel: Model
+  quickStartModelPlaceholder: deepseek-chat
+  quickStartName: Profile name
+  quickStartDefaultName: Default chat profile
+  quickStartHint: Created and activated in one step; sampling and behavior parameters can be tuned later
+  quickStartAction: Create and activate
+  quickStartRequired: Fill in the base URL, API key and model
+  quickStartDone: Profile created and activated. You can start asking now
+  quickStartFailed: Failed to create the profile; check the base URL and API key
+  title: AI Configuration
+  globalTitle: Global Switches
+  sectionSwitch: Feature switches
+  sectionStructured: Structured output
+  sectionQuota: Usage quotas
+  assistantEnabled: Enable AI assistant
+  assistantEnabledHint: When off, the assistant page and all AI entries are unavailable
+  nlQueryEnabled: Enable NL data query
+  nlQueryEnabledHint: Allow natural-language data queries (interpret, then run)
+  actionEnabled: Enable AI action drafts (run after confirmation)
+  actionEnabledHint: Allow restricted action drafts (run after confirmation)
+  structuredMaxTokens: Structured max tokens
+  structuredMaxTokensPlaceholder: default 2048
+  structuredMaxTokensHint: >-
+    Token cap for action drafts / NL query when "Max tokens" is not configured.
+    Reasoning models consume many thinking tokens; raise this (or set Max tokens)
+    if you see "no final answer". 0 = built-in default 2048
+  quotaHint: 0 = unlimited; size the concurrency cap to your deployment
+  globalSave: Save switches
+  globalSaved: Global switches saved
+  paneProfiles: Profiles
+  paneProfilesDesc: Maintain multiple model profiles; at most one active per purpose. Structured flows fall back to the chat profile when none is configured.
+  paneSwitch: Switches
+  paneSwitchDesc: Global switches for the assistant, NL query and action drafts; act as the fallback path when no profile is active
+  paneObservability: Observability
+  paneObservabilityDesc: Call volume, token usage and success rate; latency P95 shows only with enough samples
+  activeProfilesTitle: Active chain
+  noPermission: Your account has no AI configuration permission; please ask an administrator to grant it
+  profileTitle: AI Profiles
+  profileHint: Maintain multiple profiles; at most one active per purpose. Structured flows fall back to the chat profile when none is configured.
+  create: New Profile
+  edit: Edit
+  test: Test
+  activate: Set Default
+  deactivate: Unset Default
+  profileOn: Active
+  profileOff: Inactive
+  unset: Default
+  name: Profile Name
+  model: Model
+  baseUrl: Base URL
+  apiKey: API Key
+  apiKeyKeep: Leave blank to keep the current key
+  apiKeyHint: OpenAI-compatible key; encrypted at rest and never echoed
+  apiKeyRequired: An API key is required when creating a profile
+  temperature: Temperature
+  maxTokens: Max Tokens
+  topP: Top P
+  frequencyPenalty: Frequency Penalty
+  presencePenalty: Presence Penalty
+  stop: Stop Sequences
+  stopHint: Comma separated, e.g. END,STOP; blank = none
+  seed: Seed
+  seedHint: Leave blank for random
+  timeout: Timeout (seconds)
+  maxRetries: Max Retries
+  contextLimit: Context Messages
+  persona: Persona
+  personaHint: System prompt for the chat assistant; blank uses the builtin default
+  isActive: Set as default
+  isActiveHint: Only one active profile per purpose; activating replaces the old one
+  remark: Remark
+  sectionBasic: Connection
+  samplingGroupHint: >-
+    Temperature 0–2 (lower is more deterministic; recommended 0.2); Top P 0–1
+    (1 = no nucleus restriction); penalties -2–2 (0 = no penalty); Seed blank =
+    random; Max Tokens recommended 2048
+  sectionSampling: Sampling
+  sectionBehavior: Behavior
+  required: Profile name, base URL and model are required
+  saveOk: Profile saved
+  probe: Probe capabilities
+  probeDone: Probe finished
+  probeHint: Probes structured JSON / native tool calling / reasoning (optionally multimodal) and stores the result on the profile
+  capabilityTitle: Model capabilities
+  capJson: Structured JSON
+  capToolCalls: Native tool calls
+  capReasoning: Reasoning content
+  capVision: Multimodal
+  capUnknown: Not probed
+  capOk: Supported
+  capFail: Unsupported
+  probeAt: Probed at
+  purpose: Purpose
+  purposeChat: Chat / Q&A
+  purposeStructured: Structured output
+  purposeEmbedding: Text embedding
+  purposeHint: Chat serves Q&A; structured serves NL query and action drafts (falls back to the chat profile when unset)
+  purposeChatHint: Serves chat and docs Q&A; also the fallback for structured flows when none is configured (no duplicate profile needed)
+  purposeStructuredHint: Serves NL query and action drafts; falls back to the chat profile when unset
+  purposeEmbeddingHint: Used by knowledge vector retrieval; no fallback, activate separately (embedding models are not interchangeable with chat models)
+  purposeEmbeddingTip: Used by knowledge vector retrieval (OpenAI-compatible /embeddings); this purpose has no fallback — activate it and build vectors on the knowledge page
+  embeddingFieldsHint: Sampling parameters, context messages and persona do not apply to embedding
+  nativeTools: Native tool calling (structured flows)
+  nativeToolsShortHint: Requires a passing tool_calls probe; otherwise falls back to prompt-JSON
+  probeVision: Probe (with vision)
+  trackTitle: Draft track
+  trackNative: Native
+  trackPrompt: Prompt JSON
+  nativeToolsHint: When enabled and the profile passed the tool_calls probe, action drafts prefer native function calling; otherwise the prompt-JSON track is used
+  quotaTitle: Usage quotas (0 = unlimited)
+  quotaCalls: Daily calls per user
+  quotaTokens: Daily tokens per user
+  quotaStreams: Concurrent streams (global)
+  usageTitle: Usage ledger
+  usageHint: Per-call ledger (profile/flow/tokens/duration); retention follows the monitor retention days
+  usageCalls: Calls
+  usageTokens: Tokens
+  feedbackUpCount: Helpful votes
+  feedbackDownCount: Unhelpful votes
+  usageFailed: Failed
+  usageByFeature: By flow
+  usageByDay: Daily usage
+  dashboardRate: Success rate
+  dashboardAvg: Avg latency
+  dashboardP95: P95 latency
+  dashboardP95LowSample: Not enough samples
+  dashboardTrend: Daily calls
+  dashboardByProfile: By profile
+  dashboardByModel: By model
+  dashboardEmpty: No usage data yet
+  manage: Manage
+  panelTitle: "Manage {name}"
+  apiKeySet: Configured
+  apiKeyUnset: Not configured
+  probeVisionDesc: Also probe multimodal support (sends an image); slow on models without vision
+  editDesc: Edit endpoint, model, sampling and behavior parameters
+  deleteDesc: Delete this profile (deactivate it first if in use; irreversible)
+  actionGroups:
+    probe: Capability probe
+    manage: Configuration
+    danger: Danger zone
+  usageTopUsers: Top users
+  deleteConfirm: Delete this profile?
+  deleteDone: Profile deleted
+  activateConfirm: Activate this profile? The previous active profile for the same purpose will be deactivated.
+  activateDone: Profile activated
+  deactivateConfirm: Deactivate this profile? This purpose will fall back to the chat profile or the legacy config.
+  deactivateDone: Profile deactivated
+  testRunning: Testing connection…
+  probeRunning: Probing capabilities (several model calls, may take a while)…
+  testOk: Connected
+  testFailed: Connection failed
+  testTimeout: Test timed out
+  actions: Actions
+
+  AI_ASSISTANT_ENABLED: Enable AI assistant
+  AI_NL_QUERY_ENABLED: Enable NL data query
+  AI_ACTION_ENABLED: Enable AI action drafts (run after confirmation)
+  AI_NATIVE_TOOLS_ENABLED: Native tool calling (structured flows)
+  AI_STRUCTURED_MAX_TOKENS: Structured max tokens
+  AI_QUOTA_USER_DAILY_CALLS: Daily calls per user
+  AI_QUOTA_USER_DAILY_TOKENS: Daily tokens per user
+  AI_QUOTA_MAX_CONCURRENT_STREAMS: Concurrent streams (global)
+  base_url: Base URL
+  api_key: API Key
+  max_tokens: Max tokens
+  top_p: Top P
+  frequency_penalty: Frequency penalty
+  presence_penalty: Presence penalty
+  max_retries: Max retries
+  context_limit: Context messages
+  capabilities: Capabilities
+  probed_at: Probed at
+
+mcp:
+  logs: Call Logs
+  logChannelAi: AI action
+  logChannelAdmin: Console
+  logOutcomeAll: All
+  logOutcomeOk: Success
+  logOutcomeFailed: Failed
+  logTotal: "{count} in total"
+  logColTime: Time
+  logColTool: Tool
+  logColUser: User
+  logColChannel: Channel
+  logColResult: Result
+  logColDetail: Detail
+  logOk: OK
+  logFailed: Failed
+  dailyCallLimit: Daily call limit
+  create: New server
+  createTitle: New external MCP server
+  editTitle: Edit external MCP server
+  formName: Name
+  formUrl: Server URL
+  formUrlTip: Streamable HTTP endpoint; http is limited to loopback or OUTBOUND_ALLOWED_HOSTS targets
+  formAuthHeader: Auth header
+  formAuthToken: Auth token
+  formAuthTokenPlaceholder: Enter token
+  formAuthTokenLeave: Leave blank to keep unchanged
+  formTimeout: Timeout (seconds)
+  formAllowedTools: Allowed tools
+  formAllowedToolsTip: Select synced tools or type tool names; empty means no tool can be called
+  formEnabled: Enabled
+  formExposeToAi: Expose to AI actions
+  formExposeToAiTip: When on, whitelisted tools join the AI assistant action catalog (called after user confirmation; off by default)
+  formRemark: Remark
+  nameRequired: Server name is required
+  urlRequired: Server URL is required
+  saveDone: Saved
+  sync: Sync tools
+  syncDone: Synced {count} tool(s)
+  tools: Tools
+  drawerTitle: "External tools - {name}"
+  panelUrl: Server URL
+  panelAuth: Auth token
+  panelAuthSet: Configured
+  panelAuthUnset: Not configured
+  panelTimeout: Timeout (s)
+  panelAllowed: Allowed tools
+  panelAllowedEmpty: Not configured (all calls blocked)
+  panelLastSync: Last synced
+  panelSyncError: Last sync error
+  toolName: Tool
+  toolDescription: Description
+  toolReadOnly: Kind
+  toolParams: Params
+  toolActionSurface: Actions
+  toolCall: Call
+  callTitle: "Call test - {name}"
+  callArguments: Arguments (JSON)
+  callArgumentsTip: Fill a JSON object keyed by tool params (e.g. text=hello)
+  writeConfirmTitle: Confirm write-capable tool
+  writeConfirm: Tool "{name}" is marked writable and may modify external data. Continue?
+
+  callRun: Run
+  callSuccess: Call succeeded
+  callFailed: Call failed
+  callInvalidJson: Arguments must be a valid JSON object
+  argsJsonTip: Enter JSON for object/array arguments
+  argRequired: "Missing required argument: {name}"
+  argInvalidNumber: "Argument {name} must be a number"
+
+  whitelistTip: Only whitelisted tools can be called; every call is audited
+  empty: No tool snapshot yet, sync tools first
+  readOnlyYes: Read-only
+  readOnlyNo: Writable
+  enabled: Enabled
+  disabled: Disabled
+  actionSurfaceIn: Exposed
+  actionSurfaceOut: Not exposed
+  expose_to_ai: AI action surface
+  tools_count: Tools
+  toolsCount: "{count} tools"
+  toolCallUnavailable: Only tools in the allowlist and exposed to AI actions can be called
+
+aiKnowledge:
+  ingestPending: Pending
+  ingestProcessing: Processing
+  ingestDone: Ready
+  ingestFailed: Failed
+  upload: Upload document
+  uploadTitle: Upload document
+  syncRepo: Sync repository docs
+  syncDone: "Sync done: created {created}, updated {updated}, removed {removed}"
+  syncSubmitted: "Repository sync task submitted, running in the background"
+  syncAlreadyRunning: "A repository sync is already running; try again later"
+  syncPollTimeout: "The sync is taking long; progress tracking stopped. Refresh the list later to check the result"
+  preview: Preview
+  previewTitle: Document preview
+  enable: Enable
+  disable: Disable
+  toggleDone: Status updated
+  deleteConfirm: Delete this uploaded document? Its chunks will be removed from retrieval
+  deleteDone: Document deleted
+  required: Please fill in the document name and content
+  tooLarge: Content exceeds the 200k character limit
+  uploadDone: Document uploaded and effective
+  readFileFailed: Failed to read the file; ensure UTF-8 encoding
+  name: Document name
+  namePlaceholder: Enter a name (same name overwrites the existing document)
+  chooseFile: Choose a local file
+  chooseFileTip: Supports .md/.markdown/.txt/.pdf/.docx; text is editable, pdf/docx are parsed on upload
+  content: Content
+  parsingHint: Parsing and uploading the document, please wait…
+  contentPlaceholder: Paste or edit Markdown text
+  contentTitle: Content
+  chunksTitle: Knowledge chunks (retrieval units)
+  chunkLabel: Chunk {n}
+  retrieveTest: Retrieval test
+  category: Category
+  categoryPlaceholder: Optional group name (e.g. policies / product / engineering)
+  batchReady: "{count} files selected and will be uploaded one by one (removable)"
+  batchDone: "Batch upload finished: {ok} of {total} succeeded"
+  vectorEnabled: Vector retrieval enabled
+  vectorStats: Model {model} · {embedded} chunks built · {stale} stale
+  vectorNoPermission: No permission to view vector status
+  retrieveTestPlaceholder: Enter a real question to verify what the knowledge base returns
+  retrieveTestRun: Search
+  retrieveTestEmpty: No chunks matched (try rephrasing or add more documents)
+  retrieveTestScore: Score
+
+  chunkSize: "{size} chars"
+  title: Document name
+  source: Source
+  sourceRepo: Repository doc
+  sourceUpload: Uploaded
+  source_type: Source
+  chunkCount: Chunks
+  chunk_count: Chunks
+  is_active: Status
+  creator: Uploader
+  syncedAt: Synced at
+  synced_at: Synced at
+  path: Storage path
+  batchEnable: Batch enable
+  batchDisable: Batch disable
+  batchToggleDone: "Updated {count}"
+  buildEmbeddings: Build vectors
+  buildConfirm: "Build the vector index incrementally: {fresh} / {total} chunks available (model {model}). Only missing or stale chunks are embedded, safe to run repeatedly"
+  buildDone: "Vector build finished: {embedded} chunks embedded, {skipped} skipped"
+  detailLoadFailed: Failed to load document details
+  retry: Retry
+  binarySelected: "{type} file selected; it will be parsed to plain text on the server (not editable)"
+  binaryTooLarge: The file exceeds the 2 MB limit
+  buildSubmitted: "Embedding build task submitted, running in the background"
+  buildAlreadyRunning: "A build is already running; tracking its progress"
+  buildProgress: "Building vectors… {percent}%"
+  buildPollTimeout: "The build is taking long; progress tracking stopped. Check vector status later"
+  vectorStatusDenied: "Unable to read vector status: missing knowledge-base view permission; ask an administrator to grant it"
+  vectorDisabled: No active profile with purpose Text embedding; add and activate one on the AI config page first
+  panelTitle: "Manage {title}"
+  enabled: Enabled
+  disabled: Disabled
+  enableDesc: Rebuild chunks and include the document in retrieval again
+  disableDesc: Remove all chunks and exclude the document from retrieval
+  deleteDesc: Delete the document and clean up all its retrieval chunks (irreversible)
+  editCategory: Edit category
+  editCategoryDesc: Change the document group label (free text, empty = uncategorized)
+  editCategoryPrompt: Enter a new category name (leave blank for uncategorized)
+  editCategoryDone: Category updated
+  actionGroups:
+    retrieval: Retrieval
+    manage: Manage
+    danger: Danger zone

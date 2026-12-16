@@ -1,0 +1,59 @@
+webhook:
+  urlInvalid: Callback URL must start with http:// or https://
+  title: Webhook Subscriptions
+  deliveryTitle: Delivery Audit
+  create: New Subscription
+  edit: Edit
+  delete: Delete
+  test: Test
+  retry: Retry
+  retryOk: Delivery re-dispatched
+  name: Name
+  url: URL
+  secret: Secret
+  secretKeep: Leave empty to keep the current secret
+  secretHint: Used for HMAC-SHA256 signing
+  hasSecret: Secret status
+  secretConfigured: Configured
+  secretMissing: Not configured
+  rotateSecret: Rotate secret
+  rotateSecretConfirm: The old secret stops working immediately and subscribers must update it. Rotate now?
+  rotateSecretTitle: New signing secret
+  rotateSecretHint: "The new secret is shown only once. Copy it and update the subscriber now:"
+  rotateSecretOk: Secret rotated
+  viewRequest: View request
+  payload: Request body
+  requestHeaders: Signature headers
+  requestTitle: Request body and signature headers
+  events: Events
+  is_active: Enabled
+  on: On
+  off: Off
+  last_failure: Last Failure
+  description: Description
+  actions: Actions
+  cancel: Cancel
+  confirm: Confirm
+  required: Name, URL and events are required
+  secretRequired: A signing secret is required when creating a subscription
+  saveOk: Saved
+  testDispatched: Test event dispatched
+  eventsLoadFailed: Failed to load the event catalog; raw keys will be shown
+  statusFilter: Status
+  stSuccess: Success
+  stFailed: Failed
+  stExhausted: Exhausted
+  stPending: Pending
+  search: Search
+  time: Time
+  subscriptionCol: Subscription
+  event: Event
+  statusCol: Status
+  attempt: Attempts
+  responseCode: Code
+  responseBody: Response
+  responseTitle: Full response body
+  responseTruncated: Truncated
+  responseEmpty: (empty response)
+  viewResponse: View full
+  duration: Duration(s)

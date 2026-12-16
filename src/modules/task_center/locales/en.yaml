@@ -1,0 +1,96 @@
+systemTaskExecution:
+  deleteConfirmLog: Delete this execution record? Its log file will also be physically deleted and cannot be recovered
+  name: Task Name
+  product_type: Record type
+  product_progress: Progress
+  product_error: Error
+  periodic_task: Periodic Task
+  status: Status
+  statusPENDING: Pending
+  statusRUNNING: Running
+  statusSUCCESS: Success
+  statusFAILURE: Failure
+  statusREVOKED: Revoked
+  creator: Triggered By
+  time_cost: Cost (s)
+  date_start: Start Time
+  date_finished: Finish Time
+  log: Log
+
+systemExportRecord:
+  name: File name
+  module: Source module
+  file_format: File format
+  status: Export status
+  statusPENDING: Pending
+  statusRUNNING: Running
+  statusSUCCESS: Success
+  statusFAILURE: Failure
+  rows: Rows
+  filesize: Size
+  file: Export file
+  creator: Triggered by
+  error: Error message
+  created_time: Created time
+  download: Download
+  log: Log
+  logTitle: Export log
+
+systemImportRecord:
+  name: File name
+  module: Target module
+  action: Import action
+  actioncreate: Create
+  actionupdate: Update
+  status: Import status
+  statusPENDING: Pending
+  statusRUNNING: Running
+  statusSUCCESS: Success
+  statusFAILURE: Failure
+  total: Total rows
+  success_rows: Success rows
+  failed_rows: Failed rows
+  report_filesize: Report size
+  error_report: Error report
+  source_file: Source file
+  creator: Triggered by
+  error: Error message
+  created_time: Created time
+  download: Error report
+  log: Log
+  logTitle: Import log
+
+systemTaskCrontab:
+  minute: Minute
+  hour: Hour
+  day_of_week: Day of Week
+  day_of_month: Day of Month
+  month_of_year: Month
+  timezone: Timezone
+  cronEveryWeek: Every week
+  cronEveryNWeeks: Every {n} weeks
+  cronFromWeekdayStep: "Every {step} weeks from {day}"
+  cronWeekday0: Sunday
+  cronWeekday1: Monday
+  cronWeekday2: Tuesday
+  cronWeekday3: Wednesday
+  cronWeekday4: Thursday
+  cronWeekday5: Friday
+  cronWeekday6: Saturday
+  expression: Cron expression
+  timezonePlaceholder: Select or enter an IANA timezone
+  expressionHint: "Current expression: {expression} ({weekday})"
+  nextRuns: Next 5 runs
+  previewFailed: Failed to preview run times; check the expression and timezone
+  previewEmpty: No upcoming run
+  previewRequired: Fill all five fields to preview
+  previewHint: Preview uses the declared timezone; the beat scheduler is authoritative
+  preset_every5: Every 5 minutes
+  preset_hourly: Hourly
+  preset_daily2: Daily at 02:00
+  preset_workday9: Weekdays at 09:00
+
+systemTaskInterval:
+  nextApprox: next around {time}
+  every: Number of Periods
+  period: Period Unit

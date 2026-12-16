@@ -1,0 +1,117 @@
+apiApp:
+  title: API 应用
+  tip: "换发凭证：POST /api/identity/open/token（client_id/client_secret），随后以 Authorization: Pat 令牌头调用接口"
+  create: 新建应用
+  edit: 编辑应用
+  name: 应用名称
+  clientId: Client ID
+  clientSecret: Client Secret
+  callbackSecret: 回调签名密钥
+  scopes: 接口范围
+  scopeCount: "接口范围：{n} 条"
+  ipAllowlist: IP 白名单
+  listPlaceholder: 多条用英文逗号分隔，留空 = 不限
+  rateLimit: 每分钟限流
+  callbackUrls: 回调地址
+  tokenTtl: 凭证有效期（秒）
+  isActive: 启用
+  on: 启用
+  off: 停用
+  actions: 操作
+  regenerate: 重置密钥
+  testCallback: 回调测试
+  manage: 管理
+  panelTitle: "管理应用 {name}"
+  copyClientId: 复制 Client ID
+  copyScopes: 复制接口范围
+  scopeDetail: 接口范围明细
+  scopeMore: "另有 {n} 条未展示"
+  probeTitle: 回调测试结果
+  probeSuccess: 投递成功
+  probeFailure: 投递失败
+  usageDesc: 查看近 7 天的调用量、失败分布、高频路径与配额使用情况
+  regenerateDesc: 生成新的 Client Secret 与回调签名密钥，旧凭证立即失效
+  regenerateConfirm: 重置密钥会使旧凭证立即失效，使用该应用的第三方集成需要同步更新。确定重置？
+  testCallbackDesc: 向各回调地址发送一次测试事件，投递结果在下方展示
+  editDesc: 修改名称、接口范围、限流、回调地址与资源授权
+  actionGroups:
+    access: 接入与密钥
+    verify: 联调与验证
+    manage: 应用配置
+  saveOk: 保存成功
+  saveFailed: 保存失败
+  cancel: 取消
+  confirm: 确定
+  credentialTitle: 一次性密钥（仅展示一次）
+  credentialTip: 请立即复制保存：明文只在本次返回；重置密钥会使旧凭证立即失效
+  copy: 复制
+  copied: 已复制
+  copyFailed: 复制失败，请手动选择复制
+  callbackOk: 回调投递成功
+  callbackFailed: 有 {count} 个回调投递失败
+  unlimited: 不限
+  dailyQuota: 每日配额（0 = 不限）
+  quotaAlertPercent: 配额告警阈值（%）
+  enforceDailyQuota: 超限硬阻断
+  enforceDailyQuotaTip: 开启后超过每日配额的请求返回 429（关闭时只告警不阻断）
+  grant:
+    title: 资源授权
+    manage: 调整资源授权
+    manageDesc: 单独调整模型 / 动作 / 字段 / 行级规则，无需重新保存应用主表单
+    manageTitle: "资源授权 - {name}"
+    saved: 资源授权已保存
+    hint: 未配置 = 沿用 owner 权限与接口范围；配置任意一条即白名单模式（模型 / 动作 / 字段 / 行四级收敛，只收紧不放宽）
+    add: 添加规则
+    remove: 删除
+    model: 模型
+    allModels: 全部模型
+    actions: 动作
+    allActions: 全部动作
+    fields: 字段
+    fieldsPlaceholder: 允许的字段（留空 = 全部字段）
+    enabled: 启用
+    rowFilter: 行级规则（可选，留空 = 不限）
+    addRow: 添加行级规则
+    rowField: 字段
+    rowMatch: 匹配
+    rowValue: 值（属于类型用逗号分隔）
+    removeRow: 删除规则
+    invalidRegex: 无效的正则表达式（保存后该规则恒不匹配）
+    invalidIpList: IP 格式无效（支持 IPv4 / IPv6 / CIDR，逗号分隔）
+    catalogFailed: 授权目录加载失败，请刷新重试
+    loadFailed: 资源授权未加载成功：本次保存跳过授权规则（不会清空已有规则）
+    saveFailed: 资源授权保存失败
+    matchExact: 等于
+    matchIExact: 等于（忽略大小写）
+    matchContains: 包含
+    matchIContains: 包含（忽略大小写）
+    matchStartsWith: 以…开头
+    matchIStartsWith: 以…开头（忽略大小写）
+    matchEndsWith: 以…结尾
+    matchIEndsWith: 以…结尾（忽略大小写）
+    matchIn: 属于（逗号分隔）
+    matchGt: 大于
+    matchGte: 大于等于
+    matchLt: 小于
+    matchLte: 小于等于
+    matchRegex: 正则匹配
+    matchM2m: 多对多包含
+    matchM2mAll: 多对多全包含
+    matchAll: 全部
+    matchIpIn: IP 属于网段
+  usage:
+    title: 用量
+    range: 统计窗口
+    days: "{n} 天"
+    total: 调用量
+    failed: 失败数
+    avgDuration: 平均耗时
+    quota: 当日配额
+    quotaDetail: 今日已用 {used} / 配额 {quota}（达 {percent}% 告警，软口径不阻断）
+    daily: 按天明细
+    date: 日期
+    topPaths: 高频路径
+    path: 路径
+    statusCodes: 业务码分布
+    statusCode: 业务码
+    empty: 暂无调用数据

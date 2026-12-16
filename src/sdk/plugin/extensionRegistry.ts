@@ -55,6 +55,17 @@ export function getShellSlotContributions(
     .map(({ item }) => ({ ...item }));
 }
 
+/**
+ * 从注册表移除指定扩展并通知订阅方（不存在则无操作）。
+ * 返回是否实际移除了条目，供加载器区分「已卸载」与「本来就不存在」。
+ */
+export function deleteRegisteredExtension(id: string): boolean {
+  if (!registry.value.has(id)) return false;
+  registry.value.delete(id);
+  triggerRef(registry);
+  return true;
+}
+
 /** 清空扩展注册表并通知订阅方（测试 / 热重载用） */
 export function clearRegisteredExtensions(): void {
   registry.value.clear();

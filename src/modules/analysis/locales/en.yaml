@@ -1,0 +1,572 @@
+dashboard:
+  moveUp: Move card up
+  moveDown: Move card down
+  unsaved: Unsaved layout changes
+  leaveConfirm: Unsaved layout changes will be lost. Leave anyway?
+  leave: Leave
+  stay: Stay on this dashboard
+  refreshing: Refreshing linked data
+  datasetsLoadFailed: Failed to load the dataset list, please refresh and retry
+  exportImage: Export image
+  drillViewData: View data
+  drillFilteredBy: Filtered by {field} = {value}
+  drillClearFilter: View all rows
+  drillLoadFailed: Failed to load rows
+  drillRetry: Retry
+  drillRows: Detail rows
+  drillTotal: "{count} rows in total (first {limit} shown)"
+  exportSnapshot: Export snapshot
+  exportSnapshotNote: "{count} cards have no chart and were exported as placeholders"
+  exportNoChart: Metric cards have no chart to export
+  title: Dashboards
+  pickDashboard: Pick a dashboard
+  linkageActive: "Card linkage: {name} = {value}"
+  linkageTip: Other cards are cross-filtered by this dimension value (source card stays unfiltered). Close to clear
+  create: New Dashboard
+  edit: Edit Layout
+  cancelEdit: Exit Edit
+  saveLayout: Save Layout
+  remove: Remove
+  empty: No dashboards yet, click "New Dashboard" to start
+  addCard: Add Card
+  cardLimitReached: A dashboard supports at most {count} cards
+  dataset: Dataset
+  cardTitle: Card Title
+  chartType: Chart Type
+  chartNumber: Number Card
+  chartLine: Trend
+  chartBar: Bar
+  chartPie: Pie
+  chartMetric: Metric card
+  metricCardTip: Single value; count = row total, sum/avg need a value field
+  groupBy: Group By
+  dateTrunc: Time Grain
+  byDay: Daily
+  byMonth: Monthly
+  metric: Metric
+  metricCount: Count
+  metricSum: Sum
+  metricAvg: Average
+  cardSpan: Card Width
+  dashName: Dashboard Name
+  visibility: Visibility
+  personal: Personal
+  shared: Shared
+  cancel: Cancel
+  confirm: Confirm
+  saveOk: Saved
+  cardRequired: Please complete the card configuration
+  manageDatasets: Manage Datasets
+  cardHeight: Card Height
+  cardSettings: Card Settings
+  editCard: Edit Card
+  cardRoles: Visible roles
+  cardRolesPlaceholder: Empty = visible to everyone who can see this dashboard
+  removeConfirm: Delete dashboard "{name}"? Its layout and cards will be removed, and screens referencing it will lose this page
+  valueField: Measure field
+  valueFieldTip: Numeric source field for sum/avg aggregation (numeric columns only)
+  lineRequiresDate: This dataset has no date field, so a trend line cannot be rendered; use bar/pie or configure a time field first
+  valueFieldRequired: Please select a measure field
+  loadFailed: Failed to load data
+  retry: Retry
+  settings: Settings
+  refresh: Refresh
+  autoRefreshOff: Off
+  autoRefreshRealtime: Realtime (push)
+  autoRefresh10s: Every 10s
+  autoRefresh30s: Every 30s
+  autoRefresh60s: Every minute
+  autoRefresh5m: Every 5 minutes
+  autoRefresh: Auto refresh interval
+  autoRefreshTip: Refresh the current dashboard cards on a timer (for wall displays)
+
+  share: Share
+  shareCopied: Dashboard link copied
+
+dataDataset:
+  opExact: equals
+  opIn: in
+  opGte: ">="
+  opGt: ">"
+  opLte: "<="
+  opLt: "<"
+  opContains: contains
+  opStartswith: starts with
+  opIsnull: is null
+  previewNetworkFailed: Preview request failed (network or service error), please retry
+  inValuesPlaceholder: Type a value and press Enter; commas are allowed
+  metaLoadFailed: Failed to load dataset metadata; editing and field options are unavailable
+  detailLoadFailed: Failed to load dataset detail; the edit dialog was not opened
+  previewFailed: Preview failed. Check the dataset configuration or retry later
+  title: Datasets
+  create: New Dataset
+  edit: Edit
+  delete: Delete
+  preview: Preview
+  name: Name
+  model: Bound Model
+  columns: Columns
+  filters: Filters
+  addFilter: Add Filter
+  value: Value
+  inHint: Comma-separated values
+  isNullTrue: Field is empty (IS NULL)
+  isNullFalse: Field is not empty (IS NOT NULL)
+  ordering: Ordering
+  rowLimit: Row Limit
+  dateField: Date Field (for trends)
+  visibilityLabel: Visibility
+  personal: Personal
+  shared: Shared
+  description: Description
+  actions: Actions
+  total: Total rows
+  cancel: Cancel
+  confirm: Confirm
+  required: Name, model and columns are required
+  saveOk: Saved
+  deleteConfirm: Delete dataset "{name}"? Dashboard cards and reports referencing it will no longer resolve data
+  dateFieldTip: Default group field for line-trend cards (optional); JSON date columns need {'|'}date
+  fieldPermissionMode: Field permission mode
+  fieldPermissionInherit: Inherit (no pruning when unconfigured)
+  fieldPermissionStrict: Strict (empty result when unconfigured)
+  fieldPermissionTip: Use strict for shared datasets; run dataset_field_permission_audit before switching
+  jsonColumnTip: "JSON path columns: {roots}.key; add {'|'}number for numeric, {'|'}date for date/trend (value must be YYYY-MM-DD)"
+  exportCsv: Export CSV
+  previewRows: Rows
+  previewAggregate: Aggregate
+  groupByOptional: Group by (optional)
+  metricCount: Count
+  metricSum: Sum
+  metricAvg: Average
+  valueField: Value field
+  dateTrunc: Time bucket
+  byDay: By day
+  byMonth: By month
+  runAggregate: Aggregate
+  groupName: Name
+  metricValue: Value
+  aggregateEmpty: Set aggregation and click "Aggregate" to preview
+
+dataScreen:
+  templateDetail: Details
+  templateDetailFailed: Failed to load details
+  clearCloud: Clear cloud clipboard
+  clipboardCloudCleared: Cloud clipboard cleared
+  clipboardCloudClearFailed: Failed to clear cloud clipboard
+  dashboardHidden: Invisible dashboard
+  designer: Design
+  designerTitle: Screen canvas designer
+  pickScreenFirst: Open the designer from a screen row
+  loadFailed: Failed to load the screen
+  dashboardsLoadFailed: Failed to load the dashboard list, please refresh and retry
+  datasetsLoadFailed: Failed to load the dataset list, please refresh and retry
+  retry: Retry
+  layoutSaved: Canvas saved
+  unsaved: Unsaved changes
+  readonlyHint: Read-only (only the creator can edit)
+  palette: Components
+  paneDashboard: Dashboard
+  paneText: Text
+  paneClock: Clock
+  paneMetric: Metric card
+  paneImage: Image
+  paneVideo: Video
+  paneHtml: Custom HTML
+  paneUrl: URL
+  panePoster: Poster
+  paneCover: Snapshot cover
+  paneCoverHint: Custom HTML cannot be captured directly; this image is used in snapshots (optional).
+  urlPlaceholder: https://…
+  videoMuted: Muted
+  videoLoop: Loop
+  videoAutoplay: Autoplay
+  videoHint: On the display the video is muted, looping and autoplaying (browsers block autoplay with sound); it does not autoplay while editing.
+  embedHint: Only http(s) iframe URLs are accepted (no raw HTML); the embedded page is interactive on the display.
+  videoMissing: No video URL yet
+  embedMissing: No embed URL yet
+  embedUrlInvalid: Only absolute http(s) URLs are accepted
+  paneTitle: Pane title
+  paneTitlePlaceholder: Empty = dashboard name
+  paneContent: Text content
+  paneFontSize: Font size
+  paneAlign: Align
+  alignLeft: Left
+  alignCenter: Center
+  alignRight: Right
+  panePosition: Position
+  paneSize: Size
+  gridHint: 12 columns x 60 rows; position and size are column/row indexes
+  modeGrid: Grid
+  modeFree: Free canvas
+  modeCarousel: Carousel
+  theme: Theme
+  themeDark: Dark
+  themeLight: Light
+  themeAuto: Follow site
+  themeColor: Accent color
+  themeColorFollow: Follow site primary
+  themeLocalHint: Theme changes apply to this device only. Use "Save as default" to make them permanent.
+  themeReset: Reset to saved
+  themeSaveAsDefault: Save as default
+  themeSaved: Theme saved
+  layer: Layer
+  layerTop: Front
+  layerUp: Up
+  layerDown: Down
+  layerBottom: Back
+  freeHint: Free canvas places panes in pixels (x/y/w/h in px, overlapping allowed); layer order = array order (later on top)
+  paneRotate: Rotation
+  paneAnimation: Entrance animation
+  paneAnimationDuration: Duration (ms)
+  paneAnimationDelay: Delay (ms)
+  paneAnimationLoop: Loop
+  paneTextFormat: Text format
+  textFormatPlain: Plain
+  textFormatRich: Rich
+  richTextHint: "Markup: **bold** *italic* __underline__ ~~strike~~ [c=#rrggbb]color[/c] [text](https://…) ![image](https://…); '- ' bullet lists, '1. ' ordered lists, and {'|'} a {'|'} b {'|'} tables with a {'|'}---{'|'} separator row"
+  richBold: Bold
+  richItalic: Italic
+  richUnderline: Underline
+  richStrike: Strikethrough
+  richColor: Color
+  richLink: Link
+  richImage: Image
+  richList: Bullet list
+  richOrderedList: Numbered list
+  richTable: Table
+  richTableCol1: Column 1
+  richTableCol2: Column 2
+  richTableCell: Content
+  richPreview: Live preview
+  richPlaceholder: text
+  animationNone: None
+  animationFade: Fade in
+  animationSlideUp: Slide up
+  animationSlideDown: Slide down
+  animationSlideLeft: Slide left
+  animationSlideRight: Slide right
+  animationZoomIn: Zoom in
+  gridSnap: Snap to grid
+  zoomKeyboardHint: "Shortcuts: Ctrl/Cmd + = / - to step zoom, Ctrl/Cmd + 0 to fit"
+  zoom: Zoom
+  zoomFit: Fit
+  zoomReset: "100%"
+  multiSelected: "{n} panes selected"
+  multiHint: Drag on empty canvas to marquee-select; drag any selected pane to move the group; arrow keys nudge the group
+  multiBatch: Batch edit
+  multiBatchHint: Changes are applied to every selected pane (panes the field does not apply to are skipped)
+  align: Align
+  alignLeftEdge: Left
+  alignCenterH: Center
+  alignRightEdge: Right
+  alignTopEdge: Top
+  alignCenterV: Middle
+  alignBottomEdge: Bottom
+  distribute: Distribute
+  distributeH: Horizontal
+  alignToGrid: Align to grid
+  distributeV: Vertical
+  copy: Copy
+  paste: Paste
+  copyDone: Copied {n} pane(s)
+  clipboardBlocked: Browser storage unavailable; this copy works in the current page only
+  pasteNothing: Nothing to paste (empty clipboard or all references are invisible)
+  insertSkipped: Skipped {n} pane(s) with invisible references
+  insertTruncated: Pane limit reached, {n} pane(s) truncated
+  mediaPanesDropped: Skipped {n} media pane(s) with empty URL (kept on canvas; fill the URL and save again)
+  templateMenu: Apply template
+  templateApplyReplace: Replace with
+  templateApplyAppend: Append
+  templateSave: Save as template
+  templateManage: Manage my templates
+  templateEmptyMine: No saved template yet
+  templateRename: Rename
+  templateExport: Export
+  templateDelete: Delete
+  templateNamePrompt: Enter a template name (max 40 characters)
+  templateNameRequired: Template name is required
+  templateEmptyCanvas: No pane to save on this canvas
+  templateLimit: Template limit reached (20)
+  templateStorageFailed: Browser storage unavailable, template not saved
+  templateSaved: Template "{name}" saved
+  templateApplied: Template "{name}" applied
+  templateMissing: Template not found (maybe deleted)
+  templateRenamed: Template renamed
+  templateRemoved: Template deleted
+  templateReplaceConfirm: All free canvas panes will be replaced (and the canvas size switched). Continue?
+  templateDeleteConfirm: Delete this template?
+  templateExportDone: Template exported
+  templateExportFailed: Export failed (download not supported)
+  templateGroupBuiltin: Built-in templates
+  templateGroupServer: Team templates
+  templateServerEmpty: No team template yet
+  templateGroup: Group
+  templateGroupPrompt: "Group name (leave empty = ungrouped):"
+  templateName: Template name
+  templateVersions: Version history
+  templateRollback: Roll back
+  templateRollbackConfirm: Roll back to version {n}? Name / group / canvas will be overwritten by that version (history is kept, you can roll forward again)
+  templateRolledBack: Rolled back to version {n}
+  templateRollbackFailed: Rollback failed (only the creator can roll back)
+  templateVersionEmpty: No version history yet
+  templateVersionColumn: Version
+  versionMode: Canvas mode
+  versionHistory: Version history
+  versionRolledBack: Rolled back to screen version {n}
+  updatedTime: Updated
+  pasteCloud: Paste from cloud
+  clipboardCloudEmpty: The cloud clipboard is empty (copy something on another device first)
+  clipboardCloudFailed: Failed to write the cloud clipboard (the local clipboard still works)
+  loading: Loading…
+  templateSaveServer: Save as team template
+  templateVisibilityHint: Share with the team? (Cancel = visible only to me)
+  templateVisibilityShared: Share with team
+  templateVisibilityPersonal: Only me
+  templateServerSaved: Saved as a team template
+  templateServerFailed: Failed to save the team template (duplicate name or invisible reference)
+  templateServerWriteDenied: Only the creator can modify this team template
+  templateImport: Import JSON
+  templateImportModeHint: "Import mode: OK = replace the canvas, Cancel = append to it"
+  templateImportFormat: Invalid JSON — nothing was imported
+  templateImportEmpty: No importable pane (missing coordinates or type)
+  templateImportTooLarge: File too large — import cancelled
+  templateImported: Imported {n} panes
+  templateImportSkipped: Skipped {n} unrecognizable pane(s) (unknown type or missing required fields)
+  tplPromo: Promo screen
+  tplPromoTitle: Title
+  tplPromoSubtitle: Subtitle / description
+  tplReport: Report screen
+  tplReportTitle: Report title
+  tplReportBody: Type the body text here
+  tplReportFooter: "Footer: author / date"
+  tplSkeleton: Data skeleton
+  tplSkeletonTitle: Board title
+  tplSkeletonSection: Section title
+  inspector: Pane properties
+  noSelection: Select a pane on the canvas to edit its properties
+  emptyCanvas: Add panes from the left (text / clock / dashboard)
+  emptyCanvasHint: Drop to place, edit props in the right panel, Ctrl+S to save
+  canvasFull: Not enough free space for this component; adjust or remove panes first
+  panesFull: Pane limit reached ({max})
+  overlapRejected: This position overlaps another pane
+  removePane: Remove pane
+  dragHint: Drag to move the pane
+  textPlaceholder: Empty text (type in the properties panel)
+  dataset: Dataset
+  imageUrl: Image URL
+  imageFit: Fit
+  fitCover: Cover
+  fitContain: Contain
+  fitFill: Fill
+  imageMissing: No image URL configured
+  imageUrlInvalid: Image URL must start with http(s):// or /
+  undo: Undo
+  redo: Redo
+  undoHint: Undo (Ctrl+Z)
+  redoHint: Redo (Ctrl+Shift+Z / Ctrl+Y)
+  duplicate: Duplicate pane
+  duplicateHint: Duplicate the selected pane (Ctrl+D)
+  leaveConfirm: Unsaved canvas changes will be lost. Leave anyway?
+  leave: Leave
+  stay: Stay
+  shortcutsHint: Arrows move the pane (Shift+Arrows resize); Ctrl+D duplicate / Delete remove / Ctrl+S save / Ctrl+Z undo
+  paneNoCard: No visible card in this dashboard
+  clearLayout: Clear canvas
+  clearLayoutConfirm: Clearing returns this screen to carousel mode. Continue?
+  freeClearConfirm: Clear the free canvas panes? (The grid layout is kept; if it is empty too, the screen falls back to carousel)
+  preview: Preview
+  editMode: Exit preview
+  refreshData: Refresh data
+  backToList: Back to list
+  save: Save
+  noDashboards: No dashboard to display
+  exportScreen: Export screen
+  exportSnapshot: Snapshot PNG
+  exportSnapshotTip: Compose all charts into one PNG image (with title, timestamp and watermark)
+  exportPageSnapshot: Page snapshot
+  exportPageSnapshotTip: Compose panes and cards by their on-page positions into one screen image
+  exportSnapshotNote: "{count} cards have no chart and were exported as placeholders"
+  snapshotHtmlPlaceholder: Custom HTML cannot be captured in a snapshot
+  snapshotVideoPlaceholder: Video frame cannot be captured in a snapshot
+  exportNoChart: The current screen has no chart to export
+  exportSkipped: "{count} metric cards were not exported"
+  pause: Pause rotation
+  resume: Resume rotation
+  fullscreen: Fullscreen
+  title: Display Screens
+  create: New Screen
+  edit: Edit
+  delete: Delete
+  display: Display
+  name: Name
+  dashboards: Dashboard Sequence
+  interval: Interval (s)
+  refresh: Refresh (s)
+  visibilityLabel: Visibility
+  personal: Personal
+  shared: Shared
+  actions: Actions
+  cancel: Cancel
+  confirm: Confirm
+  required: Name and dashboards are required
+  saveOk: Saved
+  deleteConfirm: Delete screen "{name}"?
+  remoteControl: Remote Control
+  remoteControlling: Remote controlling
+  controlState: Current State
+  controlAuto: Auto carousel
+  controlManual: Remote control
+  controlPageText: Page
+  controlSwitch: Switch dashboard
+  controlSwitchHint: Pick the dashboard to display
+  controlApply: Switch
+  controlPage: Paging & refresh
+  controlPrev: Previous
+  controlNext: Next
+  controlRefresh: Refresh data
+  controlResume: Resume carousel
+  controlSent: Command sent
+  controlHint: The display page must be open and online; switching or paging pauses the carousel, and "Resume carousel" restores auto switching.
+  close: Close
+
+dataReport:
+  datasetUnavailable: The linked dataset is invisible or deleted; data config is read-only
+  designer: Design report
+  pickReportFirst: Open the designer from a report row
+  loadFailed: Failed to load the report
+  datasetsLoadFailed: Failed to load the dataset list, please refresh and retry
+  designSaved: Design saved
+  unsaved: Unsaved changes
+  readonlyHint: Read-only (only the creator can edit)
+  template: Template
+  templateDetail: Detail table
+  templateSummary: Grouped summary
+  templateTrend: Trend board
+  templateMetrics: Metric summary
+  templateApplied: Template "{name}" applied
+  designDetail: Detail table design
+  datasetLabel: Dataset
+  tableLimit: Row limit
+  componentShelf: Components
+  componentNumber: Metric card
+  componentBar: Bar chart
+  componentLine: Line chart
+  componentPie: Pie chart
+  componentProps: Component properties
+  componentTitle: Title
+  componentWidth: Width
+  widthFull: Full row
+  widthHalf: Half row
+  truncNone: No date bucket
+  truncDay: By day
+  truncMonth: By month
+  removeComponent: Remove component
+  componentLimit: Component limit reached ({max})
+  noComponent: No aggregated component yet; add one from the left
+  noComponentSelection: Select a component on the canvas to edit its properties
+  metricOnly: Whole table
+  detailTable: Detail table
+  tableRows: Previewing {shown} of {total} rows
+  tableLoadFailed: Failed to load the detail preview
+  tableTruncated: Detail truncated by the row limit ({shown} / {total})
+  selectAllColumns: Select all
+  clearColumns: Clear
+  columnsResetHint: Selection cleared; detail columns follow all dataset columns again
+  moveUp: Move up
+  moveDown: Move down
+  duplicateComponent: Duplicate component
+  leaveConfirm: Unsaved design changes will be lost. Leave anyway?
+  leave: Leave
+  stay: Stay
+  runDirty: Save your changes before running
+  cronInvalid: Cron expression must have 5 fields (min hour day month weekday)
+  imRecipientsRequired: Select at least one IM recipient for the enabled IM channels
+  recipientsRequired: Email recipients are required when the email channel is selected
+  recipientsInvalid: "Invalid email recipient: {value}"
+  monthDayHint: Day of month to deliver (1-28)
+  columnsRequired: Keep at least one detail column
+  groupByRequired: Chart components require a group by field
+  refreshData: Refresh data
+  preview: Preview
+  editMode: Exit preview
+  backToList: Back to list
+  save: Save
+  title: Scheduled Reports
+  weekday0: Monday
+  weekday1: Tuesday
+  weekday2: Wednesday
+  weekday3: Thursday
+  weekday4: Friday
+  weekday5: Saturday
+  weekday6: Sunday
+  create: New Report
+  edit: Edit
+  delete: Delete
+  run: Run Now
+  runDone: Report finished; the output is available in the download center
+  runFailed: Report run failed
+  runPollTimeout: The report is still running; check the download center later
+  runOk: Dispatched; the artifact will appear in the download center
+  name: Name
+  dataset: Dataset
+  mode: Content
+  modeRows: Rows
+  modeAggregate: Aggregate
+  groupBy: Group By
+  metric: Metric
+  metricCount: Count
+  metricSum: Sum
+  metricAvg: Average
+  dateTrunc: Time Grain
+  byDay: Daily
+  byMonth: Monthly
+  frequency: Frequency
+  daily: Daily
+  weekly: Weekly
+  monthly: Monthly
+  sendTime: Send Time
+  cronExpression: Cron Expression
+  cronHint: Leave empty to use the fixed frequency above; when set it takes precedence (e.g. 0 9 * * 1-5)
+  recipients: Recipients
+  recipientsHint: Comma-separated emails
+  notifyChannels: Delivery channels
+  channelEmail: Email
+  channelDingtalk: DingTalk
+  channelWecom: WeCom
+  channelFeishu: FeiShu
+  notifyChannelsHint: Pick at least one channel; email needs recipients and IM needs recipients too
+  imRecipients: IM recipients
+  imRecipientsHint: Search by username or nickname (the account must be bound first)
+  channelRequired: Please pick at least one delivery channel
+  isActive: Enabled
+  lastStatus: Last Status
+  actions: Actions
+  cancel: Cancel
+  confirm: Confirm
+  required: Name and dataset are required
+  saveOk: Saved
+  deleteConfirm: Delete report "{name}"?
+  valueField: Measure field
+  valueFieldTip: Numeric source field for sum/avg aggregation (numeric columns only)
+  valueFieldRequired: Please select a measure field
+  versionHistory: Version history
+  versionRolledBack: Rolled back to version {n}
+  versionComponents: "{n} components"
+  schedule: Delivery Schedule
+  scheduleTitle: Report Delivery Schedule
+  scheduleInvalid: The schedule cannot be parsed; this report will not be delivered
+  scheduleInactive: The report is disabled and will not be delivered
+  scheduleLoadFailed: Failed to load the delivery schedule
+  scheduleNever: Not yet
+  scheduleNextRun: Next delivery
+  scheduleLastRun: Last delivery
+  scheduleRecipients: Recipients
+  scheduleMode: Schedule mode
+  scheduleModeCron: Cron expression
+  scheduleModeFrequency: Fixed frequency
+  scheduleWeekday: Weekday
+  scheduleMonthDay: Day of month
+  scheduleStatusSuccess: Success
+  scheduleStatusDeliveryError: Some channels failed
+  scheduleStatusFailure: Failed

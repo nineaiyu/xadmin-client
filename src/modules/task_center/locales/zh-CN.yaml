@@ -1,0 +1,96 @@
+systemTaskExecution:
+  deleteConfirmLog: 确认删除该执行记录？关联的日志文件会一并物理删除，且不可恢复
+  name: 任务名称
+  product_type: 记录类型
+  product_progress: 进度
+  product_error: 失败原因
+  periodic_task: 所属定时任务
+  status: 执行状态
+  statusPENDING: 等待中
+  statusRUNNING: 执行中
+  statusSUCCESS: 成功
+  statusFAILURE: 失败
+  statusREVOKED: 已撤销
+  creator: 触发人
+  time_cost: 耗时(秒)
+  date_start: 开始时间
+  date_finished: 结束时间
+  log: 日志
+
+systemExportRecord:
+  name: 文件名称
+  module: 来源模块
+  file_format: 文件格式
+  status: 导出状态
+  statusPENDING: 等待中
+  statusRUNNING: 导出中
+  statusSUCCESS: 成功
+  statusFAILURE: 失败
+  rows: 数据行数
+  filesize: 文件大小
+  file: 导出文件
+  creator: 触发人
+  error: 错误信息
+  created_time: 创建时间
+  download: 下载
+  log: 日志
+  logTitle: 导出日志
+
+systemImportRecord:
+  name: 文件名称
+  module: 目标模块
+  action: 导入动作
+  actioncreate: 新增
+  actionupdate: 更新
+  status: 导入状态
+  statusPENDING: 等待中
+  statusRUNNING: 导入中
+  statusSUCCESS: 成功
+  statusFAILURE: 失败
+  total: 总行数
+  success_rows: 成功行数
+  failed_rows: 失败行数
+  report_filesize: 报告大小
+  error_report: 错误报告
+  source_file: 源文件
+  creator: 触发人
+  error: 错误信息
+  created_time: 创建时间
+  download: 错误报告
+  log: 日志
+  logTitle: 导入日志
+
+systemTaskCrontab:
+  minute: 分钟
+  hour: 小时
+  day_of_week: 星期
+  day_of_month: 日
+  month_of_year: 月
+  timezone: 时区
+  cronEveryWeek: 每周
+  cronEveryNWeeks: 每 {n} 周
+  cronFromWeekdayStep: "{day} 起每 {step} 周"
+  cronWeekday0: 周日
+  cronWeekday1: 周一
+  cronWeekday2: 周二
+  cronWeekday3: 周三
+  cronWeekday4: 周四
+  cronWeekday5: 周五
+  cronWeekday6: 周六
+  expression: Cron 表达式
+  timezonePlaceholder: 选择或输入 IANA 时区
+  expressionHint: "当前表达式：{expression}（{weekday}）"
+  nextRuns: 未来 5 次触发
+  previewFailed: 触发时间预览失败，请检查表达式与时区
+  previewEmpty: 暂无触发时间
+  previewRequired: 填满五个字段后显示预览
+  previewHint: 预览按声明时区推算，实际执行以 beat 调度为准
+  preset_every5: 每 5 分钟
+  preset_hourly: 每小时
+  preset_daily2: 每天 02:00
+  preset_workday9: 工作日 09:00
+
+systemTaskInterval:
+  nextApprox: 下次约 {time}
+  every: 周期数
+  period: 间隔周期

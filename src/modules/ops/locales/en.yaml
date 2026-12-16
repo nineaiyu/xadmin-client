@@ -1,0 +1,134 @@
+systemMonitor:
+  thresholdNoPermission: Missing thresholds:SystemMonitor; threshold settings are unavailable
+  slowWindow: "(≥ {threshold}s / 24h)"
+  taskHealthTitle: Task health
+  eventsDenied: Missing events:SystemMonitor; events are unavailable
+  eventsLoadFailed: Failed to load events, please retry
+  worker: Worker
+  active: Active
+  reserved: Reserved
+  method: Method
+  cpu: CPU usage
+  memory: Memory usage
+  disk: Disk usage
+  load: CPU load
+  trend: Host resource trend (last 60 samples)
+  noTrendData: No monitoring data
+  cores: CPU cores
+  processes: Processes
+  swap: Swap usage
+  netIo: Network I/O (total)
+  db: Database
+  redis: Redis
+  celery: Celery
+  serviceHealth: Service health
+  healthy: Healthy
+  unhealthy: Unhealthy
+  uptime: Uptime
+  version: Version
+  usedMemory: Used memory
+  hitRate: Cache hit rate
+  clients: Connected clients
+  concurrency: Concurrency
+  celerySkipped: Celery probing is disabled in this environment
+  noWorker: No online worker
+  slowRequests: Slow requests Top 20
+  module: Module
+  path: Request path
+  cost: Cost
+  statusCode: Status code
+  creator: Creator
+  time: Time
+  noSlowRequest: No slow request in the window
+  taskHealth: Task health (last {n}d)
+  taskState: State
+  taskSuccessRate: Terminal success rate
+  taskTotal: Total runs
+  taskRunning: In-flight (RUNNING/PENDING)
+  taskAvgCost: Avg cost
+  taskPerTask: Top 10 tasks
+  taskRecentFailures: Recent failures/revoked
+  taskNoFailures: No failed tasks in window
+  taskSuccessRateNone: No terminal samples
+  stateHealthy: Healthy
+  stateDegraded: Degraded
+  stateFailing: Failing
+  autoRefresh: Auto refresh
+  refresh: Refresh
+  wsLive: Live (WebSocket)
+  wsFallback: Polling
+
+  healthOverview: Health overview
+  healthHealthy: Healthy
+  healthWarning: Warning
+  healthCritical: Critical
+  healthUnknown: Unknown (no data)
+  valueUnavailable: N/A
+  dataUnavailable: Monitoring data failed to load or access is denied. Current values are unavailable.
+  itemWarning: Over threshold
+  itemCritical: Critical
+  itemUnknown: Unknown
+  alertsFiring: Firing alerts
+  checkedAt: Checked at
+  netRate: Network rate
+  netSent: Upload
+  netRecv: Download
+  netTotal: Total ↑{sent}MB ↓{recv}MB
+  historyTrend: History trend
+  range1h: 1 hour
+  range6h: 6 hours
+  range24h: 24 hours
+  range7d: 7 days
+  range30d: 30 days
+  intervalLabel: Aggregation
+  intervalAuto: Auto
+  interval1m: 1 minute
+  interval5m: 5 minutes
+  interval15m: 15 minutes
+  interval1h: 1 hour
+  interval1d: 1 day
+  metricsLabel: Metrics
+  metricCpu: CPU usage
+  metricCpuLoad: CPU load
+  metricMemory: Memory usage
+  metricDisk: Disk usage
+  metricNetSent: Upload rate
+  metricNetRecv: Download rate
+  summaryRange: Range {min} ~ {max}
+  trendEmpty: No monitor data in window
+  exportImage: Export image
+  exportReport: Export report
+  exportHistoryCsv: Trend data (CSV)
+  exportHistoryXlsx: Trend data (Excel)
+  exportAlertsCsv: Alert records (CSV)
+  exportAlertsXlsx: Alert records (Excel)
+  exportDone: Report exported
+  share: Share
+  shareCopied: View link copied
+  thresholdSettings: Alert threshold settings
+  thresholdSaved: Thresholds updated
+  thresholdCheckTip: Checked every {seconds}s; admins are notified when thresholds are exceeded
+  thresholdUnavailable: Threshold settings not loaded; refresh the page and retry
+  alertsTitle: Resource alert records
+  alertFilterAll: All status
+  alertFiring: Firing
+  alertResolved: Resolved
+  alertItem: Metric
+  alertStatus: Status
+  alertValue: Trigger value
+  alertThreshold: Threshold
+  alertCount: Hit count
+  alertFirstTime: First time
+  alertLastTime: Last time
+  alertResolvedTime: Resolved time
+  alertMessage: Message
+  noAlert: No alerts in window
+  events: Event records
+  errorEvents: Failed requests
+  taskEvents: Task failures
+  noErrorEvent: No failed requests in window
+  taskName: Task name
+  taskStart: Started at
+  taskFinished: Finished at
+  bizCode: Business code
+  ip: IP address

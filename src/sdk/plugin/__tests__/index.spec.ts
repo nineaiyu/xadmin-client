@@ -1,6 +1,8 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import * as sdk from "../index";
 import * as extension from "../extension";
+import * as runtime from "../runtime";
+import * as runtimeManifest from "../runtimeManifest";
 import * as apiBase from "@/api/base";
 import * as apiTypes from "@/api/types";
 import * as rePlusPage from "@/components/RePlusPage";
@@ -38,8 +40,13 @@ const RUNTIME_EXPORTS = [
   "isSuccess",
   "listExtensions",
   "listRows",
+  "listRuntimeExtensions",
+  "loadRuntimeExtension",
+  "parseRuntimeExtensionManifest",
   "registerExtension",
   "resetExtensions",
+  "unloadRuntimeExtension",
+  "unregisterExtension",
   "useDict",
   "usePageAuth"
 ];
@@ -100,6 +107,19 @@ describe("src/sdk/plugin 稳定面", () => {
       extension.getShellSlotContributions
     );
     expect(sdk.resetExtensions).toBe(extension.resetExtensions);
+    expect(sdk.unregisterExtension).toBe(extension.unregisterExtension);
+  });
+
+  it("runtime 扩展加载器与源模块是同一引用", () => {
+    expect(sdk.parseRuntimeExtensionManifest).toBe(
+      runtimeManifest.parseRuntimeExtensionManifest
+    );
+    expect(sdk.parseRuntimeExtensionManifest).toBe(
+      runtime.parseRuntimeExtensionManifest
+    );
+    expect(sdk.loadRuntimeExtension).toBe(runtime.loadRuntimeExtension);
+    expect(sdk.unloadRuntimeExtension).toBe(runtime.unloadRuntimeExtension);
+    expect(sdk.listRuntimeExtensions).toBe(runtime.listRuntimeExtensions);
   });
 
   it("契约类型可被插件页面直接消费（与源模块结构一致）", () => {
@@ -132,5 +152,14 @@ describe("src/sdk/plugin 稳定面", () => {
     expectTypeOf<sdk.ExtensionContributions>().not.toBeAny();
     expectTypeOf<sdk.ExtensionDefinition>().toMatchTypeOf<extension.ExtensionDefinition>();
     expectTypeOf<sdk.ExtensionDefinition>().not.toBeAny();
+  });
+
+  it("runtime 扩展类型可被插件页面直接消费（与源模块结构一致）", () => {
+    expectTypeOf<sdk.RuntimeExtensionManifest>().toMatchTypeOf<runtimeManifest.RuntimeExtensionManifest>();
+    expectTypeOf<sdk.RuntimeExtensionManifest>().not.toBeAny();
+    expectTypeOf<sdk.RuntimeExtensionLoadOptions>().toMatchTypeOf<runtimeManifest.RuntimeExtensionLoadOptions>();
+    expectTypeOf<sdk.RuntimeExtensionLoadResult>().toMatchTypeOf<runtimeManifest.RuntimeExtensionLoadResult>();
+    expectTypeOf<sdk.LoadedRuntimeExtension>().toMatchTypeOf<runtimeManifest.LoadedRuntimeExtension>();
+    expectTypeOf<sdk.LoadedRuntimeExtension>().not.toBeAny();
   });
 });

@@ -109,6 +109,19 @@ function collectSeedFiles(serverDir, out = []) {
     if (existsSync(join(seeds, "menu.json")))
       out.push(join(seeds, "menu.json"));
   }
+  // 官方 app 已迁出为 uv 工作区成员：packages/xadmin-<dist>/<app>/seeds/
+  const packagesDir = join(serverDir, "packages");
+  if (existsSync(packagesDir)) {
+    for (const pkg of readdirSync(packagesDir)) {
+      const pkgDir = join(packagesDir, pkg);
+      if (!statSync(pkgDir).isDirectory()) continue;
+      for (const app of readdirSync(pkgDir)) {
+        const seeds = join(pkgDir, app, "seeds");
+        if (existsSync(join(seeds, "menu.json")))
+          out.push(join(seeds, "menu.json"));
+      }
+    }
+  }
   // 可选安装的插件包（examples/plugins/<pkg>/<app>/seeds/）：装不装由宿主决定，
   // 但其种子引用的前端页面必须存在（插件前端示例页随宿主前端仓分发）
   const plugins = join(serverDir, "examples", "plugins");

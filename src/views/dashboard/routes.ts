@@ -1,4 +1,4 @@
-import { $t } from "@/plugins/i18n";
+import { $t, ensureModuleLocale } from "@/plugins/i18n";
 
 /**
  * 仪表盘展板路由（无 layout 全屏页）：只读展示 + 自动刷新，隐藏全部编辑工具栏。
@@ -8,7 +8,10 @@ const dashboardFullscreenRoutes: Array<RouteConfigsTable> = [
   {
     path: "/analysis/dashboard/display",
     name: "DataDashboardDisplay",
-    component: () => import("./index.vue"),
+    component: async () => {
+      await ensureModuleLocale("analysis");
+      return import("./index.vue");
+    },
     meta: {
       title: $t("dashboard.title"),
       showLink: false,

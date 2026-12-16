@@ -1,0 +1,19 @@
+settingLdap:
+  title: LDAP Directory
+  desc: Configure the directory connection, user/department sync and group-role mapping; "Test connection" only checks connection/search and does not write users
+  syncStatus: Sync Status
+  syncDesc: Sync task state, recent results and manual trigger
+  syncEnabled: Sync enabled
+  syncDisabled: Sync disabled
+  taskState: "Scheduled task: {state}"
+  taskScheduled: scheduled
+  taskDisabled: paused
+  taskUnscheduled: not registered
+  lastRun: "Last run: {time}"
+  neverRun: Never run
+  syncNow: Sync now
+  syncConfirm: This will start a user and department sync immediately. Continue?
+  syncSubmitted: Sync submitted
+  syncFailed: Failed to submit sync
+  syncDetail: Summary
+  syncEmpty: No sync records

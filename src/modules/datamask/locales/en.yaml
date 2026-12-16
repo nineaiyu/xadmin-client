@@ -1,0 +1,34 @@
+mask:
+  disableRiskHint: Disabling a mask rule immediately restores plaintext for all non-superusers; confirm compliance impact first
+  previewInvalidPattern: The custom regex is invalid, so this rule is inactive and the preview shows the original value
+  model: Model
+  field: Field
+  mask_type: Mask Type
+  keep_head: Keep Head
+  keep_tail: Keep Tail
+  mask_char: Mask Char
+  pattern: Pattern
+  roles: Roles
+  is_active: Is Active
+  sort: Sort
+  description: Description
+  creator: Creator
+  preview: Mask Preview
+  previewValue: Sample Value
+  previewTip: Input a sample value
+  previewMultiTip: One sample per line; paste multiple lines at once
+  previewResult: Result
+  previewTruncated: Too many or too long samples; truncated to the limit
+  previewBtn: Preview
+  previewRoles: Viewer Roles
+  previewRolesTip: Simulates a non-superuser viewer's role set; empty means no roles
+  previewRolesFixed: Previewing as the roles bound to the rule (no role list permission; switching is disabled)
+  previewNotApplied: Selected viewer roles do not match this rule; the field is not masked in lists
+  previewRolesLoadFailed: Failed to load role options
+  customOnlyTip: Only used for custom type
+  maskTypePhone: Phone
+  maskTypeIdcard: ID Card
+  maskTypeEmail: Email
+  maskTypeName: Name
+  maskTypeBankcard: Bank Card
+  maskTypeCustom: Custom Pattern

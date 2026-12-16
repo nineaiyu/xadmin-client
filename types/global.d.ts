@@ -72,6 +72,8 @@ declare global {
     VITE_COMPRESSION: ViteCompression;
     /** 认证 Cookie 的 Secure 开关：未设置时按 `window.isSecureContext` 自动判定（内网 HTTP 自动不带 Secure）；仅在需要强制时置 "true" / "false" */
     VITE_COOKIE_SECURE: string;
+    /** 前端 runtime 扩展开关：仅值为 "1" 时拉取扩展索引并加载，默认关闭 */
+    VITE_RUNTIME_EXTENSIONS?: string;
   }
 
   /**

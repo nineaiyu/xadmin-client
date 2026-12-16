@@ -25,8 +25,9 @@ describe("菜单外全屏页声明", () => {
 
   it("框架路由表只自动装配模块声明，不再逐页登记", () => {
     const remaining = read("../modules/remaining.ts");
-    expect(remaining).toContain("import.meta.glob");
-    expect(remaining).toContain("/src/views/**/routes.ts");
+    // 路由声明加载表改由模块裁剪插件生成虚拟模块（内容随启用模块裁剪）
+    expect(remaining).toContain("virtual:xadmin-module-route-declarations");
+    expect(remaining).not.toContain("import.meta.glob");
     expect(remaining).not.toContain("/analysis/screen/display");
     expect(remaining).not.toContain("/analysis/screen/designer");
     expect(remaining).not.toContain("/analysis/report/designer");

@@ -67,6 +67,21 @@ function collectMenuSeedFiles(root) {
       files.push(path.join(seedDir, "menu.json"));
     }
   }
+  // 官方 app 已迁出为 uv 工作区成员：packages/xadmin-<dist>/<app>/seeds/
+  const packagesDir = path.join(root, "packages");
+  if (existsSync(packagesDir)) {
+    for (const pkg of readdirSync(packagesDir, { withFileTypes: true })) {
+      if (!pkg.isDirectory() || pkg.name.startsWith(".")) continue;
+      const pkgDir = path.join(packagesDir, pkg.name);
+      for (const app of readdirSync(pkgDir, { withFileTypes: true })) {
+        if (!app.isDirectory()) continue;
+        const seedDir = path.join(pkgDir, app.name, "seeds");
+        if (existsSync(path.join(seedDir, "manifest.json"))) {
+          files.push(path.join(seedDir, "menu.json"));
+        }
+      }
+    }
+  }
   return files.filter(file => existsSync(file));
 }
 
@@ -92,15 +107,26 @@ const seedCodes = menuRows.filter(f => f.menu_type === 2).map(f => f.name);
 // demo 模块的菜单/权限点由 seed_demo_book 运行期注入（不入 loadjson 种子，
 // 见该文件 PERMISSION_PLAN 与后端守护测试），对账时解析为第二种子源，
 // 使前端 demo 页签的权限检查（push:DemoBook 等）不按"种子无码"误报。
-const demoSeedPath = path.join(
-  serverDir,
-  "demo_seed",
-  "management",
-  "commands",
-  "seed_demo_book.py"
-);
+const demoSeedPath = [
+  path.join(
+    serverDir,
+    "demo_seed",
+    "management",
+    "commands",
+    "seed_demo_book.py"
+  ),
+  path.join(
+    serverDir,
+    "packages",
+    "xadmin-demo",
+    "demo_seed",
+    "management",
+    "commands",
+    "seed_demo_book.py"
+  )
+].find(file => existsSync(file));
 let demoSeedCodes = [];
-if (existsSync(demoSeedPath)) {
+if (demoSeedPath) {
   const demoText = readFileSync(demoSeedPath, "utf-8");
   const menuName = demoText.match(/^MENU_NAME = "(\w+)"$/m)?.[1];
   const planBlock = demoText.match(/^PERMISSION_PLAN = \[([\s\S]*?)^\]/m)?.[1];

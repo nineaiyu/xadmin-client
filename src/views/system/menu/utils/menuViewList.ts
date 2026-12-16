@@ -1,4 +1,5 @@
 import type { Ref } from "vue";
+import { menuViewKeys } from "virtual:xadmin-module-view-loaders";
 
 /**
  * 组件路径清单：只枚举可路由的视图文件，不再为读取组件 name 逐个 import
@@ -8,7 +9,7 @@ import type { Ref } from "vue";
  * 保持空名，由表单里的「组件名称」输入框手填（未收录组件允许手改）。
  */
 
-/** 与 router 的 `import.meta.glob` 键同口径：文件路径 → 菜单 component 片段 */
+/** 与 router 的视图键同口径：文件路径 → 菜单 component 片段 */
 function viewPathOf(file: string): string {
   return file
     .replace(/(\.\/|\.vue)/g, "")
@@ -24,17 +25,12 @@ function componentKeyOf(component: string): string {
     : normalized.replace(/\.vue$/, "");
 }
 
-const viewModules = import.meta.glob<{ default: { name?: string } }>([
-  "@/views/**/*.vue",
-  "@/extensions/**/*.vue"
-]);
-
 export function loadMenuViewList(
   viewList: Ref<Record<string, string>>,
   rows: Array<{ component?: string; name?: string }> = []
 ) {
   const next: Record<string, string> = {};
-  Object.keys(viewModules).forEach(file => {
+  menuViewKeys.forEach(file => {
     // components 目录为依赖组件而非页面组件，不入候选
     if (/\/components\//.test(file)) return;
     next[viewPathOf(file)] = "";

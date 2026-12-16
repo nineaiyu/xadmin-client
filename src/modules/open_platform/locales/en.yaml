@@ -1,0 +1,117 @@
+apiApp:
+  title: API applications
+  tip: "Exchange credentials with POST /api/identity/open/token (client_id/client_secret), then call APIs with the Authorization: Pat token header"
+  create: New application
+  edit: Edit application
+  name: Name
+  clientId: Client ID
+  clientSecret: Client Secret
+  callbackSecret: Callback secret
+  scopes: Scopes
+  scopeCount: "Scopes: {n}"
+  ipAllowlist: IP allowlist
+  listPlaceholder: Separate multiple with commas; empty = unlimited
+  rateLimit: Rate limit / minute
+  callbackUrls: Callback urls
+  tokenTtl: Token TTL (seconds)
+  isActive: Active
+  on: Active
+  off: Disabled
+  actions: Actions
+  regenerate: Reset secret
+  testCallback: Test callback
+  manage: Manage
+  panelTitle: "Manage {name}"
+  copyClientId: Copy Client ID
+  copyScopes: Copy scopes
+  scopeDetail: Scope details
+  scopeMore: "{n} more not shown"
+  probeTitle: Callback test results
+  probeSuccess: Delivered
+  probeFailure: Failed
+  usageDesc: View 7-day call volume, failures, top paths and quota usage
+  regenerateDesc: Generate a new client secret and callback secret; old credentials stop working immediately
+  regenerateConfirm: "Resetting the secret invalidates old credentials immediately; third-party integrations must be updated. Reset now?"
+  testCallbackDesc: Send one test event to each callback url; results are shown below
+  editDesc: Edit name, scopes, rate limit, callback urls and resource grants
+  actionGroups:
+    access: Access and credentials
+    verify: Integration check
+    manage: Application settings
+  saveOk: Saved
+  saveFailed: Save failed
+  cancel: Cancel
+  confirm: OK
+  credentialTitle: One-time credentials
+  credentialTip: Copy them now - plaintext is returned only once; resetting the secret invalidates old tokens immediately
+  copy: Copy
+  copied: Copied
+  copyFailed: Copy failed, please select and copy manually
+  callbackOk: Callback delivered
+  callbackFailed: "{count} callback(s) failed"
+  unlimited: Unlimited
+  dailyQuota: "Daily quota (0 = unlimited)"
+  quotaAlertPercent: "Quota alert percent (%)"
+  enforceDailyQuota: "Enforce daily quota"
+  enforceDailyQuotaTip: "When on, requests beyond the daily quota get 429 (off = warn only)"
+  grant:
+    title: Resource grants
+    manage: Manage resource grants
+    manageDesc: Adjust models, actions, fields and row rules without re-saving the application form
+    manageTitle: "Resource grants - {name}"
+    saved: Resource grants saved
+    hint: "Empty = inherit owner permissions and API scopes; any rule enables whitelist mode (model / action / field / row, tighten only)"
+    add: Add rule
+    remove: Remove
+    model: Model
+    allModels: All models
+    actions: Actions
+    allActions: All actions
+    fields: Fields
+    fieldsPlaceholder: "Allowed fields (empty = all fields)"
+    enabled: Enabled
+    rowFilter: "Row rules (optional, empty = unrestricted)"
+    addRow: Add row rule
+    rowField: Field
+    rowMatch: Match
+    rowValue: "Value (comma-separated for in)"
+    removeRow: Remove rule
+    invalidRegex: "Invalid regex (rule never matches once saved)"
+    invalidIpList: "Invalid IP format (IPv4 / IPv6 / CIDR, comma-separated)"
+    catalogFailed: Failed to load grant catalog, please refresh
+    loadFailed: "Resource grants were not loaded: this save skips grant rules (existing rules are kept)"
+    saveFailed: Failed to save resource grants
+    matchExact: Equals
+    matchIExact: Equals (case-insensitive)
+    matchContains: Contains
+    matchIContains: Contains (case-insensitive)
+    matchStartsWith: Starts with
+    matchIStartsWith: Starts with (case-insensitive)
+    matchEndsWith: Ends with
+    matchIEndsWith: Ends with (case-insensitive)
+    matchIn: In (comma separated)
+    matchGt: Greater than
+    matchGte: Greater than or equal
+    matchLt: Less than
+    matchLte: Less than or equal
+    matchRegex: Regex
+    matchM2m: M2M contains
+    matchM2mAll: M2M contains all
+    matchAll: All
+    matchIpIn: IP in range
+  usage:
+    title: Usage
+    range: Window
+    days: "{n}d"
+    total: Requests
+    failed: Failed
+    avgDuration: Avg duration
+    quota: Daily quota
+    quotaDetail: "Used {used} / quota {quota} today (alert at {percent}%, soft limit)"
+    daily: Daily breakdown
+    date: Date
+    topPaths: Top paths
+    path: Path
+    statusCodes: Business code distribution
+    statusCode: Code
+    empty: No request data yet

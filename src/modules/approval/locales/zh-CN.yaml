@@ -1,0 +1,124 @@
+approval:
+  pendingTab: 待我审批
+  mineTab: 我发起的
+  candidateTruncated: 审批人候选目录已截断（用户数超出上限），本地搜索结果可能不全，请用关键字精确搜索
+  commentPlaceholder: 审批意见（选填）
+  approve: 通过
+  reject: 驳回
+  cancel: 撤回
+  batchApprove: 批量通过
+  batchReject: 批量驳回
+  batchRejectTitle: 批量驳回 {n} 条审批单
+  batchPartial: "{n} 条未处理：{detail}"
+  statsTip: "统计口径：最近 {n} 天"
+  statsSubmitted: 我提交
+  statsApproved: 我通过
+  statsRejected: 我驳回
+  statsPending: 待我审批
+  statsAvgDuration: 平均审批时长
+  relatedLogs: 相关日志
+  relatedLogsTip: 按「同请求路径 + 同对象 + 同申请人」回溯该审批单对应的操作痕迹（近似口径，不含审批动作本身）
+  approveConfirm: 确定通过审批单 {no} 吗？
+  cancelConfirm: 确定撤回审批单 {no} 吗？
+  batchApproveConfirm: 确定批量通过选中的审批单吗？
+  rejectTitle: 驳回审批单 {no}
+  rejectReasonRequired: 请填写驳回原因
+  reasonPlaceholder: 请输入驳回原因（必填）
+  module: 模块
+  method: 方法
+  path: 请求路径
+  object_pk: 对象主键
+  status: 状态
+  approver: 审批人
+  reason: 原因
+  creator: 申请人
+  statusPENDING: 待审批
+  statusAPPROVED: 已通过
+  statusREJECTED: 已驳回
+  statusEXPIRED: 已过期
+  statusCANCELLED: 已撤回
+  statusFAILED: 校验失败
+  levelNo: 第 {n} 级
+  pendingApprover: 待审批
+  progressTitle: 审批进度 - {no}
+  progressTip: 按配置顺序逐级审批：当前级通过后自动通知下一级，全部通过才算审批通过
+  requestParams: 申请内容（脱敏请求体）
+  requestParamsTip: 以下为提交审批时记录的脱敏请求参数快照，仅用于核对审批内容
+  target: 目标对象
+  targetChanges: 变更对照（变更前 → 变更后）
+  targetNoChanges: 未记录字段变更（删除类操作仅展示目标对象）
+  handler: 处理人
+  stepComment: 意见
+  modeOR: 或签
+  modeAND: 会签
+  andProgress: 已通过 {done}/{total}
+  actedUsers: 处理记录
+  progressLoadFailed: 审批进度加载失败，请稍后重试
+
+approvalRule:
+  impactTitle: "在途审批影响面"
+  impactHint: "按当前表单中的路径/方法/优先级/启用状态，实时检查在途审批单的命中情况；规则改动只影响之后新建的审批单。"
+  impactPreview: "检查在途命中"
+  impactTotal: "共 {total} 条在途审批单会命中"
+  impactTruncated: "仅显示前 {count} 条"
+  impactWins: "当前优先级会使本规则生效"
+  impactOutranked: "存在同优先级或更高优规则，本规则可能不生效"
+  impactNoRule: "当前无匹配规则"
+  impactInactive: "规则未启用，不会命中任何审批单"
+  impactNote: "仅统计在途（PENDING）审批单；历史单已按建单快照推进，不受规则改动影响。"
+  impactFailed: "影响面预览失败，请稍后重试"
+  impactNoPermission: "没有影响面预览权限（impact:SystemApprovalRule）"
+  pathCatalogLoadFailed: 接口路径目录加载失败，可在下方直接填写自定义路径正则
+  pathCatalogEmpty: 当前账号没有可选的接口路径，可在下方填写自定义路径正则
+  retry: 重试
+  levelNamePlaceholder: 可选，如：直属主管
+  createTitle: 新增审批规则
+  editTitle: 编辑审批规则
+  name: 规则名称
+  nameRequired: 请输入规则名称
+  path_patterns: 匹配路径
+  methods: 方法限定
+  level_count: 审批级数
+  priority: 优先级
+  is_active: 启用
+  remark: 备注
+  formName: 规则名称
+  formNameTip: 例如「书籍删除审批」
+  formPaths: 匹配路径
+  # 尖括号用字面量插值 {'<'} 包裹：直接写 <pk> 会被 message-compiler 判定为 HTML 而告警
+  formPathsTip: "每行一条路径正则，命中即按本规则逐级审批（如 api/demo/book/(?P{'<'}pk{'>'}[^/.]+)$）"
+  formMethods: 限定方法
+  methodsPlaceholder: 留空 = 不限方法
+  methodsTip: 非空时仅当请求方法在清单内才命中本规则（HEAD 按 GET 匹配）
+  methodsAll: 全部方法
+  pathRequired: 请至少填写一条匹配路径
+  pathsPlaceholder: 从接口清单中选择需要审批的接口
+  pathsTip: 勾选接口后按路径拦截；实际拦截仅发生在删除/批量删除等已登记审批的操作上
+  pathsRequired: 请至少配置一条匹配路径
+  pathsCustomTip: 自定义路径正则，每行一条（高级用法，如 api/demo/book/(?P{'<'}pk{'>'}[^/.]+)$）
+  approveType: 审批方式
+  approveTypeOR: 或签（任一人通过）
+  approveTypeAND: 会签（全部通过）
+  formPriority: 优先级
+  formPriorityTip: 多条规则同时命中时取优先级最大的规则
+  formActive: 启用
+  formRemark: 备注
+  levels: 审批级次
+  levelsTip: 按顺序逐级审批：当前级通过后自动通知下一级，全部通过才算审批通过（保存时校验审批人存在性）
+  levelOrder: 顺序
+  levelName: 级次名称
+  levelType: 审批人类型
+  levelTypeUser: 指定用户
+  levelTypeRole: 角色
+  levelTypePost: 岗位
+  levelAssignee: 审批人
+  levelUserTip: 输入用户名搜索（可多选，任一人通过即该级通过）
+  levelRoleTip: 选择角色（角色成员任一人通过即该级通过）
+  levelPostTip: 选择岗位（在岗成员任一人通过即该级通过，仅启用岗位）
+  levelAssigneeFallback: 输入审批人标识（用户名/角色 code/岗位 code，逗号分隔）
+  levelValueTip: 填写用户名或角色 code（逗号分隔）
+  levelActions: 操作
+  moveUp: 上移
+  moveDown: 下移
+  addLevel: 添加级次
+  levelCount: "{n} 级"

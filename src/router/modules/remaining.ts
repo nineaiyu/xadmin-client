@@ -1,4 +1,6 @@
 import { $t } from "@/plugins/i18n";
+// 模块自带全屏页声明由模块裁剪插件按清单生成（eager 路由表，默认导出单条或数组）
+import fullscreenPageModules from "virtual:xadmin-module-route-declarations";
 
 /**
  * 菜单外页面（`showLink: false`）路由表，由两部分组成：
@@ -6,18 +8,11 @@ import { $t } from "@/plugins/i18n";
  * - **框架级**：登录 / 重定向 / 空白页 / 账号设置 / 邀请激活 / OAuth 回调与同意页
  *   —— 不随业务模块走，直接登记在下方 `frameworkRoutes`；
  * - **模块级**：业务模块自带的全屏页（大屏投屏页与设计器、报表设计器等）在模块
- *   目录的 `routes.ts` 内自声明，本文件用 glob 自动收集——新增同类页面无需改
+ *   目录的 `routes.ts` 内自声明，由模块裁剪虚拟模块收集——新增同类页面无需改
  *   框架文件（示例见 `views/analysis/screen/routes.ts`）。
  */
 
 const Layout = () => import("@/layout/index.vue");
-
-/** 模块自带全屏页声明（glob 模式见下方代码，默认导出单条或数组，按路径排序装配） */
-const fullscreenPageModules = import.meta.glob<{
-  default: RouteConfigsTable | RouteConfigsTable[];
-}>(["/src/views/**/routes.ts", "/src/extensions/**/routes.ts"], {
-  eager: true
-});
 
 const declaredFullscreenRoutes: Array<RouteConfigsTable> = Object.keys(
   fullscreenPageModules

@@ -1,4 +1,10 @@
 import { afterEach, beforeEach, vi } from "vitest";
+import { ensureAllModuleLocales, ensureLocale } from "@/plugins/i18n";
+
+// 模块独占词条在生产按路由懒加载；单测直接 mount 组件/工具函数时统一预加载，
+// 避免断言读到未加载的原始 key（同时预加载 en，语言切换用例不依赖调用顺序）
+await ensureLocale("en");
+await ensureAllModuleLocales();
 
 // jsdom 中缺失的浏览器 API（element-plus / responsive-storage 依赖），统一补齐
 Object.defineProperty(window, "matchMedia", {

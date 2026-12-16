@@ -1,0 +1,19 @@
+settingLdap:
+  title: LDAP 目录
+  desc: 配置目录连接、用户/部门同步与组角色映射；「测试连接」只验证连接与搜索，不写入用户
+  syncStatus: 同步状态
+  syncDesc: 同步任务状态、最近执行结果与手动触发
+  syncEnabled: 同步已启用
+  syncDisabled: 同步已关闭
+  taskState: 周期任务：{state}
+  taskScheduled: 已排程
+  taskDisabled: 已暂停
+  taskUnscheduled: 未注册
+  lastRun: 最近执行：{time}
+  neverRun: 尚未执行
+  syncNow: 立即同步
+  syncConfirm: 将立即向目录发起一轮用户与部门同步，确定继续吗？
+  syncSubmitted: 已提交同步
+  syncFailed: 同步投递失败
+  syncDetail: 摘要
+  syncEmpty: 暂无同步记录

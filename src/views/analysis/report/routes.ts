@@ -1,4 +1,4 @@
-import { $t } from "@/plugins/i18n";
+import { $t, ensureModuleLocale } from "@/plugins/i18n";
 
 /**
  * 报表「菜单外全屏页」声明（报表设计器）。
@@ -9,7 +9,10 @@ const reportFullscreenRoutes: Array<RouteConfigsTable> = [
   {
     path: "/analysis/report/designer",
     name: "DataReportDesigner",
-    component: () => import("./designer.vue"),
+    component: async () => {
+      await ensureModuleLocale("analysis");
+      return import("./designer.vue");
+    },
     meta: {
       title: $t("menus.dataReport"),
       showLink: false,

@@ -6,7 +6,7 @@
 >
 > 二开（含插件）的前端页面放这里，不污染 `src/views/`。
 > 路由是**菜单驱动**的：本目录已被动态路由 glob 覆盖
-> （`src/router/utils/async-routes.ts` 的 `import.meta.glob` 同时扫
+> （`src/router/utils/async-routes.ts` 经模块裁剪虚拟加载表同时扫
 > `/src/views/**` 与 `/src/extensions/**`），**新增页面不需要改任何前端路由文件**。
 
 ## 接线三步（以 demo-plugin 为例）
@@ -65,6 +65,31 @@ registerExtension(ext);
 
 `defineExtension` 只校验并返回冻结副本；`registerExtension` 先做完整校验
 （含 id 重复），失败不留下半注册状态。
+
+## runtime 扩展包加载器（默认关闭）
+
+`@/sdk/plugin` 额外导出 runtime 扩展包加载 API：`parseRuntimeExtensionManifest` /
+`loadRuntimeExtension` / `unloadRuntimeExtension` / `listRuntimeExtensions` 与
+`unregisterExtension`（从注册表移除指定扩展，不清渲染器表）。清单协议与错误码
+`XADM-EXT-001~008` 见后端 `docs/plans/插件化Phase3-接口协议-2026.12.md` §4：
+清单校验（严格字段白名单 / 安全相对路径 / semver 版本）→ host/sdk 兼容范围 →
+同源资源 URL 校验 → 声明 `files` 的 SHA-256 校验和 → 动态加载默认导出
+`ExtensionDefinition`（id 与清单一致）→ 注册并注入带 `data-xadmin-runtime-ext`
+标记的样式 `<link>`；同 id 新版本完整成功后才切换，失败保留旧版本并返回
+`{ ok: false, code, error }`（不向顶层抛错）。
+
+宿主接入在 `src/plugins/runtimeExtensions.ts`：仅当 `VITE_RUNTIME_EXTENSIONS=1`
+时拉取 `${baseUrl}/index.json`（`{"extensions":[manifest...]}`，默认
+`baseUrl="/api/xadmin/extensions"`）并逐个加载；单条失败只告警不阻塞启动。
+默认构建关闭该开关，动静态产物的首屏闭包与体积不变。
+
+扩展资产同源托管地址：`/api/xadmin/extensions/<id>/<version>/<relative_path>`
+（示例扩展包见 `xadmin-server/extensions/acme-demo/1.0.0/`，目录布局与清单
+`files` 校验和协议见后端 `docs/plans/插件化Phase3-第二批-数据结构-2026.12.md`）。
+清单声明 `locales` 时，扩展加载成功后宿主逐个拉取对应 JSON 并调用
+`src/plugins/i18n.ts` 的 `registerRuntimeExtensionLocale`，把顶层命名空间注册进
+`zh-CN` / `en`（`zh` 归一为 `zh-CN`）；顶层键与宿主 / 静态扩展 / 模块 / 其它
+runtime 扩展冲突时 fail-fast，词条拉取或注册失败仅告警，不撤销已加载扩展。
 
 ## Shell 槽位
 

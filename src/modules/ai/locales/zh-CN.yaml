@@ -1,0 +1,358 @@
+aiConfig:
+  statusUnknown: 全局开关状态未知
+  statusUnknownHint: 缺少 AI 配置查看权限或加载失败，无法确认是否已启用；请刷新重试或联系管理员授权
+  retry: 重试
+  assistantOnNotConfigured: 已开启 · 未配置模型
+  credentialsHint: 模型凭据与采样参数由「配置档案」维护；未激活档案时本页开关仍作为回落通路生效
+  goProfiles: 前往配置档案
+  quickStartTitle: 快速开始
+  quickStartProvider: 服务商
+  presetOllamaLocal: Ollama（本机）
+  ollamaHint: 本机 Ollama 需容器可访问宿主机地址（在 OUTBOUND_ALLOWED_HOSTS 登记 host.docker.internal）
+  quickStartBadge: 首次配置
+  quickStartDesc: 还没有配置档案。填写兼容 OpenAI 协议的接口地址、API Key 与模型即可创建并激活对话档案，立即启用文档问答；NL 查数与指令执行可稍后在档案中按用途补充。
+  quickStartBaseUrl: 接口地址
+  quickStartBaseUrlPlaceholder: https://api.deepseek.com/v1
+  quickStartApiKey: API Key
+  quickStartModel: 模型
+  quickStartModelPlaceholder: deepseek-chat
+  quickStartName: 档案名称
+  quickStartDefaultName: 默认对话档案
+  quickStartHint: 创建后即激活；采样与行为参数可事后在档案中微调
+  quickStartAction: 创建并激活
+  quickStartRequired: 请填写接口地址、API Key 与模型
+  quickStartDone: 已创建并激活档案，现在可以开始提问了
+  quickStartFailed: 创建档案失败，请检查接口地址与密钥
+  title: AI 配置
+  globalTitle: 全局开关
+  sectionSwitch: 功能开关
+  sectionStructured: 结构化输出
+  sectionQuota: 用量配额
+  assistantEnabled: 启用 AI 助手
+  assistantEnabledHint: 关闭后助手页与全部 AI 入口不可用
+  nlQueryEnabled: 启用数据问答（NL 查数）
+  nlQueryEnabledHint: 允许自然语言查数（解释后执行）
+  actionEnabled: 启用 AI 动作草稿（确认后执行）
+  actionEnabledHint: 允许生成受限动作草稿（确认后执行）
+  structuredMaxTokens: 结构化输出上限
+  structuredMaxTokensPlaceholder: 默认 2048
+  structuredMaxTokensHint: >-
+    动作草稿 / NL 查数在未配置「Max tokens」时的 token 上限。思考型模型（R1
+    等）思考消耗大，遇到「回答未完成」可调大此值或改配 Max tokens；0 = 使用内置默认 2048
+  quotaHint: 0 = 不限；并发上限建议按部署规模设置
+  globalSave: 保存开关
+  globalSaved: 全局开关已保存
+  paneProfiles: 配置档案
+  paneProfilesDesc: 维护多套模型档案；每种用途至多激活一套，未配置结构化档案时回落对话档案
+  paneSwitch: 功能开关
+  paneSwitchDesc: 助手、NL 查数、动作草稿等全局开关；档案未激活时仍作为回落通路生效
+  paneObservability: 运行观测
+  paneObservabilityDesc: 调用量、Token 消耗与成功率；延迟 P95 需样本足够才给出
+  activeProfilesTitle: 当前生效链路
+  noPermission: 当前账号没有 AI 配置相关权限，请联系管理员授权
+  profileTitle: AI 配置档案
+  profileHint: 可维护多套配置；每种用途至多激活一套，未配置结构化档案时回落对话档案
+  create: 新建档案
+  edit: 编辑
+  test: 测试
+  activate: 设为默认
+  deactivate: 取消默认
+  profileOn: 使用中
+  profileOff: 未激活
+  unset: 默认
+  name: 档案名称
+  model: 模型
+  baseUrl: 接口地址
+  apiKey: API 密钥
+  apiKeyKeep: 留空表示沿用原密钥
+  apiKeyHint: OpenAI 兼容密钥，加密存储、不回显
+  apiKeyRequired: 新建档案必须填写 API 密钥
+  temperature: 温度
+  maxTokens: 最大输出 tokens
+  topP: Top P
+  frequencyPenalty: 频率惩罚
+  presencePenalty: 存在惩罚
+  stop: 停止序列
+  stopHint: 逗号分隔，如：结束,STOP；留空 = 不设置
+  seed: 随机种子
+  seedHint: 留空 = 随机
+  timeout: 超时（秒）
+  maxRetries: 重试次数
+  contextLimit: 聊天上下文条数
+  persona: 助手人设
+  personaHint: 聊天室 AI 的系统提示词，留空使用内置默认
+  isActive: 设为默认配置
+  isActiveHint: 同用途仅一个激活档案，激活会顶掉旧的
+  remark: 备注
+  sectionBasic: 连接配置
+  samplingGroupHint: >-
+    温度 0~2（越低越稳定，建议 0.2）；Top P 0~1（1 = 不限制）；惩罚 -2~2（0 = 不惩罚）；
+    随机种子留空 = 随机；最大输出 tokens 建议 2048
+  sectionSampling: 采样参数
+  sectionBehavior: 行为参数
+  required: 请填写档案名称、接口地址与模型
+  saveOk: 档案已保存
+  probe: 探测能力
+  probeDone: 探测完成
+  probeHint: 按序验证结构化 JSON / 原生工具调用 / 思考内容（可选多模态），结果写入档案画像
+  capabilityTitle: 模型能力
+  capJson: JSON 输出
+  capToolCalls: 原生工具调用
+  capReasoning: 思考内容
+  capVision: 多模态
+  capUnknown: 未探测
+  capOk: 支持
+  capFail: 不支持
+  probeAt: 探测时间
+  purpose: 用途
+  purposeChat: 对话问答
+  purposeStructured: 结构化输出
+  purposeEmbedding: 文本向量化
+  purposeHint: 对话问答供聊天/文档问答；结构化输出供 NL 查数与动作草稿（未配置时回落对话档案）
+  purposeChatHint: 供聊天 / 文档问答；结构化链路未单独配置时自动回落此档案（无需重复建档）
+  purposeStructuredHint: 供 NL 查数与动作草稿；未配置时回落对话档案
+  purposeEmbeddingHint: 供知识库向量检索；不做回落，需单独激活（向量模型不可与对话模型混用）
+  purposeEmbeddingTip: 供知识库向量检索（OpenAI 兼容 /embeddings 接口）；该用途不做回落，激活后在知识库页「构建向量」
+  embeddingFieldsHint: 向量化用途不使用采样参数、上下文条数与助手人设
+  nativeTools: 原生工具调用（结构化链路）
+  nativeToolsShortHint: 需档案探测通过 tool_calls，否则回落 prompt-JSON
+  probeVision: 探测（含多模态）
+  trackTitle: 草稿链路
+  trackNative: 原生轨道
+  trackPrompt: prompt-JSON 轨道
+  nativeToolsHint: 开启且档案探测通过 tool_calls 能力时，动作草稿优先走原生 function calling，否则回落 prompt-JSON
+  quotaTitle: 用量配额（0 = 不限）
+  quotaCalls: 单用户日调用次数
+  quotaTokens: 单用户日 token 上限
+  quotaStreams: 全局并发流式上限
+  usageTitle: 用量账本
+  usageHint: 逐次记账（档案 / 链路 / token / 耗时），保留期随监控保留天数清理
+  usageCalls: 调用数
+  usageTokens: Token
+  feedbackUpCount: 点赞
+  feedbackDownCount: 点踩
+  usageFailed: 失败数
+  usageByFeature: 链路分布
+  usageByDay: 日用量
+  dashboardRate: 成功率
+  dashboardAvg: 平均延迟
+  dashboardP95: P95 延迟
+  dashboardP95LowSample: 抽样不足
+  dashboardTrend: 日调用量
+  dashboardByProfile: 按档案分布
+  dashboardByModel: 按模型分布
+  dashboardEmpty: 暂无用量数据
+  manage: 管理
+  panelTitle: "管理档案 {name}"
+  apiKeySet: 已配置
+  apiKeyUnset: 未配置
+  probeVisionDesc: 追加多模态探测（发送图片），无多模态能力的模型耗时较长
+  editDesc: 修改接口地址、模型、采样与行为参数
+  deleteDesc: 删除该档案（使用中需先取消默认；删除后不可恢复）
+  actionGroups:
+    probe: 能力探测
+    manage: 档案配置
+    danger: 危险操作
+  usageTopUsers: 用户用量 Top
+  deleteConfirm: 确定删除该档案吗？
+  deleteDone: 档案已删除
+  activateConfirm: 确定激活该档案吗？同用途的旧档案将自动停用。
+  activateDone: 档案已激活
+  deactivateConfirm: 确定停用该档案吗？该用途将回落到对话档案或历史配置。
+  deactivateDone: 档案已停用
+  testRunning: 正在测试连接…
+  probeRunning: 正在探测能力（需多次调用模型，可能十余秒）…
+  testOk: 连接成功
+  testFailed: 连接失败
+  testTimeout: 测试超时
+  actions: 操作
+
+  AI_ASSISTANT_ENABLED: 启用 AI 助手
+  AI_NL_QUERY_ENABLED: 启用数据问答（NL 查数）
+  AI_ACTION_ENABLED: 启用 AI 动作草稿（确认后执行）
+  AI_NATIVE_TOOLS_ENABLED: 原生工具调用（结构化链路）
+  AI_STRUCTURED_MAX_TOKENS: 结构化输出上限
+  AI_QUOTA_USER_DAILY_CALLS: 单用户日调用次数
+  AI_QUOTA_USER_DAILY_TOKENS: 单用户日 token 上限
+  AI_QUOTA_MAX_CONCURRENT_STREAMS: 全局并发流式上限
+  base_url: 接口地址
+  api_key: API 密钥
+  max_tokens: 最大输出 tokens
+  top_p: Top P
+  frequency_penalty: 频率惩罚
+  presence_penalty: 存在惩罚
+  max_retries: 重试次数
+  context_limit: 聊天上下文条数
+  capabilities: 能力画像
+  probed_at: 探测时间
+
+mcp:
+  logs: 调用记录
+  logChannelAi: AI 动作
+  logChannelAdmin: 管理面
+  logOutcomeAll: 全部
+  logOutcomeOk: 成功
+  logOutcomeFailed: 失败
+  logTotal: "共 {count} 条"
+  logColTime: 时间
+  logColTool: 工具
+  logColUser: 用户
+  logColChannel: 渠道
+  logColResult: 结果
+  logColDetail: 摘要
+  logOk: 成功
+  logFailed: 失败
+  dailyCallLimit: 日调用配额
+  create: 新建服务器
+  createTitle: 新建外部 MCP 服务器
+  editTitle: 编辑外部 MCP 服务器
+  formName: 名称
+  formUrl: 服务地址
+  formUrlTip: Streamable HTTP 端点；http 仅限本机联调或 OUTBOUND_ALLOWED_HOSTS 白名单登记的内网目标
+  formAuthHeader: 鉴权头
+  formAuthToken: 鉴权令牌
+  formAuthTokenPlaceholder: 请输入令牌
+  formAuthTokenLeave: 留空保持不变
+  formTimeout: 超时（秒）
+  formAllowedTools: 允许调用的工具
+  formAllowedToolsTip: 从已同步工具中勾选，也可输入未同步的工具名；为空则不允许调用任何工具
+  formEnabled: 启用
+  formExposeToAi: 接入 AI 动作面
+  formExposeToAiTip: 开启后，白名单内工具将进入 AI 助手动作目录（助手确认后可调用；默认关闭）
+  formRemark: 备注
+  nameRequired: 请填写名称
+  urlRequired: 请填写服务地址
+  saveDone: 保存成功
+  sync: 同步工具
+  syncDone: 已同步 {count} 个工具
+  tools: 工具
+  drawerTitle: "外部工具 - {name}"
+  panelUrl: 服务地址
+  panelAuth: 令牌状态
+  panelAuthSet: 已配置
+  panelAuthUnset: 未配置
+  panelTimeout: 超时（秒）
+  panelAllowed: 白名单工具
+  panelAllowedEmpty: 未配置（全部禁止）
+  panelLastSync: 上次同步
+  panelSyncError: 同步失败原因
+  toolName: 工具名
+  toolDescription: 描述
+  toolReadOnly: 类型
+  toolParams: 参数
+  toolActionSurface: 动作面
+  toolCall: 调用
+  callTitle: "调用测试 - {name}"
+  callArguments: 参数（JSON）
+  callArgumentsTip: 按工具参数填写 JSON 对象（键为参数名，如 text 参数填 "hello"）
+  writeConfirmTitle: 确认调用可写工具
+  writeConfirm: 工具「{name}」标记为可写，可能修改外部系统数据，确认继续？
+  callRun: 执行调用
+  callSuccess: 调用成功
+  callFailed: 调用失败
+  callInvalidJson: 参数不是合法的 JSON 对象
+  argsJsonTip: 参数为对象/数组时请填写 JSON
+  argRequired: 请填写参数：{name}
+  argInvalidNumber: 参数 {name} 需为数字
+  whitelistTip: 仅白名单内工具可调用，调用会被审计
+  empty: 暂无工具快照，请先「同步工具」
+  readOnlyYes: 只读
+  readOnlyNo: 可写
+  enabled: 已启用
+  disabled: 已停用
+  actionSurfaceIn: 已接入
+  actionSurfaceOut: 未接入
+  expose_to_ai: 接入动作面
+  tools_count: 工具数
+  toolsCount: "{count} 个工具"
+  toolCallUnavailable: 仅白名单内且已接入动作面的工具可调用
+
+aiKnowledge:
+  ingestPending: 排队中
+  ingestProcessing: 解析中
+  ingestDone: 已就绪
+  ingestFailed: 解析失败
+  upload: 上传文档
+  uploadTitle: 上传文档
+  syncRepo: 同步仓库文档
+  syncDone: 同步完成：新增 {created}、更新 {updated}、清理 {removed}
+  syncSubmitted: 仓库同步任务已提交，正在后台执行
+  syncAlreadyRunning: 已有仓库同步在执行，请稍候
+  syncPollTimeout: 仓库同步耗时较长，已停止进度跟踪；稍后刷新查看结果
+  preview: 预览
+  previewTitle: 文档预览
+  enable: 启用
+  disable: 停用
+  toggleDone: 状态已更新
+  deleteConfirm: 确定删除该上传文档吗？其分块将从问答检索中移除
+  deleteDone: 文档已删除
+  required: 请填写文档名称与内容
+  tooLarge: 文档内容超出 20 万字符上限
+  uploadDone: 文档已上传并生效
+  readFileFailed: 文件读取失败，请确认编码为 UTF-8
+  name: 文档名称
+  namePlaceholder: 请输入文档名称（同名文档将覆盖更新）
+  chooseFile: 选择本地文件
+  chooseFileTip: 支持 .md/.markdown/.txt/.pdf/.docx；文本可编辑，pdf/docx 解析后入库
+  content: 文档内容
+  parsingHint: 文档解析与上传中，请稍候…
+  contentPlaceholder: 粘贴或编辑 Markdown 文本
+  contentTitle: 原文
+  chunksTitle: 知识分块（问答检索命中的最小单元）
+  chunkLabel: 第 {n} 块
+  retrieveTest: 检索测试
+  category: 分类
+  categoryPlaceholder: 可选分组名（如：制度 / 产品 / 研发）
+  batchReady: 已选择 {count} 个文件，将逐个上传（可分别移除）
+  batchDone: 批量上传完成：成功 {ok} / 共 {total}
+  vectorEnabled: 向量检索已启用
+  vectorStats: 模型 {model} · 已构建 {embedded} 块 · 陈旧 {stale} 块
+  vectorNoPermission: 无权限查看向量状态
+  retrieveTestPlaceholder: 输入一个真实提问，验证知识库命中效果
+  retrieveTestRun: 检索
+  retrieveTestEmpty: 没有命中任何知识块（可尝试调整提问或补充文档）
+  retrieveTestScore: 相关度
+
+  chunkSize: "{size} 字符"
+  title: 文档名称
+  source: 来源
+  sourceRepo: 仓库文档
+  sourceUpload: 上传文档
+  source_type: 来源
+  chunkCount: 分块数
+  chunk_count: 分块数
+  is_active: 状态
+  creator: 上传人
+  syncedAt: 同步时间
+  synced_at: 同步时间
+  path: 存储路径
+  batchEnable: 批量启用
+  batchDisable: 批量停用
+  batchToggleDone: 已更新 {count} 条
+  buildEmbeddings: 构建向量
+  buildConfirm: 增量构建向量索引：当前可用 {fresh} / {total} 块（模型 {model}）。只补「未向量化与正文变更」的块，可反复执行
+  buildDone: 向量构建完成：新增或更新 {embedded} 块，跳过 {skipped} 块
+  detailLoadFailed: 文档详情加载失败
+  retry: 重试
+  binarySelected: 已选择 {type} 文件，解析为纯文本后入库（不可编辑）
+  binaryTooLarge: 文件超过 2MB 上限
+  buildSubmitted: 向量构建任务已提交，正在后台执行
+  buildAlreadyRunning: 已有构建任务在运行，正在跟踪其进度
+  buildProgress: 向量构建中… {percent}%
+  buildPollTimeout: 构建耗时较长，已停止进度跟踪；稍后刷新向量状态查看结果
+  vectorStatusDenied: 无法读取向量通道状态：缺少知识库查看权限，请联系管理员授权
+  vectorDisabled: 未配置「用途 = 文本向量化」的激活档案，请先在 AI 配置页添加并激活
+  panelTitle: "管理文档 {title}"
+  enabled: 已启用
+  disabled: 已停用
+  enableDesc: 启用后重建分块，重新参与问答检索
+  disableDesc: 停用后移除全部分块，不再参与问答检索
+  deleteDesc: 删除文档并清理其全部检索分块（不可恢复）
+  editCategory: 修改分类
+  editCategoryDesc: 调整文档的分组标签（自由文本，空 = 未分类）
+  editCategoryPrompt: 输入新的分类名称（留空表示未分类）
+  editCategoryDone: 分类已更新
+  actionGroups:
+    retrieval: 检索生效
+    manage: 资料维护
+    danger: 危险操作

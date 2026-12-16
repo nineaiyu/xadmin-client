@@ -1,0 +1,34 @@
+mask:
+  disableRiskHint: 停用脱敏规则会立即对所有非超管查看者还原明文；请确认合规影响后再操作
+  previewInvalidPattern: 自定义正则非法，该规则未生效，预览结果为原值
+  model: 所属模型
+  field: 字段
+  mask_type: 掩码类型
+  keep_head: 保留前
+  keep_tail: 保留后
+  mask_char: 掩码字符
+  pattern: 正则
+  roles: 角色
+  is_active: 启用
+  sort: 排序
+  description: 描述
+  creator: 创建人
+  preview: 脱敏预览
+  previewValue: 样例值
+  previewTip: 请输入样例值
+  previewMultiTip: 每行一条样例，可一次粘贴多条
+  previewResult: 预览结果
+  previewTruncated: 样例过多或过长，已按上限截断展示
+  previewBtn: 预览
+  previewRoles: 预览视角角色
+  previewRolesTip: 模拟非超管查看者的角色集合；留空表示无任何角色
+  previewRolesFixed: 以规则绑定角色视角预览（无角色列表权限，不可切换视角）
+  previewNotApplied: 所选视角角色未命中该规则，列表中该字段不脱敏
+  previewRolesLoadFailed: 角色选项加载失败
+  customOnlyTip: 仅 custom 类型使用
+  maskTypePhone: 手机号
+  maskTypeIdcard: 身份证
+  maskTypeEmail: 邮箱
+  maskTypeName: 姓名
+  maskTypeBankcard: 银行卡
+  maskTypeCustom: 自定义正则

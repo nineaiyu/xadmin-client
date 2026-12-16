@@ -72,7 +72,7 @@ export type {
   SearchFieldsResult
 } from "@/api/types";
 
-// 扩展贡献运行时：define / register 扩展定义、查询贡献与测试重置
+// 扩展贡献运行时：define / register / unregister 扩展定义、查询贡献与测试重置
 export {
   PLUGIN_SDK_VERSION,
   defineExtension,
@@ -80,7 +80,8 @@ export {
   getShellSlotContributions,
   listExtensions,
   registerExtension,
-  resetExtensions
+  resetExtensions,
+  unregisterExtension
 } from "./extension";
 export type {
   ExtensionContributions,
@@ -88,3 +89,18 @@ export type {
   InputRendererContribution,
   ShellSlotContribution
 } from "./extension";
+
+// runtime 扩展包加载器：清单校验、加载 / 卸载 / 列表与宿主版本兼容
+export {
+  listRuntimeExtensions,
+  loadRuntimeExtension,
+  parseRuntimeExtensionManifest,
+  unloadRuntimeExtension
+} from "./runtime";
+export type {
+  LoadedRuntimeExtension,
+  RuntimeExtensionLoadOptions,
+  RuntimeExtensionLoadResult,
+  RuntimeExtensionManifest,
+  RuntimeExtensionSignature
+} from "./runtime";

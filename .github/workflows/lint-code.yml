@@ -252,6 +252,13 @@ jobs:
           XADMIN_SERVER_DIR: xadmin-server
         run: pnpm check:menu-components
 
+      - name: Module manifest gate
+        # 前端模块清单结构 / 依赖闭合 / 归属 glob 与 i18n 命名空间一致性；
+        # 检出服务端时核对模块 id/level/depends 与官方 xadmin.json 一致（缺失自动 skip）
+        env:
+          XADMIN_SERVER_DIR: xadmin-server
+        run: pnpm check:module-manifest
+
       - name: Component docs props reconcile
         # xadmin-docs 组件示例里绑定的属性必须真实存在于 props（缺兄弟仓时脚本自跳过）
         run: pnpm check:docs-components

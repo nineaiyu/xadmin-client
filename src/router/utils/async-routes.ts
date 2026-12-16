@@ -16,6 +16,8 @@ import { router } from "../router";
 import { reconcileRoutesVersionOnce } from "./routeSnapshotReconcile";
 import { isEmptyDirectory, resolveComponentKey } from "./resolve-component";
 import { ascending, formatFlatteningRoutes } from "./route-tree";
+// 视图懒加载映射由模块裁剪插件按清单生成（键名口径 /src/views/... 与 /src/extensions/...）
+import modulesRoutes from "virtual:xadmin-module-view-loaders";
 
 const IFrame = () => import("@/layout/frame.vue");
 /** 组件未匹配的兜底页：不再渲染空白（后端脏数据 / 二开页面缺失时给出可读提示） */
@@ -26,11 +28,6 @@ const MissingRoutePage = defineComponent({
       h("div", { class: "p-6" }, "页面组件未找到，请联系管理员检查菜单配置。");
   }
 });
-// https://cn.vitejs.dev/guide/features.html#glob-import
-const modulesRoutes = import.meta.glob([
-  "/src/views/**/*.{vue,tsx}",
-  "/src/extensions/**/*.{vue,tsx}"
-]);
 
 function addPathMatch() {
   // 动态路由就绪后，用 redirect 版本替换 router/index.ts 中预注册的无组件兜底

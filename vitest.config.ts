@@ -4,6 +4,7 @@ import vueJsx from "@vitejs/plugin-vue-jsx";
 import Icons from "unplugin-icons/vite";
 import { parse } from "yaml";
 import { alias } from "./build/utils";
+import { modulePrunePlugin } from "./build/modulePrune.ts";
 
 // 主构建链路原生支持 yaml 语言包，vitest 侧补同等转换
 const yamlLoader = {
@@ -20,9 +21,16 @@ const yamlLoader = {
 
 export default defineConfig({
   resolve: { alias },
-  // 与主构建 getPluginsList 对齐测试所需子集：vueJsx（.tsx 渲染器）、
-  // Icons（~icons 虚拟模块）、i18n（locales 语言包编译）
-  plugins: [vue(), vueJsx(), yamlLoader, Icons({ compiler: "vue3", scale: 1 })],
+  // 与主构建 getPluginsList 对齐测试所需子集：modulePrune（视图/路由虚拟模块，
+  // 单测固定 full 口径）、vueJsx（.tsx 渲染器）、Icons（~icons 虚拟模块）、
+  // i18n（locales 语言包编译）
+  plugins: [
+    modulePrunePlugin({ env: {} }),
+    vue(),
+    vueJsx(),
+    yamlLoader,
+    Icons({ compiler: "vue3", scale: 1 })
+  ],
   test: {
     environment: "jsdom",
     setupFiles: ["./src/tests/setup.ts"],

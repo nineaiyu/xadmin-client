@@ -167,6 +167,19 @@ function seedNames() {
     const seedDir = join(serverRoot, entry.name, "seeds");
     if (existsSync(seedDir)) dirs.push(seedDir);
   }
+  // 官方 app 已迁出为 uv 工作区成员：packages/xadmin-<dist>/<app>/seeds/
+  const packagesRoot = join(serverRoot, "packages");
+  if (existsSync(packagesRoot)) {
+    for (const pkg of readdirSync(packagesRoot, { withFileTypes: true })) {
+      if (!pkg.isDirectory() || pkg.name.startsWith(".")) continue;
+      const pkgDir = join(packagesRoot, pkg.name);
+      for (const app of readdirSync(pkgDir, { withFileTypes: true })) {
+        if (!app.isDirectory()) continue;
+        const seedDir = join(pkgDir, app.name, "seeds");
+        if (existsSync(seedDir)) dirs.push(seedDir);
+      }
+    }
+  }
   for (const dir of dirs) {
     let files = [];
     try {

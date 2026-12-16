@@ -13,6 +13,7 @@ import { visualizer } from "rollup-plugin-visualizer";
 import viteRemove from "unplugin-remove/vite";
 import { codeInspectorPlugin } from "code-inspector-plugin";
 import { vitePluginFakeServer } from "vite-plugin-fake-server";
+import { modulePrunePlugin } from "./modulePrune.ts";
 
 /** YAML 语言包 → 普通 JS 对象（Vite 原生不解析 YAML；语言包由应用自己 createI18n）。 */
 const yamlLoader: Plugin = {
@@ -32,6 +33,8 @@ export async function getPluginsList(
 ): Promise<PluginOption[]> {
   const lifecycle = process.env.npm_lifecycle_event;
   return [
+    // 构建期模块裁剪：按 VITE_MODULE_PRESET / ENABLE / DISABLE 生成视图与路由声明虚拟模块
+    modulePrunePlugin(),
     yamlLoader,
     // 把 Element Plus 的 CSS 包进 `@layer el`（层顺序见 src/style/tailwind.css 首行），
     // 使 Tailwind 工具类可覆盖其组件样式；自身样式无层，覆写行为不受影响。

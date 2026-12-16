@@ -10,12 +10,9 @@
  * 路径 → 加载器的解析与调度，便于单测覆盖。
  */
 
-type Loader = () => Promise<unknown>;
+import viewLoaders from "virtual:xadmin-module-view-loaders";
 
-const modules = import.meta.glob([
-  "/src/views/**/*.{vue,tsx}",
-  "/src/extensions/**/*.{vue,tsx}"
-]);
+type Loader = () => Promise<unknown>;
 
 /** 视图路径 → 懒加载函数（精确优先：`.vue` → `.tsx` → `index.vue` → `index.tsx`） */
 export function resolveViewLoader(path: string): Loader | null {
@@ -31,7 +28,7 @@ export function resolveViewLoader(path: string): Loader | null {
     `${base}/index.tsx`
   ];
   for (const key of candidates) {
-    const loader = modules[key] as Loader | undefined;
+    const loader = viewLoaders[key] as Loader | undefined;
     if (loader) return loader;
   }
   return null;

@@ -1,0 +1,187 @@
+{
+  "schemaVersion": 1,
+  "modules": [
+    {
+      "id": "ai",
+      "level": "optional",
+      "depends": ["approval", "core_config", "core_log", "core_rbac"]
+    },
+    {
+      "id": "analysis",
+      "level": "optional",
+      "depends": ["core_file", "core_notify", "core_rbac", "task_center"]
+    },
+    {
+      "id": "approval",
+      "level": "standard",
+      "depends": ["core_auth", "core_notify", "core_rbac"]
+    },
+    {
+      "id": "approval_flow",
+      "level": "optional",
+      "depends": [
+        "approval",
+        "core_auth",
+        "core_file",
+        "core_notify",
+        "core_rbac"
+      ]
+    },
+    {
+      "id": "chat",
+      "level": "optional",
+      "depends": ["core_file", "core_log", "core_notify", "core_rbac"]
+    },
+    {
+      "id": "core_auth",
+      "level": "core",
+      "depends": ["core_config", "core_rbac"]
+    },
+    { "id": "core_config", "level": "core", "depends": ["core_rbac"] },
+    { "id": "core_file", "level": "core", "depends": ["core_rbac"] },
+    {
+      "id": "core_log",
+      "level": "core",
+      "depends": ["core_auth", "core_notify", "core_rbac"]
+    },
+    {
+      "id": "core_notify",
+      "level": "core",
+      "depends": ["core_file", "core_rbac"]
+    },
+    {
+      "id": "core_open_credential",
+      "level": "core",
+      "depends": ["core_auth", "core_rbac"]
+    },
+    { "id": "core_rbac", "level": "core", "depends": [] },
+    {
+      "id": "datamask",
+      "level": "standard",
+      "depends": ["core_log", "core_rbac"]
+    },
+    { "id": "demo", "level": "optional", "depends": [] },
+    { "id": "devtools", "level": "optional", "depends": ["core_rbac"] },
+    {
+      "id": "dform",
+      "level": "optional",
+      "depends": ["approval", "approval_flow", "core_file", "core_rbac"]
+    },
+    {
+      "id": "ldap",
+      "level": "standard",
+      "depends": [
+        "core_auth",
+        "core_config",
+        "core_log",
+        "core_notify",
+        "core_rbac"
+      ]
+    },
+    {
+      "id": "ops",
+      "level": "standard",
+      "depends": ["core_config", "core_log", "task_center"]
+    },
+    {
+      "id": "open_platform",
+      "level": "optional",
+      "depends": ["core_auth", "core_log", "core_open_credential", "core_rbac"]
+    },
+    {
+      "id": "scim",
+      "level": "optional",
+      "depends": ["core_auth", "core_config", "core_log", "core_rbac"]
+    },
+    {
+      "id": "search",
+      "level": "optional",
+      "depends": [
+        "approval",
+        "approval_flow",
+        "core_file",
+        "core_log",
+        "core_rbac"
+      ]
+    },
+    {
+      "id": "task_center",
+      "level": "standard",
+      "depends": ["core_file", "core_notify", "core_rbac"]
+    },
+    {
+      "id": "webhook",
+      "level": "optional",
+      "depends": ["core_config", "core_notify", "core_rbac"]
+    }
+  ],
+  "ownership": {
+    "views": {
+      "ai": ["integration/ai/**", "integration/knowledge/**"],
+      "analysis": ["analysis/**", "dashboard/**"],
+      "approval": [
+        "approval/index.vue",
+        "approval/rule/**",
+        "approval/components/**",
+        "approval/utils/**"
+      ],
+      "approval_flow": [
+        "approval/flow/**",
+        "approval/instance/**",
+        "approval/delegation/**",
+        "approval/leave/**"
+      ],
+      "chat": ["chat/**"],
+      "datamask": ["system/mask/**"],
+      "demo": ["demo/**"],
+      "devtools": ["system/codegen/**"],
+      "dform": ["form/**"],
+      "ldap": ["settings/ldap/**"],
+      "open_platform": ["integration/api-app/**"],
+      "ops": ["system/monitor/**"],
+      "task_center": ["system/celery/**", "system/export/**"],
+      "webhook": [
+        "integration/subscription/**",
+        "integration/delivery/**",
+        "integration/webhook/**"
+      ]
+    },
+    "api": {
+      "ai": ["ai/knowledge.ts", "ai/mcp.ts", "ai/types.ts"],
+      "analysis": ["dataset/analysis.ts", "dataset/datasets.ts"],
+      "approval": ["approval/approvalRule.ts"],
+      "approval_flow": ["approval/approvalDelegation.ts", "approval/leave.ts"],
+      "chat": ["chat/index.ts"],
+      "datamask": ["system/mask.ts"],
+      "dform": ["dataset/dform.ts"],
+      "devtools": ["system/codegen.ts"],
+      "ops": ["system/monitor.ts"],
+      "webhook": ["task/webhook.ts"]
+    },
+    "i18n": {
+      "ai": ["aiConfig", "aiKnowledge", "mcp"],
+      "analysis": ["dashboard", "dataDataset", "dataScreen", "dataReport"],
+      "approval": ["approval", "approvalRule"],
+      "approval_flow": [
+        "approvalDiscussion",
+        "systemApprovalFlow",
+        "systemApprovalDelegation",
+        "leaveApply"
+      ],
+      "datamask": ["mask"],
+      "demo": ["demoBook"],
+      "devtools": ["codegen"],
+      "ldap": ["settingLdap"],
+      "open_platform": ["apiApp"],
+      "ops": ["systemMonitor"],
+      "task_center": [
+        "systemTaskExecution",
+        "systemTaskCrontab",
+        "systemTaskInterval",
+        "systemExportRecord",
+        "systemImportRecord"
+      ],
+      "webhook": ["webhook"]
+    }
+  }
+}

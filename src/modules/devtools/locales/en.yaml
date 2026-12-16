@@ -1,0 +1,144 @@
+codegen:
+  unsaved: Unsaved generator configuration
+  leaveConfirm: Generator configuration has unsaved changes. Leave and discard them?
+  leave: Leave
+  stay: Stay
+  modelsLoadFailed: Failed to load models
+  planLoadFailed: Failed to load the field plan
+  previewLoadFailed: Failed to preview artifacts
+  downloadFailed: Failed to download generated code
+  aiDraft: AI Draft
+  aiDraftTitle: AI Field Draft
+  aiDraftLabel: Page description
+  aiDraftPlaceholder: Describe the page and trade-offs, e.g. name required, status column shown and searchable, author via search select, cover as color field
+  aiDraftRun: Generate Draft
+  aiDraftNoFields: AI produced no usable field draft; adjust the description and retry
+  aiDraftApplied: "Adopted {count} draft item(s)"
+  aiDraftWarnings: "{count} draft item(s) stripped by server validation"
+  aiDraftApply: "Adopt ({count})"
+  aiDraftColField: Field
+  aiDraftColLabel: Label
+  aiDraftColOverrides: Overrides
+  aiDraftFlagExcluded: excluded
+  aiDraftFlagRequired: required
+  aiDraftFlagOptional: optional
+  aiDraftFlagReadonly: read-only
+  aiDraftFlagInTable: in table
+  aiDraftFlagInSearch: searchable
+  aiDraftFlagInputType: input type
+  aiDraftFlagDict: dictionary
+  aiDraftFlagFieldClass: field class
+  aiDraftUnknownFields: "{names} are not in the current model plan; appended from the draft (preview/download may be rejected by the server)"
+  planImportTooLarge: Plan file is too large (max {size} MB); split it before importing
+  aiDraftNeedModel: Pick a model to use AI draft
+  planRename: Rename plan
+  planRenamePrompt: Enter a new plan name
+  planShare: Share plan
+  planUnshare: Unshare
+  planShareConfirm: Share this plan with users on this page?
+  planUnshareConfirm: Stop sharing this plan?
+  planUpdated: Plan updated
+  planUpdateFailed: Failed to update plan
+  modelsDenied: Missing models:SystemCodeGen; the model list is unavailable
+  fieldsDenied: Missing modelFields:SystemCodeGen; field configuration is unavailable
+  model: Target Model
+  modelPlaceholder: Search and select a model (app.Model)
+  ordering: Ordering
+  orderingPlaceholder: Empty = engine default (-created_time)
+  menuTitle: Menu Title
+  menuTitlePlaceholder: Empty = model verbose_name
+  component: Component
+  urlPrefix: API Prefix
+  frontendDir: Frontend Dir
+  defaultDerive: Empty = derived from model
+  options: Options
+  withImportExport: Import/Export
+  withTags: Tags
+  withModule: Module Spec
+  withAi: AI Declarations
+  withFrontend: Frontend Artifacts
+  autoPreview: Live Preview
+  fields: Serializer Fields
+  preview: Preview
+  download: Download zip
+  downloadStarted: Download started
+  artifactTip: generated artifacts (field config decides serializer fields)
+  previewEmpty: Select a model and click Preview to see generated files
+  previewEmptyTip: Configure options and click Preview to see generated files
+  modeSingle: Single
+  modeBatch: Batch
+  batchModelPlaceholder: Select multiple models to pack
+  batchTip: Batch mode generates per model with engine defaults, ignoring per-field overrides and model-specific naming; shared options below apply; shared files like urls.py need manual merge when generating multiple models of one app
+  batchDownload: Batch download zip
+  batchPickFirst: Select at least one model first
+  batchPreviewEmpty: Batch mode packs and downloads directly, no preview
+  menuParent: Parent Menu
+  menuParentPlaceholder: Empty = top level
+  menuIcon: Menu Icon
+  planLoading: Loading field plan…
+  withTests: Test skeleton
+  skipMenuSeed: Skip menu seed
+  moduleId: Module ID
+  moduleIdPlaceholder: Empty = app label
+  moduleLevel: Module Level
+  moduleLevel_core: core
+  moduleLevel_standard: standard
+  moduleLevel_optional: optional
+  fieldConfig: Field Config
+  fieldSummary: "{enabled}/{total} fields enabled (drag to reorder)"
+  resetFields: Reset
+  moveFieldUp: Move field up
+  moveFieldDown: Move field down
+  fieldName: Field
+  fieldLabel: Label
+  colTable: Table
+  colSearch: Search
+  colRequired: Required
+  colReadOnly: Read-only
+  colInputType: Input Type
+  colDict: Dict
+  colFieldClass: Dedicated Field
+  fieldClassNone: Default (model field)
+  fieldClass_PhoneField: Phone
+  fieldClass_ColorField: Color
+  fieldClass_RichTextField: Rich text
+  fieldClass_StepFloatField: Stepped number
+  colEnabled: On
+  inputTypeDefault: Default ({type})
+  inputTypeObjectRelated: Related select
+  inputTypeM2m: Multi select
+  inputTypeApiSearchUser: Remote search (user)
+  inputTypeDisabled: Derived from field type
+  dictPlaceholder: Bind dict type
+  planEmpty: Select a model to configure fields
+  groupServer: Backend (xadmin-server)
+  groupClient: Frontend (xadmin-client)
+  groupSeed: Menu Seed
+  groupRoot: Docs
+  copyCode: Copy file content
+  copyOk: Copied to clipboard
+  copyEmpty: Nothing to copy
+  downloadFile: Download current file
+  savedPlans: Saved Plans
+  planPick: Pick a saved plan
+  planPickFirst: Select a plan first
+  planSave: Save
+  planSavePrompt: Enter plan name (saved on the server, export as JSON to migrate)
+  planShared: Shared
+  planShareOnSave: Share with same-page users
+  planNameRequired: Plan name is required
+  planOperationFailed: Plan operation failed
+  planImportEmpty: The imported file contains no valid plan
+  planSharedDeleteDenied: Only the creator can delete a shared plan
+  planLoad: Load
+  planDelete: Delete
+  planDeleteConfirm: Delete this plan?
+  planExport: Export
+  planImport: Import
+  planSaved: Plan saved
+  planSaveFailed: Save failed
+  planLoaded: Plan loaded
+  planDeleted: Plan deleted
+  planDeleteFailed: Delete failed
+  planImported: Plans imported
+  planImportFailed: Import failed
