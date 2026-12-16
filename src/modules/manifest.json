@@ -79,14 +79,14 @@
       ]
     },
     {
-      "id": "ops",
-      "level": "standard",
-      "depends": ["core_config", "core_log", "task_center"]
-    },
-    {
       "id": "open_platform",
       "level": "optional",
       "depends": ["core_auth", "core_log", "core_open_credential", "core_rbac"]
+    },
+    {
+      "id": "ops",
+      "level": "standard",
+      "depends": ["core_config", "core_log", "task_center"]
     },
     {
       "id": "scim",
@@ -153,8 +153,8 @@
       "approval_flow": ["approval/approvalDelegation.ts", "approval/leave.ts"],
       "chat": ["chat/index.ts"],
       "datamask": ["system/mask.ts"],
-      "dform": ["dataset/dform.ts"],
       "devtools": ["system/codegen.ts"],
+      "dform": ["dataset/dform.ts"],
       "ops": ["system/monitor.ts"],
       "webhook": ["task/webhook.ts"]
     },

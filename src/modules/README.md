@@ -1,7 +1,22 @@
 # 前端模块清单与模块化裁剪
 
-本目录的 `manifest.json` 是前端模块等级、依赖、源码归属与 i18n 命名空间归属的唯一事实源。
-构建期 Vite 插件（`build/modulePrune.ts`）读取它生成虚拟加载表，门禁脚本也读取它做一致性校验。
+本目录的 `manifest.json` 是前端模块等级、依赖、源码归属与 i18n 命名空间归属的构建期输入，
+**由后端官方包 `xadmin.json` 单源派生**（生成物，不再手工维护）。构建期 Vite 插件
+（`build/modulePrune.ts`）读取它生成虚拟加载表，门禁脚本也读取它做一致性校验。
+
+## 单源与生成
+
+- **唯一事实源**：后端各官方包 `xadmin.json` 的 `modules[]`（`id` / `level` / `depends`）与
+  `modules[].frontend`（`views` / `api` / `i18n` 前端贡献声明）；包级 `frontend` 声明
+  `package` / `mode` / `i18n` / `contributions` / `extensions`。
+- **生成物**：`src/modules/manifest.json` 仅保留构建期所需投影（`modules` + `ownership.views` /
+  `ownership.api` / `ownership.i18n`）。改完后端清单后执行
+  `pnpm sync:module-manifest`（等价 `node scripts/check-module-manifest.mjs --write`）重新生成。
+- **命名约定**：官方包前端包名 `@xadmin/<包 id 的 kebab-case>-ui`，`mode` 固定 `bundled`；
+  包级 `frontend.i18n` 仅兼容单命名空间第三方包，官方包各模块命名空间以
+  `modules[].frontend.i18n` 为准；内置模块页面/API 归属各自落到 `modules[].frontend`。
+- **单仓检出**：缺少兄弟仓 `xadmin-server` 时，`pnpm check:module-manifest` 仅校验结构/语言包并
+  打印 `[skip]` 以 `0` 退出；`--write` 因无服务端清单会明确失败提示。
 
 ## 清单字段
 
@@ -94,10 +109,13 @@ VITE_MODULE_PRESET=core VITE_MODULE_ENABLE=approval,task_center pnpm build
 ```bash
 pnpm check:module-manifest   # 模块清单结构 / 依赖 / 归属 glob / i18n 命名空间与语言包一致性
 pnpm check:module-manifest -- --report  # 仅报告，恒不失败
+pnpm sync:module-manifest    # 从后端官方 xadmin.json 重新生成 src/modules/manifest.json
 pnpm check:i18n              # 宿主 + 模块 + 扩展词条：zh/en 对称、引用命中、语法与命名空间唯一
 pnpm check:i18n -- --report  # 仅报告
 ```
 
 `check:module-manifest` 同时做跨仓核对：同工作区存在 `xadmin-server/*/xadmin.json`（或
-`XADMIN_SERVER_DIR` 指向服务端目录）时，校验前端 `modules` 的 `id` / `level` / `depends` 与
-服务端官方清单一致；单仓检出缺少服务端目录时打印 `[skip]` 并以 `0` 退出。
+`XADMIN_SERVER_DIR` 指向服务端目录）时，校验前端 `modules` 的 `id` / `level` / `depends`、
+`ownership.views` / `ownership.api` / `ownership.i18n` 与官方清单一致，并校验官方包 `frontend`
+（`package` / `mode` / `i18n` / `contributions` / `extensions`）与模块前端声明字段合法；
+单仓检出缺少服务端目录时打印 `[skip]` 并以 `0` 退出。

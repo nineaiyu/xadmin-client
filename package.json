@@ -21,6 +21,7 @@
     "check:platform-config": "node scripts/check-platform-config.mjs",
     "check:i18n": "node scripts/check-i18n-keys.mjs",
     "check:module-manifest": "node scripts/check-module-manifest.mjs",
+    "sync:module-manifest": "node scripts/check-module-manifest.mjs --write",
     "check:as-unknown": "node scripts/check-as-unknown.mjs",
     "check:template-root": "node scripts/check-template-root.mjs",
     "check:hook-length": "node scripts/check-hook-length.mjs",

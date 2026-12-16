@@ -3,6 +3,10 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse as parseYaml } from "yaml";
+import {
+  loadOfficialPackages,
+  resolveOfficialServerDir
+} from "./module-manifest-sync.mjs";
 
 const DEFAULT_ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -120,82 +124,69 @@ export function listModuleLocaleFiles(manifest, rootDir = DEFAULT_ROOT) {
   return rows;
 }
 
-/** 收集官方包清单路径：顶层 app 与 uv 工作区成员 packages/xadmin-<dist>/<app>/ */
-function officialManifestEntries(serverDir) {
-  const entries = [];
-  for (const entry of readdirSync(serverDir, { withFileTypes: true })) {
-    if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
-    const file = path.join(serverDir, entry.name, "xadmin.json");
-    if (existsSync(file))
-      entries.push({ file, rel: `${entry.name}/xadmin.json` });
+/** 官方包模块 → 期望的 ownership 映射（views/api/i18n 仅收录非空声明） */
+function expectedOwnership(packages) {
+  const expected = { views: {}, api: {}, i18n: {} };
+  const modules = new Map();
+  for (const pkg of packages) {
+    for (const module of pkg.modules) modules.set(module.id, module);
   }
-  const packagesDir = path.join(serverDir, "packages");
-  if (!existsSync(packagesDir)) return entries;
-  for (const pkg of readdirSync(packagesDir, { withFileTypes: true })) {
-    if (!pkg.isDirectory() || pkg.name.startsWith(".")) continue;
-    const pkgDir = path.join(packagesDir, pkg.name);
-    for (const app of readdirSync(pkgDir, { withFileTypes: true })) {
-      if (!app.isDirectory()) continue;
-      const file = path.join(pkgDir, app.name, "xadmin.json");
-      if (existsSync(file)) {
-        entries.push({
-          file,
-          rel: `packages/${pkg.name}/${app.name}/xadmin.json`
-        });
-      }
+  for (const module of modules.values()) {
+    for (const kind of ["views", "api", "i18n"]) {
+      const values = module.frontend[kind];
+      if (values.length > 0) expected[kind][module.id] = [...values];
     }
   }
-  return entries;
+  return { expected, modules };
 }
 
-/** 解析服务端官方包清单（各 app 根目录或工作区包内 xadmin.json，schemaVersion 2）中的模块声明 */
-function loadOfficialModules(serverDir, errors) {
-  const official = new Map();
-  const sources = [];
-  for (const { file, rel } of officialManifestEntries(serverDir)) {
-    let doc;
-    try {
-      doc = JSON.parse(readFileSync(file, "utf8"));
-    } catch (error) {
-      errors.push(`${rel}: JSON 解析失败：${String(error?.message ?? error)}`);
-      continue;
-    }
-    if (doc?.schemaVersion !== 2) continue;
-    sources.push(rel);
-    const modules = Array.isArray(doc.modules) ? doc.modules : [];
-    for (const item of modules) {
-      if (!item || typeof item.id !== "string") {
-        errors.push(`${rel}: modules 存在缺少 id 的条目`);
-        continue;
-      }
-      if (official.has(item.id)) {
-        errors.push(
-          `官方清单模块 id 重复：${item.id}（${official.get(item.id).source} 与 ${rel}）`
-        );
-        continue;
-      }
-      official.set(item.id, {
-        id: item.id,
-        level: item.level,
-        depends: Array.isArray(item.depends) ? [...item.depends].sort() : [],
-        source: rel
-      });
+function validateOwnershipEntry(kind, id, actual, wanted, errors) {
+  if (!wanted && actual === undefined) return;
+  if (!wanted && actual !== undefined) {
+    errors.push(`ownership.${kind}.${id}: 官方清单未声明该模块前端归属`);
+    return;
+  }
+  if (wanted && actual === undefined) {
+    errors.push(
+      `ownership.${kind}.${id}: 前端清单缺少官方声明的归属 [${wanted.join(", ")}]`
+    );
+    return;
+  }
+  const normalized = Array.isArray(actual) ? actual : [];
+  if (
+    normalized.length !== wanted.length ||
+    normalized.some((value, index) => value !== wanted[index])
+  ) {
+    errors.push(
+      `ownership.${kind}.${id} 与官方清单不一致（前端 [${normalized.join(", ")}] / 官方 [${wanted.join(", ")}]）`
+    );
+  }
+}
+
+/** 核对前端清单 ownership（views/api/i18n）与官方清单模块前端贡献声明 */
+function validateOfficialOwnership(manifest, expected, errors) {
+  for (const kind of ["views", "api", "i18n"]) {
+    const actualRaw = manifest?.ownership?.[kind];
+    const actual =
+      actualRaw && typeof actualRaw === "object" && !Array.isArray(actualRaw)
+        ? actualRaw
+        : {};
+    const wantedMap = expected[kind];
+    const ids = new Set([...Object.keys(wantedMap), ...Object.keys(actual)]);
+    for (const id of [...ids].sort()) {
+      validateOwnershipEntry(kind, id, actual[id], wantedMap[id], errors);
     }
   }
-  return { official, sources };
 }
 
 /**
  * 跨仓校验：同工作区存在服务端官方包清单（各 app 根目录 xadmin.json）时核对
- * 前端模块的 id / level / depends 与官方清单一致；缺少服务端目录或清单时跳过（skipped=true）。
+ * 前端模块的 id / level / depends、ownership 归属与官方 frontend 声明一致；
+ * 缺少服务端目录或清单时跳过（skipped=true）。
  */
 export function validateOfficialModules(manifest, options = {}) {
   const rootDir = options.rootDir ?? DEFAULT_ROOT;
-  const env = options.env ?? process.env;
-  const configured = options.serverDir ?? env.XADMIN_SERVER_DIR;
-  const serverDir = configured
-    ? path.resolve(rootDir, configured)
-    : path.resolve(rootDir, "..", "xadmin-server");
+  const serverDir = resolveOfficialServerDir(rootDir, options);
   return validateOfficialModulesAt(manifest, serverDir);
 }
 
@@ -208,19 +199,22 @@ export function validateOfficialModulesAt(manifest, serverDir) {
       reason: `未找到服务端目录 ${serverDir}`,
       errors,
       moduleCount: 0,
+      packageCount: 0,
       sources: []
     };
   }
-  const { official, sources } = loadOfficialModules(serverDir, errors);
+  const { packages, sources } = loadOfficialPackages(serverDir, errors);
   if (sources.length === 0) {
     return {
       skipped: true,
       reason: `未找到官方清单 */xadmin.json（schemaVersion 2）：${serverDir}`,
       errors,
       moduleCount: 0,
+      packageCount: 0,
       sources: []
     };
   }
+  const { expected, modules: official } = expectedOwnership(packages);
   const frontend = new Map(
     (Array.isArray(manifest?.modules) ? manifest.modules : [])
       .filter(item => item && typeof item.id === "string")
@@ -256,11 +250,13 @@ export function validateOfficialModulesAt(manifest, serverDir) {
       );
     }
   }
+  validateOfficialOwnership(manifest, expected, errors);
   return {
     skipped: false,
     reason: "",
     errors,
     moduleCount: official.size,
+    packageCount: packages.length,
     sources
   };
 }

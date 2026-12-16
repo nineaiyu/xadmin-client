@@ -3,10 +3,12 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  buildModuleManifestFromOfficialAt,
   listModuleLocaleFiles,
   validateManifest,
   validateOfficialModules,
   validateOfficialModulesAt,
+  writeModuleManifestFromOfficial,
   type ModuleManifest
 } from "../scripts/module-manifest-lib.mjs";
 import { checkModuleManifest } from "../scripts/check-module-manifest.mjs";
@@ -53,13 +55,31 @@ const LOCALE_FILES = {
   "src/modules/chat/locales/en.yaml": "chat:\n  title: Chat\n"
 };
 
+const CHAT_FRONTEND = {
+  views: ["chat/**"],
+  api: [],
+  i18n: ["chat"]
+};
+
 const OFFICIAL_MANIFEST = {
   schemaVersion: 2,
   id: "demo",
   kind: "official",
+  frontend: {
+    package: "@xadmin/demo-ui",
+    mode: "bundled",
+    i18n: "",
+    contributions: "",
+    extensions: ""
+  },
   modules: [
     { id: "core_base", level: "core", depends: [] },
-    { id: "chat", level: "optional", depends: ["core_base"] },
+    {
+      id: "chat",
+      level: "optional",
+      depends: ["core_base"],
+      frontend: CHAT_FRONTEND
+    },
     { id: "other", level: "standard", depends: ["core_base"] }
   ]
 };
@@ -157,6 +177,7 @@ describe("跨仓官方清单核对", () => {
     expect(ok.skipped).toBe(false);
     expect(ok.errors).toEqual([]);
     expect(ok.moduleCount).toBe(3);
+    expect(ok.packageCount).toBe(1);
 
     const changed = fixtureManifest();
     changed.modules[1].level = "standard";
@@ -179,6 +200,135 @@ describe("跨仓官方清单核对", () => {
       serverDir: serverRoot
     }).errors.join("\n");
     expect(officialErrors).toMatch(/模块 not_in_official/);
+  });
+
+  it("官方包 frontend 声明非法、包名重复或模块前端字段非法时报错", () => {
+    const missingFrontend = { ...OFFICIAL_MANIFEST } as Record<string, unknown>;
+    delete missingFrontend.frontend;
+    const badPackage = makeTempRoot({
+      "demo/xadmin.json": JSON.stringify(missingFrontend)
+    });
+    expect(
+      validateOfficialModulesAt(fixtureManifest(), badPackage).errors.join("\n")
+    ).toMatch(/缺少 frontend 声明对象/);
+
+    const badMode = makeTempRoot({
+      "demo/xadmin.json": JSON.stringify({
+        ...OFFICIAL_MANIFEST,
+        frontend: { ...OFFICIAL_MANIFEST.frontend, mode: "cdn" }
+      })
+    });
+    expect(
+      validateOfficialModulesAt(fixtureManifest(), badMode).errors.join("\n")
+    ).toMatch(/frontend\.mode 非法/);
+
+    const duplicated = makeTempRoot({
+      "demo/xadmin.json": JSON.stringify(OFFICIAL_MANIFEST),
+      "other/xadmin.json": JSON.stringify(OFFICIAL_MANIFEST)
+    });
+    expect(
+      validateOfficialModulesAt(fixtureManifest(), duplicated).errors.join("\n")
+    ).toMatch(/官方包前端包名重复：@xadmin\/demo-ui/);
+
+    const badModuleFrontend = makeTempRoot({
+      "demo/xadmin.json": JSON.stringify({
+        ...OFFICIAL_MANIFEST,
+        modules: [
+          {
+            id: "core_base",
+            level: "core",
+            depends: [],
+            frontend: {
+              views: ["../escape/**"],
+              i18n: ["bad-ns"],
+              extra: 1
+            }
+          },
+          {
+            id: "chat",
+            level: "optional",
+            depends: ["core_base"],
+            frontend: CHAT_FRONTEND
+          },
+          { id: "other", level: "standard", depends: ["core_base"] }
+        ]
+      })
+    });
+    const errors = validateOfficialModulesAt(
+      fixtureManifest(),
+      badModuleFrontend
+    ).errors.join("\n");
+    expect(errors).toMatch(/frontend 包含未知字段：extra/);
+    expect(errors).toMatch(/frontend\.views glob 非法/);
+    expect(errors).toMatch(/frontend\.i18n 命名空间非法/);
+  });
+
+  it("ownership 前后端归属漂移时报错", () => {
+    const serverRoot = makeTempRoot({
+      "demo/xadmin.json": JSON.stringify(OFFICIAL_MANIFEST)
+    });
+    const changedGlob = fixtureManifest();
+    changedGlob.ownership.views = { chat: ["other/**"] };
+    expect(
+      validateOfficialModulesAt(changedGlob, serverRoot).errors.join("\n")
+    ).toMatch(/ownership\.views\.chat 与官方清单不一致/);
+
+    const missingI18n = fixtureManifest();
+    missingI18n.ownership.i18n = {};
+    expect(
+      validateOfficialModulesAt(missingI18n, serverRoot).errors.join("\n")
+    ).toMatch(/ownership\.i18n\.chat: 前端清单缺少官方声明的归属 \[chat\]/);
+
+    const extraApi = fixtureManifest();
+    extraApi.ownership.api = { chat: ["chat.ts"] };
+    expect(
+      validateOfficialModulesAt(extraApi, serverRoot).errors.join("\n")
+    ).toMatch(/ownership\.api\.chat: 官方清单未声明该模块前端归属/);
+  });
+
+  it("从官方清单生成前端模块清单并写盘，缺少服务端目录时明确失败", async () => {
+    const serverRoot = makeTempRoot({
+      "demo/xadmin.json": JSON.stringify(OFFICIAL_MANIFEST)
+    });
+    const built = buildModuleManifestFromOfficialAt(serverRoot);
+    expect(built.skipped).toBe(false);
+    expect(built.errors).toEqual([]);
+    expect(built.moduleCount).toBe(3);
+    expect(built.manifest?.modules.map(item => item.id)).toEqual([
+      "chat",
+      "core_base",
+      "other"
+    ]);
+    expect(built.manifest?.ownership).toEqual({
+      views: { chat: ["chat/**"] },
+      api: {},
+      i18n: { chat: ["chat"] }
+    });
+
+    const root = makeTempRoot(LOCALE_FILES);
+    const written = await writeModuleManifestFromOfficial({
+      rootDir: root,
+      serverDir: serverRoot
+    });
+    expect(written.ok).toBe(true);
+    expect(written.skipped).toBe(false);
+    expect(written.target).toBe(
+      path.join(root, "src", "modules", "manifest.json")
+    );
+    const result = checkModuleManifest({
+      rootDir: root,
+      serverDir: serverRoot
+    });
+    expect(result.ok).toBe(true);
+    expect(result.errors).toEqual([]);
+
+    const missing = await writeModuleManifestFromOfficial({
+      rootDir: root,
+      serverDir: path.join(root, "missing-server")
+    });
+    expect(missing.ok).toBe(false);
+    expect(missing.skipped).toBe(true);
+    expect(missing.errors.join("\n")).toMatch(/未找到服务端目录/);
   });
 
   it("服务端目录或官方清单缺失时跳过（含 checkModuleManifest 自动 skip）", () => {

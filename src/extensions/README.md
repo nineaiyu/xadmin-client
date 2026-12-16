@@ -1,8 +1,10 @@
 # src/extensions/ —— 二开页面扩展区
 
-> 插件页面优先从 `@/sdk/plugin` 导入稳定面（`RePlusPage` / `DataTable` /
+> 插件页面优先从 `@xadmin/sdk` 导入稳定面（`RePlusPage` / `DataTable` /
 > `ReStateContainer` / `addDialog` / `addDrawer` / `BaseApi` / `usePageAuth` /
-> `useDict` 等字典读取 / 契约类型），不要直接依赖组件与接口层的内部实现路径。
+> `useDict` 等字典读取 / 契约类型）；`@/sdk/plugin` 作为兼容别名保留，两种写法
+> 指向同一门面文件与同一模块实例（导出对象引用一致）。不要直接依赖组件与接口层的
+> 内部实现路径。
 >
 > 二开（含插件）的前端页面放这里，不污染 `src/views/`。
 > 路由是**菜单驱动**的：本目录已被动态路由 glob 覆盖
@@ -35,8 +37,8 @@ pnpm gen:module <module> [page] --extension [--force]
 
 - `page` 省略时与 `module` 同名；命名规则与普通 `gen:module` 一致（组件名即菜单 `name` 与权限点后缀）。
 - 产物：
-  - `src/extensions/<module>/<page>/index.vue`：仅从 `@/sdk/plugin` 导入
-    `BaseApi` / `RePlusPage` / `defineListPage` 的最小元数据列表页；
+  - `src/extensions/<module>/<page>/index.vue`：仅从 `@xadmin/sdk`（兼容别名
+    `@/sdk/plugin`）导入 `BaseApi` / `RePlusPage` / `defineListPage` 的最小元数据列表页；
   - `src/extensions/<module>/locales/{zh-CN,en}.yaml`：顶层键为扩展词条命名空间，zh/en 对称的最小词条；
   - `scaffold/<module>/menu.json`：待合入后端种子的菜单与权限点片段
     （`component="extensions/<module>/<page>/index"`、`path="/<module>/<page>/index"`）。
@@ -46,13 +48,13 @@ pnpm gen:module <module> [page] --extension [--force]
 
 ## 扩展贡献运行时（SDK）
 
-`@/sdk/plugin` 导出 `defineExtension` / `registerExtension` 等扩展贡献 API，
+`@xadmin/sdk`（兼容别名 `@/sdk/plugin`）导出 `defineExtension` / `registerExtension` 等扩展贡献 API，
 可声明元数据 `inputType` 渲染器贡献（`inputRenderers`，注册时写入 RePlusPage
 既有 search / form / detail 渲染器表）与宿主壳层插槽贡献（`shellSlots`，排序
 按 `order` 升序、缺省 0）。最小用法：
 
 ```ts
-import { defineExtension, registerExtension } from "@/sdk/plugin";
+import { defineExtension, registerExtension } from "@xadmin/sdk";
 
 const ext = defineExtension({
   id: "my-plugin",
@@ -68,7 +70,7 @@ registerExtension(ext);
 
 ## runtime 扩展包加载器（默认关闭）
 
-`@/sdk/plugin` 额外导出 runtime 扩展包加载 API：`parseRuntimeExtensionManifest` /
+`@xadmin/sdk`（兼容别名 `@/sdk/plugin`）额外导出 runtime 扩展包加载 API：`parseRuntimeExtensionManifest` /
 `loadRuntimeExtension` / `unloadRuntimeExtension` / `listRuntimeExtensions` 与
 `unregisterExtension`（从注册表移除指定扩展，不清渲染器表）。清单协议与错误码
 `XADM-EXT-001~008` 见后端 `docs/plans/插件化Phase3-接口协议-2026.12.md` §4：
@@ -93,7 +95,7 @@ runtime 扩展冲突时 fail-fast，词条拉取或注册失败仅告警，不�
 
 ## Shell 槽位
 
-宿主壳层通过 `ExtensionSlot`（`@/sdk/plugin` 同名导出，与
+宿主壳层通过 `ExtensionSlot`（`@xadmin/sdk` 同名导出，与
 `@/components/ExtensionSlot` 同一引用）预留扩展注入点：
 
 ```vue
@@ -102,7 +104,7 @@ runtime 扩展冲突时 fail-fast，词条拉取或注册失败仅告警，不�
 </template>
 
 <script setup lang="ts">
-import { ExtensionSlot } from "@/sdk/plugin";
+import { ExtensionSlot } from "@xadmin/sdk";
 </script>
 ```
 
@@ -118,7 +120,8 @@ import { ExtensionSlot } from "@/sdk/plugin";
 扩展代码只能从三类来源导入，越界会被 `pnpm check:extension-boundary` 拦下：
 
 - 同一扩展根目录内的相对路径（`./` / `../` 不得越出 `src/extensions/<ext>/`）；
-- SDK 门面 `@/sdk/plugin`（精确匹配，禁止 `@/components/*`、`@/views/*` 等内部路径）；
+- SDK 门面 `@xadmin/sdk` 或兼容别名 `@/sdk/plugin`（精确匹配，禁止 `@/components/*`、
+  `@/views/*` 等内部路径）；
 - 白名单共享依赖：`vue`、`vue-router`、`pinia`、`element-plus`、`@element-plus/icons-vue`。
 
 本地复跑：`pnpm check:extension-boundary`（加 `--report` 仅报告不失败）。

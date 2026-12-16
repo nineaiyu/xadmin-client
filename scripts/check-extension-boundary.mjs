@@ -6,7 +6,7 @@
 // 把插件打碎、并且插件之间会形成隐式耦合。本门禁把依赖面收口到三类：
 //
 //   1. 同扩展相对路径（./ ../ 解析后必须仍位于同一扩展根 src/extensions/<ext>/ 内）；
-//   2. 稳定 SDK 门面 @/sdk/plugin（精确匹配，不允许其子路径与其它 @/...）；
+//   2. 稳定 SDK 门面 @xadmin/sdk（兼容别名 @/sdk/plugin；精确匹配，不允许其子路径与其它 @/...）；
 //   3. 共享运行时白名单：vue / vue-router / pinia / element-plus / @element-plus/icons-vue。
 //
 // 扫描面：src/extensions/**/*.{ts,tsx,vue,js,jsx}；.vue 只取 <script> 块（保留原行号），
@@ -24,7 +24,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const EXTENSIONS_ROOT = path.join(ROOT, "src", "extensions");
 const SCAN_EXTS = new Set([".ts", ".tsx", ".vue", ".js", ".jsx"]);
 const SKIP_DIRS = new Set(["node_modules", "dist", "coverage", ".git"]);
-const SDK_FACADE = "@/sdk/plugin";
+const SDK_FACADES = new Set(["@/sdk/plugin", "@xadmin/sdk"]);
+const SDK_FACADE_TEXT = "@xadmin/sdk（兼容别名 @/sdk/plugin）";
 const ALLOWED_PACKAGES = new Set([
   "vue",
   "vue-router",
@@ -162,9 +163,9 @@ function extensionRootOf(file) {
 
 /** 判定一条说明符是否越界；合法返回 null，违规返回中文原因 */
 function classify(specifier, file, extRoot) {
-  if (specifier === SDK_FACADE) return null;
+  if (SDK_FACADES.has(specifier)) return null;
   if (specifier.startsWith("@/")) {
-    return "仅允许从 @/sdk/plugin 门面导入，禁止依赖内部实现路径";
+    return `仅允许从 ${SDK_FACADE_TEXT} 门面导入，禁止依赖内部实现路径`;
   }
   if (specifier.startsWith("/") || /^[A-Za-z]:[\\/]/.test(specifier)) {
     return "禁止绝对路径导入";
@@ -216,6 +217,6 @@ if (REPORT) {
 
 console.error(
   `\n扩展边界门禁失败：共 ${violations.length} 处越界导入。` +
-    `扩展只能从 ${SDK_FACADE}、同扩展相对路径与白名单共享依赖（${ALLOWED_PACKAGES_TEXT}）导入。`
+    `扩展只能从 ${SDK_FACADE_TEXT}、同扩展相对路径与白名单共享依赖（${ALLOWED_PACKAGES_TEXT}）导入。`
 );
 process.exit(1);

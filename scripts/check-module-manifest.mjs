@@ -12,6 +12,7 @@
 // 用法：
 //   node scripts/check-module-manifest.mjs            # 门禁（CI 用）
 //   node scripts/check-module-manifest.mjs --report   # 仅报告，恒不失败
+//   node scripts/check-module-manifest.mjs --write    # 从服务端官方清单生成清单
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -19,7 +20,8 @@ import {
   listModuleLocaleFiles,
   loadManifest,
   validateManifest,
-  validateOfficialModules
+  validateOfficialModules,
+  writeModuleManifestFromOfficial
 } from "./module-manifest-lib.mjs";
 
 const IS_MAIN =
@@ -80,9 +82,8 @@ export function checkModuleManifest(options = {}) {
   };
 }
 
-if (IS_MAIN) {
-  const reportOnly = process.argv.includes("--report");
-  const result = checkModuleManifest();
+/** 输出检查结果并按模式决定是否失败退出 */
+function reportCheckResult(result, reportOnly) {
   console.log(
     `模块清单门禁：模块 ${result.summary.modules} 个，` +
       `i18n 命名空间 ${result.summary.i18nNamespaces} 个，` +
@@ -96,14 +97,40 @@ if (IS_MAIN) {
         `${result.official.moduleCount} 个模块。`
     );
   }
-  if (result.errors.length > 0) {
-    const title = reportOnly
-      ? "\n模块清单问题清单（--report 仅报告）："
-      : "\n模块清单校验失败（文件 / 字段 / 原因）：";
-    console.error(title);
-    for (const item of result.errors) console.error(`  - ${item}`);
-    if (!reportOnly) process.exit(1);
-  } else {
+  if (result.errors.length === 0) {
     console.log("模块清单门禁通过（结构、归属、语言包与官方清单一致）。");
+    return;
   }
+  const title = reportOnly
+    ? "\n模块清单问题清单（--report 仅报告）："
+    : "\n模块清单校验失败（文件 / 字段 / 原因）：";
+  console.error(title);
+  for (const item of result.errors) console.error(`  - ${item}`);
+  if (!reportOnly) process.exit(1);
+}
+
+/** `--write`：由服务端官方清单派生并覆盖 src/modules/manifest.json 后再跑门禁 */
+async function runWriteMode() {
+  const written = await writeModuleManifestFromOfficial();
+  if (!written.ok) {
+    const title = written.skipped
+      ? `[skip] 无法生成模块清单：${written.reason}`
+      : "\n模块清单生成失败（官方清单校验未通过）：";
+    console.error(title);
+    if (!written.skipped) {
+      for (const item of written.errors) console.error(`  - ${item}`);
+    }
+    process.exit(1);
+  }
+  console.log(
+    `已从服务端官方清单生成 src/modules/manifest.json：` +
+      `${written.sources.length} 个官方包、${written.moduleCount} 个模块。`
+  );
+  reportCheckResult(checkModuleManifest(), false);
+}
+
+if (IS_MAIN) {
+  if (process.argv.includes("--write")) await runWriteMode();
+  else
+    reportCheckResult(checkModuleManifest(), process.argv.includes("--report"));
 }

@@ -19,12 +19,20 @@ import {
   validateOfficialModules,
   validateOfficialModulesAt
 } from "./module-manifest-checks.mjs";
+import {
+  buildModuleManifestFromOfficialAt,
+  resolveOfficialServerDir,
+  writeModuleManifestFromOfficial
+} from "./module-manifest-sync.mjs";
 
 export {
+  buildModuleManifestFromOfficialAt,
   findModuleLocaleFiles,
   listModuleLocaleFiles,
+  resolveOfficialServerDir,
   validateOfficialModules,
-  validateOfficialModulesAt
+  validateOfficialModulesAt,
+  writeModuleManifestFromOfficial
 };
 
 /** 前端仓库根目录（本文件位于 scripts/ 下） */

@@ -53,6 +53,7 @@ export interface OfficialModulesValidation {
   reason: string;
   errors: string[];
   moduleCount: number;
+  packageCount: number;
   sources: string[];
 }
 
@@ -60,6 +61,27 @@ export interface OfficialModulesOptions {
   rootDir?: string;
   serverDir?: string;
   env?: Record<string, string | undefined>;
+}
+
+export interface OfficialManifestBuildResult {
+  skipped: boolean;
+  reason: string;
+  errors: string[];
+  manifest: ModuleManifest | null;
+  packageCount: number;
+  moduleCount: number;
+  sources: string[];
+}
+
+export interface ModuleManifestWriteResult {
+  ok: boolean;
+  skipped: boolean;
+  reason: string;
+  errors: string[];
+  manifest: ModuleManifest | null;
+  target?: string;
+  moduleCount: number;
+  sources: string[];
 }
 
 export interface ModuleResolution {
@@ -125,3 +147,15 @@ export function validateOfficialModulesAt(
   manifest: ModuleManifest,
   serverDir: string
 ): OfficialModulesValidation;
+export function resolveOfficialServerDir(
+  rootDir?: string,
+  options?: { serverDir?: string; env?: Record<string, string | undefined> }
+): string;
+export function buildModuleManifestFromOfficialAt(
+  serverDir: string
+): OfficialManifestBuildResult;
+export function writeModuleManifestFromOfficial(options?: {
+  rootDir?: string;
+  serverDir?: string;
+  env?: Record<string, string | undefined>;
+}): Promise<ModuleManifestWriteResult>;

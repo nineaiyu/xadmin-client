@@ -34,6 +34,8 @@ const pathResolve = (dir = ".", metaUrl = import.meta.url) => {
 
 /** 设置别名 */
 const alias: Record<string, string> = {
+  // 插件公开 SDK 说明符：与旧的 `@/sdk/plugin` 指向同一门面文件（同一模块实例）
+  "@xadmin/sdk": pathResolve("../src/sdk/plugin/index.ts"),
   "@": pathResolve("../src"),
   "@build": pathResolve()
 };
