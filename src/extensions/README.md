@@ -71,14 +71,48 @@ registerExtension(ext);
 ## runtime 扩展包加载器（默认关闭）
 
 `@xadmin/sdk`（兼容别名 `@/sdk/plugin`）额外导出 runtime 扩展包加载 API：`parseRuntimeExtensionManifest` /
-`loadRuntimeExtension` / `unloadRuntimeExtension` / `listRuntimeExtensions` 与
-`unregisterExtension`（从注册表移除指定扩展，不清渲染器表）。清单协议与错误码
-`XADM-EXT-001~008` 见后端 `docs/plans/插件化Phase3-接口协议-2026.12.md` §4：
+`loadRuntimeExtension` / `reloadRuntimeExtension` / `unloadRuntimeExtension` /
+`listRuntimeExtensions` / `listLoadedRuntimeExtensions` / `getLoadedRuntimeExtension` /
+`isRuntimeExtensionLoaded` 与 `unregisterExtension`（从注册表移除指定扩展，不清渲染器表）。
+清单协议与错误码 `XADM-EXT-001~008` 见后端
+`docs/plans/插件化Phase3-接口协议-2026.12.md` §4：
 清单校验（严格字段白名单 / 安全相对路径 / semver 版本）→ host/sdk 兼容范围 →
 同源资源 URL 校验 → 声明 `files` 的 SHA-256 校验和 → 动态加载默认导出
 `ExtensionDefinition`（id 与清单一致）→ 注册并注入带 `data-xadmin-runtime-ext`
 标记的样式 `<link>`；同 id 新版本完整成功后才切换，失败保留旧版本并返回
 `{ ok: false, code, error }`（不向顶层抛错）。
+
+### 热更新（热加载 / 热卸载 / 热更新）
+
+```ts
+import {
+  getLoadedRuntimeExtension,
+  isRuntimeExtensionLoaded,
+  listLoadedRuntimeExtensions,
+  reloadRuntimeExtension,
+  unloadRuntimeExtension
+} from "@xadmin/sdk";
+
+// 重新拉取清单（缺省取 `${baseUrl}/index.json` 中该 id 的最高版本）与资源并校验加载；
+// 也可用 options.manifest 直接指定目标清单（仍走完整校验 / 加载）
+const result = await reloadRuntimeExtension("acme-demo", {
+  fetchImpl,
+  loadModule
+});
+if (!result.ok) console.warn(result.code, result.error); // 旧版本保持 loaded 可继续使用
+
+getLoadedRuntimeExtension("acme-demo"); // 已加载副本（未加载返回 undefined）
+isRuntimeExtensionLoaded("acme-demo");
+listLoadedRuntimeExtensions(); // 完整快照数组（按 id 升序）
+
+unloadRuntimeExtension("acme-demo"); // 幂等：移除注册、样式与已加载表条目
+```
+
+- `reloadRuntimeExtension(id, options?)`：任一阶段失败返回 `{ ok: false, code, error }`
+  且旧版本保持已加载状态；错误码沿用 `XADM-EXT-001~008`。**同 id 的加载 / 重载调用
+  按到达顺序串行执行**，并发调用不会产生并发切换或脏状态；目标清单可在索引中按
+  semver 选取最高版本。`unloadRuntimeExtension` 同步清理注册、带标记样式与已加载表，
+  重复调用无副作用（已注册的扩展词条不随卸载撤销，保持既有语义）。
 
 宿主接入在 `src/plugins/runtimeExtensions.ts`：仅当 `VITE_RUNTIME_EXTENSIONS=1`
 时拉取 `${baseUrl}/index.json`（`{"extensions":[manifest...]}`，默认
@@ -114,6 +148,64 @@ import { ExtensionSlot } from "@xadmin/sdk";
 - **无贡献零 DOM**：槽位没有任何贡献时不渲染元素 / 文本 / 注释占位，默认顶栏视觉与布局零变化。
 - **响应式**：已挂载的 `ExtensionSlot` 会随 `registerExtension` / `resetExtensions` 自动更新，
   不要求在页面加载期一次性注册。
+
+## 动态扩展点（贡献注册、版本兼容与异常隔离）
+
+扩展可在 `contributions.extensionPoints` 声明任意扩展点贡献（通用、无需改动宿主注册表）：
+
+```ts
+import {
+  defineExtension,
+  defineExtensionPoint,
+  getExtensionPointContributions,
+  invokeExtensionPoint,
+  registerExtension,
+  registerExtensionPoint
+} from "@xadmin/sdk";
+
+// 宿主声明扩展点（可选：版本与旧主版本适配器）
+registerExtensionPoint({
+  id: "editor.toolbar",
+  version: "1.0.0",
+  adapter: (contribution, ctx) => ({
+    handler: (...args) => contribution.handler?.(...args)
+  })
+});
+
+registerExtension(
+  defineExtension({
+    id: "my-plugin",
+    contributions: {
+      extensionPoints: {
+        "editor.toolbar": [
+          { id: "save", handler: () => save(), priority: 10, version: "1.0.0" }
+        ]
+      }
+    }
+  })
+);
+
+// 查询：按 priority 降序（缺省 0）、同优先级保持注册顺序，返回副本并附带 extensionId
+const contributions = getExtensionPointContributions("editor.toolbar");
+
+// 调用：依次执行带 handler 的贡献（同步 / 异步均 await），单个抛错不影响其它贡献
+const summary = await invokeExtensionPoint("editor.toolbar", payload);
+// summary = { pointId, ok, results: [{ contributionId, extensionId, value }], errors: [...] }
+```
+
+- **唯一性**：同一扩展点下的贡献 `id` 在单个扩展内与跨扩展均唯一，冲突在
+  `defineExtension` / `registerExtension` 阶段 fail-fast（不留下半注册状态）；不同扩展点
+  可使用相同贡献 id。
+- **注销即清理**：`unregisterExtension` / `resetExtensions` 移除扩展定义时，其全部
+  `extensionPoints`（以及 shellSlots / 注册表查询）贡献一并消失；`unregisterExtensionPoint`
+  仅移除扩展点定义（适配器与版本元数据），重复调用幂等。
+- **向下兼容**：贡献版本取 `apiVersion ?? version`；与扩展点主版本（缺省 `1`）一致时直接生效，
+  主版本不同或版本无法解析时——扩展点声明了 `adapter` 则先适配（返回部分贡献字段或 `null`），
+  否则告警并跳过该贡献，**不会抛错阻断其它贡献**（`console.warn` 带 `[extensions]` 前缀）。
+  未注册的扩展点按默认版本 `1` 校验。
+- **异常隔离**：`invokeExtensionPoint` 对每个贡献独立 try/catch，失败进入 `errors` 并告警，
+  其余贡献照常返回；仅提供 `component` 的贡献不参与调用。宿主壳层渲染继续复用
+  `ExtensionSlot` 与 `app.config.errorHandler` / `reportGlobalError` 的全局错误处理模式。
 
 ## 导入边界
 

@@ -13,10 +13,36 @@ import {
   listRegisteredExtensions,
   setRegisteredExtension
 } from "./extensionRegistry";
+import {
+  assertNoExtensionPointConflicts,
+  clearExtensionPoints,
+  normalizeExtensionPointContributions
+} from "./extensionPoints";
+import type { ExtensionPointContribution } from "./extensionPoints";
 
 // 查询 API 由轻量注册表模块提供并同源再导出（宿主壳层组件直接依赖该模块，
 // 避免把 RePlusPage 桶拖进首屏闭包；SDK 公共面与函数引用保持不变）
 export { getShellSlotContributions } from "./extensionRegistry";
+
+// 动态扩展点：定义 / 注册 / 贡献查询 / 调用与版本兼容（同源再导出）
+export {
+  defineExtensionPoint,
+  getExtensionPointContributions,
+  invokeExtensionPoint,
+  registerExtensionPoint,
+  unregisterExtensionPoint
+} from "./extensionPoints";
+export type {
+  ExtensionPointAdapter,
+  ExtensionPointAdapterContext,
+  ExtensionPointContribution,
+  ExtensionPointDefinition,
+  ExtensionPointHandler,
+  ExtensionPointInvokeError,
+  ExtensionPointInvokeResult,
+  ExtensionPointInvokeSuccess,
+  ResolvedExtensionPointContribution
+} from "./extensionPoints";
 
 /** 插件前端 SDK 协议版本（与后端 PLUGIN_SDK_VERSION 对齐） */
 export const PLUGIN_SDK_VERSION = "1";
@@ -39,6 +65,9 @@ export interface ShellSlotContribution {
 export interface ExtensionContributions {
   inputRenderers?: readonly InputRendererContribution[];
   shellSlots?: readonly ShellSlotContribution[];
+  extensionPoints?: Readonly<
+    Record<string, readonly ExtensionPointContribution[]>
+  >;
 }
 
 export interface ExtensionDefinition {
@@ -154,6 +183,11 @@ function normalizeContributions(
   if (row.shellSlots !== undefined) {
     contributions.shellSlots = normalizeShellSlots(row.shellSlots);
   }
+  if (row.extensionPoints !== undefined) {
+    contributions.extensionPoints = normalizeExtensionPointContributions(
+      row.extensionPoints
+    );
+  }
   return Object.freeze(contributions);
 }
 
@@ -199,6 +233,10 @@ export function registerExtension(def: ExtensionDefinition): void {
   if (hasRegisteredExtension(normalized.id)) {
     throw new Error(`extension 已注册：${normalized.id}`);
   }
+  assertNoExtensionPointConflicts(
+    normalized.id,
+    normalized.contributions?.extensionPoints
+  );
   const inputRenderers = normalized.contributions?.inputRenderers ?? [];
   for (const contribution of inputRenderers) {
     if (contribution.search) {
@@ -232,7 +270,8 @@ export function unregisterExtension(id: string): void {
   deleteRegisteredExtension(id);
 }
 
-/** 清空扩展注册表（测试 / 热重载用）；不清空 RePlusPage 渲染器注册表 */
+/** 清空扩展注册表与扩展点定义（测试 / 热重载用）；不清空 RePlusPage 渲染器注册表 */
 export function resetExtensions(): void {
   clearRegisteredExtensions();
+  clearExtensionPoints();
 }

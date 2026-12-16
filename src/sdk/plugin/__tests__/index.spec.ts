@@ -33,22 +33,31 @@ const RUNTIME_EXPORTS = [
   "addDrawer",
   "clearDictCache",
   "defineExtension",
+  "defineExtensionPoint",
   "defineListPage",
   "getDictItem",
   "getDictItems",
   "getExtension",
+  "getExtensionPointContributions",
+  "getLoadedRuntimeExtension",
   "getShellSlotContributions",
+  "invokeExtensionPoint",
+  "isRuntimeExtensionLoaded",
   "isSuccess",
   "listExtensions",
+  "listLoadedRuntimeExtensions",
   "listRows",
   "listRuntimeExtensions",
   "loadRuntimeExtension",
   "parseRuntimeExtensionManifest",
   "registerExtension",
+  "registerExtensionPoint",
+  "reloadRuntimeExtension",
   "resetExtensions",
   "transformI18n",
   "unloadRuntimeExtension",
   "unregisterExtension",
+  "unregisterExtensionPoint",
   "useDict",
   "usePageAuth"
 ];
@@ -126,6 +135,26 @@ describe("src/sdk/plugin 稳定面", () => {
     expect(sdk.loadRuntimeExtension).toBe(runtime.loadRuntimeExtension);
     expect(sdk.unloadRuntimeExtension).toBe(runtime.unloadRuntimeExtension);
     expect(sdk.listRuntimeExtensions).toBe(runtime.listRuntimeExtensions);
+    expect(sdk.reloadRuntimeExtension).toBe(runtime.reloadRuntimeExtension);
+    expect(sdk.getLoadedRuntimeExtension).toBe(
+      runtime.getLoadedRuntimeExtension
+    );
+    expect(sdk.listLoadedRuntimeExtensions).toBe(
+      runtime.listLoadedRuntimeExtensions
+    );
+    expect(sdk.isRuntimeExtensionLoaded).toBe(runtime.isRuntimeExtensionLoaded);
+  });
+
+  it("动态扩展点 API 与源模块是同一引用", () => {
+    expect(sdk.defineExtensionPoint).toBe(extension.defineExtensionPoint);
+    expect(sdk.registerExtensionPoint).toBe(extension.registerExtensionPoint);
+    expect(sdk.unregisterExtensionPoint).toBe(
+      extension.unregisterExtensionPoint
+    );
+    expect(sdk.getExtensionPointContributions).toBe(
+      extension.getExtensionPointContributions
+    );
+    expect(sdk.invokeExtensionPoint).toBe(extension.invokeExtensionPoint);
   });
 
   it("契约类型可被插件页面直接消费（与源模块结构一致）", () => {
@@ -167,5 +196,19 @@ describe("src/sdk/plugin 稳定面", () => {
     expectTypeOf<sdk.RuntimeExtensionLoadResult>().toMatchTypeOf<runtimeManifest.RuntimeExtensionLoadResult>();
     expectTypeOf<sdk.LoadedRuntimeExtension>().toMatchTypeOf<runtimeManifest.LoadedRuntimeExtension>();
     expectTypeOf<sdk.LoadedRuntimeExtension>().not.toBeAny();
+    expectTypeOf<sdk.RuntimeExtensionReloadOptions>().toMatchTypeOf<runtime.RuntimeExtensionReloadOptions>();
+    expectTypeOf<sdk.RuntimeExtensionReloadOptions>().not.toBeAny();
+  });
+
+  it("动态扩展点类型可被插件页面直接消费（与源模块结构一致）", () => {
+    expectTypeOf<sdk.ExtensionPointContribution>().toMatchTypeOf<extension.ExtensionPointContribution>();
+    expectTypeOf<sdk.ExtensionPointContribution>().not.toBeAny();
+    expectTypeOf<sdk.ResolvedExtensionPointContribution>().toMatchTypeOf<extension.ResolvedExtensionPointContribution>();
+    expectTypeOf<sdk.ExtensionPointDefinition>().toMatchTypeOf<extension.ExtensionPointDefinition>();
+    expectTypeOf<sdk.ExtensionPointDefinition>().not.toBeAny();
+    expectTypeOf<sdk.ExtensionPointHandler>().toMatchTypeOf<extension.ExtensionPointHandler>();
+    expectTypeOf<sdk.ExtensionPointAdapter>().toMatchTypeOf<extension.ExtensionPointAdapter>();
+    expectTypeOf<sdk.ExtensionPointInvokeResult>().toMatchTypeOf<extension.ExtensionPointInvokeResult>();
+    expectTypeOf<sdk.ExtensionPointInvokeError>().toMatchTypeOf<extension.ExtensionPointInvokeError>();
   });
 });

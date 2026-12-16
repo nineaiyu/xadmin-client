@@ -94,11 +94,35 @@ export type {
   ShellSlotContribution
 } from "./extension";
 
-// runtime 扩展包加载器：清单校验、加载 / 卸载 / 列表与宿主版本兼容
+// 动态扩展点：定义 / 注册 / 注销、贡献查询、版本兼容适配与隔离调用
 export {
+  defineExtensionPoint,
+  getExtensionPointContributions,
+  invokeExtensionPoint,
+  registerExtensionPoint,
+  unregisterExtensionPoint
+} from "./extension";
+export type {
+  ExtensionPointAdapter,
+  ExtensionPointAdapterContext,
+  ExtensionPointContribution,
+  ExtensionPointDefinition,
+  ExtensionPointHandler,
+  ExtensionPointInvokeError,
+  ExtensionPointInvokeResult,
+  ExtensionPointInvokeSuccess,
+  ResolvedExtensionPointContribution
+} from "./extension";
+
+// runtime 扩展包加载器：清单校验、加载 / 热重载 / 卸载 / 查询与宿主版本兼容
+export {
+  getLoadedRuntimeExtension,
+  isRuntimeExtensionLoaded,
+  listLoadedRuntimeExtensions,
   listRuntimeExtensions,
   loadRuntimeExtension,
   parseRuntimeExtensionManifest,
+  reloadRuntimeExtension,
   unloadRuntimeExtension
 } from "./runtime";
 export type {
@@ -106,5 +130,6 @@ export type {
   RuntimeExtensionLoadOptions,
   RuntimeExtensionLoadResult,
   RuntimeExtensionManifest,
+  RuntimeExtensionReloadOptions,
   RuntimeExtensionSignature
 } from "./runtime";
