@@ -25,6 +25,25 @@
 3. **灌种子**：宿主侧 `python manage.py load_init_json`（应用需在
    `XADMIN_APPS` 中，插件同理——装了才收集，未装不残留菜单）。
 
+## 扩展骨架生成
+
+扩展页面与扩展词条可用脚手架生成（不写 `src/views/` 与 `src/api/`）：
+
+```bash
+pnpm gen:module <module> [page] --extension [--force]
+```
+
+- `page` 省略时与 `module` 同名；命名规则与普通 `gen:module` 一致（组件名即菜单 `name` 与权限点后缀）。
+- 产物：
+  - `src/extensions/<module>/<page>/index.vue`：仅从 `@/sdk/plugin` 导入
+    `BaseApi` / `RePlusPage` / `defineListPage` 的最小元数据列表页；
+  - `src/extensions/<module>/locales/{zh-CN,en}.yaml`：顶层键为扩展词条命名空间，zh/en 对称的最小词条；
+  - `scaffold/<module>/menu.json`：待合入后端种子的菜单与权限点片段
+    （`component="extensions/<module>/<page>/index"`、`path="/<module>/<page>/index"`）。
+- 生成后按提示把 `menu.json` 合入所属应用 / 插件包的 `seeds/menu.json` 与 `seeds/menumeta.json` 并做权限点对账；
+  `pnpm check:extension-boundary` 校验导入边界，`pnpm check:i18n` 校验扩展词条对称，
+  `pnpm check:menu-components` 校验菜单组件片段可解析。
+
 ## 扩展贡献运行时（SDK）
 
 `@/sdk/plugin` 导出 `defineExtension` / `registerExtension` 等扩展贡献 API，

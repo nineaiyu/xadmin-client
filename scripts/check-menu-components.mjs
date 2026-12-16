@@ -2,8 +2,9 @@
 // 菜单组件路径守护门禁（防「种子引用的页面组件在前端不存在」的静默断路由）。
 //
 // 口径：
-// - 扫描后端菜单种子（各应用 seeds/menu.json 与 loadjson/ 的 Django fixture，
-//   model=system.menu 且 fields.component 非空的条目）；
+// - 扫描后端菜单种子（各应用 seeds/menu.json、examples/plugins 示例插件种子、
+//   plugins/ 目录下的插件种子（递归收集 **/seeds/menu.json）与 loadjson/ 的
+//   Django fixture，model=system.menu 且 fields.component 非空的条目）；
 // - 每个组件片段按 src/router/utils/resolve-component.ts 的**同一候选链**解析：
 //   裸片段 → `.vue` / `.tsx` → `/index.vue` / `/index.tsx`，extensions/views 前缀
 //   互换再试一次（候选链若有调整须同步本脚本与 resolve-component.ts）；
@@ -75,6 +76,30 @@ function walkFiles(dir, out = []) {
   return out;
 }
 
+// 递归扫描仓库内 plugins/ 目录的插件种子：跳过隐藏目录、依赖与缓存目录，
+// 目录不存在或不可读时安全返回（不因插件目录缺省影响其它种子校验）
+const PLUGIN_WALK_SKIP = new Set(["node_modules", "__pycache__"]);
+
+function walkPluginSeeds(dir, out = []) {
+  if (!existsSync(dir)) return out;
+  let entries;
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return out;
+  }
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    if (entry.name.startsWith(".") || PLUGIN_WALK_SKIP.has(entry.name))
+      continue;
+    const full = join(dir, entry.name);
+    const menu = join(full, "seeds", "menu.json");
+    if (existsSync(menu)) out.push(menu);
+    walkPluginSeeds(full, out);
+  }
+  return out;
+}
+
 function collectSeedFiles(serverDir, out = []) {
   if (!existsSync(serverDir)) return out;
   for (const name of readdirSync(serverDir)) {
@@ -98,6 +123,8 @@ function collectSeedFiles(serverDir, out = []) {
       }
     }
   }
+  // 仓库内 plugins/ 目录的插件种子（插件骨架默认输出 plugins/<dir>/<pkg>/seeds/menu.json）
+  walkPluginSeeds(join(serverDir, "plugins"), out);
   const loadjson = join(serverDir, "loadjson");
   if (existsSync(loadjson)) {
     for (const name of readdirSync(loadjson)) {
