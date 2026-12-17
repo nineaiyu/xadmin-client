@@ -6,7 +6,13 @@
  */
 
 import { MenuChoices } from "@/views/system/constants";
-import type { MenuFormModel, MenuMeta, MenuRow } from "./types";
+import type {
+  MenuFormModel,
+  MenuMeta,
+  MenuModuleInfo,
+  MenuModuleTrimState,
+  MenuRow
+} from "./types";
 
 /** 空 meta（新建表单默认值，字段与后端 MenuMeta 对齐） */
 export const EMPTY_META: MenuMeta = {
@@ -55,6 +61,36 @@ function pkOf(value: unknown): number | string | null {
   return value as number | string;
 }
 
+/** 接口 module 字段归一（缺省/非法形态一律 null，兼容旧响应） */
+function normalizeModule(value: unknown): MenuModuleInfo | null {
+  if (!value || typeof value !== "object") return null;
+  const source = value as Record<string, unknown>;
+  const id = normalizedText(source.id);
+  if (!id) return null;
+  const enabled = source.enabled !== false;
+  const desiredEnabled =
+    source.desired_enabled === undefined
+      ? enabled
+      : source.desired_enabled !== false;
+  return {
+    id,
+    label: normalizedText(source.label) || id,
+    enabled,
+    desiredEnabled
+  };
+}
+
+/** 模块裁剪展示态：已停用 / 待重启停用 / 待重启启用 / 正常 */
+export function moduleTrimState(
+  module: MenuModuleInfo | null | undefined
+): MenuModuleTrimState {
+  if (!module) return "enabled";
+  if (!module.enabled && !module.desiredEnabled) return "disabled";
+  if (module.enabled && !module.desiredEnabled) return "pending-disable";
+  if (!module.enabled && module.desiredEnabled) return "pending-enable";
+  return "enabled";
+}
+
 /** 接口行 → 归一化菜单行（不含树结构，children 由 buildMenuTree 填充） */
 export function normalizeMenuRow(raw: Record<string, unknown>): MenuRow {
   const sourceMeta = (raw.meta ?? {}) as Partial<MenuMeta>;
@@ -96,6 +132,7 @@ export function normalizeMenuRow(raw: Record<string, unknown>): MenuRow {
     rank: Number(raw.rank ?? 0),
     isActive: raw.is_active !== false,
     modelPks,
+    module: normalizeModule(raw.module),
     // 历史行 meta 允许键缺失（保存不回填默认值），缺失键由消费侧按空值兜底
     meta: meta as MenuMeta,
     raw,

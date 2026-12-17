@@ -4317,7 +4317,7 @@ export interface paths {
         /**
          * @description 投递渠道枚举
          *
-         *     结构元数据：值集单源在本模块常量，前端不再手抄选项表
+         *     结构元数据：值集单源在报表序列化器（内置四渠道 + 已登记插件渠道），前端不再手抄选项表
          *
          *     与其它 choices 消费方同口径（``choices_dict`` 在响应顶层）；路径命中
          *     ``^/api/.*choices$`` 结构元数据白名单，无需独立权限点。``im_notify_channels``
@@ -11617,6 +11617,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/system/config/system/package-schemas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description 插件配置 Schema 清单
+         *
+         *     列出声明了配置 Schema 的包与条目元数据（类型 / 默认值 / 枚举 / 是否密钥 /
+         *     是否需重启）及当前生效值；密钥条目出口掩码，绝不下发明文。
+         */
+        get: operations["api_system_config_system_package_schemas_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/system/config/system/package-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description 保存插件配置项
+         *
+         *     请求体 ``{package_id, key, value}``：按包配置 Schema 校验并写入配置键，
+         *     成功返回掩码后的值；未知包 / 未知键 / 类型或枚举校验失败返回 code=1001。
+         */
+        post: operations["api_system_config_system_package_settings_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/system/config/system/registered-keys": {
         parameters: {
             query?: never;
@@ -11860,6 +11904,40 @@ export interface paths {
          *     逐行校验不落库，返回字段级错误定位
          */
         post: operations["api_system_config_user_import_validate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/system/config/user/package-schemas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 插件配置 Schema（仅系统配置） */
+        get: operations["api_system_config_user_package_schemas_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/system/config/user/package-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description 保存插件配置（仅系统配置） */
+        post: operations["api_system_config_user_package_settings_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -15144,6 +15222,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/xadmin/extensions-admin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description 运行时扩展列表
+         *
+         *     只读扫描扩展目录（版本化 + 一级兼容布局），返回条目、数量与目录。
+         */
+        get: operations["api_xadmin_extensions_admin_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/xadmin/extensions-admin/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description 安装运行时扩展
+         *
+         *     ``multipart/form-data`` 上传 ``file``（zip 归档，默认上限 20 MB）：安全解包到
+         *     临时目录 → 定位构建产物 → 清单 / 哈希 / 签名策略校验 → 原子安装到
+         *     ``<BASE_DIR>/extensions/<id>/<version>/``；同版本已存在且未传 ``force=true``
+         *     返回 409（``XADM-PKG-409``）。
+         */
+        post: operations["api_xadmin_extensions_admin_install_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/xadmin/extensions-admin/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description 移除运行时扩展
+         *
+         *     JSON 请求体 ``{"id": "<extension_id>", "version": "<可选版本>"}``：指定版本只移除
+         *     该版本，省略版本移除该 id 全部版本；不存在返回 404（``XADM-PKG-301``），
+         *     成功返回被移除路径列表。
+         */
+        post: operations["api_xadmin_extensions_admin_remove_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/xadmin/plugins": {
         parameters: {
             query?: never;
@@ -15313,6 +15459,29 @@ export interface paths {
          *     热重载保留启用状态；未注册时先按磁盘清单同步注册，失败由管理器回滚旧版本。
          */
         post: operations["api_xadmin_plugins_reload_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/xadmin/plugins/{id}/rollback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description 回滚运行时插件
+         *
+         *     按 ``<root>/.history/<id>/`` 的历史版本恢复上一版本（保留启用状态并触发同步）；
+         *     无可用历史版本或写入失败返回 409（``XADM-PKG-409``），未知插件返回 404
+         *     （``XADM-PKG-301``），同步失败会换回原版本后返回失败。
+         */
+        post: operations["api_xadmin_plugins_rollback_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -18860,6 +19029,13 @@ export interface components {
                 /** @description pk field */
                 pk?: string;
             } | null)[];
+            /** 模块 */
+            readonly module: {
+                desired_enabled?: boolean;
+                enabled?: boolean;
+                id?: string;
+                label?: string;
+            } | null;
             /** 组件英文名称 或 权限标识 */
             name: string;
             /**
@@ -21870,6 +22046,13 @@ export interface components {
                 /** @description pk field */
                 pk?: string;
             } | null)[];
+            /** 模块 */
+            readonly module?: {
+                desired_enabled?: boolean;
+                enabled?: boolean;
+                id?: string;
+                label?: string;
+            } | null;
             /** 组件英文名称 或 权限标识 */
             name?: string;
             /**
@@ -51980,6 +52163,67 @@ export interface operations {
             };
         };
     };
+    api_system_config_system_package_schemas_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_system_config_system_package_settings_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                description: {
+                    [key: string]: unknown;
+                };
+                properties: unknown;
+                required: {
+                    [key: string]: unknown;
+                };
+                type: {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
     api_system_config_system_registered_keys_retrieve: {
         parameters: {
             query?: never;
@@ -52516,6 +52760,52 @@ export interface operations {
                         total?: number;
                         valid_count?: number;
                     };
+                };
+            };
+        };
+    };
+    api_system_config_user_package_schemas_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserPersonalConfig"];
+                };
+            };
+        };
+    };
+    api_system_config_user_package_settings_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserPersonalConfig"];
+                "application/x-www-form-urlencoded": components["schemas"]["UserPersonalConfig"];
+                "multipart/form-data": components["schemas"]["UserPersonalConfig"];
+                "text/csv": components["schemas"]["UserPersonalConfig"];
+                "text/xlsx": components["schemas"]["UserPersonalConfig"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserPersonalConfig"];
                 };
             };
         };
@@ -59590,6 +59880,109 @@ export interface operations {
             };
         };
     };
+    api_xadmin_extensions_admin_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    }[];
+                };
+            };
+        };
+    };
+    api_xadmin_extensions_admin_install_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                    force?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_xadmin_extensions_admin_remove_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    id: string;
+                    version?: string;
+                };
+                "application/x-www-form-urlencoded": {
+                    id: string;
+                    version?: string;
+                };
+                "multipart/form-data": {
+                    id: string;
+                    version?: string;
+                };
+                "text/csv": {
+                    id: string;
+                    version?: string;
+                };
+                "text/xlsx": {
+                    id: string;
+                    version?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
     api_xadmin_plugins_list: {
         parameters: {
             query?: never;
@@ -59781,6 +60174,32 @@ export interface operations {
         };
     };
     api_xadmin_plugins_reload_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_xadmin_plugins_rollback_create: {
         parameters: {
             query?: never;
             header?: never;

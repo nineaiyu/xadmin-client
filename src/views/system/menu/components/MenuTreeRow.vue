@@ -6,7 +6,11 @@ import { useRenderIcon } from "@/components/ReIcon/src/hooks";
 import type { TreeNode } from "element-plus/es/components/tree-v2/src/types";
 import { MenuChoices } from "@/views/system/constants";
 import { displayTitle } from "../utils/useMenuFilter";
-import { menuTypeTagType, rowPathText } from "../utils/normalize";
+import {
+  menuTypeTagType,
+  moduleTrimState,
+  rowPathText
+} from "../utils/normalize";
 import { buildNodeActions, type MenuActionContext } from "../utils/menuActions";
 import type { MenuAuths, MenuNodeAction, MenuRow } from "../utils/types";
 
@@ -61,6 +65,36 @@ const pathText = computed(() => rowPathText(props.data));
 const canAddChild = computed(
   () => Boolean(props.auth?.create) && !isPermission.value
 );
+
+/** 所属模块被裁剪时的行内提示（正常模块/无归属不展示标签，避免噪音） */
+const moduleState = computed(() => moduleTrimState(props.data.module));
+const moduleTagLabel = computed(() => {
+  if (moduleState.value === "disabled")
+    return t("systemMenu.moduleTrim.tagDisabled");
+  if (moduleState.value === "pending-disable")
+    return t("systemMenu.moduleTrim.tagPendingDisable");
+  if (moduleState.value === "pending-enable")
+    return t("systemMenu.moduleTrim.tagPendingEnable");
+  return "";
+});
+const moduleTagTip = computed(() => {
+  const module = props.data.module;
+  if (!module) return "";
+  if (moduleState.value === "disabled") {
+    return t("systemMenu.moduleTrim.tipDisabled", { module: module.label });
+  }
+  if (moduleState.value === "pending-disable") {
+    return t("systemMenu.moduleTrim.tipPendingDisable", {
+      module: module.label
+    });
+  }
+  if (moduleState.value === "pending-enable") {
+    return t("systemMenu.moduleTrim.tipPendingEnable", {
+      module: module.label
+    });
+  }
+  return "";
+});
 
 /** 菜单标题可能是词条 key（menus.xxx）：展示层统一走 displayTitle */
 const titleText = computed(() => displayTitle(props.data));
@@ -141,6 +175,21 @@ const onSwitch = (value: boolean | string | number) => {
           >
             {{ typeLabel }}
           </el-tag>
+          <el-tooltip
+            v-if="moduleTagLabel"
+            :content="moduleTagTip"
+            placement="top"
+          >
+            <el-tag
+              :type="moduleState === 'disabled' ? 'info' : 'warning'"
+              class="menu-row__tag menu-row__module-tag"
+              effect="light"
+              size="small"
+              :data-module-state="moduleState"
+            >
+              {{ moduleTagLabel }}
+            </el-tag>
+          </el-tooltip>
         </span>
       </template>
     </ReTreeLine>
@@ -286,6 +335,10 @@ const onSwitch = (value: boolean | string | number) => {
   /* el-tag 的 light 效果文字色取主题色（12px 下白底对比不足）：统一覆写为 regular */
   &__tag {
     --el-tag-text-color: var(--el-text-color-regular);
+  }
+
+  &__module-tag {
+    flex-shrink: 0;
   }
 
   &__dot {

@@ -375,6 +375,8 @@ export type ReportChannelChoicesResult = Omit<Envelope, "data"> & {
   choices_dict: Partial<{
     notify_channels: string[];
     im_notify_channels: string[];
+    /** 渠道展示名（插件 / 运行期自定义渠道取后端 label） */
+    notify_channel_labels: Record<string, string>;
   }>;
 };
 

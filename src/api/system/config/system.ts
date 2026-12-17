@@ -7,6 +7,48 @@ export type RegisteredConfigKey = {
   type: "boolean" | "integer" | "number" | "string" | "array" | "object";
 };
 
+/** 插件配置 Schema 条目的值类型（与后端 settings.schema.json 同口径） */
+export type PackageSettingType = RegisteredConfigKey["type"];
+
+/** 插件配置 Schema 条目元数据 + 当前生效值（密钥条目 value 为出口掩码） */
+export type PackageSettingEntry = {
+  key: string;
+  storage_key: string;
+  type: PackageSettingType;
+  title: string;
+  description: string;
+  module: string;
+  secret: boolean;
+  requires_restart: boolean;
+  has_default: boolean;
+  default: unknown;
+  enum: unknown[];
+  value: unknown;
+};
+
+/** 声明了配置 Schema 的包摘要（含条目清单） */
+export type PackageSettingSchema = {
+  package_id: string;
+  id: string;
+  name: string;
+  version: string;
+  kind: string;
+  path: string;
+  registered: boolean;
+  entries: PackageSettingEntry[];
+  schema_error: { code: string; message: string } | null;
+};
+
+export type PackageSchemasResult = { packages: PackageSettingSchema[] };
+
+export type PackageSettingSavePayload = {
+  package_id: string;
+  key: string;
+  value: unknown;
+};
+
+export type PackageSettingSaved = { key: string; value: unknown };
+
 class SystemConfigApi extends BaseApi {
   invalid = (pk: number | string) => {
     return this.request<BaseResult>(
@@ -25,6 +67,26 @@ class SystemConfigApi extends BaseApi {
       {},
       {},
       `${this.baseApi}/registered-keys`
+    );
+  };
+
+  /** 声明了配置 Schema 的包与条目元数据 + 当前生效值（与 config list 同权限） */
+  packageSchemas = () => {
+    return this.request<DetailResult<PackageSchemasResult>>(
+      "get",
+      {},
+      {},
+      `${this.baseApi}/package-schemas`
+    );
+  };
+
+  /** 按包配置 Schema 保存单个配置项（返回掩码后的值） */
+  savePackageSetting = (data: PackageSettingSavePayload) => {
+    return this.request<DetailResult<PackageSettingSaved>>(
+      "post",
+      {},
+      data,
+      `${this.baseApi}/package-settings`
     );
   };
 }

@@ -1,23 +1,164 @@
 # `@xadmin/sdk`（独立分发包）
 
 xadmin 插件前端 SDK 稳定门面的独立包形态：`package.json`（`name: "@xadmin/sdk"`、
-`type: module`、`exports` / `types` / `files`）与 `dist/index.js` + `dist/index.d.ts` 构建产物。
+`type: module`、`exports` / `types` / `files`）与两套入口产物：
+
+- 默认入口 `dist/index.js` + `dist/index.d.ts`（纯 SDK 协议 / 扩展运行时逻辑，宿主耦合模块与
+  共享运行时全部外置，依赖宿主 import map 解析）；
+- 自包含 bundle 入口 `./bundle`：`dist-bundle/index.js` + `dist-bundle/index.d.ts` +
+  `dist-bundle/style.css`（宿主源码 / 组件打包进单文件，仅外置共享运行时裸模块）。
 
 ## 构建
 
 ```bash
 cd xadmin-client
-pnpm build:sdk     # 等价于在 packages/xadmin-sdk 下执行 node ../../scripts/build-sdk-package.mjs
-pnpm check:sdk     # 仅校验包清单与生成入口是否与宿主门面同步（不写文件）
+pnpm build:sdk            # 等价于在 packages/xadmin-sdk 下执行 node ../../scripts/build-sdk-package.mjs
+pnpm check:sdk            # 仅校验包清单与生成入口是否与宿主门面同步（不写文件）
+pnpm build:sdk:bundle     # 自包含 JS bundle 构建，输出 packages/xadmin-sdk/dist-bundle/
+pnpm verify:sdk:package   # 发布包内容校验（npm pack --dry-run，不落盘 tarball）
 ```
 
-产物落在 `packages/xadmin-sdk/dist/`（已被仓库 `.gitignore` 忽略，不入库）：
+也可在 `packages/xadmin-sdk` 下执行 `pnpm build` / `pnpm build:bundle` / `pnpm check` / `pnpm verify`
+（对应 `scripts` 中的同名命令）。
+
+产物落在 `packages/xadmin-sdk/dist/` 与 `packages/xadmin-sdk/dist-bundle/`（均已被仓库
+`.gitignore` 忽略，不入库）。
+
+### 默认入口（`dist/`）
 
 - `dist/index.js`：ESM，纯 SDK 协议 / 扩展运行时逻辑打包；宿主耦合模块与共享运行时
   （`vue`、`@/components/...`、`@/plugins/...` 等）一律**外置**，不把 Vue / Element Plus /
   宿主业务代码打入包体；
 - `dist/index.d.ts`：与宿主门面同源的显式导出声明（由构建脚本按 `src/sdk/plugin/index.ts`
-  的导出面生成，含 `defineExtension` / `invokeExtensionPoint` / `reloadRuntimeExtension` 等）。
+  的导出面生成，含 `defineExtension` / `invokeExtensionPoint` / `reloadRuntimeExtension` 等），
+  仍为宿主桥接声明，需宿主源码树可达时才能完成类型解析。
+
+### 自包含 bundle（`dist-bundle/`，导出 `./bundle`）
+
+`scripts/build-sdk-bundle.mjs` 产出：
+
+- `dist-bundle/index.js`（约 4.35 MB，39 个运行时导出）：宿主源码 / 组件打包进单文件，
+  仅外置共享运行时裸模块（`vue` / `vue-router` / `pinia` / `element-plus` /
+  `@element-plus/icons-vue` / `echarts` 及其它 `node_modules` 包名）；产物无宿主内部别名、
+  相对导入、自身说明符与 `node_modules/` 残留；支持 `--out-dir` / `--json`；
+- `dist-bundle/style.css`（约 223 KB）：打包内联样式，经 `@xadmin/sdk/bundle/style.css` 引用；
+- `dist-bundle/index.d.ts`（约 24 KB）：**自包含类型声明**，不引用任何宿主源码路径或宿主内部
+  别名，仅依赖共享运行时 `vue` 的类型；可被独立消费者 TS 项目直接解析（`paths` 映射
+  `@xadmin/sdk` 即可，无需宿主 `paths` 别名）。声明头部与生成脚本均标注精度边界：
+
+  - 插件 SDK 自身 API 精确声明：扩展定义（`defineExtension` / `registerExtension` /
+    `unregisterExtension` / `ExtensionDefinition` / `ExtensionContributions` /
+    `ExtensionPages` / `ExtensionPageComponent`）、扩展点（`defineExtensionPoint` /
+    `registerExtensionPoint` / `invokeExtensionPoint` / `getExtensionPointContributions` /
+    `unregisterExtensionPoint` / `ExtensionPoint*`）、runtime 扩展加载器
+    （`loadRuntimeExtension` / `reloadRuntimeExtension` / `unloadRuntimeExtension` /
+    `listLoadedRuntimeExtensions` / `getLoadedRuntimeExtension` /
+    `isRuntimeExtensionLoaded` / `resetRuntimeExtensions` / `parseRuntimeExtensionManifest` /
+    `RuntimeExtensionError` / `RuntimeExtensionManifest` / `RuntimeExtensionLoadOptions` /
+    `RuntimeExtensionLoadResult` / `LoadedRuntimeExtension`）、`PLUGIN_SDK_VERSION`、
+    `transformI18n`、数据字典（`useDict` / `getDictItem` / `getDictItems` / `clearDictCache`）、
+    `BaseApi` / `listRows` / `SUCCESS_CODE` / `isSuccess`、`usePageAuth`、`defineListPage`、
+    `addDialog` / `addDrawer`；
+  - 宿主组件（`RePlusPage` / `DataTable` / `ReStateContainer` / `ExtensionSlot`）声明为
+    Vue 的 `Component`；宿主复杂 props（`RePlusPageProps` / `PageColumn` / `DialogOptions` /
+    `DrawerOptions` 等）按简化形态声明（保留常用字段与开放索引签名），**不保证与宿主内部
+    类型逐字段一致**；
+  - 需要消费者可解析 `vue` 类型（peerDependency）并启用 DOM lib（`fetch` / `AbortSignal` /
+    `File` 等类型）；`RuntimeExtensionError` 类型声明随包提供（宿主门面当前未直接导出该
+    运行时类，运行时错误码以 `loadRuntimeExtension` 返回的 `code` / `error` 为准）。
+
+bundle 用法（消费者）：
+
+```ts
+// 宿主构建需为共享运行时提供 external / import map（vue、element-plus 等）
+import { defineExtension, loadRuntimeExtension } from "@xadmin/sdk/bundle";
+import "@xadmin/sdk/bundle/style.css";
+```
+
+**体积与发布评估**：自包含 bundle 约 4.35 MB（未压缩）+ 223 KB 样式，显著大于默认入口的
+~35 KB；发布前需评估 CDN / 宿主分发成本。`pnpm verify:sdk:package` 会校验发布包必须包含
+`dist/index.js`、`dist/index.d.ts`、`dist-bundle/index.js`、`dist-bundle/index.d.ts`、
+`dist-bundle/style.css`、`README.md`，且不含 `src/`、`node_modules/` 与测试文件。
+
+## 发布
+
+该包**当前尚未发布到 npm**，仓库内也未配置 registry 凭据（属于外部条件，需维护者提供）。
+发布链路已收敛为 `scripts/publish-sdk.mjs`：默认只做**预演（dry-run）**，显式传 `--publish`
+才真正执行 `npm publish`；凭据缺失时拒绝联网并以非零退出。
+
+### 本地构建与预演
+
+```bash
+cd xadmin-client
+pnpm build:sdk && pnpm build:sdk:bundle   # 生成 dist/ 与 dist-bundle/（发布包校验要求两套同时存在）
+pnpm verify:sdk:package                   # npm pack --dry-run --ignore-scripts 内容校验
+pnpm publish:sdk:dry                      # 预演：完整构建 + 校验 + 打包清单摘要（不发布、不联网）
+pnpm publish:sdk:dry --json               # 同上，stdout 仅输出单个 JSON 摘要
+pnpm publish:sdk:dry --skip-build         # 复用已构建产物，跳过构建步骤
+```
+
+### 实际发布
+
+```bash
+cd xadmin-client
+# 需先具备目标 registry 的发布凭据（环境变量 NPM_TOKEN 或 NODE_AUTH_TOKEN）
+pnpm publish:sdk --publish --registry https://registry.npmjs.org/ --tag latest --access public
+```
+
+脚本参数（`node scripts/publish-sdk.mjs` 同）：
+
+- `--dry-run`：预演（默认行为，可显式传）；
+- `--publish`：真正执行 `npm publish`（与 `--dry-run` 互斥）；
+- `--registry <url>`：目标 registry，默认 `https://registry.npmjs.org/`；需为 `http://` 或
+  `https://` 完整 URL，路径尾部斜杠会自动补齐；缺少协议 / 不支持的协议 / 空值在参数解析阶段
+  直接报错（`--json` 仍输出单个 JSON 摘要，退出码 2）；
+- `--tag <dist-tag>`：dist-tag，默认 `latest`；
+- `--access public|restricted`：访问级别，默认 `public`（与 `publishConfig.access` 一致）；
+- `--skip-build`：跳过 `build:sdk` / `build:sdk:bundle`（要求两套产物已存在）；
+- `--json`：stdout 仅输出单个合法 JSON 摘要（npm 子进程输出被捕获，不混入 stdout）。
+
+流程：校验包目录与清单 → 依次构建 `build:sdk`（`dist/`）与 `build:sdk:bundle`
+（`dist-bundle/`）→ 运行 `verify-sdk-package.mjs` 校验发布包内容 → `--dry-run` 输出将发布的
+文件清单 / 大小 / 版本 / 包名摘要（退出 0）或 `--publish` 执行发布。摘要结构：
+
+```json
+{
+  "ok": true,
+  "action": "dry-run",
+  "package": "@xadmin/sdk",
+  "version": "1.0.0",
+  "files": [
+    "README.md",
+    "dist-bundle/index.d.ts",
+    "dist-bundle/index.js",
+    "dist-bundle/style.css",
+    "dist/index.d.ts",
+    "dist/index.js",
+    "package.json"
+  ],
+  "totalSize": 123456,
+  "registry": "https://registry.npmjs.org/",
+  "tag": "latest",
+  "dryRun": true,
+  "problems": []
+}
+```
+
+### 凭据、registry 与包名归属
+
+- 凭据只从环境变量读取：`NPM_TOKEN`（优先）或 `NODE_AUTH_TOKEN`；缺失时脚本输出指引并以非零
+  退出，不尝试联网。
+- token 通过权限 `0600` 的临时 `.npmrc`（`NPM_CONFIG_USERCONFIG`）传给 npm，发布结束后立即
+  删除；日志、错误信息与 JSON 摘要均不输出 token（错误输出会脱敏为 `***`）。
+- 包名 `@xadmin/sdk` 的归属属外部条件：需先在目标 registry 创建 `@xadmin` 作用域并有发布权限
+  （npm 公共仓需 `--access public`；私有 registry 可传 `--access restricted` 或自定义
+  `--registry`）。本包不硬编码私有 registry，`publishConfig` 仅声明 `access: public`。
+- 发布前脚本会先跑 `verify-sdk-package.mjs`；包内 `prepublishOnly` 亦挂了同一校验，手动在
+  `packages/xadmin-sdk` 下执行 `npm publish` 时同样受保护（本脚本使用 `--ignore-scripts` 避免
+  重复执行，校验由脚本前置完成）。
+- `npm pack` 校验（`pnpm verify:sdk:package`）基于 `npm pack --dry-run --json --ignore-scripts`，
+  不落盘 tarball、不触发生命周期脚本；`files` 白名单仅包含 `dist`、`dist-bundle`、`README.md`
+  （`package.json` 由 npm 自动携带）。
 
 ## 入口与兼容
 

@@ -70,14 +70,25 @@ export interface ExtensionContributions {
   >;
 }
 
+/** 页面组件：同步组件（对象 / 函数组件）或异步加载器（返回组件或 `{ default }` 模块） */
+export type ExtensionPageComponent =
+  Component | (() => Promise<Component | { default: Component }>);
+
+/** 页面贡献：key 为宿主菜单 `component` 使用的组件路径片段，value 为页面组件或加载器 */
+export type ExtensionPages = Readonly<Record<string, ExtensionPageComponent>>;
+
 export interface ExtensionDefinition {
   id: string;
   name?: string;
   version?: string;
   contributions?: ExtensionContributions;
+  /** runtime 扩展页面贡献：动态路由在静态页面未命中时按 component 片段回退查询 */
+  pages?: ExtensionPages;
 }
 
 const EXTENSION_ID_PATTERN = /^[a-z][a-z0-9_-]*$/;
+// 页面 key 为菜单 component 路径片段：禁止空串、前导斜杠 / ? / # 与路径穿越（..）
+const EXTENSION_PAGE_KEY_PATTERN = /^[a-z0-9][a-z0-9_./:-]*$/;
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.trim() !== "";
@@ -168,6 +179,36 @@ function normalizeShellSlots(raw: unknown): readonly ShellSlotContribution[] {
   return Object.freeze(rows);
 }
 
+function normalizePages(raw: unknown): ExtensionPages | undefined {
+  if (raw === undefined) return undefined;
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    throw new Error("extension 定义不合法：pages 必须是对象");
+  }
+  const normalized: Record<string, ExtensionPageComponent> = {};
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (
+      !isNonEmptyString(key) ||
+      !EXTENSION_PAGE_KEY_PATTERN.test(key) ||
+      key.includes("..")
+    ) {
+      throw new Error(
+        `extension 定义不合法：pages 键不合法：${key}（需匹配 ${EXTENSION_PAGE_KEY_PATTERN.source} 且不含 ..）`
+      );
+    }
+    if (
+      value === undefined ||
+      value === null ||
+      (typeof value !== "object" && typeof value !== "function")
+    ) {
+      throw new Error(
+        `extension 定义不合法：pages["${key}"] 必须是组件对象或加载函数`
+      );
+    }
+    normalized[key] = value as ExtensionPageComponent;
+  }
+  return Object.freeze(normalized);
+}
+
 function normalizeContributions(
   raw: unknown
 ): ExtensionContributions | undefined {
@@ -209,12 +250,14 @@ function normalizeDefinition(def: unknown): ExtensionDefinition {
     throw new Error("extension 定义不合法：version 必须是字符串");
   }
   const contributions = normalizeContributions(row.contributions);
+  const pages = normalizePages(row.pages);
   const normalized: ExtensionDefinition = { id: row.id };
   if (typeof row.name === "string") normalized.name = row.name;
   if (typeof row.version === "string") normalized.version = row.version;
   if (contributions !== undefined) {
     normalized.contributions = contributions;
   }
+  if (pages !== undefined) normalized.pages = pages;
   return Object.freeze(normalized);
 }
 

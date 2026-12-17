@@ -9,6 +9,7 @@ import {
   RUNTIME_EXTENSION_ERROR_CODES,
   type RuntimeExtensionManifest
 } from "../runtimeManifest";
+import { DEFAULT_RUNTIME_EXTENSION_HOST_VERSION } from "../runtimeVersion";
 import {
   ENTRY_URL,
   STYLE_URL,
@@ -95,7 +96,9 @@ describe("loadRuntimeExtension 错误码覆盖", () => {
       { loadModule: loadModule.loadModule }
     );
     expect(hostMismatch.code).toBe(CODES.incompatibleVersion);
-    expect(hostMismatch.error).toMatch(/host=5\.1\.1/);
+    expect(hostMismatch.error).toContain(
+      `host=${DEFAULT_RUNTIME_EXTENSION_HOST_VERSION}`
+    );
     expect(loadModule.urls).toEqual([]);
     expect(styleLinks("acme-crm")).toHaveLength(0);
 

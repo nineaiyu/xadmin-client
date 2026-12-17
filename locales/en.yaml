@@ -2134,10 +2134,25 @@ systemMenu:
     typeLabel: Menu type
     statusLabel: Menu status
     levelLabel: Expand level
+    moduleLabel: Module status
+    allModule: All modules
+    disabledModule: Disabled modules only
+    normalModule: Normal menus only
   stats:
     summary: "{ total } nodes · { directory } directories / { menu } menus / { permission } permissions"
     inactive: "{ count } disabled"
     matched: "{ count } matched"
+    moduleDisabled: "{ count } in disabled modules"
+  moduleTrim:
+    bannerTitle: "Menus of { count } disabled module(s) remain listed ({ modules }); they are not delivered at runtime and their APIs are blocked."
+    bannerPending: "Module trim changes are pending a restart."
+    goModuleManager: Go to Module Management
+    tagDisabled: Module disabled
+    tagPendingDisable: Pending restart to disable
+    tagPendingEnable: Pending restart to enable
+    tipDisabled: "Module { module } is disabled: this menu is not delivered at runtime and its APIs are blocked. Re-enable it in System → Module Management."
+    tipPendingDisable: "Module { module } is configured as disabled and will take effect after a restart."
+    tipPendingEnable: "Module { module } is configured as enabled; it is still treated as disabled until a restart."
   action:
     addChild: Add child
     clone: Clone node
@@ -2286,6 +2301,24 @@ configSystem:
   typeArray: JSON Array
   typeObject: JSON Object
   registeredTypeTip: "Expected type: {type}"
+  pluginSettings: Plugin Settings
+  pluginSettingsLoadFailed: Failed to load plugin settings
+  pluginSettingsEmpty: No configurable plugins declared
+  pluginSettingsSave: Save
+  pluginSettingsSaved: Saved
+  pluginSettingsSaveFailed: Save failed
+  pluginSettingsConfigured: Configured; leave blank to keep unchanged
+  pluginSettingsNotConfigured: Not configured
+  pluginSettingsRequiresRestart: Restart required
+  pluginSettingsSecret: Secret
+  pluginSettingsDefault: "Default: {value}"
+  pluginSettingsSchemaPath: "Schema file: {path}"
+  pluginSettingsSchemaError: "Schema validation failed: {message}"
+  pluginSettingsInvalidJson: Enter valid JSON
+  pluginSettingsJsonArrayRequired: Enter a JSON array
+  pluginSettingsJsonObjectRequired: Enter a JSON object
+  pluginSettingsNumberRequired: Enter a valid number
+  pluginSettingsIntegerRequired: Enter an integer
 
 configUser:
   configUser: User Config

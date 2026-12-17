@@ -29,6 +29,7 @@ export function useMenuFilter(treeData: Ref<MenuRow[]>) {
     keyword: "",
     menuType: "all",
     status: "all",
+    moduleStatus: "all",
     expandLevel: 2
   });
 
@@ -42,7 +43,10 @@ export function useMenuFilter(treeData: Ref<MenuRow[]>) {
 
   const filterActive = computed(
     () =>
-      !!keyword.value || filter.menuType !== "all" || filter.status !== "all"
+      !!keyword.value ||
+      filter.menuType !== "all" ||
+      filter.status !== "all" ||
+      filter.moduleStatus !== "all"
   );
 
   /** 可见树：命中项 + 其祖先；未筛选时原样返回数据树 */
@@ -72,6 +76,7 @@ export function useMenuFilter(treeData: Ref<MenuRow[]>) {
     filter.keyword = "";
     filter.menuType = "all";
     filter.status = "all";
+    filter.moduleStatus = "all";
   };
 
   return {

@@ -48,6 +48,12 @@ export function matchRowSelf(
   ) {
     return false;
   }
+  if (filter.moduleStatus !== "all") {
+    const moduleDisabled = Boolean(row.module && !row.module.enabled);
+    if (filter.moduleStatus === "disabled" ? !moduleDisabled : moduleDisabled) {
+      return false;
+    }
+  }
   return hitKeyword(row, keyword, locale);
 }
 

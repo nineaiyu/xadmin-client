@@ -68,6 +68,8 @@ export type {
   SearchFieldsResult,
   ExtensionContributions,
   ExtensionDefinition,
+  ExtensionPageComponent,
+  ExtensionPages,
   InputRendererContribution,
   ShellSlotContribution,
   ExtensionPointAdapter,

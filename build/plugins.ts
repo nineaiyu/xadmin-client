@@ -34,7 +34,7 @@ export async function getPluginsList(
 ): Promise<PluginOption[]> {
   const lifecycle = process.env.npm_lifecycle_event;
   return [
-    // runtime 扩展共享运行时：仅 VITE_RUNTIME_EXTENSIONS=1 时注入 import map 与 shim chunk
+    // runtime 扩展共享运行时：默认开启，仅 VITE_RUNTIME_EXTENSIONS 显式为 0 / false 时关闭注入与 shim chunk
     runtimeExtensionSharedPlugin(),
     // 构建期模块裁剪：按 VITE_MODULE_PRESET / ENABLE / DISABLE 生成视图与路由声明虚拟模块
     modulePrunePlugin(),

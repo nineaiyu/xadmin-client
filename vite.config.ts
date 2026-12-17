@@ -159,7 +159,12 @@ export default async ({ mode }: ConfigEnv): Promise<UserConfigExport> => {
       }
     },
     define: {
-      __APP_INFO__: JSON.stringify(__APP_INFO__)
+      __APP_INFO__: JSON.stringify(__APP_INFO__),
+      // 宿主版本（runtime 扩展兼容判断）：优先环境变量 XADMIN_HOST_VERSION，
+      // 其次 package.json 的 version，避免宿主升级后默认兼容判断随硬编码漂移
+      __XADMIN_HOST_VERSION__: JSON.stringify(
+        process.env.XADMIN_HOST_VERSION || __APP_INFO__.pkg.version
+      )
     }
   };
 };

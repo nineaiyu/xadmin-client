@@ -168,13 +168,11 @@ getPlatformConfig(app)
     // 传「实际生效语言」，避免首帧出现 locale 已是 en 而语料未就绪的空窗
     await ensureLocale(appliedLocale);
     app.mount("#app");
-    // runtime 扩展默认关闭：仅开关为 "1" 时动态加载宿主模块（不进入首屏入口闭包；
-    // 关闭时该分支在构建期被消除，默认产物零增量）
-    if (import.meta.env.VITE_RUNTIME_EXTENSIONS === "1") {
-      void import("@/plugins/runtimeExtensions").then(
-        module => module.initRuntimeExtensions(),
-        error => console.warn("[runtime-extensions] 模块加载失败：", error)
-      );
-    }
+    // runtime 扩展默认开启（开关判定收敛在 initRuntimeExtensions 内部，单一事实源）：
+    // 动态加载宿主模块，不进入首屏入口闭包；显式关闭（"0" / "false"）时内部立即返回
+    void import("@/plugins/runtimeExtensions").then(
+      module => module.initRuntimeExtensions(),
+      error => console.warn("[runtime-extensions] 模块加载失败：", error)
+    );
   })
   .catch(renderBootFailure);

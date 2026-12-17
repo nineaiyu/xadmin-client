@@ -6,8 +6,10 @@ import {
 } from "@/sdk/plugin/runtime";
 import {
   initRuntimeExtensions,
+  isRuntimeExtensionsEnabled,
   resetRuntimeExtensionsHost
 } from "../runtimeExtensions";
+import { DEFAULT_RUNTIME_EXTENSION_HOST_VERSION } from "@/sdk/plugin/runtimeVersion";
 import { ensureLocale, i18n, transformI18n } from "@/plugins/i18n";
 
 /** legacy:false 下 global.locale 为 WritableComputedRef，需写 .value 才能真实切换语言 */
@@ -29,7 +31,7 @@ const VALID_MANIFEST = {
   id: "acme-crm",
   name: "Acme CRM",
   version: "1.0.0",
-  host: "^5.1",
+  host: `^${DEFAULT_RUNTIME_EXTENSION_HOST_VERSION}`,
   sdk: "^1",
   entry: "entry.js",
   styles: ["style.css"]
@@ -92,14 +94,38 @@ describe("initRuntimeExtensions 宿主接入", () => {
     vi.restoreAllMocks();
   });
 
-  it("开关未开启时立即返回且不发起任何 fetch", async () => {
-    vi.stubEnv("VITE_RUNTIME_EXTENSIONS", "");
-    const fetchImpl = vi.fn<typeof fetch>();
-    await initRuntimeExtensions({ fetchImpl });
-    vi.stubEnv("VITE_RUNTIME_EXTENSIONS", "0");
-    await initRuntimeExtensions({ fetchImpl });
-    expect(fetchImpl).not.toHaveBeenCalled();
+  it("开关显式为 0 / false 时立即返回且不发起任何 fetch", async () => {
+    for (const value of ["0", "false", "FALSE", " false "]) {
+      vi.stubEnv("VITE_RUNTIME_EXTENSIONS", value);
+      const fetchImpl = vi.fn<typeof fetch>();
+      await initRuntimeExtensions({ fetchImpl });
+      expect(fetchImpl).not.toHaveBeenCalled();
+    }
     expect(listRuntimeExtensions()).toEqual([]);
+  });
+
+  it("开关默认开启：未设置 / 空串 / 1 / true 均按开启处理", async () => {
+    expect(isRuntimeExtensionsEnabled({})).toBe(true);
+    expect(isRuntimeExtensionsEnabled({ VITE_RUNTIME_EXTENSIONS: "" })).toBe(
+      true
+    );
+    expect(isRuntimeExtensionsEnabled({ VITE_RUNTIME_EXTENSIONS: "1" })).toBe(
+      true
+    );
+    expect(
+      isRuntimeExtensionsEnabled({ VITE_RUNTIME_EXTENSIONS: "true" })
+    ).toBe(true);
+    expect(isRuntimeExtensionsEnabled({ VITE_RUNTIME_EXTENSIONS: "0" })).toBe(
+      false
+    );
+    expect(
+      isRuntimeExtensionsEnabled({ VITE_RUNTIME_EXTENSIONS: "false" })
+    ).toBe(false);
+
+    vi.stubEnv("VITE_RUNTIME_EXTENSIONS", "");
+    const fetchMock = createIndexFetch({ [INDEX_URL]: { extensions: [] } });
+    await initRuntimeExtensions({ fetchImpl: fetchMock.fetchImpl });
+    expect(fetchMock.calls).toEqual([INDEX_URL]);
   });
 
   it("开关为 1 时拉取 index 并逐个加载扩展", async () => {

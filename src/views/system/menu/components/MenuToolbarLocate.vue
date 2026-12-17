@@ -16,6 +16,8 @@ const props = defineProps<{
     menu: number;
     permission: number;
     inactive: number;
+    /** 属于已停用模块的节点数（旧调用方可缺省） */
+    moduleDisabled?: number;
   };
   /** 当前筛选命中数（未筛选时父级传 0，不展示命中标签） */
   matchCount?: number;
@@ -26,6 +28,10 @@ const menuType = defineModel<"all" | number>("menuType", { default: "all" });
 const status = defineModel<"all" | "active" | "inactive">("status", {
   default: "all"
 });
+const moduleStatus = defineModel<"all" | "disabled" | "normal">(
+  "moduleStatus",
+  { default: "all" }
+);
 const expandLevel = defineModel<1 | 2 | 3>("expandLevel", { default: 2 });
 
 const { t } = useI18n();
@@ -42,6 +48,12 @@ const statusOptions = computed(() => [
   { value: "all" as const, label: t("systemMenu.filter.allStatus") },
   { value: "active" as const, label: t("systemMenu.filter.active") },
   { value: "inactive" as const, label: t("systemMenu.filter.inactive") }
+]);
+
+const moduleStatusOptions = computed(() => [
+  { value: "all" as const, label: t("systemMenu.filter.allModule") },
+  { value: "disabled" as const, label: t("systemMenu.filter.disabledModule") },
+  { value: "normal" as const, label: t("systemMenu.filter.normalModule") }
 ]);
 
 const levelOptions = computed(() => [
@@ -124,6 +136,19 @@ const statsSummary = computed(() =>
       />
     </el-select>
     <el-select
+      v-model="moduleStatus"
+      class="menu-toolbar__select"
+      size="default"
+      :aria-label="t('systemMenu.filter.moduleLabel')"
+    >
+      <el-option
+        v-for="item in moduleStatusOptions"
+        :key="item.value"
+        :label="item.label"
+        :value="item.value"
+      />
+    </el-select>
+    <el-select
       v-model="expandLevel"
       class="menu-toolbar__select"
       size="default"
@@ -146,6 +171,22 @@ const statsSummary = computed(() =>
         type="info"
       >
         {{ t("systemMenu.stats.inactive", { count: stats.inactive }) }}
+      </el-tag>
+      <el-tag
+        v-if="stats.moduleDisabled"
+        class="menu-toolbar__tag menu-toolbar__tag--clickable ml-1"
+        effect="light"
+        size="small"
+        type="warning"
+        role="button"
+        tabindex="0"
+        data-testid="menu-module-disabled-stat"
+        @click="moduleStatus = 'disabled'"
+        @keydown.enter.prevent="moduleStatus = 'disabled'"
+      >
+        {{
+          t("systemMenu.stats.moduleDisabled", { count: stats.moduleDisabled })
+        }}
       </el-tag>
       <el-tag
         v-if="matchCount"
@@ -194,6 +235,10 @@ const statsSummary = computed(() =>
   /* el-tag 的 light 效果文字色取主题色（白底对比不足）：统一覆写为 regular */
   &__tag {
     --el-tag-text-color: var(--el-text-color-regular);
+
+    &--clickable {
+      cursor: pointer;
+    }
   }
 }
 </style>

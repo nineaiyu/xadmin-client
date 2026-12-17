@@ -20,6 +20,7 @@ import {
   parseRuntimeExtensionManifest
 } from "@/sdk/plugin/runtimeManifest";
 import type { RuntimeExtensionManifest } from "@/sdk/plugin/runtimeManifest";
+import { DEFAULT_RUNTIME_EXTENSION_HOST_VERSION } from "@/sdk/plugin/runtimeVersion";
 import { createDeferredFetch } from "../../sdk/plugin/__tests__/runtimeTestUtils";
 
 const CODES = RUNTIME_EXTENSION_ERROR_CODES;
@@ -38,7 +39,7 @@ function localeManifest(
     id,
     name: "Locale Sync Extension",
     version,
-    host: "^5.1",
+    host: `^${DEFAULT_RUNTIME_EXTENSION_HOST_VERSION}`,
     sdk: "^1",
     entry: "entry.js",
     locales: { "zh-CN": "locales/zh-CN.json" }
@@ -167,7 +168,7 @@ describe("runtime 扩展词条同步：取消与超时", () => {
       id,
       name: "Host Locale",
       version: "1.0.0",
-      host: "^5.1",
+      host: `^${DEFAULT_RUNTIME_EXTENSION_HOST_VERSION}`,
       sdk: "^1",
       entry: "entry.js",
       locales: { "zh-CN": "locales/zh-CN.json" }

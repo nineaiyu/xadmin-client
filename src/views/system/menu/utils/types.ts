@@ -39,6 +39,20 @@ export interface MenuMeta {
   group_rank: number | null;
 }
 
+/** 菜单所属功能模块（模块裁剪标注；非模块菜单为 null） */
+export interface MenuModuleInfo {
+  id: string;
+  label: string;
+  /** 当前进程生效态：false 表示模块已停用，运行期不会下发该菜单 */
+  enabled: boolean;
+  /** 保存后的待生效态（重启后生效） */
+  desiredEnabled: boolean;
+}
+
+/** 模块裁剪展示态：正常 / 已停用 / 待重启停用 / 待重启启用 */
+export type MenuModuleTrimState =
+  "enabled" | "disabled" | "pending-disable" | "pending-enable";
+
 /** 归一化后的菜单行（树节点）：接口字段 + 树/展示派生字段 */
 export interface MenuRow {
   pk: number | string;
@@ -55,6 +69,8 @@ export interface MenuRow {
   isActive: boolean;
   /** 关联模型 pk 列表（权限点用于数据/字段权限绑定） */
   modelPks: string[];
+  /** 所属功能模块（模块裁剪标注；非模块菜单为 null） */
+  module: MenuModuleInfo | null;
   meta: MenuMeta;
   /** 接口原始行：编辑提交前的兜底取值源 */
   raw: Record<string, unknown>;
@@ -86,11 +102,13 @@ export interface MenuFormModel {
   meta: MenuMeta;
 }
 
-/** 筛选条件（关键字 + 类型 + 状态 + 展开层级） */
+/** 筛选条件（关键字 + 类型 + 状态 + 模块状态 + 展开层级） */
 export interface MenuFilterState {
   keyword: string;
   menuType: "all" | number;
   status: "all" | "active" | "inactive";
+  /** 模块状态：全部 / 仅停用模块菜单 / 仅正常菜单 */
+  moduleStatus: "all" | "disabled" | "normal";
   /** 展开层级：1 仅顶层 / 2 两级 / 3 全部 */
   expandLevel: 1 | 2 | 3;
 }

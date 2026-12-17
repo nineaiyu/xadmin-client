@@ -1,6 +1,18 @@
-import { defineComponent, h } from "vue";
+import {
+  computed,
+  defineComponent,
+  h,
+  onBeforeUnmount,
+  shallowRef,
+  watch
+} from "vue";
+import type { Component } from "vue";
 import type { RouteMeta, RouteRecordRaw, Router } from "vue-router";
 import { cloneDeep, storageLocal } from "@pureadmin/utils";
+import {
+  getRegisteredPage,
+  type ExtensionPageComponent
+} from "@/sdk/plugin/extensionRegistry";
 import { isExternalRoute } from "@/utils/rules/url";
 import { getConfig } from "@/config";
 import { type RouteConfigs, routerArrays } from "@/layout/types";
@@ -184,6 +196,91 @@ function reconcileRoutesVersion(cachedVersion?: string) {
   });
 }
 
+/** 解包异步 loader 结果：兼容组件对象、函数组件与 `{ default: 组件 }` 模块 */
+function unwrapLoadedPage(loaded: unknown): Component | undefined {
+  if (
+    loaded === undefined ||
+    loaded === null ||
+    (typeof loaded !== "object" && typeof loaded !== "function")
+  ) {
+    return undefined;
+  }
+  if (
+    typeof loaded === "object" &&
+    "default" in loaded &&
+    !("render" in loaded) &&
+    !("setup" in loaded) &&
+    !("template" in loaded)
+  ) {
+    return (loaded as { default: Component }).default;
+  }
+  return loaded as Component;
+}
+
+/** 动态宿主组件缓存：同一 component 片段复用同一组件类型，路由重建不换壳 */
+const runtimePageHosts = new Map<string, Component>();
+
+/**
+ * runtime 扩展页面动态宿主：响应式读取注册表，命中同步组件直接渲染，
+ * 命中加载器则异步解析（代次守卫防止旧 loader 迟到覆盖新页面）；
+ * 未注册 / 已卸载 / 加载失败时回退到 MissingRoutePage 同款提示。
+ */
+function createRuntimePageHost(target: string): Component {
+  const cached = runtimePageHosts.get(target);
+  if (cached) return cached;
+  const host = defineComponent({
+    name: "RuntimePageHost",
+    inheritAttrs: false,
+    setup(_, { attrs }) {
+      const page = computed(() => getRegisteredPage(target));
+      const resolved = shallowRef<Component | null>(null);
+      const loading = shallowRef(false);
+      let generation = 0;
+
+      const applyPage = (next: ExtensionPageComponent | undefined) => {
+        const token = ++generation;
+        loading.value = false;
+        resolved.value = null;
+        if (!next) return;
+        if (typeof next !== "function") {
+          resolved.value = next as Component;
+          return;
+        }
+        const loader = next as () => Promise<
+          Component | { default: Component }
+        >;
+        loading.value = true;
+        Promise.resolve()
+          .then(() => loader())
+          .then(loaded => {
+            if (token !== generation) return;
+            loading.value = false;
+            resolved.value = unwrapLoadedPage(loaded) ?? null;
+          })
+          .catch(error => {
+            if (token !== generation) return;
+            loading.value = false;
+            resolved.value = null;
+            console.warn(`[xadmin] runtime 扩展页面加载失败：${target}`, error);
+          });
+      };
+
+      watch(page, next => applyPage(next), { immediate: true });
+      onBeforeUnmount(() => {
+        generation += 1;
+      });
+
+      return () => {
+        if (resolved.value) return h(resolved.value, attrs);
+        if (loading.value) return h("div", { class: "p-6" });
+        return h(MissingRoutePage);
+      };
+    }
+  });
+  runtimePageHosts.set(target, host);
+  return host;
+}
+
 /** 过滤后端传来的动态路由 重新生成规范路由 */
 function addAsyncRoutes(
   arrRoutes: Array<RouteRecordRaw>
@@ -227,21 +324,29 @@ function addAsyncRoutes(
       const index = emptyDirectory
         ? -1
         : resolveComponentKey(target, modulesRoutesKeys, hasChildren);
+      let runtimeTarget: string | undefined;
       if (emptyDirectory) {
         (v.meta as RouteMeta).showLink = false;
       } else if (index === -1 && !hasChildren) {
-        // 叶子菜单组件未匹配：生产态也要留痕（否则用户只看到空白页，无任何诊断线索）
-        console.error(
-          `[xadmin] 动态路由组件未匹配：component=${String(rawComponent ?? "")} path=${String(v.path ?? "")}——` +
-            "请确认 src/views 或 src/extensions 下存在对应页面文件（后端下发的 component 需为文件路径片段）。"
-        );
+        // 静态 src/views 与 src/extensions 均未命中时，挂动态宿主组件：
+        // 路由构建后再注册 / 重载 / 卸载 runtime 扩展页面也能自动切换与回退
+        runtimeTarget = target;
+        if (!getRegisteredPage(target)) {
+          // 叶子菜单组件未匹配：生产态也要留痕（否则用户只看到空白页，无任何诊断线索）
+          console.error(
+            `[xadmin] 动态路由组件未匹配：component=${String(rawComponent ?? "")} path=${String(v.path ?? "")}——` +
+              "请确认 src/views 或 src/extensions 下存在对应页面文件（后端下发的 component 需为文件路径片段）。"
+          );
+        }
       }
       v.component =
-        index === -1
-          ? hasChildren
+        index !== -1
+          ? modulesRoutes[modulesRoutesKeys[index]]
+          : hasChildren
             ? undefined
-            : MissingRoutePage
-          : modulesRoutes[modulesRoutesKeys[index]];
+            : runtimeTarget !== undefined
+              ? createRuntimePageHost(runtimeTarget)
+              : MissingRoutePage;
     }
     if (v?.children && v.children.length) {
       addAsyncRoutes(v.children);

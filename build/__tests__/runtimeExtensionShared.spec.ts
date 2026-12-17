@@ -64,21 +64,30 @@ function resolveConfig(
 }
 
 describe("runtime 扩展共享运行时 Vite 插件", () => {
-  it("开关仅在 VITE_RUNTIME_EXTENSIONS 显式为 1 时开启", () => {
+  it("开关默认开启，仅显式为 0 / false 时关闭", () => {
     expect(RUNTIME_EXTENSION_SHARED_ENV).toBe("VITE_RUNTIME_EXTENSIONS");
-    expect(isRuntimeExtensionSharedEnabled({})).toBe(false);
+    expect(isRuntimeExtensionSharedEnabled({})).toBe(true);
     expect(
       isRuntimeExtensionSharedEnabled({ VITE_RUNTIME_EXTENSIONS: "" })
-    ).toBe(false);
+    ).toBe(true);
+    expect(
+      isRuntimeExtensionSharedEnabled({ VITE_RUNTIME_EXTENSIONS: "1" })
+    ).toBe(true);
+    expect(
+      isRuntimeExtensionSharedEnabled({ VITE_RUNTIME_EXTENSIONS: "true" })
+    ).toBe(true);
+    expect(
+      isRuntimeExtensionSharedEnabled({ VITE_RUNTIME_EXTENSIONS: " TRUE " })
+    ).toBe(true);
     expect(
       isRuntimeExtensionSharedEnabled({ VITE_RUNTIME_EXTENSIONS: "0" })
     ).toBe(false);
     expect(
-      isRuntimeExtensionSharedEnabled({ VITE_RUNTIME_EXTENSIONS: "true" })
+      isRuntimeExtensionSharedEnabled({ VITE_RUNTIME_EXTENSIONS: "false" })
     ).toBe(false);
     expect(
-      isRuntimeExtensionSharedEnabled({ VITE_RUNTIME_EXTENSIONS: "1" })
-    ).toBe(true);
+      isRuntimeExtensionSharedEnabled({ VITE_RUNTIME_EXTENSIONS: " FALSE " })
+    ).toBe(false);
     expect(RUNTIME_SHARED_OPTIMIZE_DEPS).toContain("element-plus");
     expect(RUNTIME_SHARED_OPTIMIZE_DEPS).toContain("echarts");
   });
@@ -111,7 +120,7 @@ describe("runtime 扩展共享运行时 Vite 插件", () => {
     );
   });
 
-  it("默认关闭时：不注入标签、不产出 shim chunk", () => {
+  it("关闭时：不注入标签、不产出 shim chunk", () => {
     const { plugin, emitted, context } = createPluginHarness(false);
     resolveConfig(plugin, { base: "/", root: CLIENT_ROOT, command: "build" });
     callHook(plugin.buildStart, context);

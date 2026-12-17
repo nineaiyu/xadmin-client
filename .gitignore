@@ -2,6 +2,7 @@ node_modules
 .DS_Store
 dist
 dist-ssr
+packages/xadmin-sdk/dist-bundle
 # bundle-analyze 分析产物（scripts/bundle-analyze.mjs 默认自动清理；KEEP_ANALYSIS_DIR=1 时保留）
 dist-analysis/
 bundle-analysis.json

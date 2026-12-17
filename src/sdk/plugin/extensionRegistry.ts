@@ -1,5 +1,11 @@
 import { shallowRef, triggerRef } from "vue";
-import type { ExtensionDefinition, ShellSlotContribution } from "./extension";
+import type {
+  ExtensionDefinition,
+  ExtensionPageComponent,
+  ShellSlotContribution
+} from "./extension";
+
+export type { ExtensionPageComponent } from "./extension";
 
 /**
  * 扩展定义注册表（轻量内部模块，不依赖组件层）。
@@ -53,6 +59,47 @@ export function getShellSlotContributions(
       (a, b) => (a.item.order ?? 0) - (b.item.order ?? 0) || a.index - b.index
     )
     .map(({ item }) => ({ ...item }));
+}
+
+/**
+ * 页面 key 归一化：去 `@/` 与前导 `/`、去 `src/` 前缀、去 `.vue` / `.tsx` 等后缀、
+ * 去尾部 `/index`，使 `extensions/acme/index`、`/src/extensions/acme/index.vue`
+ * 与 `extensions/acme` 视为同一页面。
+ */
+function normalizePageKey(raw: string): string {
+  return raw
+    .trim()
+    .replace(/^@\//, "")
+    .replace(/^\/+/, "")
+    .replace(/^src\//, "")
+    .replace(/\.(vue|tsx|ts|jsx|js)$/, "")
+    .replace(/\/index$/, "");
+}
+
+/**
+ * 查询已注册扩展的页面贡献：先精确匹配 `component` 原值，再按归一化 key 匹配
+ * （遍历注册顺序，先注册先命中）。未命中返回 undefined。
+ */
+export function getRegisteredPage(
+  component: string
+): ExtensionPageComponent | undefined {
+  if (typeof component !== "string" || component.trim() === "") {
+    return undefined;
+  }
+  for (const def of registry.value.values()) {
+    const pages = def.pages;
+    if (pages && Object.hasOwn(pages, component)) return pages[component];
+  }
+  const normalized = normalizePageKey(component);
+  if (!normalized) return undefined;
+  for (const def of registry.value.values()) {
+    const pages = def.pages;
+    if (!pages) continue;
+    for (const key of Object.keys(pages)) {
+      if (normalizePageKey(key) === normalized) return pages[key];
+    }
+  }
+  return undefined;
 }
 
 /**

@@ -11,13 +11,13 @@ import {
 /**
  * runtime 扩展共享运行时 Vite 插件。
  *
- * 仅当 `VITE_RUNTIME_EXTENSIONS=1` 时生效：
+ * 默认开启，仅当 `VITE_RUNTIME_EXTENSIONS` 显式为 "0" / "false"（忽略大小写与
+ * 首尾空白）时关闭；开启时生效：
  * - 在 index.html 头部注入同源 import map，把 vue / vue-router / pinia /
  *   element-plus / echarts / @xadmin/sdk 映射到宿主模块入口；
  * - 构建期把宿主 shim 模块作为独立 chunk 产出到 static/runtime/<name>.js，
  *   import map 在构建产物中指向这些稳定路径；
- * - 默认（开关未开启）完全不注入标签、不产出额外 chunk，首屏闭包与既有
- *   构建产物不变。
+ * - 关闭时完全不注入标签、不产出额外 chunk，首屏闭包与既有构建产物不变。
  */
 const CLIENT_ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -32,10 +32,17 @@ export const RUNTIME_SHARED_OPTIMIZE_DEPS: readonly string[] = [
   "echarts"
 ];
 
+/**
+ * 开关归一化（与宿主运行时 `isRuntimeExtensionsEnabled` 语义一致）：
+ * 默认开启，仅显式 "0" / "false" 关闭；未设置 / "" / "1" / "true" 均启用。
+ */
 export function isRuntimeExtensionSharedEnabled(
   env: Record<string, string | undefined> = process.env
 ): boolean {
-  return env[RUNTIME_EXTENSION_SHARED_ENV] === "1";
+  const value = env[RUNTIME_EXTENSION_SHARED_ENV];
+  if (typeof value !== "string") return true;
+  const normalized = value.trim().toLowerCase();
+  return normalized !== "0" && normalized !== "false";
 }
 
 export interface RuntimeSharedImportMapTag {

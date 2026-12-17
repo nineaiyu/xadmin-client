@@ -2134,10 +2134,25 @@ systemMenu:
     typeLabel: 菜单类型
     statusLabel: 菜单状态
     levelLabel: 展开层级
+    moduleLabel: 模块状态
+    allModule: 全部模块
+    disabledModule: 仅停用模块
+    normalModule: 仅正常菜单
   stats:
     summary: "共 { total } 个节点 · 目录 { directory } / 菜单 { menu } / 权限点 { permission }"
     inactive: "停用 { count }"
     matched: "命中 { count }"
+    moduleDisabled: "停用模块 { count } 项"
+  moduleTrim:
+    bannerTitle: "当前有 { count } 个已停用模块的菜单保留在列表中（{ modules }），运行期不会下发，相关接口也会被拦截。"
+    bannerPending: "有模块裁剪配置待重启生效。"
+    goModuleManager: 前往模块管理
+    tagDisabled: 模块已停用
+    tagPendingDisable: 待重启停用
+    tagPendingEnable: 待重启启用
+    tipDisabled: "所属模块「{ module }」已停用：运行期不会下发此菜单，相关接口也会被拦截；可在「系统 → 模块管理」重新启用。"
+    tipPendingDisable: "所属模块「{ module }」已保存停用配置，重启服务后生效。"
+    tipPendingEnable: "所属模块「{ module }」已保存启用配置，重启服务前仍按停用处理。"
   action:
     addChild: 新增子级
     clone: 克隆节点
@@ -2286,6 +2301,24 @@ configSystem:
   typeArray: JSON 数组
   typeObject: JSON 对象
   registeredTypeTip: 期望类型：{type}
+  pluginSettings: 插件配置
+  pluginSettingsLoadFailed: 插件配置加载失败
+  pluginSettingsEmpty: 暂无可配置的插件（未声明配置 Schema）
+  pluginSettingsSave: 保存
+  pluginSettingsSaved: 保存成功
+  pluginSettingsSaveFailed: 保存失败
+  pluginSettingsConfigured: 已配置，留空表示不修改
+  pluginSettingsNotConfigured: 未配置
+  pluginSettingsRequiresRestart: 需重启生效
+  pluginSettingsSecret: 密钥
+  pluginSettingsDefault: 默认值：{value}
+  pluginSettingsSchemaPath: Schema 文件：{path}
+  pluginSettingsSchemaError: Schema 校验失败：{message}
+  pluginSettingsInvalidJson: 请输入合法的 JSON
+  pluginSettingsJsonArrayRequired: 请输入 JSON 数组
+  pluginSettingsJsonObjectRequired: 请输入 JSON 对象
+  pluginSettingsNumberRequired: 请输入有效数字
+  pluginSettingsIntegerRequired: 请输入整数
 
 configUser:
   configUser: 用户配置

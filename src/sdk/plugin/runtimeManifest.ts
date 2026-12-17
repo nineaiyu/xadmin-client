@@ -64,7 +64,7 @@ export interface RuntimeExtensionLoadOptions {
   injectStyle?: (url: string, id: string) => void;
   /** 移除样式（可选的对称注入，缺省按 DOM 标记清理） */
   removeStyle?: (url: string, id: string) => void;
-  /** 宿主版本，默认 "5.1.1" */
+  /** 宿主版本，默认取构建期注入的宿主版本（见 runtimeVersion 的 DEFAULT_RUNTIME_EXTENSION_HOST_VERSION） */
   hostVersion?: string;
   /** SDK 版本，默认 `PLUGIN_SDK_VERSION` */
   sdkVersion?: string;

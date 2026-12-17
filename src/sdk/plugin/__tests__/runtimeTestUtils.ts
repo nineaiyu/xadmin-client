@@ -5,6 +5,10 @@ import {
   parseRuntimeExtensionManifest,
   type RuntimeExtensionManifest
 } from "../runtimeManifest";
+import { DEFAULT_RUNTIME_EXTENSION_HOST_VERSION } from "../runtimeVersion";
+
+/** 与宿主默认版本匹配的范围，避免测试夹具写死版本号 */
+const DEFAULT_HOST_RANGE = `^${DEFAULT_RUNTIME_EXTENSION_HOST_VERSION}`;
 
 export const ENTRY_URL = "/api/xadmin/extensions/acme-crm/1.0.0/entry.js";
 export const STYLE_URL = "/api/xadmin/extensions/acme-crm/1.0.0/style.css";
@@ -23,7 +27,7 @@ export function buildManifest(
     id: "acme-crm",
     name: "Acme CRM",
     version: "1.0.0",
-    host: "^5.1",
+    host: DEFAULT_HOST_RANGE,
     sdk: "^1",
     entry: "entry.js",
     ...overrides

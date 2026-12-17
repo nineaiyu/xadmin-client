@@ -12,12 +12,23 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./bundle": {
+      "types": "./dist-bundle/index.d.ts",
+      "import": "./dist-bundle/index.js"
+    },
+    "./bundle/style.css": "./dist-bundle/style.css"
   },
-  "files": ["dist", "README.md"],
+  "files": ["dist", "dist-bundle", "README.md"],
   "scripts": {
     "build": "node ../../scripts/build-sdk-package.mjs",
-    "check": "node ../../scripts/build-sdk-package.mjs --check"
+    "build:bundle": "node ../../scripts/build-sdk-bundle.mjs",
+    "check": "node ../../scripts/build-sdk-package.mjs --check",
+    "verify": "node ../../scripts/verify-sdk-package.mjs",
+    "prepublishOnly": "node ../../scripts/verify-sdk-package.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "peerDependencies": {
     "vue": "^3.5.0"

@@ -23,6 +23,8 @@ withDefaults(
       menu: number;
       permission: number;
       inactive: number;
+      /** 属于已停用模块的节点数（旧调用方可缺省） */
+      moduleDisabled?: number;
     };
     selected?: MenuRow | null;
     matchCount?: number;
@@ -52,6 +54,10 @@ const menuType = defineModel<"all" | number>("menuType", { default: "all" });
 const status = defineModel<"all" | "active" | "inactive">("status", {
   default: "all"
 });
+const moduleStatus = defineModel<"all" | "disabled" | "normal">(
+  "moduleStatus",
+  { default: "all" }
+);
 const expandLevel = defineModel<1 | 2 | 3>("expandLevel", { default: 2 });
 const checkStrictly = defineModel<boolean>("checkStrictly", { default: false });
 
@@ -78,6 +84,7 @@ const emit = defineEmits<{
       v-model:keyword="keyword"
       v-model:menu-type="menuType"
       v-model:status="status"
+      v-model:module-status="moduleStatus"
       v-model:expand-level="expandLevel"
       :match-count="matchCount"
       :stats="stats"

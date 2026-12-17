@@ -140,10 +140,14 @@ cancelled: true }` 且不注册、不写样式、不写表、不写词条，不�
   默认 `5000ms`（`DEFAULT_RUNTIME_EXTENSION_LOCALE_TIMEOUT_MS`）；超时后中止请求、
   以 `XADM-EXT-008` 告警并保留旧词条，不撤销已加载扩展。
 
-宿主接入在 `src/plugins/runtimeExtensions.ts`：仅当 `VITE_RUNTIME_EXTENSIONS=1`
-时拉取 `${baseUrl}/index.json`（`{"extensions":[manifest...]}`，默认
+宿主接入在 `src/plugins/runtimeExtensions.ts`：默认开启，仅当
+`VITE_RUNTIME_EXTENSIONS` 显式为 `0` / `false`（忽略大小写与首尾空白）时关闭；
+开启时拉取 `${baseUrl}/index.json`（`{"extensions":[manifest...]}`，默认
 `baseUrl="/api/xadmin/extensions"`）并逐个加载；单条失败只告警不阻塞启动。
-默认构建关闭该开关，动静态产物的首屏闭包与体积不变。
+共享运行时注入（`build/runtimeExtensionShared.ts`，import map 与 shim chunk）使用同一
+开关语义，默认注入；设为 `0` / `false` 时既不注入标签也不产出额外 chunk，首屏闭包与
+体积不变。生产启用扩展保持默认开启即可（也可显式 `VITE_RUNTIME_EXTENSIONS=1`），
+扩展入口经 import map 消费宿主共享依赖。
 
 扩展资产同源托管地址：`/api/xadmin/extensions/<id>/<version>/<relative_path>`
 （示例扩展包见 `xadmin-server/extensions/acme-demo/1.0.0/`，目录布局与清单
@@ -267,3 +271,24 @@ const summary = await invokeExtensionPoint("editor.toolbar", payload);
   的「缺口 0 条」共同构成断链守护）。
 - 插件页面的存活周期跟随插件：插件卸载后请同步移除对应 extensions 页面，
   避免种子已删、页面残留的孤儿组件。
+
+## runtime 扩展构建（`pnpm build:runtime-extension`）
+
+第三方 runtime 扩展（免宿主构建）用构建脚本产出宿主可加载的版本化产物：
+
+```bash
+pnpm build:runtime-extension <source-dir> --out <out-dir> \
+  [--version x.y.z] [--minify] [--sign-key <pem>] [--key-id <id>] [--json]
+```
+
+- 输入 `<source-dir>`：`xadmin.extension.json` 及清单声明的 `entry` / `styles` / `locales` 源文件；
+- 输出 `<out-dir>/<id>/<version>/`：`xadmin.extension.json`、`entry.js`、`style.css`、`locales/*.json`；
+  清单 `entry` 统一重写为 `entry.js`，剔除旧 `files` / `signature` 后按实际产物重算 SHA-256；
+- 共享运行时（`vue` / `vue-router` / `pinia` / `element-plus` / `@element-plus/icons-vue` / `echarts` / `@xadmin/sdk`）
+  与 `@/` / `@build/` 外置，扩展自身相对导入打包；支持 `.ts/.tsx/.js/.jsx/.vue`（`.vue` 需已安装 `@vitejs/plugin-vue`）；
+- `--sign-key` 为 Ed25519 PKCS8 PEM，签名输入与宿主 `extensions_trust.canonical_signature_payload` 一致，
+  输出 `signature: {algorithm: "ed25519", keyId, value}`；`--json` 输出 `{ok, id, version, outDir, manifestPath, files, entry, styles, locales, signed, problems}`。
+- 产物目录布局与宿主扩展资产地址 `/api/xadmin/extensions/<id>/<version>/<relative_path>` 对应。
+- 产物校验与托管：`xadmin extension verify <built-dir>` 校验清单 / `files` SHA-256 / 签名策略，
+  `xadmin extension install <built-dir> --dir <BASE_DIR>/extensions` 原子落位（`list` / `remove` 管理已装扩展）；
+- runtime 扩展 `pages` 页面贡献由动态宿主组件响应式渲染：重载自动切换到新页面、卸载回退兜底提示。

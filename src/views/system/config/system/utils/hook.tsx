@@ -2,17 +2,23 @@ import {
   systemConfigApi,
   type RegisteredConfigKey
 } from "@/api/system/config/system";
-import { onMounted, ref } from "vue";
+import { h, onMounted, ref, shallowRef } from "vue";
 import {
   defineListPage,
+  type OperationProps,
   type PageColumn,
   type RePlusPageProps
 } from "@/components/RePlusPage";
+import { addDrawer } from "@/components/ReDrawer";
+import { drawerSize } from "@/components/ReDialog/size";
+import { useRenderIcon } from "@/components/ReIcon/src/hooks";
+import Setting from "~icons/ep/setting";
 import { isSuccess } from "@/api/types";
 import { message } from "@/utils/message";
 import { normalizeError } from "@/utils/apiError";
 import { useConfigPage } from "../../useConfigPage";
 import { createConfigKeyRenderField } from "./configKeyHints";
+import PackageSettingsDrawer from "../components/PackageSettingsDrawer.vue";
 
 export { filterRegisteredKeys, registeredTypeLabelKey } from "./configKeyHints";
 
@@ -22,15 +28,39 @@ export function useSystemConfig() {
     api: systemConfigApi,
     localeName: "configSystem",
     extraAuth: ["invalid"],
-    buttons: ({ t, api, auth, tableRef }) =>
-      useConfigPage({
+    buttons: ({ t, api, auth, tableRef }) => {
+      const configButtons = useConfigPage({
         t,
         api,
         auth,
         tableRef,
         invalidText: t("configSystem.invalidCache"),
         invalidConfirmTitle: t("configSystem.confirmInvalid")
-      })
+      });
+      const openPackageSettings = () => {
+        addDrawer({
+          title: t("configSystem.pluginSettings"),
+          size: drawerSize("lg"),
+          destroyOnClose: true,
+          closeOnClickModal: false,
+          hideFooter: true,
+          contentRenderer: () => h(PackageSettingsDrawer)
+        });
+      };
+      const tableBarButtonsProps = shallowRef<OperationProps>({
+        buttons: [
+          {
+            text: t("configSystem.pluginSettings"),
+            code: "packageSettings",
+            props: { plain: true, icon: useRenderIcon(Setting) },
+            onClick: () => openPackageSettings(),
+            // 复用系统配置页读权限：入口可见性与列表页同口径
+            show: () => Boolean(auth.list)
+          }
+        ]
+      });
+      return { ...configButtons, tableBarButtonsProps };
+    }
   });
   const { t, api } = page;
 

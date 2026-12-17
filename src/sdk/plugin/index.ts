@@ -90,6 +90,8 @@ export {
 export type {
   ExtensionContributions,
   ExtensionDefinition,
+  ExtensionPageComponent,
+  ExtensionPages,
   InputRendererContribution,
   ShellSlotContribution
 } from "./extension";

@@ -192,3 +192,32 @@ codegen:
   pluginUploadFailed: Failed to process package
   pluginInstalledOk: "Installed plugin {id} {version}"
   pluginUpgradedOk: "Upgraded plugin {id} {version}"
+  extensionTitle: Extension Manager
+  extensionRefresh: Refresh
+  extensionLoading: Loading extensions…
+  extensionLoadFailed: Failed to load extensions
+  extensionEmpty: No runtime extensions found
+  extensionDir: Extension directory
+  extensionProblems: Problems
+  extensionNoProblems: No problems found
+  extensionListDenied: "Missing list:ExtensionAdmin; the extension list is unavailable"
+  extensionColId: Extension
+  extensionColVersion: Version
+  extensionColTrust: Trust
+  extensionColSigned: Signed
+  extensionColLayout: Layout
+  extensionColPath: Path
+  extensionColActions: Actions
+  extensionTrustUnsigned: Unsigned
+  extensionTrustTrusted: Trusted
+  extensionTrustUntrusted: Untrusted
+  extensionSignedYes: "Yes"
+  extensionSignedNo: "No"
+  extensionInstall: Install
+  extensionInstallForce: Force overwrite
+  extensionFileInvalid: Only .zip archives are supported
+  extensionUploadFailed: Failed to process archive
+  extensionInstalledOk: "Installed extension {id} {version}"
+  extensionRemove: Remove
+  extensionRemovedOk: "Removed extension {id}"
+  extensionOperationFailed: Operation failed

@@ -6,7 +6,7 @@ import {
   reportSchedulePreview,
   type ReportSchedulePlan
 } from "@/api/dataset/analysis";
-import { channelLabelKey } from "../utils/channels";
+import { channelDisplayText, loadReportChannels } from "../utils/channels";
 import { formatScheduleTime } from "../utils/reportSchedule";
 
 defineOptions({ name: "ReportScheduleDialog" });
@@ -15,6 +15,7 @@ const props = defineProps<{ pk: string | number }>();
 const { t } = useI18n();
 const loading = ref(true);
 const plan = ref<ReportSchedulePlan | null>(null);
+const channelLabels = ref<Record<string, string>>({});
 
 const FREQUENCY_KEYS: Record<string, string> = {
   daily: "dataReport.daily",
@@ -37,10 +38,8 @@ const STATUS_KEYS: Record<string, string> = {
   FAILURE: "dataReport.scheduleStatusFailure"
 };
 
-const channelText = (value: string) => {
-  const key = channelLabelKey(value);
-  return key ? t(key) : value;
-};
+const channelText = (value: string) =>
+  channelDisplayText(value, channelLabels.value, t);
 const frequencyText = computed(() => {
   const value = plan.value?.frequency || "daily";
   const key = FREQUENCY_KEYS[value];
@@ -70,10 +69,14 @@ const recipientCount = computed(
 );
 
 onMounted(async () => {
-  const res = await reportSchedulePreview(props.pk).catch(() => null);
+  const [res, channels] = await Promise.all([
+    reportSchedulePreview(props.pk).catch(() => null),
+    loadReportChannels()
+  ]);
   if (res && isSuccess(res)) {
     plan.value = res.data ?? null;
   }
+  channelLabels.value = channels.labels;
   loading.value = false;
 });
 </script>

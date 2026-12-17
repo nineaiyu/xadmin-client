@@ -36,6 +36,12 @@ const RAW_ROWS = [
     parent: 1,
     is_active: true,
     rank: 2,
+    module: {
+      id: "core",
+      label: "核心",
+      enabled: true,
+      desired_enabled: true
+    },
     meta: { title: "用户管理" }
   },
   {
@@ -57,6 +63,12 @@ const RAW_ROWS = [
     parent: 1,
     is_active: false,
     rank: 4,
+    module: {
+      id: "ai",
+      label: "AI 助手",
+      enabled: false,
+      desired_enabled: false
+    },
     meta: { title: "角色管理" }
   }
 ];
@@ -121,6 +133,14 @@ describe("useMenuFilter", () => {
     expect([...matchPks.value]).toEqual(["4"]);
   });
 
+  it("模块状态筛选：仅停用模块 / 仅正常菜单", () => {
+    const { filter, matchPks } = setup();
+    filter.moduleStatus = "disabled";
+    expect([...matchPks.value]).toEqual(["4"]);
+    filter.moduleStatus = "normal";
+    expect([...matchPks.value]).toEqual(["1", "2", "3"]);
+  });
+
   it("筛选态下展开全部命中路径，未筛选时按展开层级", () => {
     const { filter, expandPks } = setup();
     filter.expandLevel = 2;
@@ -143,10 +163,12 @@ describe("useMenuFilter", () => {
     filter.keyword = "用户";
     filter.menuType = MenuChoices.MENU;
     filter.status = "active";
+    filter.moduleStatus = "disabled";
     filter.expandLevel = 3;
     reset();
     expect(filterActive.value).toBe(false);
     expect(filter.expandLevel).toBe(3);
+    expect(filter.moduleStatus).toBe("all");
   });
 
   it("筛选结果与计算属性联动（响应式）", () => {

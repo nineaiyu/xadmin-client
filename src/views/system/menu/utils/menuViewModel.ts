@@ -32,6 +32,25 @@ export function buildMenuViewModel({
   const { contextMenu, contextActions, onRowContextMenu, closeContextMenu } =
     interactions;
 
+  /** 模块裁剪提示：当前生效停用的模块清单 + 是否存在待重启生效的裁剪配置 */
+  const moduleTrim = computed(() => {
+    const disabled = new Map<string, string>();
+    let pending = false;
+    data.flatRows.value.forEach(row => {
+      const module = row.module;
+      if (!module) return;
+      if (!module.enabled) disabled.set(module.id, module.label);
+      if (module.enabled !== module.desiredEnabled) pending = true;
+    });
+    return {
+      disabledModules: [...disabled.entries()].map(([id, label]) => ({
+        id,
+        label
+      })),
+      pending
+    };
+  });
+
   return {
     auth,
     rootRef,
@@ -39,6 +58,7 @@ export function buildMenuViewModel({
     loading: data.loading,
     loadError: data.loadError,
     stats: data.stats,
+    moduleTrim,
     treeData: data.treeData,
     renderedTree,
     rowIndex: data.rowIndex,

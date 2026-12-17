@@ -57,7 +57,9 @@ export function useMenuData() {
       directory: count(MenuChoices.DIRECTORY),
       menu: count(MenuChoices.MENU),
       permission: count(MenuChoices.PERMISSION),
-      inactive: rows.filter(row => !row.isActive).length
+      inactive: rows.filter(row => !row.isActive).length,
+      moduleDisabled: rows.filter(row => row.module && !row.module.enabled)
+        .length
     };
   });
 

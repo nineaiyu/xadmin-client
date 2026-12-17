@@ -23,6 +23,12 @@ declare global {
   };
 
   /**
+   * 构建期注入的宿主版本（runtime 扩展兼容判断）：
+   * 优先环境变量 XADMIN_HOST_VERSION，其次 package.json 的 version
+   */
+  const __XADMIN_HOST_VERSION__: string;
+
+  /**
    * Window 的类型提示
    */
   interface Window {
@@ -72,8 +78,10 @@ declare global {
     VITE_COMPRESSION: ViteCompression;
     /** 认证 Cookie 的 Secure 开关：未设置时按 `window.isSecureContext` 自动判定（内网 HTTP 自动不带 Secure）；仅在需要强制时置 "true" / "false" */
     VITE_COOKIE_SECURE: string;
-    /** 前端 runtime 扩展开关：仅值为 "1" 时拉取扩展索引并加载，默认关闭 */
+    /** 前端 runtime 扩展开关：默认开启，仅显式为 "0" / "false" 时关闭 */
     VITE_RUNTIME_EXTENSIONS?: string;
+    /** 宿主版本回退（未注入 __XADMIN_HOST_VERSION__ 时使用，如测试环境） */
+    VITE_APP_VERSION?: string;
   }
 
   /**

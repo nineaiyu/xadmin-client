@@ -24,12 +24,28 @@ export type ReportChannelSet = {
   channels: string[];
   /** IM 渠道子集（后端显式下发，不再按「非 email」隐式推导） */
   imChannels: string[];
+  /** 渠道展示名（后端下发，插件 / 运行期自定义渠道取后端 label） */
+  labels: Record<string, string>;
   /** 是否来自后端元数据（false = 兜底清单） */
   fromServer: boolean;
 };
 
 export const channelLabelKey = (value: string): string | undefined =>
   CHANNEL_LABEL_KEYS[value];
+
+/**
+ * 渠道展示文案：内置渠道优先走 i18n key（由调用方翻译），其次服务端 labels，
+ * 最后回退渠道原值。
+ */
+export const channelDisplayText = (
+  value: string,
+  labels: Record<string, string>,
+  translate?: (key: string) => string
+): string => {
+  const key = channelLabelKey(value);
+  if (key && translate) return translate(key);
+  return labels[value] || value;
+};
 
 /** 加载渠道枚举：元数据不可达时回落兜底清单——表单不因 choices 失败而不可用 */
 export async function loadReportChannels(): Promise<ReportChannelSet> {
@@ -41,12 +57,14 @@ export async function loadReportChannels(): Promise<ReportChannelSet> {
     return {
       channels: [...FALLBACK_CHANNEL_VALUES],
       imChannels: [...FALLBACK_IM_CHANNEL_VALUES],
+      labels: {},
       fromServer: false
     };
   }
   return {
     channels: [...channels],
     imChannels: [...imChannels],
+    labels: { ...(dict?.notify_channel_labels ?? {}) },
     fromServer: true
   };
 }

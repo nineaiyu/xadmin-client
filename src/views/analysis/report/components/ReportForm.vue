@@ -14,7 +14,7 @@ import {
 import {
   FALLBACK_CHANNEL_VALUES,
   FALLBACK_IM_CHANNEL_VALUES,
-  channelLabelKey,
+  channelDisplayText,
   loadReportChannels
 } from "../utils/channels";
 
@@ -73,19 +73,20 @@ const weekdayOptions = computed(() =>
   }))
 );
 
-/** 渠道选项：值集来自后端 choices（不可达时回落兜底清单），文案走 i18n；
- *  已选中的未知取值一并呈现，避免存量数据在表单里「消失」 */
+/** 渠道选项：值集来自后端 choices（不可达时回落兜底清单），内置渠道文案走 i18n、
+ *  扩展渠道取服务端 labels；已选中的未知取值一并呈现，避免存量数据在表单里「消失」 */
 const channelValues = ref<string[]>([...FALLBACK_CHANNEL_VALUES]);
 const imChannelValues = ref<string[]>([...FALLBACK_IM_CHANNEL_VALUES]);
+const channelLabels = ref<Record<string, string>>({});
 const channelOptions = computed(() => {
   const values = [...channelValues.value];
   for (const value of form.notify_channels) {
     if (!values.includes(value)) values.push(value);
   }
-  return values.map(value => {
-    const key = channelLabelKey(value);
-    return { value, label: key ? t(key) : value };
-  });
+  return values.map(value => ({
+    value,
+    label: channelDisplayText(value, channelLabels.value, t)
+  }));
 });
 const emailSelected = computed(() => form.notify_channels.includes("email"));
 const imSelected = computed(() =>
@@ -145,6 +146,7 @@ onMounted(async () => {
   const channels = await loadReportChannels();
   channelValues.value = channels.channels;
   imChannelValues.value = channels.imChannels;
+  channelLabels.value = channels.labels;
 });
 
 /** 当前数据集（驱动分组字段候选） */

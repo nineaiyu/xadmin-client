@@ -6,8 +6,30 @@
  * 空范围表示不约束。无法解析的版本或范围一律按「不满足」处理。
  */
 
-/** 宿主默认版本（与 xadmin-client package.json 对齐，可由 options 覆盖） */
-export const DEFAULT_RUNTIME_EXTENSION_HOST_VERSION = "5.1.1";
+/**
+ * 解析宿主默认版本：优先构建期注入的全局常量 `__XADMIN_HOST_VERSION__`
+ * （vite.config.ts 的 define，来源 XADMIN_HOST_VERSION 环境变量或 package.json
+ * 的 version）；未注入时（如单测 / 非 Vite 环境）回退 `VITE_APP_VERSION`，
+ * 最后回退 "0.0.0"，避免宿主升级后默认兼容判断随硬编码漂移。
+ */
+export function resolveRuntimeExtensionHostVersion(
+  injected: string | undefined = typeof __XADMIN_HOST_VERSION__ !== "undefined"
+    ? __XADMIN_HOST_VERSION__
+    : undefined,
+  envVersion: string | undefined = import.meta.env.VITE_APP_VERSION
+): string {
+  if (typeof injected === "string" && injected.trim() !== "") {
+    return injected.trim();
+  }
+  if (typeof envVersion === "string" && envVersion.trim() !== "") {
+    return envVersion.trim();
+  }
+  return "0.0.0";
+}
+
+/** 宿主默认版本（构建期注入，可由 options.hostVersion 覆盖） */
+export const DEFAULT_RUNTIME_EXTENSION_HOST_VERSION =
+  resolveRuntimeExtensionHostVersion();
 
 interface PartialVersion {
   major: number;

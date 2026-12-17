@@ -192,3 +192,32 @@ codegen:
   pluginUploadFailed: 插件包处理失败
   pluginInstalledOk: "已安装插件 {id} {version}"
   pluginUpgradedOk: "已升级插件 {id} {version}"
+  extensionTitle: 扩展管理
+  extensionRefresh: 刷新
+  extensionLoading: 正在加载扩展…
+  extensionLoadFailed: 扩展列表加载失败
+  extensionEmpty: 扩展目录下暂无扩展
+  extensionDir: 扩展目录
+  extensionProblems: 问题
+  extensionNoProblems: 未发现问题
+  extensionListDenied: "缺少 list:ExtensionAdmin 权限，无法查看扩展列表"
+  extensionColId: 扩展
+  extensionColVersion: 版本
+  extensionColTrust: 信任
+  extensionColSigned: 已签名
+  extensionColLayout: 布局
+  extensionColPath: 路径
+  extensionColActions: 操作
+  extensionTrustUnsigned: 未签名
+  extensionTrustTrusted: 可信
+  extensionTrustUntrusted: 不可信
+  extensionSignedYes: 是
+  extensionSignedNo: 否
+  extensionInstall: 安装
+  extensionInstallForce: 强制覆盖
+  extensionFileInvalid: 仅支持 .zip 扩展包
+  extensionUploadFailed: 扩展包处理失败
+  extensionInstalledOk: "已安装扩展 {id} {version}"
+  extensionRemove: 移除
+  extensionRemovedOk: "已移除扩展 {id}"
+  extensionOperationFailed: 操作失败

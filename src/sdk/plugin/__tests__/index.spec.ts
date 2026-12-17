@@ -187,6 +187,10 @@ describe("src/sdk/plugin 稳定面", () => {
     expectTypeOf<sdk.ShellSlotContribution>().not.toBeAny();
     expectTypeOf<sdk.ExtensionContributions>().toMatchTypeOf<extension.ExtensionContributions>();
     expectTypeOf<sdk.ExtensionContributions>().not.toBeAny();
+    expectTypeOf<sdk.ExtensionPageComponent>().toMatchTypeOf<extension.ExtensionPageComponent>();
+    expectTypeOf<sdk.ExtensionPageComponent>().not.toBeAny();
+    expectTypeOf<sdk.ExtensionPages>().toMatchTypeOf<extension.ExtensionPages>();
+    expectTypeOf<sdk.ExtensionPages>().not.toBeAny();
     expectTypeOf<sdk.ExtensionDefinition>().toMatchTypeOf<extension.ExtensionDefinition>();
     expectTypeOf<sdk.ExtensionDefinition>().not.toBeAny();
   });

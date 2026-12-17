@@ -25,12 +25,27 @@ import { syncRuntimeExtensionLocales } from "./runtimeExtensionLocales";
 /**
  * runtime 扩展宿主接入。
  *
- * 默认关闭：仅当 `VITE_RUNTIME_EXTENSIONS === "1"` 时拉取 `${baseUrl}/index.json`
- * （形状 `{"extensions":[...]}`）并逐个加载；任一条失败只告警，不阻塞启动、
- * 不向顶层抛错。扩展加载成功后按清单 `locales` 拉取词条 JSON 并注册到 i18n，
- * 词条失败只告警，不撤销扩展加载。重复调用只初始化一次（复用同一 Promise）。
+ * 默认开启：仅当 `VITE_RUNTIME_EXTENSIONS` 显式为 "0" / "false" 时关闭；
+ * 开启时拉取 `${baseUrl}/index.json`（形状 `{"extensions":[...]}`）并逐个加载；
+ * 任一条失败只告警，不阻塞启动、不向顶层抛错。扩展加载成功后按清单 `locales`
+ * 拉取词条 JSON 并注册到 i18n，词条失败只告警，不撤销扩展加载。
+ * 重复调用只初始化一次（复用同一 Promise）。
  */
 let initPromise: Promise<void> | null = null;
+
+/**
+ * runtime 扩展开关（宿主唯一判定入口）：
+ * 默认开启，仅当 `VITE_RUNTIME_EXTENSIONS` 显式为 "0" / "false"（忽略大小写与首尾空白）时关闭。
+ */
+export function isRuntimeExtensionsEnabled(
+  env: Record<string, unknown> = import.meta.env
+): boolean {
+  const value = env.VITE_RUNTIME_EXTENSIONS;
+  if (typeof value === "boolean") return value;
+  if (typeof value !== "string") return true;
+  const normalized = value.trim().toLowerCase();
+  return normalized !== "0" && normalized !== "false";
+}
 
 function createExtensionList(payload: unknown): unknown[] | null {
   if (
@@ -177,11 +192,11 @@ async function runInitRuntimeExtensions(
   }
 }
 
-/** 初始化 runtime 扩展（默认关闭；开启时拉取索引并逐个加载，幂等） */
+/** 初始化 runtime 扩展（默认开启，显式关闭时立即返回；开启时拉取索引并逐个加载，幂等） */
 export function initRuntimeExtensions(
   options: RuntimeExtensionLoadOptions = {}
 ): Promise<void> {
-  if (import.meta.env.VITE_RUNTIME_EXTENSIONS !== "1") {
+  if (!isRuntimeExtensionsEnabled()) {
     return Promise.resolve();
   }
   if (!initPromise) initPromise = runInitRuntimeExtensions(options);

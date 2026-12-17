@@ -3,6 +3,7 @@ import ReEmpty from "@/components/ReEmpty";
 import ReStateContainer from "@/components/ReStateContainer";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import { useRouter } from "vue-router";
 import { useMenu } from "./utils/hook";
 import { displayTitle } from "./utils/useMenuFilter";
 import { useTreeHeight } from "./utils/useTreeHeight";
@@ -24,6 +25,7 @@ defineOptions({
 });
 
 const { t } = useI18n();
+const router = useRouter();
 
 const {
   auth,
@@ -32,6 +34,7 @@ const {
   loading,
   loadError,
   stats,
+  moduleTrim,
   renderedTree,
   currentRow,
   filter,
@@ -76,6 +79,29 @@ const emptyText = computed(() =>
     ? t("systemMenu.empty.noMatch")
     : t("systemMenu.empty.noData")
 );
+
+/** 已停用模块横幅：列出模块名并引导前往模块管理 */
+const disabledModuleNames = computed(() =>
+  moduleTrim.value.disabledModules.map(item => item.label).join(", ")
+);
+const moduleTrimBanner = computed(() => {
+  const parts: string[] = [];
+  if (moduleTrim.value.disabledModules.length) {
+    parts.push(
+      t("systemMenu.moduleTrim.bannerTitle", {
+        count: moduleTrim.value.disabledModules.length,
+        modules: disabledModuleNames.value
+      })
+    );
+  }
+  if (moduleTrim.value.pending) {
+    parts.push(t("systemMenu.moduleTrim.bannerPending"));
+  }
+  return parts.join(" ");
+});
+const goModuleManager = () => {
+  void router.push("/system/module/index");
+};
 </script>
 
 <template>
@@ -85,6 +111,7 @@ const emptyText = computed(() =>
         v-model:keyword="filter.keyword"
         v-model:menu-type="filter.menuType"
         v-model:status="filter.status"
+        v-model:module-status="filter.moduleStatus"
         v-model:expand-level="filter.expandLevel"
         v-model:check-strictly="checkStrictly"
         :auth="auth"
@@ -108,6 +135,30 @@ const emptyText = computed(() =>
         @toggle-all="onToggleAll"
         @toggle-multi="toggleMultiMode"
       />
+
+      <el-alert
+        v-if="moduleTrimBanner"
+        class="menu-page__banner"
+        type="warning"
+        :closable="false"
+        show-icon
+        data-testid="menu-module-trim-banner"
+      >
+        <template #title>
+          <span class="flex flex-wrap items-center gap-2">
+            <span>{{ moduleTrimBanner }}</span>
+            <el-button
+              link
+              type="primary"
+              size="small"
+              data-testid="menu-module-trim-link"
+              @click="goModuleManager"
+            >
+              {{ t("systemMenu.moduleTrim.goModuleManager") }}
+            </el-button>
+          </span>
+        </template>
+      </el-alert>
 
       <div class="menu-page__scroll" :style="{ height: `${height}px` }">
         <el-tree
@@ -204,6 +255,10 @@ const emptyText = computed(() =>
   &__scroll {
     padding: var(--space-1) var(--space-2-5) var(--space-2);
     overflow: auto;
+  }
+
+  &__banner {
+    margin: var(--space-2) var(--space-3) 0;
   }
 
   /* 行高/字号取 EP 默认档（与列表页一致）：主题改字号档时跟随，不再写死像素 */

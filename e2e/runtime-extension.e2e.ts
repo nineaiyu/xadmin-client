@@ -2,15 +2,20 @@ import { expect, test } from "@playwright/test";
 import { login } from "./helpers";
 
 /**
- * runtime 扩展运行时加载（条件启用）。
+ * runtime 扩展运行时加载（默认启用）。
  *
- * 仅当 `VITE_RUNTIME_EXTENSIONS=1` 时运行，默认跳过（不影响默认 E2E / 构建）。
+ * 开关语义与宿主一致：默认开启，仅当 `VITE_RUNTIME_EXTENSIONS` 显式为 "0" / "false"
+ * （忽略大小写与首尾空白）时关闭并跳过本用例。
  * 依赖后端 `extensions/acme-demo/1.0.0` 签名示例与
  * `extensions/trusted_keys/acme-demo.pub`：宿主启动后拉取索引并加载扩展，
  * 断言 import map 共享运行时、样式注入以及示例组件的真实交互（登录后在
  * navbar-actions 槽位渲染：面板开关 / 计数 / 输入回显 / 词条本地化）。
  */
-const RUNTIME_EXTENSIONS_ENABLED = process.env.VITE_RUNTIME_EXTENSIONS === "1";
+const RUNTIME_EXTENSIONS_FLAG = (process.env.VITE_RUNTIME_EXTENSIONS ?? "")
+  .trim()
+  .toLowerCase();
+const RUNTIME_EXTENSIONS_ENABLED =
+  RUNTIME_EXTENSIONS_FLAG !== "0" && RUNTIME_EXTENSIONS_FLAG !== "false";
 
 const EXPECTED_IMPORT_MAP = {
   vue: "/src/sdk/runtimeShims/vue.ts",
@@ -24,7 +29,7 @@ const EXPECTED_IMPORT_MAP = {
 test.describe("runtime 扩展加载", () => {
   test.skip(
     !RUNTIME_EXTENSIONS_ENABLED,
-    "需要设置 VITE_RUNTIME_EXTENSIONS=1 启用 runtime 扩展"
+    "VITE_RUNTIME_EXTENSIONS 显式为 0 / false 时跳过 runtime 扩展用例"
   );
 
   test("示例扩展 acme-demo 从索引加载并经共享运行时交互", async ({ page }) => {
