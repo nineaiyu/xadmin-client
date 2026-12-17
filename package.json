@@ -9,6 +9,8 @@
     "prebuild": "node scripts/gen-icon-subset.mjs && node scripts/gen-animate-subset.mjs",
     "build": "pnpm run prebuild && rimraf dist && NODE_OPTIONS=--max-old-space-size=8192 vite build && generate-version-file",
     "build:staging": "pnpm run prebuild && rimraf dist && vite build --mode staging && generate-version-file",
+    "build:sdk": "node scripts/build-sdk-package.mjs",
+    "check:sdk": "node scripts/build-sdk-package.mjs --check",
     "report": "rimraf dist && vite build && generate-version-file",
     "preview": "vite preview",
     "preview:build": "pnpm build && vite preview",

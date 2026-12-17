@@ -36,6 +36,7 @@
   "include": [
     "mock/*.ts",
     "build/*.ts",
+    "packages/xadmin-sdk/src/**/*.ts",
     "src/**/*.ts",
     "src/**/*.tsx",
     "src/**/*.vue",
@@ -43,5 +44,5 @@
     "vite.config.ts",
     "e2e/**/*.ts"
   ],
-  "exclude": ["dist", "**/*.js", "node_modules"]
+  "exclude": ["dist", "packages/*/dist", "**/*.js", "node_modules"]
 }
