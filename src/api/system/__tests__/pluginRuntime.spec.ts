@@ -1,0 +1,108 @@
+import { describe, expect, it, vi } from "vitest";
+
+const { requestMock, uploadMock } = vi.hoisted(() => ({
+  requestMock: vi.fn(),
+  uploadMock: vi.fn()
+}));
+
+vi.mock("@/utils/http", () => ({
+  http: { request: requestMock, upload: uploadMock }
+}));
+
+import { pluginRuntimeApi } from "../pluginRuntime";
+
+describe("pluginRuntimeApi 查询端点", () => {
+  it("list / health / retrieve 走 GET 与正确路径", () => {
+    pluginRuntimeApi.list();
+    expect(requestMock).toHaveBeenLastCalledWith(
+      "get",
+      "/api/xadmin/plugins",
+      { params: {}, data: {} },
+      {}
+    );
+
+    pluginRuntimeApi.health();
+    expect(requestMock).toHaveBeenLastCalledWith(
+      "get",
+      "/api/xadmin/plugins/health",
+      { params: {}, data: {} },
+      {}
+    );
+
+    pluginRuntimeApi.retrieve("acme_api");
+    expect(requestMock).toHaveBeenLastCalledWith(
+      "get",
+      "/api/xadmin/plugins/acme_api",
+      { params: {}, data: {} },
+      {}
+    );
+  });
+});
+
+describe("pluginRuntimeApi 生命周期端点", () => {
+  it("enable / disable / reload 走 POST 动作路径", () => {
+    pluginRuntimeApi.enable("acme_api");
+    expect(requestMock).toHaveBeenLastCalledWith(
+      "post",
+      "/api/xadmin/plugins/acme_api/enable",
+      { params: {}, data: {} },
+      {}
+    );
+
+    pluginRuntimeApi.disable("acme_api");
+    expect(requestMock).toHaveBeenLastCalledWith(
+      "post",
+      "/api/xadmin/plugins/acme_api/disable",
+      { params: {}, data: {} },
+      {}
+    );
+
+    pluginRuntimeApi.reload("acme_api");
+    expect(requestMock).toHaveBeenLastCalledWith(
+      "post",
+      "/api/xadmin/plugins/acme_api/reload",
+      { params: {}, data: {} },
+      {}
+    );
+  });
+});
+
+describe("pluginRuntimeApi 归档端点", () => {
+  it("install 以 FormData 提交 file / enable / force", () => {
+    const file = new File(["pkg"], "acme.xadminpkg");
+    pluginRuntimeApi.install(file, { enable: true, force: false });
+
+    const [url, params, form] = uploadMock.mock.calls.at(-1)!;
+    expect(url).toBe("/api/xadmin/plugins/install");
+    expect(params).toEqual({});
+    expect(form).toBeInstanceOf(FormData);
+    expect(((form as FormData).get("file") as File).name).toBe(
+      "acme.xadminpkg"
+    );
+    expect((form as FormData).get("enable")).toBe("true");
+    expect((form as FormData).get("force")).toBe("false");
+  });
+
+  it("install 缺省选项按 false 透传", () => {
+    const file = new File(["pkg"], "acme.xadminpkg");
+    pluginRuntimeApi.install(file);
+
+    const [, , form] = uploadMock.mock.calls.at(-1)!;
+    expect((form as FormData).get("enable")).toBe("false");
+    expect((form as FormData).get("force")).toBe("false");
+  });
+
+  it("upgrade 以 FormData 仅提交 file", () => {
+    const file = new File(["pkg"], "acme.xadminpkg");
+    pluginRuntimeApi.upgrade(file);
+
+    const [url, params, form] = uploadMock.mock.calls.at(-1)!;
+    expect(url).toBe("/api/xadmin/plugins/upgrade");
+    expect(params).toEqual({});
+    expect(form).toBeInstanceOf(FormData);
+    expect(((form as FormData).get("file") as File).name).toBe(
+      "acme.xadminpkg"
+    );
+    expect((form as FormData).get("enable")).toBeNull();
+  });
+});

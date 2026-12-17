@@ -142,3 +142,53 @@ codegen:
   planDeleteFailed: Delete failed
   planImported: Plans imported
   planImportFailed: Import failed
+  pluginTitle: Plugin Manager
+  pluginRefresh: Refresh
+  pluginLoading: Loading plugins…
+  pluginLoadFailed: Failed to load plugins
+  pluginEmpty: No runtime plugins found
+  pluginDir: Plugin directory
+  pluginOrder: Load order
+  pluginProblems: Problems
+  pluginNoProblems: No problems found
+  pluginHealth: Health
+  pluginHealthOk: Healthy
+  pluginHealthBad: Unhealthy
+  pluginHealthLoadFailed: Health check failed
+  pluginHealthDenied: "Missing health:SystemCodeGen; the health summary is unavailable"
+  pluginHealthTotal: Total
+  pluginHealthAvailable: Available
+  pluginHealthEnabled: Enabled
+  pluginHealthErrors: Errors
+  pluginWatching: Watching
+  pluginWatchingOn: On
+  pluginWatchingOff: Off
+  pluginColId: Plugin
+  pluginColVersion: Version
+  pluginColState: State
+  pluginColEnabled: Enabled
+  pluginColPath: Path
+  pluginColError: Error
+  pluginColActions: Actions
+  pluginEnabledYes: Enabled
+  pluginEnabledNo: Disabled
+  pluginEnable: Enable
+  pluginDisable: Disable
+  pluginReload: Reload
+  pluginStateDiscovered: Discovered
+  pluginStateEnabled: Enabled
+  pluginStateDisabled: Disabled
+  pluginStateInvalid: Invalid
+  pluginStateError: Error
+  pluginEnabledOk: "Plugin {id} enabled"
+  pluginDisabledOk: "Plugin {id} disabled"
+  pluginReloadedOk: "Plugin {id} reloaded"
+  pluginOperationFailed: Operation failed
+  pluginInstall: Install
+  pluginUpgrade: Upgrade
+  pluginInstallEnable: Enable after install
+  pluginInstallForce: Force overwrite
+  pluginFileInvalid: Only .xadminpkg packages are supported
+  pluginUploadFailed: Failed to process package
+  pluginInstalledOk: "Installed plugin {id} {version}"
+  pluginUpgradedOk: "Upgraded plugin {id} {version}"

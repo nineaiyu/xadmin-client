@@ -142,3 +142,53 @@ codegen:
   planDeleteFailed: 删除失败
   planImported: 方案已导入
   planImportFailed: 导入失败
+  pluginTitle: 插件管理
+  pluginRefresh: 刷新
+  pluginLoading: 正在加载插件…
+  pluginLoadFailed: 插件列表加载失败
+  pluginEmpty: 运行时目录下暂无插件
+  pluginDir: 插件目录
+  pluginOrder: 加载顺序
+  pluginProblems: 问题
+  pluginNoProblems: 未发现问题
+  pluginHealth: 健康状态
+  pluginHealthOk: 健康
+  pluginHealthBad: 存在异常
+  pluginHealthLoadFailed: 健康检查失败
+  pluginHealthDenied: 缺少 health:SystemCodeGen 权限，无法查看健康摘要
+  pluginHealthTotal: 总数
+  pluginHealthAvailable: 可用
+  pluginHealthEnabled: 已启用
+  pluginHealthErrors: 错误
+  pluginWatching: 文件轮询
+  pluginWatchingOn: 开启
+  pluginWatchingOff: 关闭
+  pluginColId: 插件
+  pluginColVersion: 版本
+  pluginColState: 状态
+  pluginColEnabled: 启用
+  pluginColPath: 路径
+  pluginColError: 错误
+  pluginColActions: 操作
+  pluginEnabledYes: 已启用
+  pluginEnabledNo: 未启用
+  pluginEnable: 启用
+  pluginDisable: 禁用
+  pluginReload: 重载
+  pluginStateDiscovered: 已发现
+  pluginStateEnabled: 已启用
+  pluginStateDisabled: 已禁用
+  pluginStateInvalid: 无效
+  pluginStateError: 异常
+  pluginEnabledOk: "已启用插件 {id}"
+  pluginDisabledOk: "已禁用插件 {id}"
+  pluginReloadedOk: "已重载插件 {id}"
+  pluginOperationFailed: 操作失败
+  pluginInstall: 安装
+  pluginUpgrade: 升级
+  pluginInstallEnable: 安装后启用
+  pluginInstallForce: 强制覆盖
+  pluginFileInvalid: 仅支持 .xadminpkg 插件包
+  pluginUploadFailed: 插件包处理失败
+  pluginInstalledOk: "已安装插件 {id} {version}"
+  pluginUpgradedOk: "已升级插件 {id} {version}"

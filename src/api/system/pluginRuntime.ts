@@ -1,0 +1,163 @@
+import { BaseRequest } from "@/api/base";
+import { http } from "@/utils/http";
+import type { DetailResult } from "@/api/types";
+
+/** 宿主问题条目（清单校验 / 依赖解析 / 同步失败等） */
+export type RuntimePluginProblem = {
+  code: string;
+  message: string;
+  package?: string;
+  module?: string;
+  path?: string;
+};
+
+/** 运行时插件列表项 */
+export type RuntimePluginItem = {
+  id: string;
+  version: string;
+  state: string;
+  enabled: boolean;
+  desired_enabled: boolean;
+  available: boolean;
+  path: string;
+  error: string;
+};
+
+/** 插件列表载荷 */
+export type RuntimePluginListData = {
+  ok: boolean;
+  dir: string;
+  order: string[];
+  plugins: RuntimePluginItem[];
+  problems: RuntimePluginProblem[];
+};
+
+/** 健康计数 */
+export type RuntimePluginHealthCounts = {
+  total: number;
+  available: number;
+  enabled: number;
+  errors: number;
+};
+
+/** 宿主健康快照 */
+export type RuntimePluginHealthData = {
+  ok: boolean;
+  root: string;
+  watching: boolean;
+  order: string[];
+  counts: RuntimePluginHealthCounts;
+  plugins: RuntimePluginItem[];
+  problems: RuntimePluginProblem[];
+  manager: Record<string, unknown>;
+};
+
+/** 生命周期 / 归档操作结果载荷（启停、重载、安装与升级共用） */
+export type RuntimePluginOperationData = {
+  ok: boolean;
+  action?: string;
+  id?: string;
+  package_id?: string;
+  version?: string;
+  path?: string;
+  enabled?: boolean;
+  plugin?: RuntimePluginItem | null;
+  error?: string;
+  problems?: RuntimePluginProblem[];
+  order?: string[];
+  plugins?: RuntimePluginItem[];
+};
+
+/** 安装选项（enable = 安装后启用；force = 覆盖已有插件） */
+export type RuntimePluginInstallOptions = {
+  enable?: boolean;
+  force?: boolean;
+};
+
+class PluginRuntimeApi extends BaseRequest {
+  /** 运行时插件列表（插件条目、依赖加载顺序与宿主问题） */
+  list = () => {
+    return this.request<DetailResult<RuntimePluginListData>>(
+      "get",
+      {},
+      {},
+      `${this.baseApi}`
+    );
+  };
+
+  /** 宿主健康摘要（计数 / 轮询状态 / 管理顺序 / 管理器健康） */
+  health = () => {
+    return this.request<DetailResult<RuntimePluginHealthData>>(
+      "get",
+      {},
+      {},
+      `${this.baseApi}/health`
+    );
+  };
+
+  /** 单插件详情与扩展贡献 */
+  retrieve = (id: string) => {
+    return this.request<DetailResult<RuntimePluginOperationData>>(
+      "get",
+      {},
+      {},
+      `${this.baseApi}/${encodeURIComponent(id)}`
+    );
+  };
+
+  /** 启用运行时插件 */
+  enable = (id: string) => {
+    return this.request<DetailResult<RuntimePluginOperationData>>(
+      "post",
+      {},
+      {},
+      `${this.baseApi}/${encodeURIComponent(id)}/enable`
+    );
+  };
+
+  /** 禁用运行时插件 */
+  disable = (id: string) => {
+    return this.request<DetailResult<RuntimePluginOperationData>>(
+      "post",
+      {},
+      {},
+      `${this.baseApi}/${encodeURIComponent(id)}/disable`
+    );
+  };
+
+  /** 热重载运行时插件 */
+  reload = (id: string) => {
+    return this.request<DetailResult<RuntimePluginOperationData>>(
+      "post",
+      {},
+      {},
+      `${this.baseApi}/${encodeURIComponent(id)}/reload`
+    );
+  };
+
+  /** 上传 .xadminpkg 安装（可选安装后启用 / 强制覆盖） */
+  install = (file: File, options: RuntimePluginInstallOptions = {}) => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("enable", options.enable ? "true" : "false");
+    form.append("force", options.force ? "true" : "false");
+    return http.upload<DetailResult<RuntimePluginOperationData>, FormData>(
+      `${this.baseApi}/install`,
+      {},
+      form
+    );
+  };
+
+  /** 上传 .xadminpkg 升级（保留原启用状态） */
+  upgrade = (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return http.upload<DetailResult<RuntimePluginOperationData>, FormData>(
+      `${this.baseApi}/upgrade`,
+      {},
+      form
+    );
+  };
+}
+
+export const pluginRuntimeApi = new PluginRuntimeApi("/api/xadmin/plugins");
