@@ -7,8 +7,13 @@ import { storageLocal } from "@pureadmin/utils";
 import { moduleLocaleLoaders } from "virtual:xadmin-module-locales";
 import {
   getObjectKeys,
+  loadEagerLocale,
+  loadExtensionEnSourcesFrom,
+  loadLazyLocaleFrom,
   mergeExtensionLocales,
   mergeModuleLocales,
+  moduleSourceLabel,
+  toExtensionSources,
   type ExtensionLocaleSource,
   type LocaleMessages,
   type LocaleModule
@@ -17,7 +22,12 @@ import {
   listRuntimeLocaleSources,
   normalizeRuntimeExtensionLang,
   prepareRuntimeLocaleRegistration,
-  runtimeLocaleOwnerLabel
+  replaceRuntimeLocaleSources,
+  runtimeExtensionLocaleDir,
+  runtimeLocaleOwnerLabel,
+  type RuntimeLocaleChange,
+  type RuntimeLocaleEntry,
+  type RuntimeLocaleLang
 } from "./runtimeLocaleRegistry";
 
 // element-plus 国际化（zh 随首屏；en 在 ensureLocale 内动态加载，避免进入首屏闭包）
@@ -50,38 +60,8 @@ const lazyExtensionEnFiles = import.meta.glob(
   "../extensions/*/locales/en.{yaml,yml}"
 );
 
-const siphonI18n = (function () {
-  // 仅初始化一次国际化配置
-  const cache: Record<string, LocaleMessages> = Object.fromEntries(
-    Object.entries(eagerLocaleFiles).map(([key, value]) => {
-      // 语料文件名格式固定（zh-CN.yaml 等），未匹配到前缀时退回空串
-      const matched = key.match(/([A-Za-z0-9-_]+)\./i)?.[1] ?? "";
-      return [matched, (value as LocaleModule).default ?? {}];
-    })
-  );
-  return (prefix = "zh-CN") => {
-    return cache[prefix];
-  };
-})();
-
-/** 从 glob 路径（如 ../extensions/demo-plugin/locales/zh-CN.yaml）提取扩展目录 */
-function extensionDirOf(path: string) {
-  const matched = path.match(/(?:^|\/)extensions\/([^/]+)\/locales\//);
-  return matched ? `src/extensions/${matched[1]}` : path;
-}
-
-function toExtensionSources(
-  modules: Record<string, LocaleModule>
-): ExtensionLocaleSource[] {
-  return Object.entries(modules)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([path, mod]) => ({
-      dir: extensionDirOf(path),
-      messages: mod.default ?? {}
-    }));
-}
-
-const hostZhMessages = siphonI18n("zh-CN");
+/** 宿主 zh 语料（eager，仅初始化一次）；其它语言与 en 一样按需懒加载 */
+const hostZhMessages = loadEagerLocale(eagerLocaleFiles, "zh-CN");
 const extensionZhSources = toExtensionSources(
   extensionZhFiles as Record<string, LocaleModule>
 );
@@ -116,29 +96,6 @@ export const localesConfigs: Record<string, LocaleMessages> = {
   zh: { ...mergedZhMessages, ...zhLocale }
 };
 
-/** 读取 lazy glob 中的语料（按文件名精确匹配，形如 `../../locales/en.yaml`） */
-async function loadLazyLocale(name: string): Promise<LocaleMessages> {
-  const entry = Object.entries(lazyLocaleFiles).find(([key]) =>
-    new RegExp(`/${name}\\.[a-z]+$`, "i").test(key)
-  );
-  if (!entry) return {};
-  const mod = (await entry[1]()) as LocaleModule;
-  return mod.default ?? {};
-}
-
-/** 懒加载全部扩展 en 词条来源（逐个加载全部匹配文件，而非只取首个） */
-async function loadExtensionEnSources(): Promise<ExtensionLocaleSource[]> {
-  const entries = Object.entries(lazyExtensionEnFiles).sort(([a], [b]) =>
-    a.localeCompare(b)
-  );
-  return Promise.all(
-    entries.map(async ([path, loader]) => ({
-      dir: extensionDirOf(path),
-      messages: ((await loader()) as LocaleModule).default ?? {}
-    }))
-  );
-}
-
 /**
  * 词条版本号：`transformI18n` 读取它建立响应式依赖，使动态注册的模块 /
  * runtime 扩展词条在已渲染组件中即时刷新（vue-i18n 的 setLocaleMessage
@@ -167,23 +124,41 @@ function syncEnMessage() {
   localeRevision.value += 1;
 }
 
-/** 写入 runtime 扩展 zh 词条：更新归属并立即刷新中文语料 */
-function applyRuntimeZhLocale(dir: string, messages: LocaleMessages) {
-  mergedZhMessages = { ...mergedZhMessages, ...messages };
-  for (const key of Object.keys(messages)) {
-    zhOwners.set(key, runtimeLocaleOwnerLabel(dir));
-  }
-  syncZhMessage();
+/** 某语言顶层键的非本扩展归属（宿主题名 / 外部归属返回其标签，本扩展返回 undefined） */
+function runtimeLocaleOwnerOf(
+  dir: string,
+  lang: RuntimeLocaleLang,
+  key: string
+): string | undefined {
+  const owner =
+    lang === "zh-CN"
+      ? zhOwners.get(key)
+      : hostEnLoaded
+        ? enOwners.get(key)
+        : undefined;
+  return owner === runtimeLocaleOwnerLabel(dir) ? undefined : owner;
 }
 
-/** 写入 runtime 扩展 en 词条：en 已加载时即时生效，未加载时待 loadHostEnBase 合并 */
-function applyRuntimeEnLocale(dir: string, messages: LocaleMessages) {
-  if (!hostEnLoaded) return;
-  mergedEnMessages = { ...mergedEnMessages, ...messages };
-  for (const key of Object.keys(messages)) {
-    enOwners.set(key, runtimeLocaleOwnerLabel(dir));
+/** 将单语言词条变更应用到 i18n 语料与归属表；en 未加载时仅更新登记表 */
+function applyRuntimeLocaleChange(
+  dir: string,
+  change: RuntimeLocaleChange
+): boolean {
+  const ownerLabel = runtimeLocaleOwnerLabel(dir);
+  const isZh = change.lang === "zh-CN";
+  if (!isZh && !hostEnLoaded) return false;
+  const merged = isZh ? mergedZhMessages : mergedEnMessages;
+  const owners = isZh ? zhOwners : enOwners;
+  for (const key of Object.keys(change.previous ?? {})) {
+    if (owners.get(key) !== ownerLabel) continue;
+    delete merged[key];
+    owners.delete(key);
   }
-  syncEnMessage();
+  if (change.next) {
+    Object.assign(merged, change.next);
+    for (const key of Object.keys(change.next)) owners.set(key, ownerLabel);
+  }
+  return true;
 }
 
 /**
@@ -209,19 +184,52 @@ export function registerRuntimeExtensionLocale(
     dir,
     normalized,
     messages,
-    key =>
-      normalized === "zh-CN"
-        ? zhOwners.get(key)
-        : hostEnLoaded
-          ? enOwners.get(key)
-          : undefined
+    key => runtimeLocaleOwnerOf(dir, normalized, key)
   );
   if (!prepared.fresh) return;
+  const ownerLabel = runtimeLocaleOwnerLabel(dir);
   if (prepared.lang === "zh-CN") {
-    applyRuntimeZhLocale(dir, prepared.messages);
-  } else {
-    applyRuntimeEnLocale(dir, prepared.messages);
+    Object.assign(mergedZhMessages, prepared.messages);
+    for (const key of Object.keys(prepared.messages)) {
+      zhOwners.set(key, ownerLabel);
+    }
+    syncZhMessage();
+  } else if (hostEnLoaded) {
+    Object.assign(mergedEnMessages, prepared.messages);
+    for (const key of Object.keys(prepared.messages)) {
+      enOwners.set(key, ownerLabel);
+    }
+    syncEnMessage();
   }
+}
+
+/**
+ * 替换（或清空）runtime 扩展词条：先完整校验再原子切换登记表，
+ * 按语言刷新语料与响应式版本；`extensionId` 可传扩展 id 或 `runtime:` 前缀。
+ * 仅移除该扩展注入且归属未变的键，宿主 / 其它扩展同名词条不受影响。
+ */
+export function replaceRuntimeExtensionLocales(
+  extensionId: string,
+  entries: readonly RuntimeLocaleEntry[]
+): void {
+  const dir = runtimeExtensionLocaleDir(extensionId);
+  const changes = replaceRuntimeLocaleSources(dir, entries, (lang, key) =>
+    runtimeLocaleOwnerOf(dir, lang, key)
+  );
+  let zhChanged = false;
+  let enChanged = false;
+  for (const change of changes) {
+    if (!applyRuntimeLocaleChange(dir, change)) continue;
+    if (change.lang === "zh-CN") zhChanged = true;
+    else enChanged = true;
+  }
+  if (zhChanged) syncZhMessage();
+  if (enChanged) syncEnMessage();
+}
+
+/** 注销 runtime 扩展词条（卸载 / 热更新清理）：清空该扩展注入的词条 */
+export function unregisterRuntimeExtensionLocales(extensionId: string): void {
+  replaceRuntimeExtensionLocales(extensionId, []);
 }
 
 /** 加载宿主 en 基线（宿主 en + 扩展 en + element-plus en），并发调用复用同一 Promise */
@@ -230,10 +238,11 @@ function loadHostEnBase(): Promise<void> {
   if (hostEnLoading) return hostEnLoading;
   hostEnLoading = (async () => {
     const [hostEn, ep] = await Promise.all([
-      loadLazyLocale("en"),
+      loadLazyLocaleFrom(lazyLocaleFiles, "en"),
       import("element-plus/es/locale/lang/en")
     ]);
-    const extensionSources = await loadExtensionEnSources();
+    const extensionSources =
+      await loadExtensionEnSourcesFrom(lazyExtensionEnFiles);
     const extensionEn = mergeExtensionLocales(hostEn, extensionSources);
     const nextOwners = new Map<string, string>();
     for (const key of Object.keys(hostEn)) {
@@ -278,10 +287,6 @@ const loadingZhModules = new Map<string, Promise<void>>();
 const loadedEnModules = new Set<string>();
 const loadingEnModules = new Map<string, Promise<void>>();
 let enRequested = false;
-
-function moduleSourceLabel(moduleId: string, lang: "zh-CN" | "en") {
-  return `模块 ${moduleId}（src/modules/${moduleId}/locales/${lang}.yaml）`;
-}
 
 function ensureModuleZh(moduleId: string, loader: ModuleLocaleLoader) {
   if (loadedZhModules.has(moduleId)) return Promise.resolve();

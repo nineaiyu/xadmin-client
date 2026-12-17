@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { registerRuntimeExtensionLocale, transformI18n } from "@/plugins/i18n";
 import { getExtension } from "../extension";
 import {
   listRuntimeExtensions,
@@ -173,6 +174,25 @@ describe("unloadRuntimeExtension / listRuntimeExtensions / reset", () => {
     expect(listRuntimeExtensions()).toEqual([]);
     expect(() => unloadRuntimeExtension("acme-crm")).not.toThrow();
     expect(() => unloadRuntimeExtension("missing")).not.toThrow();
+  });
+
+  it("unload 同步注销该扩展注入的 runtime 词条", async () => {
+    const { loadModule } = createLoadModule({
+      [ENTRY_URL]: { default: buildDefinition() }
+    });
+    expect(
+      (await loadRuntimeExtension(buildManifest(), { loadModule })).ok
+    ).toBe(true);
+    registerRuntimeExtensionLocale("runtime:acme-crm", "zh-CN", {
+      runtimeUnloadPack: { title: "扩展文案" }
+    });
+    expect(transformI18n("runtimeUnloadPack.title")).toBe("扩展文案");
+
+    unloadRuntimeExtension("acme-crm");
+
+    expect(transformI18n("runtimeUnloadPack.title")).toBe(
+      "runtimeUnloadPack.title"
+    );
   });
 
   it("listRuntimeExtensions 按 id 排序并返回浅拷贝", async () => {

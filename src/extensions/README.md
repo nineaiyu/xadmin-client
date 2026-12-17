@@ -73,8 +73,9 @@ registerExtension(ext);
 `@xadmin/sdk`（兼容别名 `@/sdk/plugin`）额外导出 runtime 扩展包加载 API：`parseRuntimeExtensionManifest` /
 `loadRuntimeExtension` / `reloadRuntimeExtension` / `unloadRuntimeExtension` /
 `listRuntimeExtensions` / `listLoadedRuntimeExtensions` / `getLoadedRuntimeExtension` /
-`isRuntimeExtensionLoaded` 与 `unregisterExtension`（从注册表移除指定扩展，不清渲染器表）。
-清单协议与错误码 `XADM-EXT-001~008` 见后端
+`isRuntimeExtensionLoaded` / `resetRuntimeExtensions`（管理 / 测试辅助：清空已加载扩展并取消在途操作）
+与 `unregisterExtension`（从注册表移除指定扩展，不清渲染器表）。
+清单协议与错误码 `XADM-EXT-001~009` 见后端
 `docs/plans/插件化Phase3-接口协议-2026.12.md` §4：
 清单校验（严格字段白名单 / 安全相对路径 / semver 版本）→ host/sdk 兼容范围 →
 同源资源 URL 校验 → 声明 `files` 的 SHA-256 校验和 → 动态加载默认导出
@@ -105,14 +106,21 @@ getLoadedRuntimeExtension("acme-demo"); // 已加载副本（未加载返回 und
 isRuntimeExtensionLoaded("acme-demo");
 listLoadedRuntimeExtensions(); // 完整快照数组（按 id 升序）
 
-unloadRuntimeExtension("acme-demo"); // 幂等：移除注册、样式与已加载表条目
+unloadRuntimeExtension("acme-demo"); // 幂等：取消在途操作并移除注册、词条、样式与已加载表条目
 ```
 
 - `reloadRuntimeExtension(id, options?)`：任一阶段失败返回 `{ ok: false, code, error }`
-  且旧版本保持已加载状态；错误码沿用 `XADM-EXT-001~008`。**同 id 的加载 / 重载调用
-  按到达顺序串行执行**，并发调用不会产生并发切换或脏状态；目标清单可在索引中按
-  semver 选取最高版本。`unloadRuntimeExtension` 同步清理注册、带标记样式与已加载表，
-  重复调用无副作用（已注册的扩展词条不随卸载撤销，保持既有语义）。
+  且旧版本保持已加载状态（注册 / 样式 / 已加载表 / runtime 词条均保留）；错误码沿用
+  `XADM-EXT-001~009`。**同 id 的加载 / 重载调用按到达顺序串行执行**，并发调用不会产生
+  并发切换或脏状态；目标清单可在索引中按 semver 选取最高版本。成功重载会按新清单的
+  `locales` 拉取并原子替换该扩展的 runtime 词条（清单不再声明 `locales` 时清空旧词条），
+  词条拉取失败 / 冲突只告警并保留旧词条。
+- `unloadRuntimeExtension(id)`：同步清理注册、带标记样式、已加载表与 runtime 词条，
+  重复调用无副作用；同时递增该 id 的操作代次，使此前**在途 / 排队的加载与重载全部失效**
+  （返回 `{ ok: false, code: "XADM-EXT-009", cancelled: true }` 且不注册、不写样式、
+  不写表、不写词条，不向顶层抛错）；卸载之后入队的新操作按新代次正常执行。
+- `resetRuntimeExtensions()`（管理 / 测试辅助）：清空全部已加载扩展并递增全局代次，
+  使所有 id 的在途 / 排队操作失效；不改变宿主其它注册表。
 
 宿主接入在 `src/plugins/runtimeExtensions.ts`：仅当 `VITE_RUNTIME_EXTENSIONS=1`
 时拉取 `${baseUrl}/index.json`（`{"extensions":[manifest...]}`，默认
@@ -123,9 +131,12 @@ unloadRuntimeExtension("acme-demo"); // 幂等：移除注册、样式与已加�
 （示例扩展包见 `xadmin-server/extensions/acme-demo/1.0.0/`，目录布局与清单
 `files` 校验和协议见后端 `docs/plans/插件化Phase3-第二批-数据结构-2026.12.md`）。
 清单声明 `locales` 时，扩展加载成功后宿主逐个拉取对应 JSON 并调用
-`src/plugins/i18n.ts` 的 `registerRuntimeExtensionLocale`，把顶层命名空间注册进
-`zh-CN` / `en`（`zh` 归一为 `zh-CN`）；顶层键与宿主 / 静态扩展 / 模块 / 其它
-runtime 扩展冲突时 fail-fast，词条拉取或注册失败仅告警，不撤销已加载扩展。
+`src/plugins/i18n.ts` 的 `registerRuntimeExtensionLocale` / `replaceRuntimeExtensionLocales`，
+把顶层命名空间注册进 `zh-CN` / `en`（`zh` 归一为 `zh-CN`）；顶层键与宿主 / 静态扩展 /
+模块 / 其它 runtime 扩展冲突时 fail-fast，词条拉取或注册失败仅告警，不撤销已加载扩展。
+`unregisterRuntimeExtensionLocales(extensionId)` 按扩展注销其注入的词条（`extensionId`
+可传扩展 id 或 `runtime:<id>`），只移除该扩展且归属未变的顶层键并恢复响应式刷新；
+宿主既有同名 key 与其它扩展词条不受影响。
 
 ## Shell 槽位
 

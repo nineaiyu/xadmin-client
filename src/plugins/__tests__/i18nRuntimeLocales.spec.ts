@@ -6,7 +6,9 @@ import {
   ensureLocale,
   i18n,
   registerRuntimeExtensionLocale,
-  transformI18n
+  replaceRuntimeExtensionLocales,
+  transformI18n,
+  unregisterRuntimeExtensionLocales
 } from "@/plugins/i18n";
 
 /** legacy:false 下 global.locale 为 WritableComputedRef，需写 .value 才能真实切换语言 */
@@ -184,6 +186,105 @@ describe("registerRuntimeExtensionLocale 冲突 fail-fast", () => {
       })
     ).not.toThrow();
     expect(transformI18n("runtimeAtomicPack.title")).toBe("可注册");
+  });
+});
+
+describe("runtime 扩展词条注销与替换", () => {
+  it("注销后扩展词条恢复为 key 并响应式更新，zh / en 同步清理", async () => {
+    await ensureLocale("en");
+    setLocale("zh");
+    registerRuntimeExtensionLocale("runtime:rt-unreg", "zh-CN", {
+      runtimeUnregPack: { title: "中文文案" }
+    });
+    registerRuntimeExtensionLocale("runtime:rt-unreg", "en", {
+      runtimeUnregPack: { title: "English copy" }
+    });
+    const label = computed(() => transformI18n("runtimeUnregPack.title"));
+    expect(label.value).toBe("中文文案");
+    setLocale("en");
+    expect(transformI18n("runtimeUnregPack.title")).toBe("English copy");
+
+    unregisterRuntimeExtensionLocales("rt-unreg");
+    expect(transformI18n("runtimeUnregPack.title")).toBe(
+      "runtimeUnregPack.title"
+    );
+    setLocale("zh");
+    expect(label.value).toBe("runtimeUnregPack.title");
+  });
+
+  it("注销不删除宿主既有同名 key，冲突替换被拒绝且不留下变更", () => {
+    setLocale("zh");
+    const hostValue = transformI18n("commonLabels.description");
+    expect(hostValue).toBe("备注");
+    expect(() =>
+      replaceRuntimeExtensionLocales("rt-host", [
+        {
+          lang: "zh-CN",
+          messages: { commonLabels: { description: "覆盖宿主" } }
+        }
+      ])
+    ).toThrow(/commonLabels/);
+    unregisterRuntimeExtensionLocales("rt-host");
+    expect(transformI18n("commonLabels.description")).toBe(hostValue);
+  });
+
+  it("两个扩展不同 namespace 互不影响", () => {
+    setLocale("zh");
+    registerRuntimeExtensionLocale("runtime:rt-keep-a", "zh-CN", {
+      runtimeKeepA: { title: "A 文案" }
+    });
+    registerRuntimeExtensionLocale("runtime:rt-keep-b", "zh-CN", {
+      runtimeKeepB: { title: "B 文案" }
+    });
+    unregisterRuntimeExtensionLocales("rt-keep-a");
+    expect(transformI18n("runtimeKeepA.title")).toBe("runtimeKeepA.title");
+    expect(transformI18n("runtimeKeepB.title")).toBe("B 文案");
+    unregisterRuntimeExtensionLocales("rt-keep-b");
+    expect(transformI18n("runtimeKeepB.title")).toBe("runtimeKeepB.title");
+  });
+
+  it("替换词条时移除旧键并刷新响应式结果", () => {
+    setLocale("zh");
+    const label = computed(() => transformI18n("runtimeHotPack.title"));
+    registerRuntimeExtensionLocale("runtime:rt-hot", "zh-CN", {
+      runtimeHotPack: { title: "旧标题", oldOnly: "旧键" }
+    });
+    expect(label.value).toBe("旧标题");
+
+    replaceRuntimeExtensionLocales("rt-hot", [
+      {
+        lang: "zh",
+        messages: { runtimeHotPack: { title: "新标题", newOnly: "新键" } }
+      }
+    ]);
+    expect(label.value).toBe("新标题");
+    expect(transformI18n("runtimeHotPack.newOnly")).toBe("新键");
+    expect(transformI18n("runtimeHotPack.oldOnly")).toBe(
+      "runtimeHotPack.oldOnly"
+    );
+
+    unregisterRuntimeExtensionLocales("rt-hot");
+    expect(label.value).toBe("runtimeHotPack.title");
+  });
+
+  it("替换校验失败时保留旧词条", () => {
+    setLocale("zh");
+    registerRuntimeExtensionLocale("runtime:rt-hot-fail", "zh-CN", {
+      runtimeHotFailPack: { title: "保留旧值" }
+    });
+    expect(() =>
+      replaceRuntimeExtensionLocales("rt-hot-fail", [
+        {
+          lang: "zh-CN",
+          messages: {
+            runtimeHotFailPack: { title: "新值" },
+            commonLabels: { description: "冲突" }
+          }
+        }
+      ])
+    ).toThrow(/commonLabels/);
+    expect(transformI18n("runtimeHotFailPack.title")).toBe("保留旧值");
+    unregisterRuntimeExtensionLocales("rt-hot-fail");
   });
 });
 

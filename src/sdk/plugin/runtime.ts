@@ -1,5 +1,9 @@
 import { unregisterExtension } from "./extension";
+import { unregisterRuntimeExtensionLocales } from "@/plugins/i18n";
 import {
+  cancelAllRuntimeExtensionOperations,
+  cancelRuntimeExtensionOperations,
+  cancelledResult,
   enqueueRuntimeExtensionTask,
   failureResult,
   peekManifestString,
@@ -69,10 +73,23 @@ export async function loadRuntimeExtension(
       toRuntimeError(error, RUNTIME_EXTENSION_ERROR_CODES.invalidManifest)
     );
   }
-  return enqueueRuntimeExtensionTask(parsed.id, async () => {
+  return enqueueRuntimeExtensionTask(parsed.id, async context => {
+    if (context.isCancelled()) {
+      return cancelledResult(parsed.id, parsed.version);
+    }
     try {
-      return await performRuntimeExtensionLoad(parsed, options);
+      const result = await performRuntimeExtensionLoad(
+        parsed,
+        options,
+        context.isCancelled
+      );
+      return context.isCancelled()
+        ? cancelledResult(parsed.id, parsed.version)
+        : result;
     } catch (error) {
+      if (context.isCancelled()) {
+        return cancelledResult(parsed.id, parsed.version);
+      }
       return failureResult(
         parsed.id,
         parsed.version,
@@ -82,8 +99,13 @@ export async function loadRuntimeExtension(
   });
 }
 
-/** 卸载 runtime 扩展：移除注册、样式与已加载表条目（幂等） */
+/**
+ * 卸载 runtime 扩展：使该 id 此前入队 / 在途的加载与重载失效（代次递增），
+ * 并移除注册、runtime 词条、样式与已加载表条目（幂等）。
+ */
 export function unloadRuntimeExtension(id: string): void {
+  cancelRuntimeExtensionOperations(id);
+  unregisterRuntimeExtensionLocales(id);
   const entry = getLoadedRuntimeExtensionEntry(id);
   unregisterExtension(id);
   if (!entry) return;
@@ -132,8 +154,9 @@ export function listRuntimeExtensions(): Array<{
     .sort((a, b) => a.id.localeCompare(b.id));
 }
 
-/** 清空全部已加载 runtime 扩展（测试辅助） */
+/** 清空全部已加载 runtime 扩展并使其在途 / 排队操作失效（管理 / 测试辅助） */
 export function resetRuntimeExtensions(): void {
+  cancelAllRuntimeExtensionOperations();
   for (const entry of listLoadedRuntimeExtensionEntries()) {
     unloadRuntimeExtension(entry.id);
   }

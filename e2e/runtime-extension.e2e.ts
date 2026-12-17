@@ -105,6 +105,61 @@ test.describe("runtime 扩展加载", () => {
     await panel.locator(".acme-demo-close").click();
     await expect(panel).toHaveCount(0);
 
+    // 热重载 / 热卸载：Vite dev 下动态导入宿主 SDK 门面（与宿主共享同一模块实例）
+    const reloadState = await page.evaluate(async () => {
+      const sdkPath = "/src/sdk/plugin/index.ts";
+      const sdk = (await import(
+        /* @vite-ignore */ sdkPath
+      )) as typeof import("@xadmin/sdk");
+      const result = await sdk.reloadRuntimeExtension("acme-demo");
+      return {
+        ok: result.ok,
+        code: result.code,
+        version: result.version,
+        loaded: sdk.isRuntimeExtensionLoaded("acme-demo")
+      };
+    });
+    expect(reloadState.ok).toBe(true);
+    expect(reloadState.version).toBe("1.0.0");
+    expect(reloadState.loaded).toBe(true);
+    await expect(styleLink).toHaveCount(1);
+    await expect(trigger).toBeVisible();
+
+    const unloadState = await page.evaluate(async () => {
+      const sdkPath = "/src/sdk/plugin/index.ts";
+      const sdk = (await import(
+        /* @vite-ignore */ sdkPath
+      )) as typeof import("@xadmin/sdk");
+      sdk.unloadRuntimeExtension("acme-demo");
+      return {
+        loaded: sdk.isRuntimeExtensionLoaded("acme-demo"),
+        locale: sdk.transformI18n("acmeDemo.title")
+      };
+    });
+    expect(unloadState.loaded).toBe(false);
+    expect(unloadState.locale).toBe("acmeDemo.title");
+    await expect(styleLink).toHaveCount(0);
+    await expect(trigger).toHaveCount(0);
+
+    const restoreState = await page.evaluate(async () => {
+      const sdkPath = "/src/sdk/plugin/index.ts";
+      const sdk = (await import(
+        /* @vite-ignore */ sdkPath
+      )) as typeof import("@xadmin/sdk");
+      const result = await sdk.reloadRuntimeExtension("acme-demo");
+      return {
+        ok: result.ok,
+        code: result.code,
+        loaded: sdk.isRuntimeExtensionLoaded("acme-demo"),
+        locale: sdk.transformI18n("acmeDemo.title")
+      };
+    });
+    expect(restoreState.ok).toBe(true);
+    expect(restoreState.loaded).toBe(true);
+    expect(restoreState.locale).not.toBe("acmeDemo.title");
+    await expect(styleLink).toHaveCount(1);
+    await expect(trigger).toBeVisible();
+
     expect(pageErrors).toEqual([]);
     expect(runtimeErrors).toEqual([]);
   });

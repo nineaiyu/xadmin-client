@@ -1,6 +1,6 @@
 import type { ExtensionDefinition } from "./extension";
 
-/** runtime 扩展加载错误码（协议错误码 001~008） */
+/** runtime 扩展加载错误码（协议错误码 001~009） */
 export const RUNTIME_EXTENSION_ERROR_CODES = {
   invalidManifest: "XADM-EXT-001",
   invalidPath: "XADM-EXT-002",
@@ -9,7 +9,9 @@ export const RUNTIME_EXTENSION_ERROR_CODES = {
   moduleLoadFailed: "XADM-EXT-005",
   invalidDefinition: "XADM-EXT-006",
   registrationConflict: "XADM-EXT-007",
-  timeout: "XADM-EXT-008"
+  timeout: "XADM-EXT-008",
+  /** 操作因扩展卸载 / 重置而失效（代次过期），结果已丢弃且未写入任何状态 */
+  cancelled: "XADM-EXT-009"
 } as const;
 
 export type RuntimeExtensionErrorCode =
@@ -77,6 +79,8 @@ export interface RuntimeExtensionLoadResult {
   definition?: ExtensionDefinition;
   code?: string;
   error?: string;
+  /** 操作因扩展在途卸载 / 重置而取消（此时 code 为 XADM-EXT-009，未产生任何副作用） */
+  cancelled?: boolean;
 }
 
 /** 已加载 runtime 扩展条目（按 id 索引，仅保留当前生效版本） */

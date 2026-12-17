@@ -114,7 +114,8 @@ export type {
   ResolvedExtensionPointContribution
 } from "./extension";
 
-// runtime 扩展包加载器：清单校验、加载 / 热重载 / 卸载 / 查询与宿主版本兼容
+// runtime 扩展包加载器：清单校验、加载 / 热重载 / 卸载 / 查询、操作代次取消与宿主版本兼容
+// resetRuntimeExtensions 为管理 / 测试辅助导出（清空已加载扩展并取消全部在途 / 排队操作）
 export {
   getLoadedRuntimeExtension,
   isRuntimeExtensionLoaded,
@@ -123,6 +124,7 @@ export {
   loadRuntimeExtension,
   parseRuntimeExtensionManifest,
   reloadRuntimeExtension,
+  resetRuntimeExtensions,
   unloadRuntimeExtension
 } from "./runtime";
 export type {

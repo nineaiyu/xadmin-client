@@ -2,15 +2,13 @@ import { loadRuntimeExtension } from "@/sdk/plugin/runtime";
 import {
   DEFAULT_RUNTIME_EXTENSION_BASE_URL,
   normalizeRuntimeExtensionBaseUrl,
-  parseRuntimeExtensionManifest,
-  resolveRuntimeExtensionAssetUrl
+  parseRuntimeExtensionManifest
 } from "@/sdk/plugin/runtimeManifest";
 import type {
   RuntimeExtensionLoadOptions,
   RuntimeExtensionManifest
 } from "@/sdk/plugin/runtimeManifest";
-import { registerRuntimeExtensionLocale } from "./i18n";
-import { normalizeRuntimeExtensionLang } from "./runtimeLocaleRegistry";
+import { syncRuntimeExtensionLocales } from "./runtimeExtensionLocales";
 
 /**
  * runtime 扩展宿主接入。
@@ -34,65 +32,6 @@ function readExtensionList(payload: unknown): unknown[] | null {
   return Array.isArray(extensions) ? extensions : null;
 }
 
-/** 读取词条 JSON 响应并校验为普通对象 */
-async function fetchLocaleMessages(
-  url: string,
-  fetchImpl: typeof fetch
-): Promise<Record<string, unknown>> {
-  const response = await fetchImpl(url);
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const payload: unknown = await response.json();
-  if (
-    typeof payload !== "object" ||
-    payload === null ||
-    Array.isArray(payload)
-  ) {
-    throw new Error("词条响应必须是 JSON 对象");
-  }
-  return Object.fromEntries(Object.entries(payload));
-}
-
-/** 逐个拉取并注册清单声明的扩展词条（任一项失败仅告警） */
-async function registerManifestLocales(
-  manifest: RuntimeExtensionManifest,
-  baseUrl: string,
-  options: RuntimeExtensionLoadOptions
-): Promise<void> {
-  const locales = manifest.locales;
-  if (!locales || Object.keys(locales).length === 0) return;
-  const fetchImpl = options.fetchImpl ?? globalThis.fetch;
-  if (typeof fetchImpl !== "function") {
-    console.warn(
-      `[runtime-extensions] 当前环境缺少 fetch，跳过扩展词条加载：${manifest.id}`
-    );
-    return;
-  }
-  for (const [localeKey, relPath] of Object.entries(locales)) {
-    try {
-      const lang = normalizeRuntimeExtensionLang(localeKey);
-      if (!lang) {
-        console.warn(
-          `[runtime-extensions] 扩展 ${manifest.id} 的词条语言不受支持：${localeKey}`
-        );
-        continue;
-      }
-      const url = resolveRuntimeExtensionAssetUrl(
-        baseUrl,
-        manifest.id,
-        manifest.version,
-        relPath
-      );
-      const messages = await fetchLocaleMessages(url, fetchImpl);
-      registerRuntimeExtensionLocale(`runtime:${manifest.id}`, lang, messages);
-    } catch (error) {
-      console.warn(
-        `[runtime-extensions] 扩展 ${manifest.id} 的词条加载失败：${localeKey}`,
-        error
-      );
-    }
-  }
-}
-
 async function loadIndexedExtension(
   raw: unknown,
   options: RuntimeExtensionLoadOptions,
@@ -114,7 +53,7 @@ async function loadIndexedExtension(
       );
       return;
     }
-    await registerManifestLocales(manifest, baseUrl, options);
+    await syncRuntimeExtensionLocales(manifest, { ...options, baseUrl });
   } catch (error) {
     console.warn("[runtime-extensions] 扩展加载异常，已跳过：", error);
   }

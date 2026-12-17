@@ -12,6 +12,7 @@ import type {
   RuntimeExtensionManifest
 } from "./runtimeManifest";
 import {
+  cancelledResult,
   enqueueRuntimeExtensionTask,
   failureResult,
   messageOf,
@@ -21,6 +22,7 @@ import {
   toRuntimeError,
   withTimeout
 } from "./runtimeLoader";
+import { syncRuntimeExtensionLocales } from "@/plugins/runtimeExtensionLocales";
 
 /** 热重载选项：缺省从 `${baseUrl}/index.json` 重新拉取目标扩展最新清单 */
 export interface RuntimeExtensionReloadOptions extends RuntimeExtensionLoadOptions {
@@ -180,11 +182,13 @@ export async function reloadRuntimeExtension(
       )
     );
   }
-  return enqueueRuntimeExtensionTask(rawId, async () => {
+  return enqueueRuntimeExtensionTask(rawId, async context => {
     let version = "";
     try {
+      if (context.isCancelled()) return cancelledResult(rawId, version);
       const rawManifest = await resolveReloadManifest(rawId, options);
       version = peekManifestString(rawManifest, "version");
+      if (context.isCancelled()) return cancelledResult(rawId, version);
       const parsed = parseRuntimeExtensionManifest(rawManifest);
       if (parsed.id !== rawId) {
         throw new RuntimeExtensionError(
@@ -193,8 +197,21 @@ export async function reloadRuntimeExtension(
         );
       }
       version = parsed.version;
-      return await performRuntimeExtensionLoad(parsed, options);
+      const result = await performRuntimeExtensionLoad(
+        parsed,
+        options,
+        context.isCancelled
+      );
+      if (!result.ok || context.isCancelled()) {
+        return context.isCancelled() ? cancelledResult(rawId, version) : result;
+      }
+      await syncRuntimeExtensionLocales(parsed, {
+        ...options,
+        isCancelled: context.isCancelled
+      });
+      return context.isCancelled() ? cancelledResult(rawId, version) : result;
     } catch (error) {
+      if (context.isCancelled()) return cancelledResult(rawId, version);
       return failureResult(
         rawId,
         version,

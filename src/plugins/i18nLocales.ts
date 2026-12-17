@@ -14,6 +14,72 @@ export type ExtensionLocaleSource = {
   messages: LocaleMessages;
 };
 
+/** 从 eager glob 文件表提取指定语言前缀语料（语料文件名形如 zh-CN.yaml） */
+export function loadEagerLocale(
+  files: Record<string, unknown>,
+  prefix = "zh-CN"
+): LocaleMessages {
+  for (const [key, value] of Object.entries(files)) {
+    const matched = key.match(/([A-Za-z0-9-_]+)\./i)?.[1] ?? "";
+    if (matched === prefix) {
+      return (value as LocaleModule).default ?? {};
+    }
+  }
+  return {};
+}
+
+/** 从 glob 路径（如 ../extensions/demo-plugin/locales/zh-CN.yaml）提取扩展目录 */
+export function extensionDirOf(path: string) {
+  const matched = path.match(/(?:^|\/)extensions\/([^/]+)\/locales\//);
+  return matched ? `src/extensions/${matched[1]}` : path;
+}
+
+/** 把扩展词条模块表（glob 结果）转换为按目录排序的词条来源 */
+export function toExtensionSources(
+  modules: Record<string, LocaleModule>
+): ExtensionLocaleSource[] {
+  return Object.entries(modules)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([path, mod]) => ({
+      dir: extensionDirOf(path),
+      messages: mod.default ?? {}
+    }));
+}
+
+/** 按文件名精确匹配读取 lazy glob 中的语料（形如 `../../locales/en.yaml`） */
+export async function loadLazyLocaleFrom(
+  entries: Record<string, () => Promise<unknown>>,
+  name: string
+): Promise<LocaleMessages> {
+  const matched = Object.entries(entries).find(([key]) =>
+    new RegExp(`/${name}\\.[a-z]+$`, "i").test(key)
+  );
+  if (!matched) return {};
+  const mod = (await matched[1]()) as LocaleModule;
+  return mod.default ?? {};
+}
+
+/** 逐个加载全部匹配的扩展 en 词条来源 */
+export async function loadExtensionEnSourcesFrom(
+  entries: Record<string, () => Promise<unknown>>
+): Promise<ExtensionLocaleSource[]> {
+  const sorted = Object.entries(entries).sort(([a], [b]) => a.localeCompare(b));
+  return Promise.all(
+    sorted.map(async ([path, loader]) => ({
+      dir: extensionDirOf(path),
+      messages: ((await loader()) as LocaleModule).default ?? {}
+    }))
+  );
+}
+
+/** 模块独占词条的冲突定位标签 */
+export function moduleSourceLabel(
+  moduleId: string,
+  lang: "zh-CN" | "en"
+): string {
+  return `模块 ${moduleId}（src/modules/${moduleId}/locales/${lang}.yaml）`;
+}
+
 /**
  * 合并扩展词条：顶层键即扩展命名空间，与宿主或其它扩展同名时抛错（fail-fast）。
  * 无扩展词条时返回空对象，宿主行为不变。

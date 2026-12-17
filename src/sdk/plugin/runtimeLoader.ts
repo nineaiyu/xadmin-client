@@ -60,7 +60,32 @@ export function failureResult(
   version: string,
   error: RuntimeExtensionError
 ): RuntimeExtensionLoadResult {
-  return { ok: false, id, version, code: error.code, error: error.message };
+  const result: RuntimeExtensionLoadResult = {
+    ok: false,
+    id,
+    version,
+    code: error.code,
+    error: error.message
+  };
+  if (error.code === RUNTIME_EXTENSION_ERROR_CODES.cancelled) {
+    result.cancelled = true;
+  }
+  return result;
+}
+
+/** 构造取消结果（卸载 / 重置使其在途或排队操作失效） */
+export function cancelledResult(
+  id: string,
+  version: string
+): RuntimeExtensionLoadResult {
+  return failureResult(
+    id,
+    version,
+    new RuntimeExtensionError(
+      RUNTIME_EXTENSION_ERROR_CODES.cancelled,
+      `扩展操作已取消：${id}（卸载或重置使其失效）`
+    )
+  );
 }
 
 export function peekManifestString(
@@ -101,15 +126,51 @@ export function withTimeout<T>(
   });
 }
 
+/**
+ * 扩展操作代次：每个 id 的代次在卸载时递增，全局代次在重置时递增。
+ * 任务在入队时捕获代次，执行前 / 提交前 / 返回前校验；代次过期即视为已取消，
+ * 丢弃结果且不注册、不写样式、不写已加载表。
+ */
+let globalEpoch = 0;
+const epochById = new Map<string, number>();
+
+export interface RuntimeExtensionTaskContext {
+  id: string;
+  /** 代次是否已过期（卸载 / 重置发生在入队之后） */
+  isCancelled: () => boolean;
+}
+
+function createTaskContext(id: string): RuntimeExtensionTaskContext {
+  const idEpoch = epochById.get(id) ?? 0;
+  const capturedGlobal = globalEpoch;
+  return {
+    id,
+    isCancelled: () =>
+      capturedGlobal !== globalEpoch || (epochById.get(id) ?? 0) !== idEpoch
+  };
+}
+
+/** 使指定 id 此前入队 / 在途的加载与重载失效（卸载时调用） */
+export function cancelRuntimeExtensionOperations(id: string): void {
+  epochById.set(id, (epochById.get(id) ?? 0) + 1);
+}
+
+/** 使全部 id 此前入队 / 在途的加载与重载失效（重置时调用） */
+export function cancelAllRuntimeExtensionOperations(): void {
+  globalEpoch += 1;
+}
+
 /** 同 id 的加载 / 重载任务串行队列：避免并发切换互相覆盖产生脏状态 */
 const pendingTasks = new Map<string, Promise<void>>();
 
 export function enqueueRuntimeExtensionTask<T>(
   id: string,
-  task: () => Promise<T>
+  task: (context: RuntimeExtensionTaskContext) => Promise<T>
 ): Promise<T> {
+  const context = createTaskContext(id);
+  const execute = () => task(context);
   const previous = pendingTasks.get(id) ?? Promise.resolve();
-  const run = previous.then(task, task);
+  const run = previous.then(execute, execute);
   const tail = run.then(
     () => undefined,
     () => undefined
@@ -356,8 +417,11 @@ function commitLoadedRuntimeExtension(
 
 async function performLoad(
   manifest: RuntimeExtensionManifest,
-  options: RuntimeExtensionLoadOptions
+  options: RuntimeExtensionLoadOptions,
+  isCancelled?: () => boolean
 ): Promise<RuntimeExtensionLoadResult> {
+  const cancelled = () => cancelledResult(manifest.id, manifest.version);
+  if (isCancelled?.()) return cancelled();
   const hostVersion =
     options.hostVersion ?? DEFAULT_RUNTIME_EXTENSION_HOST_VERSION;
   const sdkVersion = options.sdkVersion ?? PLUGIN_SDK_VERSION;
@@ -395,6 +459,7 @@ async function performLoad(
       fetchImpl,
       timeoutMs
     );
+    if (isCancelled?.()) return cancelled();
   }
   const loadModule = options.loadModule ?? defaultLoadModule;
   const loadedModule = await loadExtensionModule(
@@ -402,7 +467,9 @@ async function performLoad(
     loadModule,
     timeoutMs
   );
+  if (isCancelled?.()) return cancelled();
   const definition = validateLoadedDefinition(manifest, loadedModule?.default);
+  if (isCancelled?.()) return cancelled();
   return commitLoadedRuntimeExtension(
     manifest,
     definition,
@@ -413,7 +480,8 @@ async function performLoad(
 
 export async function performRuntimeExtensionLoad(
   manifest: RuntimeExtensionManifest,
-  options: RuntimeExtensionLoadOptions
+  options: RuntimeExtensionLoadOptions,
+  isCancelled?: () => boolean
 ): Promise<RuntimeExtensionLoadResult> {
-  return performLoad(manifest, options);
+  return performLoad(manifest, options, isCancelled);
 }

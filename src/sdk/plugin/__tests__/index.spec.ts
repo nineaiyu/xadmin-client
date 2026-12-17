@@ -54,6 +54,7 @@ const RUNTIME_EXPORTS = [
   "registerExtensionPoint",
   "reloadRuntimeExtension",
   "resetExtensions",
+  "resetRuntimeExtensions",
   "transformI18n",
   "unloadRuntimeExtension",
   "unregisterExtension",
@@ -136,6 +137,7 @@ describe("src/sdk/plugin 稳定面", () => {
     expect(sdk.unloadRuntimeExtension).toBe(runtime.unloadRuntimeExtension);
     expect(sdk.listRuntimeExtensions).toBe(runtime.listRuntimeExtensions);
     expect(sdk.reloadRuntimeExtension).toBe(runtime.reloadRuntimeExtension);
+    expect(sdk.resetRuntimeExtensions).toBe(runtime.resetRuntimeExtensions);
     expect(sdk.getLoadedRuntimeExtension).toBe(
       runtime.getLoadedRuntimeExtension
     );
