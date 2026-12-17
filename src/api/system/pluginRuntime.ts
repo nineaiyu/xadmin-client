@@ -74,6 +74,12 @@ export type RuntimePluginInstallOptions = {
   force?: boolean;
 };
 
+/**
+ * 插件管理面板自行展示错误（toast 一次 + 内联 detail/problems），
+ * 请求跳过全局错误提示避免重复弹窗。
+ */
+const QUIET_REQUEST_CONFIG = { skipErrorMessage: true };
+
 class PluginRuntimeApi extends BaseRequest {
   /** 运行时插件列表（插件条目、依赖加载顺序与宿主问题） */
   list = () => {
@@ -81,7 +87,8 @@ class PluginRuntimeApi extends BaseRequest {
       "get",
       {},
       {},
-      `${this.baseApi}`
+      `${this.baseApi}`,
+      QUIET_REQUEST_CONFIG
     );
   };
 
@@ -91,7 +98,8 @@ class PluginRuntimeApi extends BaseRequest {
       "get",
       {},
       {},
-      `${this.baseApi}/health`
+      `${this.baseApi}/health`,
+      QUIET_REQUEST_CONFIG
     );
   };
 
@@ -101,7 +109,8 @@ class PluginRuntimeApi extends BaseRequest {
       "get",
       {},
       {},
-      `${this.baseApi}/${encodeURIComponent(id)}`
+      `${this.baseApi}/${encodeURIComponent(id)}`,
+      QUIET_REQUEST_CONFIG
     );
   };
 
@@ -111,7 +120,8 @@ class PluginRuntimeApi extends BaseRequest {
       "post",
       {},
       {},
-      `${this.baseApi}/${encodeURIComponent(id)}/enable`
+      `${this.baseApi}/${encodeURIComponent(id)}/enable`,
+      QUIET_REQUEST_CONFIG
     );
   };
 
@@ -121,7 +131,8 @@ class PluginRuntimeApi extends BaseRequest {
       "post",
       {},
       {},
-      `${this.baseApi}/${encodeURIComponent(id)}/disable`
+      `${this.baseApi}/${encodeURIComponent(id)}/disable`,
+      QUIET_REQUEST_CONFIG
     );
   };
 
@@ -131,7 +142,8 @@ class PluginRuntimeApi extends BaseRequest {
       "post",
       {},
       {},
-      `${this.baseApi}/${encodeURIComponent(id)}/reload`
+      `${this.baseApi}/${encodeURIComponent(id)}/reload`,
+      QUIET_REQUEST_CONFIG
     );
   };
 
@@ -144,7 +156,8 @@ class PluginRuntimeApi extends BaseRequest {
     return http.upload<DetailResult<RuntimePluginOperationData>, FormData>(
       `${this.baseApi}/install`,
       {},
-      form
+      form,
+      QUIET_REQUEST_CONFIG
     );
   };
 
@@ -155,7 +168,8 @@ class PluginRuntimeApi extends BaseRequest {
     return http.upload<DetailResult<RuntimePluginOperationData>, FormData>(
       `${this.baseApi}/upgrade`,
       {},
-      form
+      form,
+      QUIET_REQUEST_CONFIG
     );
   };
 }

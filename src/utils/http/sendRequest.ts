@@ -62,21 +62,25 @@ export function sendRequest<T>(
           for (const strategy of SEND_ERROR_STRATEGIES) {
             if (strategy.match(ctx) && strategy.handle(ctx)) return;
           }
-          // detail 展示前过统一防线（脱敏 + 截断，原文留在控制台），
-          // 缺失时按词条兜底，不透出 axios 的英文 statusText（Bad Request 等）
-          const detail = transportError.resolveDetailOrFallback(
-            sanitizeDetail(String(data?.detail ?? "")),
-            "http.requestFailed"
-          );
-          message(detail, { type: "error" });
-          // 读屏播报：全局兜底错误提示同步播报到 aria-live 区域
-          announce(detail);
+          if (!config.skipErrorMessage) {
+            // detail 展示前过统一防线（脱敏 + 截断，原文留在控制台），
+            // 缺失时按词条兜底，不透出 axios 的英文 statusText（Bad Request 等）
+            const detail = transportError.resolveDetailOrFallback(
+              sanitizeDetail(String(data?.detail ?? "")),
+              "http.requestFailed"
+            );
+            message(detail, { type: "error" });
+            // 读屏播报：全局兜底错误提示同步播报到 aria-live 区域
+            announce(detail);
+          }
           // 拒绝原因用归一后的响应体：Blob 响应（下载链路）在此已解析成
           // {code, detail}，否则调用方拿到的是 Blob，破坏错误体契约
           reject(data);
         } else {
           // 无 HTTP 响应（网络中断 / 超时）：axios 的英文原文不直接展示给用户
-          transportError.notifyTransportError(error);
+          if (!config.skipErrorMessage) {
+            transportError.notifyTransportError(error);
+          }
           reject(error);
         }
       });

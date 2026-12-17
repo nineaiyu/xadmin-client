@@ -28,6 +28,11 @@ export interface PureHttpRequestConfig extends AxiosRequestConfig {
   /** 为 true 时豁免"路由切换取消在途请求”（长任务/后台同步场景使用） */
   skipRouteCancel?: boolean;
   /**
+   * 为 true 时跳过全局错误提示（toast / 读屏播报），错误仍按原语义 reject。
+   * 供自行内联展示错误的调用方使用，避免与全局拦截器重复提示。
+   */
+  skipErrorMessage?: boolean;
+  /**
    * 审批令牌指纹 key：请求期写入、响应期按原样读取。
    *
    * axios 会在 dispatchRequest 中把 config.data 改写成序列化字符串，

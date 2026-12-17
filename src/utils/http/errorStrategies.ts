@@ -61,6 +61,11 @@ interface SendErrorStrategy {
   handle: (ctx: SendErrorContext) => boolean;
 }
 
+/** 请求声明 skipErrorMessage 时跳过全局提示，仅保留策略副作用与 Promise 落定 */
+function skipErrorMessage(config: PureHttpRequestConfig | undefined): boolean {
+  return Boolean(config?.skipErrorMessage);
+}
+
 /** 401 + 业务码 40001（或 Cookie 会话的缺凭证形态）：access 过期，静默换新后重发一次（`_tokenRetried` 防死循环） */
 const tokenExpiredStrategy: SendErrorStrategy = {
   match: ({ status, data }) =>
@@ -75,13 +80,15 @@ const tokenExpiredStrategy: SendErrorStrategy = {
   handle: ({ config, data, reissue, resolve, reject }) => {
     if (config._tokenRetried) {
       // 重试后仍 40001（如刷新失败），跳登录防止死循环
-      message(
-        resolveDetailOrFallback(
-          sanitizeDetail(String(data?.detail ?? "")),
-          "http.sessionExpired"
-        ),
-        { type: "error" }
-      );
+      if (!skipErrorMessage(config)) {
+        message(
+          resolveDetailOrFallback(
+            sanitizeDetail(String(data?.detail ?? "")),
+            "http.sessionExpired"
+          ),
+          { type: "error" }
+        );
+      }
       removeToken();
       redirectToLogin();
       reject(data);
@@ -96,7 +103,7 @@ const tokenExpiredStrategy: SendErrorStrategy = {
       resolve(
         refreshAccessToken().then(outcome => {
           if (outcome.ok) return reissue();
-          if (!outcome.error && outcome.detail) {
+          if (!outcome.error && outcome.detail && !skipErrorMessage(config)) {
             message(outcome.detail, { type: "warning" });
           }
           removeToken();
@@ -115,16 +122,18 @@ const tokenExpiredStrategy: SendErrorStrategy = {
 /** 401 其他（refresh 失效等）：提示 + 清 token + 跳登录 */
 const unauthorizedStrategy: SendErrorStrategy = {
   match: ({ status }) => status === 401,
-  handle: ({ data, reject }) => {
+  handle: ({ config, data, reject }) => {
     // 网关 / Cookie 会话的 401 响应体常为空，detail 为空串时按词条兜底，
     // 避免弹出零字文案的提示框（用户看不到任何可行动信息）
-    message(
-      resolveDetailOrFallback(
-        sanitizeDetail(String(data?.detail ?? "")),
-        "http.sessionExpired"
-      ),
-      { type: "error" }
-    );
+    if (!skipErrorMessage(config)) {
+      message(
+        resolveDetailOrFallback(
+          sanitizeDetail(String(data?.detail ?? "")),
+          "http.sessionExpired"
+        ),
+        { type: "error" }
+      );
+    }
     removeToken();
     // 跳转登录页并携带回跳地址，替代整页 reload（保留路由上下文）
     redirectToLogin();
@@ -140,7 +149,9 @@ const mfaConfirmStrategy: SendErrorStrategy = {
   handle: ({ config, data, resend, resolve, reject }) => {
     if (config._mfaRetried) {
       // 重发后仍未通过（如确认过期），不再递归弹窗
-      message(sanitizeDetail(String(data?.detail ?? "")), { type: "error" });
+      if (!skipErrorMessage(config)) {
+        message(sanitizeDetail(String(data?.detail ?? "")), { type: "error" });
+      }
       reject(data);
       return true;
     }
@@ -171,7 +182,9 @@ const approvalPendingStrategy: SendErrorStrategy = {
         approvalId
       );
     }
-    message(sanitizeDetail(String(data?.detail ?? "")), { type: "warning" });
+    if (!skipErrorMessage(config)) {
+      message(sanitizeDetail(String(data?.detail ?? "")), { type: "warning" });
+    }
     reject(data);
     return true;
   }
@@ -186,7 +199,9 @@ const approvalRejectedStrategy: SendErrorStrategy = {
     deletePendingApproval(
       rejectedKey ?? approvalKey(config.method, config.url, config.data)
     );
-    message(sanitizeDetail(String(data?.detail ?? "")), { type: "error" });
+    if (!skipErrorMessage(config)) {
+      message(sanitizeDetail(String(data?.detail ?? "")), { type: "error" });
+    }
     reject(data);
     return true;
   }
@@ -220,21 +235,23 @@ const moduleDisabledStrategy: SendErrorStrategy = {
   handle: ({ config, data, reject }) => {
     // detail 由后端按请求语言翻译（zh: 功能未启用 / en: Feature not enabled）；module 指明命中的模块 id
     const moduleId = typeof data?.module === "string" ? data.module : "";
-    message(
-      `${sanitizeDetail(String(data?.detail ?? ""))}${moduleId ? ` (${moduleId})` : ""}`,
-      {
-        type: "warning"
+    if (!skipErrorMessage(config)) {
+      message(
+        `${sanitizeDetail(String(data?.detail ?? ""))}${moduleId ? ` (${moduleId})` : ""}`,
+        {
+          type: "warning"
+        }
+      );
+      // 页面取数（GET）失败 → 整页化：跳「模块已停用」页（带返回入口），替代停留在必然
+      // 空数据的页面上；变更类请求失败只提示，避免打断用户正在进行的操作。
+      // 已在该页时不再跳转（页面自身的轮询/刷新会再次命中网关）。
+      const method = String(config?.method ?? "").toLowerCase();
+      const onDisabledPage = window.location.hash.includes(
+        "/error/module-disabled"
+      );
+      if (method === "get" && !onDisabledPage) {
+        redirectToModuleDisabled(moduleId);
       }
-    );
-    // 页面取数（GET）失败 → 整页化：跳「模块已停用」页（带返回入口），替代停留在必然
-    // 空数据的页面上；变更类请求失败只提示，避免打断用户正在进行的操作。
-    // 已在该页时不再跳转（页面自身的轮询/刷新会再次命中网关）。
-    const method = String(config?.method ?? "").toLowerCase();
-    const onDisabledPage = window.location.hash.includes(
-      "/error/module-disabled"
-    );
-    if (method === "get" && !onDisabledPage) {
-      redirectToModuleDisabled(moduleId);
     }
     reject(data);
     return true;
@@ -288,7 +305,9 @@ const rateLimitStrategy: SendErrorStrategy = {
       window.setTimeout(() => resolve(resend()), delayMs);
       return true;
     }
-    notifyRateLimited(detail);
+    if (!skipErrorMessage(config)) {
+      notifyRateLimited(detail);
+    }
     reject(data);
     return true;
   }
@@ -303,10 +322,12 @@ const rateLimitStrategy: SendErrorStrategy = {
  */
 const badRequestStrategy: SendErrorStrategy = {
   match: ({ status }) => status === 400,
-  handle: ({ data, reject }) => {
-    const detail = sanitizeDetail(String(data?.detail ?? ""));
-    message(detail, { type: "error" });
-    announce(detail);
+  handle: ({ config, data, reject }) => {
+    if (!skipErrorMessage(config)) {
+      const detail = sanitizeDetail(String(data?.detail ?? ""));
+      message(detail, { type: "error" });
+      announce(detail);
+    }
     reject(data);
     return true;
   }

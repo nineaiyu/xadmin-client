@@ -129,3 +129,62 @@ test("生成方案：保存 → 列表出现 → 载入回显 → 删除 → 列
   ).toHaveCount(0, { timeout: 15_000 });
   await page.keyboard.press("Escape");
 });
+
+test("插件管理抽屉：打开加载列表与健康，非法归档只提示一次", async ({
+  page
+}) => {
+  await login(page);
+  await openMenuPath(page, ["系统管理", "开发工具"], "/system/codegen/index");
+
+  const openButton = page.locator('[data-testid="codegen-plugin-open"]');
+  await expect(openButton).toBeVisible({ timeout: 15_000 });
+
+  // 打开抽屉前就登记响应等待，避免错过首屏的列表 / 健康请求
+  const isPluginRequest = (responseUrl: string, suffix: string) =>
+    new URL(responseUrl).pathname === `/api/xadmin/plugins${suffix}`;
+  const listResponse = page.waitForResponse(
+    response =>
+      isPluginRequest(response.url(), "") &&
+      response.request().method() === "GET"
+  );
+  const healthResponse = page.waitForResponse(
+    response =>
+      isPluginRequest(response.url(), "/health") &&
+      response.request().method() === "GET"
+  );
+  await openButton.click();
+
+  const drawer = page.locator('[data-testid="plugin-runtime-drawer"]');
+  await expect(drawer).toBeVisible({ timeout: 10_000 });
+  expect((await listResponse).status()).toBe(200);
+  expect((await healthResponse).status()).toBe(200);
+
+  // 管理员可见健康摘要、刷新与安装 / 升级操作入口，列表区无加载错误
+  await expect(
+    drawer.locator('[data-testid="plugin-health-summary"]')
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(drawer.locator('[data-testid="plugin-refresh"]')).toBeVisible();
+  await expect(drawer.locator('[data-testid="plugin-install"]')).toBeVisible();
+  await expect(drawer.locator('[data-testid="plugin-upgrade"]')).toBeVisible();
+  await expect(drawer.locator('[data-testid="plugin-dir"]')).toBeVisible({
+    timeout: 15_000
+  });
+  await expect(drawer.locator('[data-testid="plugin-load-error"]')).toHaveCount(
+    0
+  );
+  await expect(
+    drawer.locator('[data-testid="plugin-health-error"]')
+  ).toHaveCount(0);
+
+  // 非法归档（非 zip，后端在落盘校验阶段拒绝，不触碰运行时根目录）：
+  // 内联 detail + problems 展示，且全局 toast 仅一条（不叠加拦截器提示）
+  await drawer.locator('[data-testid="plugin-file-input"]').setInputFiles({
+    name: `e2e-invalid-${Date.now()}.xadminpkg`,
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from("not-a-zip")
+  });
+  const failure = drawer.locator('[data-testid="plugin-failure"]');
+  await expect(failure).toBeVisible({ timeout: 15_000 });
+  await expect(failure).toContainText("XADM-PKG-401");
+  await expect(page.locator(".el-message--error")).toHaveCount(1);
+});

@@ -336,6 +336,7 @@ describe("PluginRuntimePanel 启停与重载", () => {
       .find('[data-testid="plugin-enable-acme_api"]')
       .trigger("click");
     await flushPromises();
+    expect(message).toHaveBeenCalledTimes(1);
     expect(message).toHaveBeenCalledWith("依赖缺失", { type: "error" });
     const failure = wrapper.find('[data-testid="plugin-failure"]');
     expect(failure.exists()).toBe(true);
@@ -424,6 +425,7 @@ describe("PluginRuntimePanel 上传安装与升级", () => {
       new File(["pkg"], "acme.xadminpkg"),
       "plugin-install"
     );
+    expect(message).toHaveBeenCalledTimes(1);
     expect(message).toHaveBeenCalledWith("归档损坏", { type: "error" });
     const failure = wrapper.find('[data-testid="plugin-failure"]');
     expect(failure.text()).toContain("XADM-PKG-401");

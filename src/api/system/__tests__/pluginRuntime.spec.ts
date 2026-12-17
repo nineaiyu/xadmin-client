@@ -11,6 +11,8 @@ vi.mock("@/utils/http", () => ({
 
 import { pluginRuntimeApi } from "../pluginRuntime";
 
+const QUIET_CONFIG = { skipErrorMessage: true };
+
 describe("pluginRuntimeApi 查询端点", () => {
   it("list / health / retrieve 走 GET 与正确路径", () => {
     pluginRuntimeApi.list();
@@ -18,7 +20,7 @@ describe("pluginRuntimeApi 查询端点", () => {
       "get",
       "/api/xadmin/plugins",
       { params: {}, data: {} },
-      {}
+      QUIET_CONFIG
     );
 
     pluginRuntimeApi.health();
@@ -26,7 +28,7 @@ describe("pluginRuntimeApi 查询端点", () => {
       "get",
       "/api/xadmin/plugins/health",
       { params: {}, data: {} },
-      {}
+      QUIET_CONFIG
     );
 
     pluginRuntimeApi.retrieve("acme_api");
@@ -34,7 +36,7 @@ describe("pluginRuntimeApi 查询端点", () => {
       "get",
       "/api/xadmin/plugins/acme_api",
       { params: {}, data: {} },
-      {}
+      QUIET_CONFIG
     );
   });
 });
@@ -46,7 +48,7 @@ describe("pluginRuntimeApi 生命周期端点", () => {
       "post",
       "/api/xadmin/plugins/acme_api/enable",
       { params: {}, data: {} },
-      {}
+      QUIET_CONFIG
     );
 
     pluginRuntimeApi.disable("acme_api");
@@ -54,7 +56,7 @@ describe("pluginRuntimeApi 生命周期端点", () => {
       "post",
       "/api/xadmin/plugins/acme_api/disable",
       { params: {}, data: {} },
-      {}
+      QUIET_CONFIG
     );
 
     pluginRuntimeApi.reload("acme_api");
@@ -62,7 +64,7 @@ describe("pluginRuntimeApi 生命周期端点", () => {
       "post",
       "/api/xadmin/plugins/acme_api/reload",
       { params: {}, data: {} },
-      {}
+      QUIET_CONFIG
     );
   });
 });
@@ -72,7 +74,7 @@ describe("pluginRuntimeApi 归档端点", () => {
     const file = new File(["pkg"], "acme.xadminpkg");
     pluginRuntimeApi.install(file, { enable: true, force: false });
 
-    const [url, params, form] = uploadMock.mock.calls.at(-1)!;
+    const [url, params, form, config] = uploadMock.mock.calls.at(-1)!;
     expect(url).toBe("/api/xadmin/plugins/install");
     expect(params).toEqual({});
     expect(form).toBeInstanceOf(FormData);
@@ -81,6 +83,7 @@ describe("pluginRuntimeApi 归档端点", () => {
     );
     expect((form as FormData).get("enable")).toBe("true");
     expect((form as FormData).get("force")).toBe("false");
+    expect(config).toEqual(QUIET_CONFIG);
   });
 
   it("install 缺省选项按 false 透传", () => {
@@ -96,7 +99,7 @@ describe("pluginRuntimeApi 归档端点", () => {
     const file = new File(["pkg"], "acme.xadminpkg");
     pluginRuntimeApi.upgrade(file);
 
-    const [url, params, form] = uploadMock.mock.calls.at(-1)!;
+    const [url, params, form, config] = uploadMock.mock.calls.at(-1)!;
     expect(url).toBe("/api/xadmin/plugins/upgrade");
     expect(params).toEqual({});
     expect(form).toBeInstanceOf(FormData);
@@ -104,5 +107,6 @@ describe("pluginRuntimeApi 归档端点", () => {
       "acme.xadminpkg"
     );
     expect((form as FormData).get("enable")).toBeNull();
+    expect(config).toEqual(QUIET_CONFIG);
   });
 });

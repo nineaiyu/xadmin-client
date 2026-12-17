@@ -37,6 +37,14 @@ vi.mock("@/utils/message", () => ({
   message: elMessageMock
 }));
 
+const { redirectToModuleDisabledMock } = vi.hoisted(() => ({
+  redirectToModuleDisabledMock: vi.fn()
+}));
+vi.mock("./redirect", () => ({
+  redirectToLogin: vi.fn(),
+  redirectToModuleDisabled: redirectToModuleDisabledMock
+}));
+
 vi.mock("@/components/ReMfaConfirm", () => ({ confirmMfa: vi.fn() }));
 vi.mock("../progress", () => ({
   default: { start: vi.fn(), done: vi.fn() }
@@ -145,6 +153,105 @@ describe("PureHttp 无响应错误提示", () => {
     await expect(http.get("/api/identity/user")).rejects.toBeTruthy();
 
     expect(elMessageMock).toHaveBeenCalledWith("i18n:http.networkError", {
+      type: "error"
+    });
+  });
+});
+
+describe("PureHttp skipErrorMessage 跳过全局错误提示", () => {
+  beforeEach(() => {
+    instanceMock.request.mockReset();
+    elMessageMock.mockClear();
+    redirectToModuleDisabledMock.mockClear();
+  });
+
+  it("400 业务失败：仅 reject，不弹全局提示", async () => {
+    const body = { code: 1001, detail: "归档损坏" };
+    instanceMock.request.mockRejectedValueOnce({
+      response: {
+        status: 400,
+        statusText: "Bad Request",
+        headers: {},
+        data: body
+      }
+    });
+
+    await expect(
+      http.get("/api/xadmin/plugins/health", undefined, {
+        skipErrorMessage: true
+      })
+    ).rejects.toEqual(body);
+
+    expect(elMessageMock).not.toHaveBeenCalled();
+  });
+
+  it("默认兜底（409）：仅 reject，不弹全局提示", async () => {
+    const body = { code: 1009, detail: "目标已存在" };
+    instanceMock.request.mockRejectedValueOnce({
+      response: {
+        status: 409,
+        statusText: "Conflict",
+        headers: {},
+        data: body
+      }
+    });
+
+    await expect(
+      http.post("/api/xadmin/plugins/acme/enable", undefined, {
+        skipErrorMessage: true
+      })
+    ).rejects.toEqual(body);
+
+    expect(elMessageMock).not.toHaveBeenCalled();
+  });
+
+  it("网络中断：仅 reject，不弹全局提示", async () => {
+    const networkError = Object.assign(new Error("Network Error"), {
+      code: "ERR_NETWORK"
+    });
+    instanceMock.request.mockRejectedValueOnce(networkError);
+
+    await expect(
+      http.get("/api/xadmin/plugins", undefined, { skipErrorMessage: true })
+    ).rejects.toBe(networkError);
+
+    expect(elMessageMock).not.toHaveBeenCalled();
+  });
+
+  it("404 + code=1001 带跳过标记：不误判模块停用（不提示、不跳转）", async () => {
+    const body = { code: 1001, detail: "插件不存在" };
+    instanceMock.request.mockRejectedValueOnce({
+      response: {
+        status: 404,
+        statusText: "Not Found",
+        headers: {},
+        data: body
+      }
+    });
+
+    await expect(
+      http.get("/api/xadmin/plugins/missing", undefined, {
+        skipErrorMessage: true
+      })
+    ).rejects.toEqual(body);
+
+    expect(elMessageMock).not.toHaveBeenCalled();
+    expect(redirectToModuleDisabledMock).not.toHaveBeenCalled();
+  });
+
+  it("未声明 skipErrorMessage 时保持原有全局提示", async () => {
+    instanceMock.request.mockRejectedValueOnce({
+      response: {
+        status: 400,
+        statusText: "Bad Request",
+        headers: {},
+        data: { code: 1001, detail: "参数不合法" }
+      }
+    });
+
+    await expect(http.get("/api/demo")).rejects.toBeTruthy();
+
+    expect(elMessageMock).toHaveBeenCalledWith("参数不合法", {
       type: "error"
     });
   });
