@@ -6,6 +6,7 @@ import {
   registerExtension,
   unregisterExtension
 } from "./extension";
+import { createLinkedAbortScope, raceWithCancellation } from "./runtimeAbort";
 import { sha256Hex } from "./runtimeChecksum";
 import {
   DEFAULT_RUNTIME_EXTENSION_BASE_URL,
@@ -33,6 +34,17 @@ import {
   DEFAULT_RUNTIME_EXTENSION_HOST_VERSION,
   satisfiesVersionRange
 } from "./runtimeVersion";
+
+export {
+  cancelAllRuntimeExtensionOperations,
+  cancelRuntimeExtensionOperations,
+  createRuntimeExtensionCancelScope,
+  enqueueRuntimeExtensionTask
+} from "./runtimeCancellation";
+export type {
+  RuntimeExtensionCancelScope,
+  RuntimeExtensionTaskContext
+} from "./runtimeCancellation";
 
 /** 默认单阶段超时（毫秒） */
 export const DEFAULT_RUNTIME_EXTENSION_TIMEOUT_MS = 15000;
@@ -126,62 +138,6 @@ export function withTimeout<T>(
   });
 }
 
-/**
- * 扩展操作代次：每个 id 的代次在卸载时递增，全局代次在重置时递增。
- * 任务在入队时捕获代次，执行前 / 提交前 / 返回前校验；代次过期即视为已取消，
- * 丢弃结果且不注册、不写样式、不写已加载表。
- */
-let globalEpoch = 0;
-const epochById = new Map<string, number>();
-
-export interface RuntimeExtensionTaskContext {
-  id: string;
-  /** 代次是否已过期（卸载 / 重置发生在入队之后） */
-  isCancelled: () => boolean;
-}
-
-function createTaskContext(id: string): RuntimeExtensionTaskContext {
-  const idEpoch = epochById.get(id) ?? 0;
-  const capturedGlobal = globalEpoch;
-  return {
-    id,
-    isCancelled: () =>
-      capturedGlobal !== globalEpoch || (epochById.get(id) ?? 0) !== idEpoch
-  };
-}
-
-/** 使指定 id 此前入队 / 在途的加载与重载失效（卸载时调用） */
-export function cancelRuntimeExtensionOperations(id: string): void {
-  epochById.set(id, (epochById.get(id) ?? 0) + 1);
-}
-
-/** 使全部 id 此前入队 / 在途的加载与重载失效（重置时调用） */
-export function cancelAllRuntimeExtensionOperations(): void {
-  globalEpoch += 1;
-}
-
-/** 同 id 的加载 / 重载任务串行队列：避免并发切换互相覆盖产生脏状态 */
-const pendingTasks = new Map<string, Promise<void>>();
-
-export function enqueueRuntimeExtensionTask<T>(
-  id: string,
-  task: (context: RuntimeExtensionTaskContext) => Promise<T>
-): Promise<T> {
-  const context = createTaskContext(id);
-  const execute = () => task(context);
-  const previous = pendingTasks.get(id) ?? Promise.resolve();
-  const run = previous.then(execute, execute);
-  const tail = run.then(
-    () => undefined,
-    () => undefined
-  );
-  pendingTasks.set(id, tail);
-  void tail.finally(() => {
-    if (pendingTasks.get(id) === tail) pendingTasks.delete(id);
-  });
-  return run;
-}
-
 function defaultLoadModule(url: string): Promise<{ default?: unknown }> {
   return import(/* @vite-ignore */ url);
 }
@@ -210,33 +166,49 @@ function resolveManifestUrls(
   return { entryUrl, styleUrls, fileUrls };
 }
 
+function cancelledError(message: string): RuntimeExtensionError {
+  return new RuntimeExtensionError(
+    RUNTIME_EXTENSION_ERROR_CODES.cancelled,
+    message
+  );
+}
+
 async function fetchResourceBytes(
   fetchImpl: typeof fetch,
   url: string,
-  timeoutMs: number
+  timeoutMs: number,
+  signal?: AbortSignal,
+  cancelled?: Promise<void>
 ): Promise<Uint8Array> {
-  const controller =
-    typeof AbortController === "function" ? new AbortController() : undefined;
-  const request = fetchImpl(
-    url,
-    controller ? { signal: controller.signal } : undefined
-  );
+  const abort = createLinkedAbortScope([signal]);
   try {
+    const request = fetchImpl(
+      url,
+      abort.signal ? { signal: abort.signal } : undefined
+    );
     const response = await withTimeout(
-      request,
+      raceWithCancellation(request, cancelled, () =>
+        cancelledError(`拉取扩展资源已取消：${url}`)
+      ),
       timeoutMs,
       `拉取扩展资源 ${url}`
     );
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const buffer = await withTimeout(
-      response.arrayBuffer(),
+      raceWithCancellation(
+        Promise.resolve(response.arrayBuffer()),
+        cancelled,
+        () => cancelledError(`读取扩展资源已取消：${url}`)
+      ),
       timeoutMs,
       `读取扩展资源 ${url}`
     );
     return new Uint8Array(buffer);
   } catch (error) {
-    controller?.abort();
+    abort.abort();
     throw error;
+  } finally {
+    abort.dispose();
   }
 }
 
@@ -244,18 +216,31 @@ async function verifyManifestChecksums(
   manifest: RuntimeExtensionManifest,
   fileUrls: Record<string, string>,
   fetchImpl: typeof fetch,
-  timeoutMs: number
+  timeoutMs: number,
+  signal?: AbortSignal,
+  cancelled?: Promise<void>,
+  isCancelled?: () => boolean
 ): Promise<void> {
   const files = manifest.files ?? {};
   for (const relPath of Object.keys(files).sort()) {
     const expected = files[relPath].toLowerCase();
     let bytes: Uint8Array;
     try {
-      bytes = await fetchResourceBytes(fetchImpl, fileUrls[relPath], timeoutMs);
+      bytes = await fetchResourceBytes(
+        fetchImpl,
+        fileUrls[relPath],
+        timeoutMs,
+        signal,
+        cancelled
+      );
     } catch (error) {
+      if (isCancelled?.()) {
+        throw cancelledError(`扩展文件校验已取消：${relPath}`);
+      }
       if (
         error instanceof RuntimeExtensionError &&
-        error.code === RUNTIME_EXTENSION_ERROR_CODES.timeout
+        (error.code === RUNTIME_EXTENSION_ERROR_CODES.timeout ||
+          error.code === RUNTIME_EXTENSION_ERROR_CODES.cancelled)
       ) {
         throw error;
       }
@@ -276,11 +261,20 @@ async function verifyManifestChecksums(
 async function loadExtensionModule(
   entryUrl: string,
   loadModule: (url: string) => Promise<{ default?: unknown }>,
-  timeoutMs: number
+  timeoutMs: number,
+  isCancelled?: () => boolean,
+  cancelled?: Promise<void>
 ): Promise<{ default?: unknown }> {
   try {
+    if (isCancelled?.()) {
+      throw cancelledError(`扩展入口动态加载已取消：${entryUrl}`);
+    }
+    const loading = Promise.resolve(loadModule(entryUrl));
+    const guarded = raceWithCancellation(loading, cancelled, () =>
+      cancelledError(`动态加载扩展入口已取消：${entryUrl}`)
+    );
     return await withTimeout(
-      loadModule(entryUrl),
+      guarded,
       timeoutMs,
       `动态加载扩展入口 ${entryUrl}`
     );
@@ -418,7 +412,9 @@ function commitLoadedRuntimeExtension(
 async function performLoad(
   manifest: RuntimeExtensionManifest,
   options: RuntimeExtensionLoadOptions,
-  isCancelled?: () => boolean
+  isCancelled?: () => boolean,
+  signal?: AbortSignal,
+  cancelledPromise?: Promise<void>
 ): Promise<RuntimeExtensionLoadResult> {
   const cancelled = () => cancelledResult(manifest.id, manifest.version);
   if (isCancelled?.()) return cancelled();
@@ -457,7 +453,10 @@ async function performLoad(
       manifest,
       urls.fileUrls,
       fetchImpl,
-      timeoutMs
+      timeoutMs,
+      signal,
+      cancelledPromise,
+      isCancelled
     );
     if (isCancelled?.()) return cancelled();
   }
@@ -465,7 +464,9 @@ async function performLoad(
   const loadedModule = await loadExtensionModule(
     urls.entryUrl,
     loadModule,
-    timeoutMs
+    timeoutMs,
+    isCancelled,
+    cancelledPromise
   );
   if (isCancelled?.()) return cancelled();
   const definition = validateLoadedDefinition(manifest, loadedModule?.default);
@@ -481,7 +482,9 @@ async function performLoad(
 export async function performRuntimeExtensionLoad(
   manifest: RuntimeExtensionManifest,
   options: RuntimeExtensionLoadOptions,
-  isCancelled?: () => boolean
+  isCancelled?: () => boolean,
+  signal?: AbortSignal,
+  cancelledPromise?: Promise<void>
 ): Promise<RuntimeExtensionLoadResult> {
-  return performLoad(manifest, options, isCancelled);
+  return performLoad(manifest, options, isCancelled, signal, cancelledPromise);
 }

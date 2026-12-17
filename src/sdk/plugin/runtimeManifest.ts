@@ -68,8 +68,10 @@ export interface RuntimeExtensionLoadOptions {
   hostVersion?: string;
   /** SDK 版本，默认 `PLUGIN_SDK_VERSION` */
   sdkVersion?: string;
-  /** 单阶段超时毫秒，默认 15000 */
+  /** 单阶段超时毫秒，默认 15000；runtime 词条拉取未指定时默认 5000 */
   timeoutMs?: number;
+  /** 外部取消信号：中止后操作返回已取消（XADM-EXT-009）且不提交状态 */
+  signal?: AbortSignal;
 }
 
 export interface RuntimeExtensionLoadResult {

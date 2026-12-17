@@ -6,6 +6,7 @@ import {
   normalizeRuntimeExtensionBaseUrl,
   parseRuntimeExtensionManifest
 } from "./runtimeManifest";
+import { createLinkedAbortScope, raceWithCancellation } from "./runtimeAbort";
 import type {
   RuntimeExtensionLoadOptions,
   RuntimeExtensionLoadResult,
@@ -48,21 +49,31 @@ function compareRuntimeVersions(a: string, b: string): number {
   return leftPre.localeCompare(rightPre);
 }
 
+function cancelledIndexError(message: string): RuntimeExtensionError {
+  return new RuntimeExtensionError(
+    RUNTIME_EXTENSION_ERROR_CODES.cancelled,
+    message
+  );
+}
+
 async function fetchExtensionIndexPayload(
   baseUrl: string,
   fetchImpl: typeof fetch,
-  timeoutMs: number
+  timeoutMs: number,
+  signal?: AbortSignal,
+  cancelled?: Promise<void>
 ): Promise<unknown> {
   const url = `${baseUrl}/index.json`;
-  const controller =
-    typeof AbortController === "function" ? new AbortController() : undefined;
+  const abort = createLinkedAbortScope([signal]);
   try {
     const request = fetchImpl(
       url,
-      controller ? { signal: controller.signal } : undefined
+      abort.signal ? { signal: abort.signal } : undefined
     );
     const response = await withTimeout(
-      request,
+      raceWithCancellation(request, cancelled, () =>
+        cancelledIndexError(`拉取扩展索引已取消：${url}`)
+      ),
       timeoutMs,
       `拉取扩展索引 ${url}`
     );
@@ -74,14 +85,17 @@ async function fetchExtensionIndexPayload(
     }
     try {
       return await withTimeout(
-        Promise.resolve(response.json()),
+        raceWithCancellation(Promise.resolve(response.json()), cancelled, () =>
+          cancelledIndexError(`解析扩展索引已取消：${url}`)
+        ),
         timeoutMs,
         `解析扩展索引 ${url}`
       );
     } catch (error) {
       if (
         error instanceof RuntimeExtensionError &&
-        error.code === RUNTIME_EXTENSION_ERROR_CODES.timeout
+        (error.code === RUNTIME_EXTENSION_ERROR_CODES.timeout ||
+          error.code === RUNTIME_EXTENSION_ERROR_CODES.cancelled)
       ) {
         throw error;
       }
@@ -91,12 +105,14 @@ async function fetchExtensionIndexPayload(
       );
     }
   } catch (error) {
-    controller?.abort();
+    abort.abort();
     if (error instanceof RuntimeExtensionError) throw error;
     throw new RuntimeExtensionError(
       RUNTIME_EXTENSION_ERROR_CODES.moduleLoadFailed,
       `拉取扩展索引失败：${messageOf(error)}`
     );
+  } finally {
+    abort.dispose();
   }
 }
 
@@ -141,7 +157,9 @@ function pickLatestIndexedManifest(id: string, entries: unknown[]): unknown {
 
 async function resolveReloadManifest(
   id: string,
-  options: RuntimeExtensionReloadOptions
+  options: RuntimeExtensionReloadOptions,
+  signal?: AbortSignal,
+  cancelled?: Promise<void>
 ): Promise<unknown> {
   if (options.manifest !== undefined) return options.manifest;
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
@@ -157,7 +175,9 @@ async function resolveReloadManifest(
   const payload = await fetchExtensionIndexPayload(
     baseUrl,
     fetchImpl,
-    resolveTimeoutMs(options.timeoutMs)
+    resolveTimeoutMs(options.timeoutMs),
+    signal,
+    cancelled
   );
   return pickLatestIndexedManifest(id, readExtensionIndexEntries(payload));
 }
@@ -182,41 +202,55 @@ export async function reloadRuntimeExtension(
       )
     );
   }
-  return enqueueRuntimeExtensionTask(rawId, async context => {
-    let version = "";
-    try {
-      if (context.isCancelled()) return cancelledResult(rawId, version);
-      const rawManifest = await resolveReloadManifest(rawId, options);
-      version = peekManifestString(rawManifest, "version");
-      if (context.isCancelled()) return cancelledResult(rawId, version);
-      const parsed = parseRuntimeExtensionManifest(rawManifest);
-      if (parsed.id !== rawId) {
-        throw new RuntimeExtensionError(
-          RUNTIME_EXTENSION_ERROR_CODES.invalidManifest,
-          `扩展清单 id 与目标不一致：${parsed.id} ≠ ${rawId}`
+  return enqueueRuntimeExtensionTask(
+    rawId,
+    async context => {
+      let version = "";
+      try {
+        if (context.isCancelled()) return cancelledResult(rawId, version);
+        const rawManifest = await resolveReloadManifest(
+          rawId,
+          options,
+          context.signal,
+          context.cancelled
+        );
+        version = peekManifestString(rawManifest, "version");
+        if (context.isCancelled()) return cancelledResult(rawId, version);
+        const parsed = parseRuntimeExtensionManifest(rawManifest);
+        if (parsed.id !== rawId) {
+          throw new RuntimeExtensionError(
+            RUNTIME_EXTENSION_ERROR_CODES.invalidManifest,
+            `扩展清单 id 与目标不一致：${parsed.id} ≠ ${rawId}`
+          );
+        }
+        version = parsed.version;
+        const result = await performRuntimeExtensionLoad(
+          parsed,
+          options,
+          context.isCancelled,
+          context.signal,
+          context.cancelled
+        );
+        if (!result.ok || context.isCancelled()) {
+          return context.isCancelled()
+            ? cancelledResult(rawId, version)
+            : result;
+        }
+        await syncRuntimeExtensionLocales(parsed, {
+          ...options,
+          isCancelled: context.isCancelled,
+          signal: context.signal
+        });
+        return context.isCancelled() ? cancelledResult(rawId, version) : result;
+      } catch (error) {
+        if (context.isCancelled()) return cancelledResult(rawId, version);
+        return failureResult(
+          rawId,
+          version,
+          toRuntimeError(error, RUNTIME_EXTENSION_ERROR_CODES.moduleLoadFailed)
         );
       }
-      version = parsed.version;
-      const result = await performRuntimeExtensionLoad(
-        parsed,
-        options,
-        context.isCancelled
-      );
-      if (!result.ok || context.isCancelled()) {
-        return context.isCancelled() ? cancelledResult(rawId, version) : result;
-      }
-      await syncRuntimeExtensionLocales(parsed, {
-        ...options,
-        isCancelled: context.isCancelled
-      });
-      return context.isCancelled() ? cancelledResult(rawId, version) : result;
-    } catch (error) {
-      if (context.isCancelled()) return cancelledResult(rawId, version);
-      return failureResult(
-        rawId,
-        version,
-        toRuntimeError(error, RUNTIME_EXTENSION_ERROR_CODES.moduleLoadFailed)
-      );
-    }
-  });
+    },
+    options.signal
+  );
 }

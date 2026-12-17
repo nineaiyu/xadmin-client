@@ -114,13 +114,31 @@ unloadRuntimeExtension("acme-demo"); // 幂等：取消在途操作并移除注�
   `XADM-EXT-001~009`。**同 id 的加载 / 重载调用按到达顺序串行执行**，并发调用不会产生
   并发切换或脏状态；目标清单可在索引中按 semver 选取最高版本。成功重载会按新清单的
   `locales` 拉取并原子替换该扩展的 runtime 词条（清单不再声明 `locales` 时清空旧词条），
-  词条拉取失败 / 冲突只告警并保留旧词条。
+  词条拉取失败 / 超时 / 冲突只告警并保留旧词条。
 - `unloadRuntimeExtension(id)`：同步清理注册、带标记样式、已加载表与 runtime 词条，
-  重复调用无副作用；同时递增该 id 的操作代次，使此前**在途 / 排队的加载与重载全部失效**
-  （返回 `{ ok: false, code: "XADM-EXT-009", cancelled: true }` 且不注册、不写样式、
-  不写表、不写词条，不向顶层抛错）；卸载之后入队的新操作按新代次正常执行。
+  重复调用无副作用；同时递增该 id 的操作代次并**中止该扩展在途网络请求**，使此前
+  **在途 / 排队的加载与重载全部失效**（返回 `{ ok: false, code: "XADM-EXT-009",
+cancelled: true }` 且不注册、不写样式、不写表、不写词条，不向顶层抛错）；卸载之后
+  入队的新操作按新代次正常执行。
 - `resetRuntimeExtensions()`（管理 / 测试辅助）：清空全部已加载扩展并递增全局代次，
-  使所有 id 的在途 / 排队操作失效；不改变宿主其它注册表。
+  使所有 id 的在途 / 排队操作失效并中止其请求；不改变宿主其它注册表。
+
+### 取消、AbortSignal 与超时
+
+- **请求级中止**：清单索引、校验和文件、词条 JSON 等 `fetch` 都串入请求级
+  `AbortSignal`。`unloadRuntimeExtension(id)` / `resetRuntimeExtensions()` 或传入
+  `options.signal` 外部取消时，同步中止对应扩展在途请求（共享加载器、热重载索引与
+  宿主连接入的词条同步器均覆盖）；被中止的请求统一收敛为 `XADM-EXT-009` cancelled
+  结果（`cancelled: true`），不产生未处理 rejection、不打印无意义告警、不提交注册 /
+  样式 / 已加载表 / 词条。若中止发生在提交前，旧版本与旧词条保持不变。环境缺少
+  `AbortController` 时自动降级为按代次丢弃结果的既有行为。
+- **队列取消**：同 id 操作正常时仍严格串行；代次失效 / 外部取消后，排队任务不再等待
+  前序 Promise，立即以 `XADM-EXT-009` 结束（注入的 `loadModule` 永不 resolve 也不会
+  悬挂队列），随后入队的新操作按新代次正常加载。动态 `import` Promise 本身无法被
+  浏览器真正中断，仍以丢弃结果、防止提交副作用的方式兜底。
+- **词条超时**：词条 JSON 拉取新增单阶段超时，优先沿用 `options.timeoutMs`，未指定时
+  默认 `5000ms`（`DEFAULT_RUNTIME_EXTENSION_LOCALE_TIMEOUT_MS`）；超时后中止请求、
+  以 `XADM-EXT-008` 告警并保留旧词条，不撤销已加载扩展。
 
 宿主接入在 `src/plugins/runtimeExtensions.ts`：仅当 `VITE_RUNTIME_EXTENSIONS=1`
 时拉取 `${baseUrl}/index.json`（`{"extensions":[manifest...]}`，默认

@@ -1,5 +1,13 @@
 import {
+  abortSignalPromise,
+  createLinkedAbortScope,
+  raceWithCancellation
+} from "@/sdk/plugin/runtimeAbort";
+import { withTimeout } from "@/sdk/plugin/runtimeLoader";
+import {
   DEFAULT_RUNTIME_EXTENSION_BASE_URL,
+  RUNTIME_EXTENSION_ERROR_CODES,
+  RuntimeExtensionError,
   normalizeRuntimeExtensionBaseUrl,
   resolveRuntimeExtensionAssetUrl
 } from "@/sdk/plugin/runtimeManifest";
@@ -13,46 +21,93 @@ import {
   type RuntimeLocaleEntry
 } from "./runtimeLocaleRegistry";
 
+/** 词条 JSON 拉取默认单阶段超时（毫秒） */
+export const DEFAULT_RUNTIME_EXTENSION_LOCALE_TIMEOUT_MS = 5000;
+
 export interface RuntimeExtensionLocaleSyncOptions extends Pick<
   RuntimeExtensionLoadOptions,
-  "baseUrl" | "fetchImpl"
+  "baseUrl" | "fetchImpl" | "timeoutMs" | "signal"
 > {
   /** 代次取消检查：卸载 / 重置后跳过词条写入，避免孤儿词条 */
   isCancelled?: () => boolean;
 }
 
-/** 读取词条 JSON 响应并校验为普通对象 */
+function resolveLocaleTimeoutMs(value: number | undefined): number {
+  if (value === undefined) return DEFAULT_RUNTIME_EXTENSION_LOCALE_TIMEOUT_MS;
+  if (!Number.isFinite(value) || value < 0) {
+    return DEFAULT_RUNTIME_EXTENSION_LOCALE_TIMEOUT_MS;
+  }
+  return value;
+}
+
+function cancelledLocaleError(message: string): RuntimeExtensionError {
+  return new RuntimeExtensionError(
+    RUNTIME_EXTENSION_ERROR_CODES.cancelled,
+    message
+  );
+}
+
+/** 读取词条 JSON 响应并校验为普通对象（支持取消中止与单阶段超时） */
 async function fetchLocaleMessages(
   url: string,
-  fetchImpl: typeof fetch
+  fetchImpl: typeof fetch,
+  timeoutMs: number,
+  signal?: AbortSignal
 ): Promise<Record<string, unknown>> {
-  const response = await fetchImpl(url);
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const payload: unknown = await response.json();
-  if (
-    typeof payload !== "object" ||
-    payload === null ||
-    Array.isArray(payload)
-  ) {
-    throw new Error("词条响应必须是 JSON 对象");
+  const abort = createLinkedAbortScope([signal]);
+  const cancelled = abortSignalPromise(signal);
+  try {
+    const request = fetchImpl(
+      url,
+      abort.signal ? { signal: abort.signal } : undefined
+    );
+    const response = await withTimeout(
+      raceWithCancellation(request, cancelled, () =>
+        cancelledLocaleError(`拉取扩展词条已取消：${url}`)
+      ),
+      timeoutMs,
+      `拉取扩展词条 ${url}`
+    );
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const payload: unknown = await withTimeout(
+      raceWithCancellation(Promise.resolve(response.json()), cancelled, () =>
+        cancelledLocaleError(`解析扩展词条已取消：${url}`)
+      ),
+      timeoutMs,
+      `解析扩展词条 ${url}`
+    );
+    if (
+      typeof payload !== "object" ||
+      payload === null ||
+      Array.isArray(payload)
+    ) {
+      throw new Error("词条响应必须是 JSON 对象");
+    }
+    return Object.fromEntries(Object.entries(payload));
+  } catch (error) {
+    abort.abort();
+    throw error;
+  } finally {
+    abort.dispose();
   }
-  return Object.fromEntries(Object.entries(payload));
 }
 
 /**
  * 同步（替换）runtime 扩展词条：按清单 `locales` 逐个拉取 JSON 后原子替换该扩展词条。
  *
  * - 清单未声明 locales 时清空该扩展旧词条（热更新移除词条场景）；
- * - 任一语言拉取失败或注册冲突时只告警并保留旧词条（不撤销已加载扩展）；
- * - 取消 / 卸载后不写入任何词条。
+ * - 任一语言拉取失败 / 超时或注册冲突时只告警并保留旧词条（不撤销已加载扩展）；
+ * - 取消 / 卸载后中止在途请求并返回 false，不写入任何词条（不打印错误）。
  */
 export async function syncRuntimeExtensionLocales(
   manifest: RuntimeExtensionManifest,
   options: RuntimeExtensionLocaleSyncOptions = {}
 ): Promise<boolean> {
+  const isCancelled = () =>
+    options.isCancelled?.() === true || options.signal?.aborted === true;
   const locales = manifest.locales ?? {};
   if (Object.keys(locales).length === 0) {
-    if (options.isCancelled?.()) return false;
+    if (isCancelled()) return false;
     replaceRuntimeExtensionLocales(manifest.id, []);
     return true;
   }
@@ -66,10 +121,11 @@ export async function syncRuntimeExtensionLocales(
   const baseUrl = normalizeRuntimeExtensionBaseUrl(
     options.baseUrl ?? DEFAULT_RUNTIME_EXTENSION_BASE_URL
   );
+  const timeoutMs = resolveLocaleTimeoutMs(options.timeoutMs);
   const entries: RuntimeLocaleEntry[] = [];
   let failed = false;
   for (const [localeKey, relPath] of Object.entries(locales)) {
-    if (options.isCancelled?.()) return false;
+    if (isCancelled()) return false;
     try {
       const lang = normalizeRuntimeExtensionLang(localeKey);
       if (!lang) {
@@ -86,17 +142,25 @@ export async function syncRuntimeExtensionLocales(
       );
       entries.push({
         lang,
-        messages: await fetchLocaleMessages(url, fetchImpl)
+        messages: await fetchLocaleMessages(
+          url,
+          fetchImpl,
+          timeoutMs,
+          options.signal
+        )
       });
     } catch (error) {
+      if (isCancelled()) return false;
       failed = true;
+      const code =
+        error instanceof RuntimeExtensionError ? `（${error.code}）` : "";
       console.warn(
-        `[runtime-extensions] 扩展 ${manifest.id} 的词条加载失败：${localeKey}`,
+        `[runtime-extensions] 扩展 ${manifest.id} 的词条加载失败：${localeKey}${code}`,
         error
       );
     }
   }
-  if (failed || options.isCancelled?.()) return false;
+  if (failed || isCancelled()) return false;
   try {
     replaceRuntimeExtensionLocales(manifest.id, entries);
     return true;

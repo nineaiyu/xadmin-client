@@ -1,6 +1,18 @@
+import {
+  createLinkedAbortScope,
+  raceWithCancellation
+} from "@/sdk/plugin/runtimeAbort";
 import { loadRuntimeExtension } from "@/sdk/plugin/runtime";
 import {
+  createRuntimeExtensionCancelScope,
+  resolveTimeoutMs,
+  withTimeout
+} from "@/sdk/plugin/runtimeLoader";
+import type { RuntimeExtensionCancelScope } from "@/sdk/plugin/runtimeLoader";
+import {
   DEFAULT_RUNTIME_EXTENSION_BASE_URL,
+  RUNTIME_EXTENSION_ERROR_CODES,
+  RuntimeExtensionError,
   normalizeRuntimeExtensionBaseUrl,
   parseRuntimeExtensionManifest
 } from "@/sdk/plugin/runtimeManifest";
@@ -20,7 +32,7 @@ import { syncRuntimeExtensionLocales } from "./runtimeExtensionLocales";
  */
 let initPromise: Promise<void> | null = null;
 
-function readExtensionList(payload: unknown): unknown[] | null {
+function createExtensionList(payload: unknown): unknown[] | null {
   if (
     typeof payload !== "object" ||
     payload === null ||
@@ -30,6 +42,58 @@ function readExtensionList(payload: unknown): unknown[] | null {
   }
   const extensions: unknown = Reflect.get(payload, "extensions");
   return Array.isArray(extensions) ? extensions : null;
+}
+
+function cancelledHostError(label: string): RuntimeExtensionError {
+  return new RuntimeExtensionError(
+    RUNTIME_EXTENSION_ERROR_CODES.cancelled,
+    `${label}已取消`
+  );
+}
+
+interface StartupIndexResult {
+  ok: boolean;
+  status: number;
+  payload?: unknown;
+}
+
+/** 拉取扩展索引（绑定取消作用域与单阶段超时，中止/取消时立即结束） */
+async function requestStartupIndex(
+  fetchImpl: typeof fetch,
+  url: string,
+  timeoutMs: number,
+  scope: RuntimeExtensionCancelScope
+): Promise<StartupIndexResult> {
+  const abort = createLinkedAbortScope([scope.signal]);
+  try {
+    const request = fetchImpl(
+      url,
+      abort.signal ? { signal: abort.signal } : undefined
+    );
+    const response = await withTimeout(
+      raceWithCancellation(request, scope.cancelled, () =>
+        cancelledHostError(`拉取扩展索引 ${url}`)
+      ),
+      timeoutMs,
+      `拉取扩展索引 ${url}`
+    );
+    if (!response.ok) return { ok: false, status: response.status };
+    const payload: unknown = await withTimeout(
+      raceWithCancellation(
+        Promise.resolve(response.json()),
+        scope.cancelled,
+        () => cancelledHostError(`解析扩展索引 ${url}`)
+      ),
+      timeoutMs,
+      `解析扩展索引 ${url}`
+    );
+    return { ok: true, status: response.status, payload };
+  } catch (error) {
+    abort.abort();
+    throw error;
+  } finally {
+    abort.dispose();
+  }
 }
 
 async function loadIndexedExtension(
@@ -44,8 +108,10 @@ async function loadIndexedExtension(
     console.warn("[runtime-extensions] 扩展清单非法，已跳过：", error);
     return;
   }
+  const scope = createRuntimeExtensionCancelScope(manifest.id, options.signal);
   try {
     const result = await loadRuntimeExtension(manifest, options);
+    if (scope.isCancelled() || result.cancelled) return;
     if (!result.ok) {
       console.warn(
         `[runtime-extensions] 扩展加载失败：${result.id || "<unknown>"}` +
@@ -53,15 +119,24 @@ async function loadIndexedExtension(
       );
       return;
     }
-    await syncRuntimeExtensionLocales(manifest, { ...options, baseUrl });
+    await syncRuntimeExtensionLocales(manifest, {
+      ...options,
+      baseUrl,
+      isCancelled: scope.isCancelled,
+      signal: scope.signal
+    });
   } catch (error) {
+    if (scope.isCancelled()) return;
     console.warn("[runtime-extensions] 扩展加载异常，已跳过：", error);
+  } finally {
+    scope.dispose();
   }
 }
 
 async function runInitRuntimeExtensions(
   options: RuntimeExtensionLoadOptions
 ): Promise<void> {
+  const scope = createRuntimeExtensionCancelScope(undefined, options.signal);
   try {
     const baseUrl = normalizeRuntimeExtensionBaseUrl(
       options.baseUrl ?? DEFAULT_RUNTIME_EXTENSION_BASE_URL
@@ -71,15 +146,19 @@ async function runInitRuntimeExtensions(
       console.warn("[runtime-extensions] 当前环境缺少 fetch，跳过扩展加载");
       return;
     }
-    const response = await fetchImpl(`${baseUrl}/index.json`);
-    if (!response.ok) {
+    const index = await requestStartupIndex(
+      fetchImpl,
+      `${baseUrl}/index.json`,
+      resolveTimeoutMs(options.timeoutMs),
+      scope
+    );
+    if (!index.ok) {
       console.warn(
-        `[runtime-extensions] 拉取扩展索引失败：HTTP ${response.status}`
+        `[runtime-extensions] 拉取扩展索引失败：HTTP ${index.status}`
       );
       return;
     }
-    const payload: unknown = await response.json();
-    const list = readExtensionList(payload);
+    const list = createExtensionList(index.payload);
     if (!list) {
       console.warn(
         "[runtime-extensions] 扩展索引格式非法：缺少 extensions 数组"
@@ -87,10 +166,14 @@ async function runInitRuntimeExtensions(
       return;
     }
     for (const item of list) {
+      if (scope.isCancelled()) return;
       await loadIndexedExtension(item, options, baseUrl);
     }
   } catch (error) {
+    if (scope.isCancelled()) return;
     console.warn("[runtime-extensions] 初始化扩展失败：", error);
+  } finally {
+    scope.dispose();
   }
 }
 

@@ -73,30 +73,36 @@ export async function loadRuntimeExtension(
       toRuntimeError(error, RUNTIME_EXTENSION_ERROR_CODES.invalidManifest)
     );
   }
-  return enqueueRuntimeExtensionTask(parsed.id, async context => {
-    if (context.isCancelled()) {
-      return cancelledResult(parsed.id, parsed.version);
-    }
-    try {
-      const result = await performRuntimeExtensionLoad(
-        parsed,
-        options,
-        context.isCancelled
-      );
-      return context.isCancelled()
-        ? cancelledResult(parsed.id, parsed.version)
-        : result;
-    } catch (error) {
+  return enqueueRuntimeExtensionTask(
+    parsed.id,
+    async context => {
       if (context.isCancelled()) {
         return cancelledResult(parsed.id, parsed.version);
       }
-      return failureResult(
-        parsed.id,
-        parsed.version,
-        toRuntimeError(error, RUNTIME_EXTENSION_ERROR_CODES.moduleLoadFailed)
-      );
-    }
-  });
+      try {
+        const result = await performRuntimeExtensionLoad(
+          parsed,
+          options,
+          context.isCancelled,
+          context.signal,
+          context.cancelled
+        );
+        return context.isCancelled()
+          ? cancelledResult(parsed.id, parsed.version)
+          : result;
+      } catch (error) {
+        if (context.isCancelled()) {
+          return cancelledResult(parsed.id, parsed.version);
+        }
+        return failureResult(
+          parsed.id,
+          parsed.version,
+          toRuntimeError(error, RUNTIME_EXTENSION_ERROR_CODES.moduleLoadFailed)
+        );
+      }
+    },
+    options.signal
+  );
 }
 
 /**

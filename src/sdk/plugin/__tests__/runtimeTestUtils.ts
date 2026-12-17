@@ -48,6 +48,12 @@ export function sha256(content: string): string {
   return sha256Hex(content);
 }
 
+export function createAbortError(): Error {
+  const error = new Error("Aborted");
+  error.name = "AbortError";
+  return error;
+}
+
 export function mockResponse(body: string, status = 200): Response {
   const bytes = new TextEncoder().encode(body);
   const buffer = bytes.slice().buffer;
@@ -60,25 +66,96 @@ export function mockResponse(body: string, status = 200): Response {
   return response as Response;
 }
 
-/** 按 URL 路由返回字节 / JSON，记录请求地址 */
+function mockPayloadResponse(body: unknown, status = 200): Response {
+  if (typeof body === "string") return mockResponse(body, status);
+  const text = JSON.stringify(body);
+  const bytes = new TextEncoder().encode(text);
+  const response = {
+    ok: status >= 200 && status < 300,
+    status,
+    arrayBuffer: async () => bytes.slice().buffer,
+    json: async () => body,
+    text: async () => text
+  };
+  return response as Response;
+}
+
+function requestUrl(input: RequestInfo | URL): string {
+  return typeof input === "string"
+    ? input
+    : input instanceof URL
+      ? input.toString()
+      : input.url;
+}
+
+/** 按 URL 路由返回字节 / JSON，记录请求地址与 AbortSignal（尊重已中止信号） */
 export function createFetchMock(
   routes: Record<string, string | { body: string; status?: number }>
-): { fetchImpl: typeof fetch; calls: string[] } {
+): {
+  fetchImpl: typeof fetch;
+  calls: string[];
+  signals: Array<AbortSignal | undefined>;
+} {
   const calls: string[] = [];
-  const fetchImpl: typeof fetch = async (input: RequestInfo | URL) => {
-    const url =
-      typeof input === "string"
-        ? input
-        : input instanceof URL
-          ? input.toString()
-          : input.url;
+  const signals: Array<AbortSignal | undefined> = [];
+  const fetchImpl: typeof fetch = async (input, init) => {
+    const url = requestUrl(input);
+    const signal = init?.signal ?? undefined;
     calls.push(url);
+    signals.push(signal);
+    if (signal?.aborted) throw createAbortError();
     const entry = routes[url];
     if (entry === undefined) return mockResponse("missing", 404);
     if (typeof entry === "string") return mockResponse(entry);
     return mockResponse(entry.body, entry.status ?? 200);
   };
-  return { fetchImpl, calls };
+  return { fetchImpl, calls, signals };
+}
+
+export interface DeferredFetchRequest {
+  url: string;
+  signal?: AbortSignal;
+  resolve: (body: unknown, status?: number) => void;
+  reject: (error: unknown) => void;
+}
+
+/** 挂起直到手动 resolve 的 fetch 模拟：遵守 AbortSignal，中止时 reject AbortError */
+export function createDeferredFetch(): {
+  fetchImpl: typeof fetch;
+  calls: string[];
+  signals: Array<AbortSignal | undefined>;
+  pending: DeferredFetchRequest[];
+} {
+  const calls: string[] = [];
+  const signals: Array<AbortSignal | undefined> = [];
+  const pending: DeferredFetchRequest[] = [];
+  const fetchImpl: typeof fetch = (input, init) => {
+    const url = requestUrl(input);
+    const signal = init?.signal ?? undefined;
+    calls.push(url);
+    signals.push(signal);
+    return new Promise<Response>((resolve, reject) => {
+      if (signal?.aborted) {
+        reject(createAbortError());
+        return;
+      }
+      const onAbort = () => reject(createAbortError());
+      signal?.addEventListener("abort", onAbort, { once: true });
+      pending.push({
+        url,
+        signal,
+        resolve: (body, status = 200) => {
+          signal?.removeEventListener("abort", onAbort);
+          resolve(mockPayloadResponse(body, status));
+        },
+        reject: error => {
+          signal?.removeEventListener("abort", onAbort);
+          reject(error);
+        }
+      });
+    });
+  };
+  return { fetchImpl, calls, signals, pending };
 }
 
 /** 按入口 URL 返回模块默认导出，记录加载地址 */
