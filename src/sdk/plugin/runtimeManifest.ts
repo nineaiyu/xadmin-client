@@ -83,6 +83,11 @@ export interface RuntimeExtensionLoadResult {
   error?: string;
   /** 操作因扩展在途卸载 / 重置而取消（此时 code 为 XADM-EXT-009，未产生任何副作用） */
   cancelled?: boolean;
+  /**
+   * 新版本已成功提交，但随版本声明的词条注册失败（部分成功）。
+   * 此时 `ok` 为 true，页面需重新加载才能回到完全一致的状态。
+   */
+  partial?: boolean;
 }
 
 /** 已加载 runtime 扩展条目（按 id 索引，仅保留当前生效版本） */
@@ -322,6 +327,41 @@ export function normalizeRuntimeExtensionBaseUrl(
     }
   }
   return stripped;
+}
+
+/**
+ * 列出清单声明会被宿主加载（入口 / 样式 / 词条）但 `files` 未提供 SHA-256 的资产路径。
+ *
+ * 默认严格模式下，加载器要求 `files` 覆盖全部会被拉取的资产：缺失任何一项即拒绝加载，
+ * 避免「不带 files 就跳过完整性校验」。返回空数组表示声明资产均有对应校验和。
+ */
+export function findUnhashedRuntimeExtensionAssets(
+  manifest: RuntimeExtensionManifest
+): string[] {
+  const files = manifest.files ?? {};
+  const assets = new Set<string>([manifest.entry]);
+  for (const style of manifest.styles ?? []) assets.add(style);
+  for (const localePath of Object.values(manifest.locales ?? {})) {
+    assets.add(localePath);
+  }
+  return [...assets].filter(
+    asset => !Object.prototype.hasOwnProperty.call(files, asset)
+  );
+}
+
+/**
+ * 生成「清单缺少文件校验和」错误；全部资产均有 SHA-256 时返回 null。
+ * files 虽为可选字段（历史扩展兼容），但校验和缺失时 loader 拒绝加载。
+ */
+export function runtimeExtensionChecksumCoverageError(
+  manifest: RuntimeExtensionManifest
+): RuntimeExtensionError | null {
+  const unhashedAssets = findUnhashedRuntimeExtensionAssets(manifest);
+  if (unhashedAssets.length === 0) return null;
+  return new RuntimeExtensionError(
+    RUNTIME_EXTENSION_ERROR_CODES.checksumMismatch,
+    `扩展清单缺少文件校验和（files 必须覆盖 entry / styles / locales 全部资产）：${unhashedAssets.join("、")}`
+  );
 }
 
 /**

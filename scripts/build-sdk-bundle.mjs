@@ -3,10 +3,10 @@
 //
 // 与默认 `pnpm build:sdk` 的差异：
 // - 默认模式把宿主耦合模块（`@/`、`@build/`）与裸模块一律外置，依赖宿主 import map；
-// - 本脚本把宿主源码（`@/`、`@build/`、`@xadmin-io/sdk` 别名）打包进单文件 `index.js`，
-//   仅外置共享运行时裸模块（`vue` / `vue-router` / `pinia` / `element-plus` /
-//   `@element-plus/icons-vue` / `echarts` 及其它 `node_modules` 包名），产物不再残留
-//   `@/` / `@build/` / 相对导入，可在无宿主别名的环境下加载（共享运行时仍需宿主提供）；
+// - 本脚本把宿主源码（`@/`、`@build/`、`@xadmin-io/sdk` 别名）与除共享运行时外的
+//   第三方依赖一并打包进单文件 `index.js`；外置清单与宿主 import map / CLI 白名单同源
+//   （`packages/xadmin-cli/src/runtime-shared.json`，SDK 自身不在外置清单内），产物不再
+//   残留 `@/` / `@build/` / 相对导入或未声明的裸说明符；
 // - 输出默认落在 `packages/xadmin-sdk/dist-bundle/`，不覆盖既有 `dist/`；
 // - 类型声明 `index.d.ts` 为自包含声明（由 `build-sdk-types.mjs` 生成）：不引用宿主
 //   源码路径 / 宿主内部别名，仅依赖共享运行时 `vue` 的类型；插件 SDK 自身 API 精确
@@ -48,21 +48,32 @@ const CLIENT_ROOT = path.resolve(
 const FACADE_PATH = path.join(CLIENT_ROOT, "src/sdk/plugin/index.ts");
 const PACKAGE_DIR = path.join(CLIENT_ROOT, "packages/xadmin-sdk");
 const DEFAULT_OUT_DIR = path.join(PACKAGE_DIR, "dist-bundle");
+const RUNTIME_SHARED_MANIFEST_PATH = path.join(
+  CLIENT_ROOT,
+  "packages/xadmin-cli/src/runtime-shared.json"
+);
+const runtimeSharedManifest = JSON.parse(
+  readFileSync(RUNTIME_SHARED_MANIFEST_PATH, "utf-8")
+);
 
 /** 宿主内部别名前缀：自包含模式下参与打包，不保留在产物中 */
 const HOST_ALIAS_PREFIXES = ["@/", "@build/"];
 const SDK_SELF_SPECIFIER = "@xadmin-io/sdk";
-/** 宿主经 import map / 宿主实例提供的共享运行时（外置） */
-export const SHARED_RUNTIME_EXTERNALS = Object.freeze([
-  "vue",
-  "vue-router",
-  "pinia",
-  "element-plus",
-  "@element-plus/icons-vue",
-  "echarts"
-]);
-/** 自包含产物体积上限（宿主组件 + 扩展运行时打包后实测约数 MB，留足余量） */
-export const MAX_BUNDLE_BYTES = 8 * 1024 * 1024;
+/**
+ * 宿主经 import map / 宿主实例提供的共享运行时（外置）。
+ * 与宿主 import map、CLI 白名单共用 `runtime-shared.json`；SDK 自身不在清单内。
+ */
+export const SHARED_RUNTIME_EXTERNALS = Object.freeze(
+  runtimeSharedManifest.modules
+    .map(item => item.specifier)
+    .filter(specifier => specifier !== SDK_SELF_SPECIFIER)
+);
+/**
+ * 自包含产物体积上限。全量内联第三方依赖（原先仅 5 个共享运行时外置、
+ * 其余 36 个包根外置）后实测约 8.7 MB（gzip 约 2.5 MB）；旧 8 MB 上限已不适用，
+ * 留余量到 12 MB，超过仍判失败。
+ */
+export const MAX_BUNDLE_BYTES = 12 * 1024 * 1024;
 /** 产物必须覆盖的宿主门面关键运行时符号 */
 const REQUIRED_EXPORTS = [
   "defineExtension",
@@ -93,7 +104,131 @@ function isStyleSpecifier(id) {
   return /\.(css|scss|sass|less)$/.test(clean);
 }
 
-/** 仅外置共享运行时与其它裸模块；宿主别名、虚拟模块、样式与相对路径参与打包 */
+/** 从模块 id 解析所属 npm 包根目录（取最后一个 node_modules 段，适配 pnpm 嵌套路径） */
+function packageDirFromModuleId(moduleId) {
+  const normalized = moduleId.replace(/\\/g, "/").split("?")[0];
+  const marker = "/node_modules/";
+  const index = normalized.lastIndexOf(marker);
+  if (index < 0) return null;
+  const rest = normalized.slice(index + marker.length).split("/");
+  if (!rest[0]) return null;
+  const parts = rest[0].startsWith("@") ? rest.slice(0, 2) : rest.slice(0, 1);
+  if (parts.length < (rest[0].startsWith("@") ? 2 : 1)) return null;
+  return normalized.slice(0, index + marker.length) + parts.join("/");
+}
+
+function readLicenseText(dir) {
+  let entries = [];
+  try {
+    entries = readdirSync(dir);
+  } catch {
+    return "";
+  }
+  for (const name of entries.sort()) {
+    if (!/^(licen[cs]e|copying)([.-].*)?$/i.test(name)) continue;
+    try {
+      return readFileSync(path.join(dir, name), "utf-8").trim();
+    } catch {
+      // 目录等不可读项跳过
+    }
+  }
+  return "";
+}
+
+/** 读取被内联第三方包的包名 / 版本 / 许可 / 许可全文 */
+function readBundledPackageMeta(moduleId) {
+  const dir = packageDirFromModuleId(moduleId);
+  if (!dir) return null;
+  const manifestPath = path.join(dir, "package.json");
+  if (!existsSync(manifestPath)) return null;
+  try {
+    const pkg = JSON.parse(readFileSync(manifestPath, "utf-8"));
+    const license =
+      typeof pkg.license === "string"
+        ? pkg.license
+        : typeof pkg.license?.type === "string"
+          ? pkg.license.type
+          : Array.isArray(pkg.licenses)
+            ? pkg.licenses
+                .map(item => item?.type)
+                .filter(Boolean)
+                .join(" OR ")
+            : "UNKNOWN";
+    return {
+      name: pkg.name ?? path.basename(dir),
+      version: pkg.version ?? "0.0.0",
+      license: license || "UNKNOWN",
+      licenseText: readLicenseText(dir)
+    };
+  } catch {
+    return null;
+  }
+}
+
+function renderThirdPartyNotices(packages) {
+  const lines = [
+    "# 第三方许可声明（@xadmin-io/sdk bundle）",
+    "",
+    "`dist-bundle/index.js` 内联了以下第三方包（按包名排序）；随包发布其许可证文本。",
+    "共享运行时（`vue` / `vue-router` / `pinia` / `element-plus` / `@element-plus/icons-vue` / `echarts`）",
+    "仍由消费者提供、不在本清单内。",
+    "",
+    "| 包 | 版本 | 许可 |",
+    "| --- | --- | --- |",
+    ...packages.map(
+      item => `| ${item.name} | ${item.version} | ${item.license} |`
+    ),
+    ""
+  ];
+  for (const item of packages) {
+    lines.push(
+      `## ${item.name}@${item.version}`,
+      "",
+      `许可：${item.license}`,
+      ""
+    );
+    if (item.licenseText) {
+      lines.push("```text", item.licenseText, "```", "");
+    }
+    lines.push("");
+  }
+  return lines.join("\n");
+}
+
+/** 在 generateBundle 阶段收集被内联的 node_modules 包（用于生成许可声明） */
+function bundledPackagesPlugin(bundledPackages) {
+  return {
+    name: "xadmin-sdk-bundled-packages",
+    generateBundle(_options, bundle) {
+      const moduleIds = new Set();
+      for (const output of Object.values(bundle)) {
+        if (output.type !== "chunk") continue;
+        for (const id of output.moduleIds ?? []) moduleIds.add(id);
+      }
+      if (moduleIds.size === 0 && typeof this.getModuleIds === "function") {
+        for (const id of this.getModuleIds()) moduleIds.add(id);
+      }
+      for (const id of moduleIds) {
+        if (!id.includes("node_modules")) continue;
+        const meta = readBundledPackageMeta(id);
+        if (!meta) continue;
+        const key = `${meta.name}@${meta.version}`;
+        if (!bundledPackages.has(key)) bundledPackages.set(key, meta);
+      }
+    }
+  };
+}
+
+/** 返回说明符所属的共享运行时包（含其子路径导入，如 element-plus/es/...），否则 null */
+function sharedRuntimePackageOf(specifier) {
+  return (
+    SHARED_RUNTIME_EXTERNALS.find(
+      shared => specifier === shared || specifier.startsWith(`${shared}/`)
+    ) ?? null
+  );
+}
+
+/** 仅外置声明的共享运行时（含其子路径）；其余第三方依赖、宿主别名、虚拟模块、样式与相对路径均打包 */
 export function isBundleExternalId(id) {
   if (isVirtualSpecifier(id)) return false;
   if (isStyleSpecifier(id)) return false;
@@ -101,7 +236,7 @@ export function isBundleExternalId(id) {
   if (HOST_ALIAS_PREFIXES.some(prefix => id.startsWith(prefix))) return false;
   if (id.startsWith("\0")) return false;
   if (id.startsWith(".") || id.startsWith("/")) return false;
-  return true;
+  return sharedRuntimePackageOf(id) !== null;
 }
 
 function resolveAlias() {
@@ -209,8 +344,24 @@ export function validateBundleArtifact(outDir, facadeExports) {
     if (specifier === SDK_SELF_SPECIFIER) {
       problems.push(`index.js 残留自身导入：${specifier}`);
     }
+    if (
+      !specifier.startsWith(".") &&
+      !specifier.startsWith("/") &&
+      !HOST_ALIAS_PREFIXES.some(prefix => specifier.startsWith(prefix)) &&
+      specifier !== SDK_SELF_SPECIFIER &&
+      sharedRuntimePackageOf(specifier) === null
+    ) {
+      problems.push(
+        `index.js 残留未声明共享清单的导入：${specifier}（应打包进 bundle 或加入 runtime-shared.json）`
+      );
+    }
   }
-  if (code.includes("node_modules/")) {
+  // 打包器会在模块边界写 `// node_modules/...` 注释；只看非注释代码是否泄漏该路径
+  const codeWithoutLineComments = code
+    .split("\n")
+    .filter(line => !line.trimStart().startsWith("//"))
+    .join("\n");
+  if (codeWithoutLineComments.includes("node_modules/")) {
     problems.push("index.js 出现 node_modules 路径（疑似误打包外部依赖）");
   }
   const missing = facadeExports.runtime.filter(name => !exported.has(name));
@@ -229,6 +380,12 @@ export function validateBundleArtifact(outDir, facadeExports) {
         problem => `index.d.ts：${problem}`
       )
     );
+  }
+  const noticesPath = path.join(outDir, "THIRD_PARTY_NOTICES.md");
+  if (!existsSync(noticesPath)) {
+    problems.push("缺少第三方许可声明 THIRD_PARTY_NOTICES.md");
+  } else if (readFileSync(noticesPath, "utf-8").trim().length < 100) {
+    problems.push("THIRD_PARTY_NOTICES.md 内容为空（应列出被内联的第三方包）");
   }
   return problems;
 }
@@ -250,6 +407,7 @@ export async function buildSdkBundle(options = {}) {
   }
   const facadeExports = collectFacadeExports();
   mkdirSync(outDir, { recursive: true });
+  const bundledPackages = new Map();
   await build({
     configFile: false,
     root: CLIENT_ROOT,
@@ -267,7 +425,8 @@ export async function buildSdkBundle(options = {}) {
       yamlLoader,
       vue(),
       vueJsx(),
-      Icons({ compiler: "vue3", scale: 1 })
+      Icons({ compiler: "vue3", scale: 1 }),
+      bundledPackagesPlugin(bundledPackages)
     ],
     build: {
       outDir,
@@ -292,6 +451,13 @@ export async function buildSdkBundle(options = {}) {
     renderBundleDeclaration(),
     "utf-8"
   );
+  writeFileSync(
+    path.join(outDir, "THIRD_PARTY_NOTICES.md"),
+    renderThirdPartyNotices(
+      [...bundledPackages.values()].sort((a, b) => a.name.localeCompare(b.name))
+    ),
+    "utf-8"
+  );
   const problems = validateBundleArtifact(outDir, facadeExports);
   if (problems.length > 0) {
     throw new Error(`SDK 自包含产物校验失败：\n  - ${problems.join("\n  - ")}`);
@@ -306,7 +472,8 @@ export async function buildSdkBundle(options = {}) {
     outDir,
     files,
     exports: facadeExports.runtime,
-    size
+    size,
+    bundledPackages: [...bundledPackages.keys()].sort()
   };
 }
 
@@ -329,7 +496,7 @@ async function main(argv) {
   );
   console.log(`[sdk-bundle] 产物文件：${summary.files.join(", ")}`);
   console.log(
-    "[sdk-bundle] 说明：共享运行时（vue / vue-router / pinia / element-plus / echarts 等）仍外置；index.d.ts 为自包含声明（插件 API 精确、宿主组件简化，仅依赖 vue 类型）。"
+    `[sdk-bundle] 说明：仅外置声明的共享运行时（${SHARED_RUNTIME_EXTERNALS.join(" / ")}）；其余 ${summary.bundledPackages.length} 个第三方包已内联，许可见 THIRD_PARTY_NOTICES.md；index.d.ts 为自包含声明（插件 API 精确、宿主组件简化，仅依赖 vue 类型）。`
   );
 }
 

@@ -51,6 +51,7 @@ describe("loadRuntimeExtension 错误码覆盖", () => {
       version: "1.0.0"
     } as RuntimeExtensionManifest;
     const result = await loadRuntimeExtension(bad, {
+      verifyChecksums: false,
       loadModule: lazyDefinition("acme-crm")
     });
     expect(result.ok).toBe(false);
@@ -74,6 +75,7 @@ describe("loadRuntimeExtension 错误码覆盖", () => {
 
     const encoded = buildManifest({ entry: "%2e%2e/%2e%2e/evil.js" });
     const traversed = await loadRuntimeExtension(encoded, {
+      verifyChecksums: false,
       loadModule: lazyDefinition("acme-crm")
     });
     expect(traversed.code).toBe(CODES.invalidPath);
@@ -81,6 +83,7 @@ describe("loadRuntimeExtension 错误码覆盖", () => {
 
     const valid = buildManifest();
     const badBase = await loadRuntimeExtension(valid, {
+      verifyChecksums: false,
       baseUrl: "https://cdn.example.com/ext?x=1",
       loadModule: lazyDefinition("acme-crm")
     });
@@ -93,7 +96,7 @@ describe("loadRuntimeExtension 错误码覆盖", () => {
     });
     const hostMismatch = await loadRuntimeExtension(
       buildManifest({ styles: ["style.css"], host: "^6" }),
-      { loadModule: loadModule.loadModule }
+      { verifyChecksums: false, loadModule: loadModule.loadModule }
     );
     expect(hostMismatch.code).toBe(CODES.incompatibleVersion);
     expect(hostMismatch.error).toContain(
@@ -104,19 +107,20 @@ describe("loadRuntimeExtension 错误码覆盖", () => {
 
     const sdkMismatch = await loadRuntimeExtension(
       buildManifest({ sdk: "^2" }),
-      { loadModule: loadModule.loadModule }
+      { verifyChecksums: false, loadModule: loadModule.loadModule }
     );
     expect(sdkMismatch.code).toBe(CODES.incompatibleVersion);
 
     const invalidRange = await loadRuntimeExtension(
       buildManifest({ host: "not-a-range" }),
-      { loadModule: loadModule.loadModule }
+      { verifyChecksums: false, loadModule: loadModule.loadModule }
     );
     expect(invalidRange.code).toBe(CODES.incompatibleVersion);
 
     const overridden = await loadRuntimeExtension(
       buildManifest({ host: "^6", sdk: "^2" }),
       {
+        verifyChecksums: false,
         hostVersion: "6.0.0",
         sdkVersion: "2",
         loadModule: loadModule.loadModule
@@ -131,6 +135,7 @@ describe("loadRuntimeExtension 错误码覆盖", () => {
       [ENTRY_URL]: new Error("network boom")
     });
     const asyncResult = await loadRuntimeExtension(manifest, {
+      verifyChecksums: false,
       loadModule: asyncFail.loadModule
     });
     expect(asyncResult.ok).toBe(false);
@@ -143,6 +148,7 @@ describe("loadRuntimeExtension 错误码覆盖", () => {
       throw new Error("sync boom");
     }) as (url: string) => Promise<{ default?: unknown }>;
     const syncResult = await loadRuntimeExtension(manifest, {
+      verifyChecksums: false,
       loadModule: syncFail
     });
     expect(syncResult.code).toBe(CODES.moduleLoadFailed);
@@ -171,7 +177,10 @@ describe("loadRuntimeExtension 错误码覆盖", () => {
     const { loadModule } = createLoadModule({
       [ENTRY_URL]: moduleExports
     });
-    const result = await loadRuntimeExtension(manifest, { loadModule });
+    const result = await loadRuntimeExtension(manifest, {
+      verifyChecksums: false,
+      loadModule
+    });
     expect(result.ok).toBe(false);
     expect(result.code).toBe(CODES.invalidDefinition);
     expect(getExtension("acme-crm")).toBeUndefined();
@@ -186,7 +195,7 @@ describe("loadRuntimeExtension 错误码覆盖", () => {
     });
     const result = await loadRuntimeExtension(
       buildManifest({ styles: ["style.css"] }),
-      { loadModule }
+      { verifyChecksums: false, loadModule }
     );
     expect(result.ok).toBe(false);
     expect(result.code).toBe(CODES.registrationConflict);
@@ -201,6 +210,7 @@ describe("loadRuntimeExtension 错误码覆盖", () => {
       loadModule: () => new Promise<{ default?: unknown }>(() => undefined)
     };
     const loadTimeout = await loadRuntimeExtension(manifest, {
+      verifyChecksums: false,
       loadModule: hangingLoad.loadModule,
       timeoutMs: 0
     });
@@ -289,12 +299,18 @@ describe("同 id 版本切换与失败回滚", () => {
         default: buildDefinition("acme-crm", { version: "2.0.0" })
       }
     });
-    expect((await loadRuntimeExtension(v1, { loadModule })).ok).toBe(true);
+    expect(
+      (await loadRuntimeExtension(v1, { verifyChecksums: false, loadModule }))
+        .ok
+    ).toBe(true);
     expect(
       styleLinks("acme-crm").map(link => link.getAttribute("href"))
     ).toEqual([STYLE_URL]);
 
-    const upgraded = await loadRuntimeExtension(v2, { loadModule });
+    const upgraded = await loadRuntimeExtension(v2, {
+      verifyChecksums: false,
+      loadModule
+    });
 
     expect(upgraded.ok).toBe(true);
     expect(getExtension("acme-crm")?.version).toBe("2.0.0");
@@ -312,17 +328,22 @@ describe("同 id 版本切换与失败回滚", () => {
         default: buildDefinition("acme-crm", { version: "1.0.0" })
       }
     });
-    expect((await loadRuntimeExtension(v1, { loadModule })).ok).toBe(true);
+    expect(
+      (await loadRuntimeExtension(v1, { verifyChecksums: false, loadModule }))
+        .ok
+    ).toBe(true);
     const originalDefinition = getExtension("acme-crm");
 
     const v2LoadFail = versionManifest("2.0.0");
     const failed = await loadRuntimeExtension(v2LoadFail, {
+      verifyChecksums: false,
       loadModule: () => Promise.reject(new Error("v2 load fail"))
     });
     expect(failed.code).toBe(CODES.moduleLoadFailed);
 
     const v2BadDefinition = versionManifest("2.1.0");
     const badDef = await loadRuntimeExtension(v2BadDefinition, {
+      verifyChecksums: false,
       loadModule: () =>
         Promise.resolve({ default: buildDefinition("mismatch-id") })
     });
@@ -365,12 +386,19 @@ describe("同 id 版本切换与失败回滚", () => {
       }
     });
     expect(
-      (await loadRuntimeExtension(v1, { loadModule, injectStyle, removeStyle }))
-        .ok
+      (
+        await loadRuntimeExtension(v1, {
+          verifyChecksums: false,
+          loadModule,
+          injectStyle,
+          removeStyle
+        })
+      ).ok
     ).toBe(true);
     const originalDefinition = getExtension("acme-crm");
 
     const result = await loadRuntimeExtension(v2, {
+      verifyChecksums: false,
       loadModule,
       injectStyle,
       removeStyle
@@ -400,6 +428,7 @@ describe("同 id 版本切换与失败回滚", () => {
       }
     });
     const options = {
+      verifyChecksums: false,
       loadModule,
       injectStyle: (url: string) => injected.push(url)
     };

@@ -72,7 +72,10 @@ describe("@xadmin-io/sdk 独立分发包", () => {
       readFileSync(path.join(PACKAGE_DIR, "package.json"), "utf-8")
     );
     expect(manifest.name).toBe("@xadmin-io/sdk");
-    expect(manifest.version).toBe("1.0.0");
+    // 版本随发版 bump：这里只校验合法 semver，具体版本由 package.json 决定。
+    expect(manifest.version).toMatch(
+      /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/
+    );
     expect(manifest.type).toBe("module");
     expect(manifest.sideEffects).toBe(false);
     expect(manifest.types).toBe("./dist/index.d.ts");

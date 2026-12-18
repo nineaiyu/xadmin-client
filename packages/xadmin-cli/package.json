@@ -1,6 +1,6 @@
 {
   "name": "@xadmin-io/cli",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "xadmin 前端 runtime 扩展构建与校验工具（xadmin-ext CLI）",
   "license": "MIT",
   "type": "module",
@@ -14,12 +14,21 @@
     "./manifest": "./src/lib/runtime-extension-manifest.mjs",
     "./package.json": "./package.json"
   },
-  "files": ["bin", "src", "README.md"],
+  "files": [
+    "bin",
+    "src",
+    "README.md"
+  ],
   "scripts": {
     "verify": "node ../../scripts/publish-cli.mjs --dry-run --json",
     "prepublishOnly": "node ../../scripts/publish-cli.mjs --dry-run --json"
   },
-  "keywords": ["xadmin", "cli", "runtime-extension", "vite"],
+  "keywords": [
+    "xadmin",
+    "cli",
+    "runtime-extension",
+    "vite"
+  ],
   "homepage": "https://github.com/nineaiyu/xadmin-client/tree/dev/packages/xadmin-cli#readme",
   "repository": {
     "type": "git",

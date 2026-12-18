@@ -8,9 +8,11 @@ import {
   getDetailRenderer,
   getFormRenderer,
   getSearchRenderer,
+  listRendererRegistrations,
   registerDetailRenderer,
   registerFormRenderer,
-  registerSearchRenderer
+  registerSearchRenderer,
+  unregisterRenderersByOwner
 } from "../src/utils/registry";
 import type {
   PageColumn,
@@ -91,5 +93,80 @@ describe("RePlusPage 列渲染器注册表", () => {
     const textItem = makeColumn("text");
     getSearchRenderer("text")(textItem, makeCtx("text"));
     expect(textItem.valueType).toBe("input");
+  });
+
+  it("带 owner 的注册卸载后回落内置渲染器，并写入 owner 与代次", () => {
+    const builtin = getSearchRenderer("text");
+    const owner = "extension:registry-spec-owner";
+    const handler: PlusColumnHandler = () => undefined;
+    const generation = registerSearchRenderer("text", handler, { owner });
+
+    expect(generation).toBeGreaterThan(0);
+    expect(getSearchRenderer("text")).toBe(handler);
+    expect(listRendererRegistrations("search")).toContainEqual(
+      expect.objectContaining({
+        inputType: "text",
+        owner,
+        generation,
+        handler
+      })
+    );
+
+    expect(unregisterRenderersByOwner(owner)).toBe(1);
+    expect(getSearchRenderer("text")).toBe(builtin);
+    expect(
+      listRendererRegistrations().some(record => record.owner === owner)
+    ).toBe(false);
+  });
+
+  it("不同 owner 注册同一 (面, inputType) 显式报冲突且不覆盖已有注册", () => {
+    const owner = "extension:registry-spec-conflict";
+    const health = registerDetailRenderer("owned-conflict", taggingHandler, {
+      owner
+    });
+    expect(health).toBeGreaterThan(0);
+
+    expect(() =>
+      registerDetailRenderer("owned-conflict", () => undefined, {
+        owner: "extension:registry-spec-other"
+      })
+    ).toThrow(/渲染器注册冲突.*extension:registry-spec-conflict/);
+    // 不带 owner 的调用同样不能静默覆盖已有归属
+    expect(() =>
+      registerDetailRenderer("owned-conflict", () => undefined)
+    ).toThrow(/渲染器注册冲突/);
+
+    const item = makeColumn("owned-conflict");
+    getDetailRenderer("owned-conflict")?.(item, makeCtx("owned-conflict"));
+    expect(item.tagged).toBe(true);
+
+    unregisterRenderersByOwner(owner);
+    expect(getDetailRenderer("owned-conflict")).toBeUndefined();
+  });
+
+  it("同 owner 再次注册是新代次；按代次清理不误删新注册", () => {
+    const owner = "extension:registry-spec-generation";
+    const first: PlusColumnHandler = () => undefined;
+    const second: PlusColumnHandler = () => undefined;
+    const firstGeneration = registerSearchRenderer("owned-generation", first, {
+      owner
+    });
+    const secondGeneration = registerSearchRenderer(
+      "owned-generation",
+      second,
+      { owner }
+    );
+
+    expect(secondGeneration).toBeGreaterThan(firstGeneration);
+    expect(getSearchRenderer("owned-generation")).toBe(second);
+
+    // 旧代次已不存在，按旧代次清理是空操作
+    expect(unregisterRenderersByOwner(owner, firstGeneration)).toBe(0);
+    expect(getSearchRenderer("owned-generation")).toBe(second);
+
+    expect(unregisterRenderersByOwner(owner)).toBe(1);
+    expect(getSearchRenderer("owned-generation")).toBe(
+      getSearchRenderer("never-exists")
+    );
   });
 });

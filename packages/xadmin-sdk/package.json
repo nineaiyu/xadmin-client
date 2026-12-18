@@ -1,8 +1,13 @@
 {
   "name": "@xadmin-io/sdk",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "xadmin 插件前端 SDK 稳定门面（ESM + 类型声明，伴随宿主构建分发）",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nineaiyu/xadmin-client.git",
+    "directory": "packages/xadmin-sdk"
+  },
   "type": "module",
   "sideEffects": false,
   "main": "./dist/index.js",
@@ -31,10 +36,30 @@
     "access": "public"
   },
   "peerDependencies": {
-    "vue": "^3.5.0"
+    "vue": "^3.5.0",
+    "vue-router": "^5.6.0",
+    "pinia": "^4.0.0",
+    "element-plus": "^2.14.0",
+    "@element-plus/icons-vue": "^2.3.0",
+    "echarts": "^6.0.0"
   },
   "peerDependenciesMeta": {
     "vue": {
+      "optional": true
+    },
+    "vue-router": {
+      "optional": true
+    },
+    "pinia": {
+      "optional": true
+    },
+    "element-plus": {
+      "optional": true
+    },
+    "@element-plus/icons-vue": {
+      "optional": true
+    },
+    "echarts": {
       "optional": true
     }
   }

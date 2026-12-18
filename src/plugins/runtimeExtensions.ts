@@ -2,7 +2,10 @@ import {
   createLinkedAbortScope,
   raceWithCancellation
 } from "@/sdk/plugin/runtimeAbort";
-import { loadRuntimeExtension } from "@/sdk/plugin/runtime";
+import {
+  loadRuntimeExtension,
+  unloadRuntimeExtension
+} from "@/sdk/plugin/runtime";
 import {
   createRuntimeExtensionCancelScope,
   resolveTimeoutMs,
@@ -20,15 +23,17 @@ import type {
   RuntimeExtensionLoadOptions,
   RuntimeExtensionManifest
 } from "@/sdk/plugin/runtimeManifest";
-import { syncRuntimeExtensionLocales } from "./runtimeExtensionLocales";
+import { replaceRuntimeExtensionLocales } from "./i18n";
+import { prepareRuntimeExtensionLocales } from "./runtimeExtensionLocales";
 
 /**
  * runtime 扩展宿主接入。
  *
  * 默认开启：仅当 `VITE_RUNTIME_EXTENSIONS` 显式为 "0" / "false" 时关闭；
  * 开启时拉取 `${baseUrl}/index.json`（形状 `{"extensions":[...]}`）并逐个加载；
- * 任一条失败只告警，不阻塞启动、不向顶层抛错。扩展加载成功后按清单 `locales`
- * 拉取词条 JSON 并注册到 i18n，词条失败只告警，不撤销扩展加载。
+ * 任一条失败只告警，不阻塞启动、不向顶层抛错。扩展加载采用「先预取并校验词条、
+ * 再加载入口、最后原子替换词条」的顺序：词条预取失败时不加载扩展；提交后词条替换
+ * 失败时回滚该扩展加载并告警，不留下缺词条或坏词条的半成品。
  * 重复调用只初始化一次（复用同一 Promise）。
  */
 let initPromise: Promise<void> | null = null;
@@ -124,7 +129,24 @@ async function loadIndexedExtension(
     return;
   }
   const scope = createRuntimeExtensionCancelScope(manifest.id, options.signal);
+  const localeOptions = {
+    ...options,
+    baseUrl,
+    isCancelled: scope.isCancelled,
+    signal: scope.signal
+  };
   try {
+    const preparedLocales = await prepareRuntimeExtensionLocales(
+      manifest,
+      localeOptions
+    );
+    if (scope.isCancelled()) return;
+    if (preparedLocales === null) {
+      console.warn(
+        `[runtime-extensions] 扩展词条加载失败，已跳过该扩展：${manifest.id}`
+      );
+      return;
+    }
     const result = await loadRuntimeExtension(manifest, options);
     if (scope.isCancelled() || result.cancelled) return;
     if (!result.ok) {
@@ -134,12 +156,15 @@ async function loadIndexedExtension(
       );
       return;
     }
-    await syncRuntimeExtensionLocales(manifest, {
-      ...options,
-      baseUrl,
-      isCancelled: scope.isCancelled,
-      signal: scope.signal
-    });
+    try {
+      replaceRuntimeExtensionLocales(manifest.id, preparedLocales);
+    } catch (error) {
+      console.warn(
+        `[runtime-extensions] 扩展 ${manifest.id} 的词条注册失败，已回滚该扩展加载：`,
+        error
+      );
+      unloadRuntimeExtension(manifest.id);
+    }
   } catch (error) {
     if (scope.isCancelled()) return;
     console.warn("[runtime-extensions] 扩展加载异常，已跳过：", error);

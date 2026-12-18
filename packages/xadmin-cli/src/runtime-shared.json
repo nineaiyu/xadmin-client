@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "modules": [
+    { "specifier": "vue", "shim": "vue.ts", "buildFile": "vue.js" },
+    {
+      "specifier": "vue-router",
+      "shim": "vue-router.ts",
+      "buildFile": "vue-router.js"
+    },
+    { "specifier": "pinia", "shim": "pinia.ts", "buildFile": "pinia.js" },
+    {
+      "specifier": "element-plus",
+      "shim": "element-plus.ts",
+      "buildFile": "element-plus.js"
+    },
+    {
+      "specifier": "@element-plus/icons-vue",
+      "shim": "element-plus-icons-vue.ts",
+      "buildFile": "element-plus-icons-vue.js"
+    },
+    { "specifier": "echarts", "shim": "echarts.ts", "buildFile": "echarts.js" },
+    {
+      "specifier": "@xadmin-io/sdk",
+      "shim": "xadmin-sdk.ts",
+      "buildFile": "xadmin-sdk.js"
+    }
+  ]
+}

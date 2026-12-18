@@ -76,7 +76,10 @@ describe("unload 与在途 / 排队操作的代次取消", () => {
         default: buildDefinition("acme-crm", { version })
       }
     });
-    const result = await loadRuntimeExtension(manifest, { loadModule });
+    const result = await loadRuntimeExtension(manifest, {
+      verifyChecksums: false,
+      loadModule
+    });
     expect(result.ok).toBe(true);
   }
 
@@ -90,10 +93,12 @@ describe("unload 与在途 / 排队操作的代次取消", () => {
       return { default: buildDefinition("acme-crm", { version: "2.0.0" }) };
     };
     const inFlight = reloadRuntimeExtension("acme-crm", {
+      verifyChecksums: false,
       manifest: versionManifest("2.0.0"),
       loadModule
     });
     const queued = reloadRuntimeExtension("acme-crm", {
+      verifyChecksums: false,
       manifest: versionManifest("3.0.0"),
       loadModule
     });
@@ -157,6 +162,7 @@ describe("unload 与在途 / 排队操作的代次取消", () => {
   it("unload 发生在慢 import 期间时丢弃结果，之后的新 reload 仍成功", async () => {
     const gate = createGate();
     const pending = loadRuntimeExtension(versionManifest("2.0.0"), {
+      verifyChecksums: false,
       loadModule: async () => {
         await gate.promise;
         return { default: buildDefinition("acme-crm", { version: "2.0.0" }) };
@@ -175,6 +181,7 @@ describe("unload 与在途 / 排队操作的代次取消", () => {
     expect(styleLinks("acme-crm")).toHaveLength(0);
 
     const fresh = await reloadRuntimeExtension("acme-crm", {
+      verifyChecksums: false,
       manifest: versionManifest("3.0.0"),
       loadModule: async () => ({
         default: buildDefinition("acme-crm", { version: "3.0.0" })
@@ -192,6 +199,7 @@ describe("unload 与在途 / 排队操作的代次取消", () => {
   it("连续 load→unload→reload 序列最终状态与调用顺序一致", async () => {
     const gate = createGate();
     const first = loadRuntimeExtension(versionManifest("2.0.0"), {
+      verifyChecksums: false,
       loadModule: async () => {
         await gate.promise;
         return { default: buildDefinition("acme-crm", { version: "2.0.0" }) };
@@ -200,12 +208,14 @@ describe("unload 与在途 / 排队操作的代次取消", () => {
     await flushTasks();
     unloadRuntimeExtension("acme-crm");
     const second = reloadRuntimeExtension("acme-crm", {
+      verifyChecksums: false,
       manifest: versionManifest("3.0.0"),
       loadModule: async () => ({
         default: buildDefinition("acme-crm", { version: "3.0.0" })
       })
     });
     const third = loadRuntimeExtension(versionManifest("4.0.0"), {
+      verifyChecksums: false,
       loadModule: async () => ({
         default: buildDefinition("acme-crm", { version: "4.0.0" })
       })
@@ -248,14 +258,19 @@ describe("reloadRuntimeExtension 词条热更新与失败回滚", () => {
     vi.restoreAllMocks();
   });
 
-  it("成功替换旧词条，加载失败或词条拉取失败保留旧词条", async () => {
+  it("成功替换旧词条，加载失败或词条预取失败保留旧版本与旧词条", async () => {
     const { loadModule } = createLoadModule({
       [entryUrl("acme-crm", "1.0.0")]: {
         default: buildDefinition("acme-crm", { version: "1.0.0" })
       }
     });
     expect(
-      (await loadRuntimeExtension(versionManifest("1.0.0"), { loadModule })).ok
+      (
+        await loadRuntimeExtension(versionManifest("1.0.0"), {
+          verifyChecksums: false,
+          loadModule
+        })
+      ).ok
     ).toBe(true);
     registerRuntimeExtensionLocale("runtime:acme-crm", "zh-CN", {
       runtimeReloadPack: { title: "旧词条", legacy: "仅旧版" }
@@ -272,6 +287,7 @@ describe("reloadRuntimeExtension 词条热更新与失败回滚", () => {
     });
     const reloaded = await reloadRuntimeExtension("acme-crm", {
       manifest: v2,
+      verifyChecksums: false,
       fetchImpl: fetchV2.fetchImpl,
       loadModule: async () => ({
         default: buildDefinition("acme-crm", { version: "2.0.0" })
@@ -293,13 +309,16 @@ describe("reloadRuntimeExtension 词条热更新与失败回滚", () => {
     });
     const failedLoad = await reloadRuntimeExtension("acme-crm", {
       manifest: v3,
+      verifyChecksums: false,
       fetchImpl: fetchV3.fetchImpl,
       loadModule: () => Promise.reject(new Error("v3 load fail"))
     });
     expect(failedLoad.ok).toBe(false);
     expect(transformI18n("runtimeReloadPack.title")).toBe("新词条");
     expect(getLoadedRuntimeExtension("acme-crm")?.version).toBe("2.0.0");
-    expect(fetchV3.calls).toEqual([]);
+    expect(fetchV3.calls).toEqual([
+      "/api/xadmin/extensions/acme-crm/3.0.0/locales/zh-CN.json"
+    ]);
 
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const v4 = versionManifest("4.0.0", {
@@ -307,13 +326,57 @@ describe("reloadRuntimeExtension 词条热更新与失败回滚", () => {
     });
     const failedLocale = await reloadRuntimeExtension("acme-crm", {
       manifest: v4,
+      verifyChecksums: false,
       fetchImpl: createFetchMock({}).fetchImpl,
       loadModule: async () => ({
         default: buildDefinition("acme-crm", { version: "4.0.0" })
       })
     });
-    expect(failedLocale.ok).toBe(true);
-    expect(getLoadedRuntimeExtension("acme-crm")?.version).toBe("4.0.0");
+    expect(failedLocale.ok).toBe(false);
+    expect(failedLocale.code).toBe(CODES.moduleLoadFailed);
+    expect(getLoadedRuntimeExtension("acme-crm")?.version).toBe("2.0.0");
+    expect(getExtension("acme-crm")?.version).toBe("2.0.0");
     expect(transformI18n("runtimeReloadPack.title")).toBe("新词条");
+  });
+
+  it("新版本已提交但词条注册冲突时返回 partial，不静默丢失", async () => {
+    const { loadModule } = createLoadModule({
+      [entryUrl("acme-crm", "1.0.0")]: {
+        default: buildDefinition("acme-crm", { version: "1.0.0" })
+      }
+    });
+    expect(
+      (
+        await loadRuntimeExtension(versionManifest("1.0.0"), {
+          verifyChecksums: false,
+          loadModule
+        })
+      ).ok
+    ).toBe(true);
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const v2 = versionManifest("2.0.0", {
+      locales: { "zh-CN": "locales/zh-CN.json" }
+    });
+    const fetchV2 = createFetchMock({
+      "/api/xadmin/extensions/acme-crm/2.0.0/locales/zh-CN.json":
+        JSON.stringify({ runtimeConflictPack: { title: "来自新版本" } })
+    });
+    const result = await reloadRuntimeExtension("acme-crm", {
+      manifest: v2,
+      verifyChecksums: false,
+      fetchImpl: fetchV2.fetchImpl,
+      loadModule: async () => {
+        registerRuntimeExtensionLocale("runtime:acme-other", "zh-CN", {
+          runtimeConflictPack: { title: "其它扩展占位" }
+        });
+        return {
+          default: buildDefinition("acme-crm", { version: "2.0.0" })
+        };
+      }
+    });
+    expect(result.ok).toBe(true);
+    expect(result.partial).toBe(true);
+    expect(getLoadedRuntimeExtension("acme-crm")?.version).toBe("2.0.0");
+    expect(transformI18n("runtimeConflictPack.title")).toBe("其它扩展占位");
   });
 });

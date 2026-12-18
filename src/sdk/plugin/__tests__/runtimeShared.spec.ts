@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import * as echarts from "echarts";
+import * as elementPlusIcons from "@element-plus/icons-vue";
 import * as elementPlus from "element-plus";
 import * as pinia from "pinia";
 import * as vue from "vue";
@@ -18,6 +19,7 @@ import {
   runtimeSharedShimUrl
 } from "../runtimeShared";
 import * as echartsShim from "../../runtimeShims/echarts";
+import * as elementPlusIconsShim from "../../runtimeShims/element-plus-icons-vue";
 import * as elementPlusShim from "../../runtimeShims/element-plus";
 import * as piniaShim from "../../runtimeShims/pinia";
 import * as sdkShim from "../../runtimeShims/xadmin-sdk";
@@ -35,6 +37,7 @@ const SHIM_SOURCES: Record<string, string> = {
   "vue-router": "vue-router",
   pinia: "pinia",
   "element-plus": "element-plus",
+  "@element-plus/icons-vue": "@element-plus/icons-vue",
   echarts: "echarts",
   "@xadmin-io/sdk": "@/sdk/plugin"
 };
@@ -46,6 +49,7 @@ describe("runtime 扩展共享运行时清单", () => {
       "vue-router",
       "pinia",
       "element-plus",
+      "@element-plus/icons-vue",
       "echarts",
       "@xadmin-io/sdk"
     ]);
@@ -86,6 +90,8 @@ describe("runtime 扩展共享运行时清单", () => {
     expect(piniaShim.createPinia).toBe(pinia.createPinia);
     expect(elementPlusShim.ElButton).toBe(elementPlus.ElButton);
     expect(elementPlusShim.ElInput).toBe(elementPlus.ElInput);
+    expect(elementPlusIconsShim.MagicStick).toBe(elementPlusIcons.MagicStick);
+    expect(elementPlusIconsShim.Search).toBe(elementPlusIcons.Search);
     expect(echartsShim.init).toBe(echarts.init);
     expect(sdkShim.transformI18n).toBe(sdk.transformI18n);
     expect(sdkShim.defineExtension).toBe(sdk.defineExtension);
@@ -141,6 +147,8 @@ describe("runtime 扩展共享运行时清单", () => {
       "vue-router": "/admin/static/runtime/vue-router.js",
       pinia: "/admin/static/runtime/pinia.js",
       "element-plus": "/admin/static/runtime/element-plus.js",
+      "@element-plus/icons-vue":
+        "/admin/static/runtime/element-plus-icons-vue.js",
       echarts: "/admin/static/runtime/echarts.js",
       "@xadmin-io/sdk": "/admin/static/runtime/xadmin-sdk.js"
     });

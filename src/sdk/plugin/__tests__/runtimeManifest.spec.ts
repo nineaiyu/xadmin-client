@@ -3,6 +3,7 @@ import {
   DEFAULT_RUNTIME_EXTENSION_BASE_URL,
   RUNTIME_EXTENSION_ERROR_CODES,
   RuntimeExtensionError,
+  findUnhashedRuntimeExtensionAssets,
   isSafeRuntimeExtensionPath,
   normalizeRuntimeExtensionBaseUrl,
   parseRuntimeExtensionManifest,
@@ -231,6 +232,47 @@ describe("parseRuntimeExtensionManifest", () => {
     expect(isSafeRuntimeExtensionPath("")).toBe(false);
     expect(isSafeRuntimeExtensionPath(" entry.js")).toBe(false);
     expect(isSafeRuntimeExtensionPath(undefined)).toBe(false);
+  });
+});
+
+describe("findUnhashedRuntimeExtensionAssets", () => {
+  it("files 覆盖 entry / styles / locales 时返回空数组", () => {
+    const manifest = parseRuntimeExtensionManifest(
+      rawManifest({
+        files: {
+          "entry.js": DIGEST,
+          "style.css": DIGEST,
+          "locales/zh-CN.json": DIGEST,
+          "locales/en.json": DIGEST
+        }
+      })
+    );
+    expect(findUnhashedRuntimeExtensionAssets(manifest)).toEqual([]);
+  });
+
+  it("缺 files 时列出全部会被加载的资产", () => {
+    const manifest = parseRuntimeExtensionManifest(
+      rawManifest({ files: undefined })
+    );
+    expect(findUnhashedRuntimeExtensionAssets(manifest)).toEqual([
+      "entry.js",
+      "style.css",
+      "locales/zh-CN.json",
+      "locales/en.json"
+    ]);
+  });
+
+  it("只返回未覆盖的资产，忽略多余哈希", () => {
+    const manifest = parseRuntimeExtensionManifest(
+      rawManifest({
+        files: { "entry.js": DIGEST, "extra/file.txt": DIGEST }
+      })
+    );
+    expect(findUnhashedRuntimeExtensionAssets(manifest)).toEqual([
+      "style.css",
+      "locales/zh-CN.json",
+      "locales/en.json"
+    ]);
   });
 });
 

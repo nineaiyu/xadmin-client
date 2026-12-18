@@ -32,12 +32,15 @@ const FACADE_IMPORT = "../../../src/sdk/plugin/index";
 
 const EXPECTED_MANIFEST = {
   name: "@xadmin-io/sdk",
-  version: "1.0.0",
   type: "module",
   sideEffects: false,
   types: "./dist/index.d.ts",
   import: "./dist/index.js"
 };
+
+/** 包版本必须是合法 semver（随发版 bump，不在脚本里写死） */
+const SEMVER_PATTERN =
+  /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 
 /** 宿主耦合模块前缀：构建时外置，由宿主（或宿主 import map）提供实现 */
 const HOST_EXTERNAL_PREFIXES = ["@/", "@build/"];
@@ -125,9 +128,12 @@ export function validateManifest(packageJsonPath = PACKAGE_JSON_PATH) {
   if (manifest.name !== EXPECTED_MANIFEST.name) {
     problems.push(`name 应为 ${EXPECTED_MANIFEST.name}，当前 ${manifest.name}`);
   }
-  if (manifest.version !== EXPECTED_MANIFEST.version) {
+  if (
+    typeof manifest.version !== "string" ||
+    !SEMVER_PATTERN.test(manifest.version)
+  ) {
     problems.push(
-      `version 应为 ${EXPECTED_MANIFEST.version}，当前 ${manifest.version}`
+      `version 必须为合法 semver（如 1.0.1），当前 ${manifest.version}`
     );
   }
   if (manifest.type !== EXPECTED_MANIFEST.type) {

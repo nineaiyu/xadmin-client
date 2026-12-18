@@ -282,20 +282,28 @@ const summary = await invokeExtensionPoint("editor.toolbar", payload);
 第三方 runtime 扩展（免宿主构建）用独立工具包 `@xadmin-io/cli`（位于 `packages/xadmin-cli/`，包名 `@xadmin-io/cli`，bin `xadmin-ext`）产出宿主可加载的版本化产物；宿主仓内 `pnpm build:runtime-extension` 与 `scripts/lib/runtime-extension-manifest.mjs` 保留为兼容转发，行为不变，第三方无需检出宿主前端仓：
 
 ```bash
-# 独立工具（发布后全局安装；仓内可直接执行或 pnpm exec）
+# 独立工具（npm i -g @xadmin-io/cli 后任意目录可用；宿主仓根目录没有 xadmin-ext bin，
+# `pnpm exec xadmin-ext` 会报 not found）
 xadmin-ext <source-dir> --out <out-dir> \
   [--version x.y.z] [--minify] [--sign-key <pem>] [--key-id <id>] [--json]
 
-# 宿主仓内兼容入口（转发到 @xadmin-io/cli 同一实现）
+# 宿主仓内兼容入口（在 xadmin-client/ 下执行，转发到 @xadmin-io/cli 同一实现）
 pnpm build:runtime-extension <source-dir> --out <out-dir> \
   [--version x.y.z] [--minify] [--sign-key <pem>] [--key-id <id>] [--json]
+
+# 不装全局包、直接跑仓内 CLI（在 xadmin-client/ 下）
+node packages/xadmin-cli/bin/xadmin-ext.mjs --help
 ```
 
 - 输入 `<source-dir>`：`xadmin.extension.json` 及清单声明的 `entry` / `styles` / `locales` 源文件；
 - 输出 `<out-dir>/<id>/<version>/`：`xadmin.extension.json`、`entry.js`、`style.css`、`locales/*.json`；
   清单 `entry` 统一重写为 `entry.js`，剔除旧 `files` / `signature` 后按实际产物重算 SHA-256；
-- 共享运行时（`vue` / `vue-router` / `pinia` / `element-plus` / `@element-plus/icons-vue` / `echarts` / `@xadmin-io/sdk`）
-  与 `@/` / `@build/` 外置，扩展自身相对导入打包；支持 `.ts/.tsx/.js/.jsx/.vue`（`.vue` 需已安装可选 peer `@vitejs/plugin-vue`；`@xadmin-io/cli` 依赖 `vite ^8.3.5`）；
+- 共享运行时（**7 项**：`vue` / `vue-router` / `pinia` / `element-plus` / `@element-plus/icons-vue` / `echarts` / `@xadmin-io/sdk`）
+  外置；唯一清单源是 `packages/xadmin-cli/src/runtime-shared.json`，宿主 import map、shim、CLI 白名单与边界门禁同源派生。
+  `import { MagicStick } from "@element-plus/icons-vue"` 合法；宿主侧为按需 chunk `static/runtime/element-plus-icons-vue.js`。
+- 清单外的**其它裸模块**（包括 `@/`、`@build/` 宿主内部前缀）不再外置，**构建期直接报错**；
+  请只用清单内模块或相对导入（`./helper` 参与打包）。扩展自身相对导入打包；
+  支持 `.ts/.tsx/.js/.jsx/.vue`（`.vue` 需已安装可选 peer `@vitejs/plugin-vue`；`@xadmin-io/cli` 依赖 `vite ^8.3.5`）；
 - 可编程 API：`import { buildRuntimeExtension, SHARED_RUNTIME_EXTERNALS } from "@xadmin-io/cli/extension"`，
   清单规范化 / 签名负载工具从 `@xadmin-io/cli/manifest` 导出；
 - `--sign-key` 为 Ed25519 PKCS8 PEM，签名输入与宿主 `extensions_trust.canonical_signature_payload` 一致，

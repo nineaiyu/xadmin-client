@@ -32,7 +32,8 @@ const REQUIRED_FILES = [
   "dist/index.d.ts",
   "dist-bundle/index.js",
   "dist-bundle/index.d.ts",
-  "dist-bundle/style.css"
+  "dist-bundle/style.css",
+  "dist-bundle/THIRD_PARTY_NOTICES.md"
 ];
 
 interface PublishSummary {
@@ -93,10 +94,24 @@ function createIsolatedClient() {
       path.join(scriptsDir, name)
     );
   }
+  const libDir = path.join(scriptsDir, "lib");
+  mkdirSync(libDir, { recursive: true });
+  copyFileSync(
+    path.join(CLIENT_ROOT, "scripts/lib/publish-policy.mjs"),
+    path.join(libDir, "publish-policy.mjs")
+  );
   copyFileSync(
     path.join(PACKAGE_DIR, "package.json"),
     path.join(packageDir, "package.json")
   );
+  // 夹具固定 version 为 1.0.0：桩 npm 输出与 release tag 字面量都按 1.0.0 书写，
+  // 真实清单版本由 sdkPackage.spec 守护，发版 bump 不牵连离线 E2E。
+  const manifestPath = path.join(packageDir, "package.json");
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf-8")) as {
+    version: string;
+  };
+  manifest.version = "1.0.0";
+  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), "utf-8");
   writeFileSync(
     path.join(packageDir, "README.md"),
     "# @xadmin-io/sdk\n",
@@ -107,7 +122,8 @@ function createIsolatedClient() {
     "dist/index.d.ts": "export {};\n",
     "dist-bundle/index.js": "export {};\n",
     "dist-bundle/index.d.ts": "export {};\n",
-    "dist-bundle/style.css": ".demo { color: red; }\n"
+    "dist-bundle/style.css": ".demo { color: red; }\n",
+    "dist-bundle/THIRD_PARTY_NOTICES.md": "# Third-party notices\n"
   };
   for (const [rel, content] of Object.entries(files)) {
     const full = path.join(packageDir, rel);
@@ -331,6 +347,10 @@ describe("@xadmin-io/sdk 发布脚本端到端（离线桩 registry + 真实 npm
           "next",
           "--access",
           "public",
+          "--release-tag",
+          "v1.0.0",
+          "--otp",
+          "123456",
           "--json"
         ],
         makeEnv(home, tmpBase, { NPM_TOKEN: token })
@@ -380,7 +400,17 @@ describe("@xadmin-io/sdk 发布脚本端到端（离线桩 registry + 真实 npm
     try {
       const result = await runCli(
         client.root,
-        ["--publish", "--skip-build", "--registry", registry.url, "--json"],
+        [
+          "--publish",
+          "--skip-build",
+          "--registry",
+          registry.url,
+          "--release-tag",
+          "v1.0.0",
+          "--otp",
+          "123456",
+          "--json"
+        ],
         makeEnv(home, tmpBase, { NPM_TOKEN: token })
       );
       expect(result.status).toBe(1);
@@ -418,6 +448,10 @@ describe("@xadmin-io/sdk 发布脚本端到端（桩 npm 子进程）", () => {
         "next",
         "--access",
         "public",
+        "--release-tag",
+        "v1.0.0",
+        "--otp",
+        "123456",
         "--json"
       ],
       makeEnv(home, tmpBase, {
@@ -449,7 +483,9 @@ describe("@xadmin-io/sdk 发布脚本端到端（桩 npm 子进程）", () => {
       "--tag",
       "next",
       "--access",
-      "public"
+      "public",
+      "--otp",
+      "123456"
     ]);
     expect(record.cwd).toBe(client.packageDir);
     expect(record.npmrcExists).toBe(true);
@@ -476,6 +512,10 @@ describe("@xadmin-io/sdk 发布脚本端到端（桩 npm 子进程）", () => {
         "--skip-build",
         "--registry",
         "https://registry.example.test/npm/",
+        "--release-tag",
+        "v1.0.0",
+        "--otp",
+        "123456",
         "--json"
       ],
       makeEnv(home, tmpBase, {
@@ -510,7 +550,15 @@ describe("@xadmin-io/sdk 发布脚本端到端（桩 npm 子进程）", () => {
     const stub = createStubNpm();
     const result = await runCli(
       client.root,
-      ["--publish", "--skip-build", "--json"],
+      [
+        "--publish",
+        "--skip-build",
+        "--release-tag",
+        "v1.0.0",
+        "--otp",
+        "123456",
+        "--json"
+      ],
       makeEnv(home, tmpBase, {
         PATH: withStubPath(stub.binDir),
         STUB_NPM_LOG: stub.logPath

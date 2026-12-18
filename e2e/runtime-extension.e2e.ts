@@ -22,6 +22,7 @@ const EXPECTED_IMPORT_MAP = {
   "vue-router": "/src/sdk/runtimeShims/vue-router.ts",
   pinia: "/src/sdk/runtimeShims/pinia.ts",
   "element-plus": "/src/sdk/runtimeShims/element-plus.ts",
+  "@element-plus/icons-vue": "/src/sdk/runtimeShims/element-plus-icons-vue.ts",
   echarts: "/src/sdk/runtimeShims/echarts.ts",
   "@xadmin-io/sdk": "/src/sdk/runtimeShims/xadmin-sdk.ts"
 };
@@ -77,6 +78,28 @@ test.describe("runtime 扩展加载", () => {
       }
     });
     expect(importMap?.imports).toEqual(EXPECTED_IMPORT_MAP);
+
+    // 图标共享：经真实 import map 加载宿主 shim，并能用宿主 Vue 实例渲染出 SVG
+    const iconRender = await page.evaluate(async () => {
+      const [{ createApp, h }, icons] = await Promise.all([
+        import("vue"),
+        import("@element-plus/icons-vue")
+      ]);
+      const host = document.createElement("div");
+      host.dataset.testid = "runtime-icon-probe";
+      document.body.appendChild(host);
+      const app = createApp({ render: () => h(icons.MagicStick) });
+      app.mount(host);
+      const svg = host.querySelector("svg");
+      const rendered = Boolean(svg);
+      app.unmount();
+      host.remove();
+      return {
+        rendered,
+        name: (icons.MagicStick as { name?: string }).name ?? null
+      };
+    });
+    expect(iconRender).toEqual({ rendered: true, name: "MagicStick" });
 
     const styleLink = page.locator('link[data-xadmin-runtime-ext="acme-demo"]');
     await expect(styleLink).toHaveCount(1, { timeout: 30_000 });

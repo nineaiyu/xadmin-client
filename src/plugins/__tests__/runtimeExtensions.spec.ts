@@ -140,6 +140,7 @@ describe("initRuntimeExtensions 宿主接入", () => {
     };
 
     await initRuntimeExtensions({
+      verifyChecksums: false,
       fetchImpl: fetchMock.fetchImpl,
       loadModule
     });
@@ -155,7 +156,7 @@ describe("initRuntimeExtensions 宿主接入", () => {
     expect(links[0].getAttribute("href")).toBe(STYLE_URL);
   });
 
-  it("清单声明 locales 时按 index → 入口模块 → 词条顺序拉取并注册到 i18n", async () => {
+  it("清单声明 locales 时按 index → 词条 → 入口模块顺序拉取并注册到 i18n", async () => {
     vi.stubEnv("VITE_RUNTIME_EXTENSIONS", "1");
     const manifest = {
       ...VALID_MANIFEST,
@@ -183,13 +184,17 @@ describe("initRuntimeExtensions 宿主接入", () => {
       return { default: { id: "acme-locale", version: "1.0.0" } };
     };
 
-    await initRuntimeExtensions({ fetchImpl, loadModule });
+    await initRuntimeExtensions({
+      verifyChecksums: false,
+      fetchImpl,
+      loadModule
+    });
 
     expect(events).toEqual([
       `fetch:${INDEX_URL}`,
-      `module:${entryUrl}`,
       `fetch:${zhUrl}`,
-      `fetch:${enUrl}`
+      `fetch:${enUrl}`,
+      `module:${entryUrl}`
     ]);
     expect(getExtension("acme-locale")?.id).toBe("acme-locale");
 
@@ -201,7 +206,7 @@ describe("initRuntimeExtensions 宿主接入", () => {
     setLocale("zh");
   });
 
-  it("词条拉取失败只告警，不影响扩展本身加载", async () => {
+  it("词条拉取失败时跳过该扩展，不留下半成品", async () => {
     vi.stubEnv("VITE_RUNTIME_EXTENSIONS", "1");
     const warnSpy = vi
       .spyOn(console, "warn")
@@ -214,19 +219,26 @@ describe("initRuntimeExtensions 宿主接入", () => {
     const fetchMock = createIndexFetch({
       [INDEX_URL]: { extensions: [manifest] }
     });
-    const loadModule = async () => ({
-      default: { id: "acme-locale-missing", version: "1.0.0" }
-    });
+    let moduleLoads = 0;
+    const loadModule = async () => {
+      moduleLoads += 1;
+      return { default: { id: "acme-locale-missing", version: "1.0.0" } };
+    };
 
     await expect(
-      initRuntimeExtensions({ fetchImpl: fetchMock.fetchImpl, loadModule })
+      initRuntimeExtensions({
+        verifyChecksums: false,
+        fetchImpl: fetchMock.fetchImpl,
+        loadModule
+      })
     ).resolves.toBeUndefined();
 
     expect(fetchMock.calls).toEqual([
       INDEX_URL,
       "/api/xadmin/extensions/acme-locale-missing/1.0.0/locales/zh-CN.json"
     ]);
-    expect(getExtension("acme-locale-missing")?.id).toBe("acme-locale-missing");
+    expect(moduleLoads).toBe(0);
+    expect(getExtension("acme-locale-missing")).toBeUndefined();
     expect(
       warnSpy.mock.calls.some(call =>
         String(call[0]).includes("acme-locale-missing")
@@ -234,7 +246,7 @@ describe("initRuntimeExtensions 宿主接入", () => {
     ).toBe(true);
   });
 
-  it("词条注册冲突或语言不受支持只告警，不影响扩展加载", async () => {
+  it("词条注册冲突时回滚扩展加载；语言不受支持只告警，不影响扩展加载", async () => {
     vi.stubEnv("VITE_RUNTIME_EXTENSIONS", "1");
     const warnSpy = vi
       .spyOn(console, "warn")
@@ -261,17 +273,62 @@ describe("initRuntimeExtensions 宿主接入", () => {
         : { default: { id: "acme-locale-lang", version: "1.0.0" } };
 
     await expect(
-      initRuntimeExtensions({ fetchImpl: fetchMock.fetchImpl, loadModule })
+      initRuntimeExtensions({
+        verifyChecksums: false,
+        fetchImpl: fetchMock.fetchImpl,
+        loadModule
+      })
     ).resolves.toBeUndefined();
 
     expect(fetchMock.calls).toEqual([INDEX_URL, conflictUrl]);
-    expect(getExtension("acme-locale-conflict")?.id).toBe(
-      "acme-locale-conflict"
-    );
+    expect(getExtension("acme-locale-conflict")).toBeUndefined();
     expect(getExtension("acme-locale-lang")?.id).toBe("acme-locale-lang");
+    setLocale("zh");
+    // 冲突词条（顶层 commonLabels 与宿主同名）未被写入 i18n，坏 locale 不残留。
+    expect(transformI18n("commonLabels.title")).not.toBe("冲突");
     const warned = warnSpy.mock.calls.map(call => String(call[0])).join("\n");
     expect(warned).toContain("acme-locale-conflict");
+    expect(warned).toContain("已回滚该扩展加载");
     expect(warned).toContain("acme-locale-lang");
+  });
+
+  it("词条预取成功但入口加载失败时不注册词条（不留半成品）", async () => {
+    vi.stubEnv("VITE_RUNTIME_EXTENSIONS", "1");
+    const warnSpy = vi
+      .spyOn(console, "warn")
+      .mockImplementation(() => undefined);
+    const manifest = {
+      ...VALID_MANIFEST,
+      id: "acme-locale-loadfail",
+      locales: { "zh-CN": "locales/zh-CN.json" }
+    };
+    const zhUrl =
+      "/api/xadmin/extensions/acme-locale-loadfail/1.0.0/locales/zh-CN.json";
+    const fetchMock = createIndexFetch({
+      [INDEX_URL]: { extensions: [manifest] },
+      [zhUrl]: { acmeLocaleLoadFailPack: { title: "不应注册" } }
+    });
+    const loadModule = async () => {
+      throw new Error("入口加载失败");
+    };
+
+    await expect(
+      initRuntimeExtensions({
+        verifyChecksums: false,
+        fetchImpl: fetchMock.fetchImpl,
+        loadModule
+      })
+    ).resolves.toBeUndefined();
+
+    expect(fetchMock.calls).toEqual([INDEX_URL, zhUrl]);
+    expect(getExtension("acme-locale-loadfail")).toBeUndefined();
+    setLocale("zh");
+    expect(transformI18n("acmeLocaleLoadFailPack.title")).not.toBe("不应注册");
+    expect(
+      warnSpy.mock.calls.some(call =>
+        String(call[0]).includes("acme-locale-loadfail")
+      )
+    ).toBe(true);
   });
 
   it("带 locales 重复调用幂等：索引与词条只拉取一次", async () => {
@@ -292,7 +349,11 @@ describe("initRuntimeExtensions 宿主接入", () => {
       moduleLoads += 1;
       return { default: { id: "acme-locale-idem", version: "1.0.0" } };
     };
-    const options = { fetchImpl: fetchMock.fetchImpl, loadModule };
+    const options = {
+      verifyChecksums: false,
+      fetchImpl: fetchMock.fetchImpl,
+      loadModule
+    };
 
     await Promise.all([
       initRuntimeExtensions(options),
@@ -328,7 +389,11 @@ describe("initRuntimeExtensions 宿主接入", () => {
     };
 
     await expect(
-      initRuntimeExtensions({ fetchImpl: fetchMock.fetchImpl, loadModule })
+      initRuntimeExtensions({
+        verifyChecksums: false,
+        fetchImpl: fetchMock.fetchImpl,
+        loadModule
+      })
     ).resolves.toBeUndefined();
 
     expect(warnSpy).toHaveBeenCalled();
@@ -347,7 +412,11 @@ describe("initRuntimeExtensions 宿主接入", () => {
       moduleLoads += 1;
       return { default: { id: "acme-crm" } };
     };
-    const options = { fetchImpl: fetchMock.fetchImpl, loadModule };
+    const options = {
+      verifyChecksums: false,
+      fetchImpl: fetchMock.fetchImpl,
+      loadModule
+    };
 
     await Promise.all([
       initRuntimeExtensions(options),
@@ -374,6 +443,7 @@ describe("initRuntimeExtensions 宿主接入", () => {
     };
 
     await initRuntimeExtensions({
+      verifyChecksums: false,
       baseUrl: `${base}/`,
       fetchImpl: fetchMock.fetchImpl,
       loadModule
@@ -409,6 +479,7 @@ describe("initRuntimeExtensions 宿主接入", () => {
 
     await expect(
       initRuntimeExtensions({
+        verifyChecksums: false,
         fetchImpl,
         loadModule: async () => ({ default: { id: "acme-crm" } })
       })

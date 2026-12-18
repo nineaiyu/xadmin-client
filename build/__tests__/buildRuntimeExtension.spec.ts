@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { SHARED_RUNTIME_EXTERNALS } from "../../packages/xadmin-cli/src/build-runtime-extension.mjs";
 
 const CLIENT_ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -475,4 +476,109 @@ describe("runtime 扩展构建脚本", () => {
     expect(failureSummary.ok).toBe(false);
     expect(failureSummary.problems.join("\n")).toContain("未找到扩展清单");
   }, 60000);
+
+  it("共享清单外的裸模块构建期失败，图标等共享运行时正常外置", () => {
+    const iconsSource = path.join(workRoot, "icons-source");
+    const iconsOut = path.join(workRoot, "out-icons");
+    mkdirSync(iconsSource, { recursive: true });
+    writeFileSync(
+      path.join(iconsSource, MANIFEST_NAME),
+      JSON.stringify({
+        schemaVersion: 1,
+        id: "acme-icons",
+        name: "Acme Icons",
+        version: "1.0.0",
+        entry: "entry.ts"
+      }),
+      "utf8"
+    );
+    writeFileSync(
+      path.join(iconsSource, "entry.ts"),
+      [
+        'import { MagicStick } from "@element-plus/icons-vue";',
+        'import { defineExtension } from "@xadmin-io/sdk";',
+        "",
+        "export default defineExtension({",
+        '  id: "acme-icons",',
+        '  name: "Acme Icons",',
+        "  setup() {",
+        "    return { icon: MagicStick };",
+        "  }",
+        "});",
+        ""
+      ].join("\n"),
+      "utf8"
+    );
+    const iconsResult = runCli([iconsSource, "--out", iconsOut, "--json"]);
+    expect(iconsResult.status).toBe(0);
+    const code = readFileSync(
+      path.join(iconsOut, "acme-icons", "1.0.0", "entry.js"),
+      "utf8"
+    );
+    expect(code).toMatch(/from\s+["']@element-plus\/icons-vue["']/);
+    expect(code).not.toContain("node_modules/");
+    const bareSpecifiers = [
+      ...code.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*)["']([^"']+)["']/g)
+    ]
+      .map(match => match[1])
+      .filter(specifier => !specifier.startsWith("."));
+    expect(bareSpecifiers.length).toBeGreaterThan(0);
+    for (const specifier of bareSpecifiers) {
+      expect(SHARED_RUNTIME_EXTERNALS).toContain(specifier);
+    }
+
+    const unmappedSource = path.join(workRoot, "unmapped-source");
+    mkdirSync(unmappedSource, { recursive: true });
+    writeFileSync(
+      path.join(unmappedSource, MANIFEST_NAME),
+      JSON.stringify({
+        schemaVersion: 1,
+        id: "acme-unmapped",
+        name: "Acme Unmapped",
+        version: "1.0.0",
+        entry: "entry.ts"
+      }),
+      "utf8"
+    );
+    writeFileSync(
+      path.join(unmappedSource, "entry.ts"),
+      [
+        'import { debounce } from "lodash-es";',
+        "export default { debounce };",
+        ""
+      ].join("\n"),
+      "utf8"
+    );
+    expectFailure(
+      [unmappedSource, "--out", path.join(workRoot, "out-unmapped")],
+      "不支持的裸模块导入"
+    );
+
+    const hostPrefixSource = path.join(workRoot, "host-prefix-source");
+    mkdirSync(hostPrefixSource, { recursive: true });
+    writeFileSync(
+      path.join(hostPrefixSource, MANIFEST_NAME),
+      JSON.stringify({
+        schemaVersion: 1,
+        id: "acme-host-prefix",
+        name: "Acme Host Prefix",
+        version: "1.0.0",
+        entry: "entry.ts"
+      }),
+      "utf8"
+    );
+    writeFileSync(
+      path.join(hostPrefixSource, "entry.ts"),
+      [
+        'import { api } from "@/api/system/user";',
+        "export default { api };",
+        ""
+      ].join("\n"),
+      "utf8"
+    );
+    expectFailure(
+      [hostPrefixSource, "--out", path.join(workRoot, "out-host-prefix")],
+      "不支持的裸模块导入"
+    );
+  }, 120000);
 });

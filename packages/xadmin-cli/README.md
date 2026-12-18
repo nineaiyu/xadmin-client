@@ -86,13 +86,21 @@ my-extension/
 
 ## 共享运行时外置
 
-扩展产物不打包宿主共享依赖，以下模块统一外置，由宿主 import map 提供：
+扩展产物不打包宿主共享依赖。以下 **7 个**说明符统一外置，由宿主 import map 提供：
 
 `vue`、`vue-router`、`pinia`、`element-plus`、`@element-plus/icons-vue`、
 `echarts`、`@xadmin-io/sdk`。
 
-宿主内部前缀 `@/`、`@build/` 以及其它裸模块同样外置；扩展自身相对导入（如 `./helper`）
-会参与打包进 `entry.js`。编程调用可读取导出的 `SHARED_RUNTIME_EXTERNALS`。
+唯一清单源是 `src/runtime-shared.json`（宿主 import map、shim、CLI 白名单与边界门禁同源派生）。
+`import { MagicStick } from "@element-plus/icons-vue"` 可用；宿主侧该 shim 是按需 chunk
+`static/runtime/element-plus-icons-vue.js`，不是全量内联进主包。
+
+除上述清单外的**任何裸模块**（包括宿主的 `@/`、`@build/` 前缀）都不再外置，构建期直接报错；
+扩展请只用清单内模块，或改用相对导入（如 `./helper` 会打包进 `entry.js`）。编程调用可读取
+导出的 `SHARED_RUNTIME_EXTERNALS`。
+
+参考：`@xadmin-io/sdk` 自包含 bundle 自身只外置 6 个共享运行时包（不含 `@xadmin-io/sdk` 自身），
+见 `packages/xadmin-sdk/README.md`；扩展产物与 SDK bundle 的清单不同，勿混用。
 
 ## 签名与安全
 

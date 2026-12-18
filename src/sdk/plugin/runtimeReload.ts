@@ -23,7 +23,8 @@ import {
   toRuntimeError,
   withTimeout
 } from "./runtimeLoader";
-import { syncRuntimeExtensionLocales } from "@/plugins/runtimeExtensionLocales";
+import { prepareRuntimeExtensionLocales } from "@/plugins/runtimeExtensionLocales";
+import { replaceRuntimeExtensionLocales } from "@/plugins/i18n";
 
 /** 热重载选项：缺省从 `${baseUrl}/index.json` 重新拉取目标扩展最新清单 */
 export interface RuntimeExtensionReloadOptions extends RuntimeExtensionLoadOptions {
@@ -224,6 +225,23 @@ export async function reloadRuntimeExtension(
           );
         }
         version = parsed.version;
+        const preparedLocales = await prepareRuntimeExtensionLocales(parsed, {
+          ...options,
+          isCancelled: context.isCancelled,
+          signal: context.signal
+        });
+        if (preparedLocales === null) {
+          if (context.isCancelled()) return cancelledResult(rawId, version);
+          return failureResult(
+            rawId,
+            version,
+            new RuntimeExtensionError(
+              RUNTIME_EXTENSION_ERROR_CODES.moduleLoadFailed,
+              `扩展词条加载失败：${parsed.id}（清单 locales 声明的词条未能拉取或校验）`
+            )
+          );
+        }
+        if (context.isCancelled()) return cancelledResult(rawId, version);
         const result = await performRuntimeExtensionLoad(
           parsed,
           options,
@@ -236,11 +254,15 @@ export async function reloadRuntimeExtension(
             ? cancelledResult(rawId, version)
             : result;
         }
-        await syncRuntimeExtensionLocales(parsed, {
-          ...options,
-          isCancelled: context.isCancelled,
-          signal: context.signal
-        });
+        try {
+          replaceRuntimeExtensionLocales(parsed.id, preparedLocales);
+        } catch (error) {
+          console.warn(
+            `[runtime-extensions] 扩展 ${parsed.id} 的词条注册失败（新版本已加载）：`,
+            error
+          );
+          return { ...result, partial: true };
+        }
         return context.isCancelled() ? cancelledResult(rawId, version) : result;
       } catch (error) {
         if (context.isCancelled()) return cancelledResult(rawId, version);

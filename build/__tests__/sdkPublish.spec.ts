@@ -28,7 +28,8 @@ const REQUIRED_FILES = [
   "dist/index.d.ts",
   "dist-bundle/index.js",
   "dist-bundle/index.d.ts",
-  "dist-bundle/style.css"
+  "dist-bundle/style.css",
+  "dist-bundle/THIRD_PARTY_NOTICES.md"
 ];
 
 interface VerifySummary {
@@ -60,6 +61,9 @@ interface PublishOptions {
   skipBuild?: boolean;
   json?: boolean;
   packageDir?: string;
+  releaseTag?: string;
+  otp?: string;
+  provenance?: boolean;
 }
 
 interface CommandCall {
@@ -126,6 +130,14 @@ function createPackageFixture(options: { omit?: string[] } = {}) {
     path.join(PACKAGE_DIR, "package.json"),
     path.join(dir, "package.json")
   );
+  // 夹具固定 version 为 1.0.0（dry-run 的结果与 release tag 字面量配套）；
+  // 真实清单版本由 sdkPackage.spec 守护，发版 bump 不影响本文件的流程断言。
+  const manifestPath = path.join(dir, "package.json");
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf-8")) as {
+    version: string;
+  };
+  manifest.version = "1.0.0";
+  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), "utf-8");
   writeFileSync(path.join(dir, "README.md"), "# @xadmin-io/sdk\n", "utf-8");
   const files: Record<string, string> = {
     "dist/index.js": "export {};\n",
@@ -133,6 +145,7 @@ function createPackageFixture(options: { omit?: string[] } = {}) {
     "dist-bundle/index.js": "export {};\n",
     "dist-bundle/index.d.ts": "export {};\n",
     "dist-bundle/style.css": ".demo { color: red; }\n",
+    "dist-bundle/THIRD_PARTY_NOTICES.md": "# Third-party notices\n",
     // 以下文件不在 files 白名单内，不应进入发布包
     "src/index.ts": "export {};\n",
     "build/__tests__/fixture.spec.ts": "export {};\n"
@@ -301,6 +314,9 @@ describe("@xadmin-io/sdk 发布脚本（publish-sdk.mjs）", () => {
     expect(defaults.tag).toBe(publishModule.DEFAULT_TAG);
     expect(defaults.access).toBe(publishModule.DEFAULT_ACCESS);
     expect(defaults.packageDir).toBe(PACKAGE_DIR);
+    expect(defaults.releaseTag).toBe("");
+    expect(defaults.otp).toBe("");
+    expect(defaults.provenance).toBe(false);
 
     const explicitDry = publishModule.parsePublishArgs(["--dry-run"]);
     expect(explicitDry.dryRun).toBe(true);
@@ -313,6 +329,11 @@ describe("@xadmin-io/sdk 发布脚本（publish-sdk.mjs）", () => {
       "next",
       "--access",
       "restricted",
+      "--release-tag",
+      "v1.0.0",
+      "--otp",
+      "123456",
+      "--provenance",
       "--skip-build",
       "--json"
     ]);
@@ -323,6 +344,9 @@ describe("@xadmin-io/sdk 发布脚本（publish-sdk.mjs）", () => {
     expect(publish.access).toBe("restricted");
     expect(publish.skipBuild).toBe(true);
     expect(publish.json).toBe(true);
+    expect(publish.releaseTag).toBe("v1.0.0");
+    expect(publish.otp).toBe("123456");
+    expect(publish.provenance).toBe(true);
   });
 
   it("参数解析：互斥 / 非法取值 / 缺值 / 未知参数均抛错", () => {
@@ -337,6 +361,12 @@ describe("@xadmin-io/sdk 发布脚本（publish-sdk.mjs）", () => {
     );
     expect(() => publishModule.parsePublishArgs(["--unknown"])).toThrow(
       "未知参数"
+    );
+    expect(() => publishModule.parsePublishArgs(["--tag", "canary"])).toThrow(
+      "白名单"
+    );
+    expect(() => publishModule.parsePublishArgs(["--otp", "12ab"])).toThrow(
+      "--otp"
     );
   });
 
@@ -465,7 +495,13 @@ describe("@xadmin-io/sdk 发布脚本（publish-sdk.mjs）", () => {
     const dir = createPackageFixture();
     const runCalls: CommandCall[] = [];
     const summary = publishModule.publishSdk(
-      { packageDir: dir, skipBuild: true, publish: true },
+      {
+        packageDir: dir,
+        skipBuild: true,
+        publish: true,
+        releaseTag: "v1.0.0",
+        otp: "123456"
+      },
       {
         env: {},
         verifySdkPackage: () => MOCK_VERIFY_OK,
@@ -500,7 +536,9 @@ describe("@xadmin-io/sdk 发布脚本（publish-sdk.mjs）", () => {
         publish: true,
         registry: "https://registry.example.test/npm/",
         tag: "next",
-        access: "restricted"
+        access: "restricted",
+        releaseTag: "v1.0.0",
+        otp: "123456"
       },
       {
         env: { NPM_TOKEN: token },
@@ -536,7 +574,9 @@ describe("@xadmin-io/sdk 发布脚本（publish-sdk.mjs）", () => {
       "--tag",
       "next",
       "--access",
-      "restricted"
+      "restricted",
+      "--otp",
+      "123456"
     ]);
     expect(shot.npmrc).toContain("registry=https://registry.example.test/npm/");
     expect(shot.npmrc).toContain(
@@ -553,7 +593,13 @@ describe("@xadmin-io/sdk 发布脚本（publish-sdk.mjs）", () => {
     const token = "npm_failing_secret_456";
     let npmrcPath = "";
     const summary = publishModule.publishSdk(
-      { packageDir: dir, skipBuild: true, publish: true },
+      {
+        packageDir: dir,
+        skipBuild: true,
+        publish: true,
+        releaseTag: "v1.0.0",
+        otp: "123456"
+      },
       {
         env: { NODE_AUTH_TOKEN: token },
         tmpDir: tmpBase,

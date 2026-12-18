@@ -2,7 +2,8 @@ import type { Component } from "vue";
 import {
   registerDetailRenderer,
   registerFormRenderer,
-  registerSearchRenderer
+  registerSearchRenderer,
+  unregisterRenderersByOwner
 } from "@/components/RePlusPage";
 import type { PlusColumnHandler } from "@/components/RePlusPage";
 import {
@@ -132,6 +133,19 @@ function normalizeInputRenderers(
     }
     return Object.freeze(normalized);
   });
+  const declared = new Set<string>();
+  for (const [index, row] of rows.entries()) {
+    for (const kind of ["search", "form", "detail"] as const) {
+      if (row[kind] === undefined) continue;
+      const key = `${kind}:${row.inputType}`;
+      if (declared.has(key)) {
+        throw new Error(
+          `extension 贡献项不合法：inputRenderers 重复声明 ${kind} 渲染器「${row.inputType}」（index ${index}）`
+        );
+      }
+      declared.add(key);
+    }
+  }
   return Object.freeze(rows);
 }
 
@@ -266,10 +280,16 @@ export function defineExtension(def: ExtensionDefinition): ExtensionDefinition {
   return normalizeDefinition(def);
 }
 
+/** 扩展贡献的渲染器归属：按扩展 id 隔离，冲突诊断与卸载清理都以此为准 */
+function rendererOwnerOf(extensionId: string): string {
+  return `extension:${extensionId}`;
+}
+
 /**
  * 注册扩展：先完整校验（含 id 重复），再写入注册表并把 `inputRenderers`
  * 应用到 RePlusPage 既有渲染器注册表（同源引用，不复制实现）。
- * 校验失败不留下任何半注册状态。
+ * 校验失败不留下任何半注册状态；渲染器归属带 owner 与代次，跨扩展占用同一
+ * 渲染器会显式报错，并回滚本扩展已写入的渲染器层。
  */
 export function registerExtension(def: ExtensionDefinition): void {
   const normalized = normalizeDefinition(def);
@@ -281,18 +301,30 @@ export function registerExtension(def: ExtensionDefinition): void {
     normalized.contributions?.extensionPoints
   );
   const inputRenderers = normalized.contributions?.inputRenderers ?? [];
-  for (const contribution of inputRenderers) {
-    if (contribution.search) {
-      registerSearchRenderer(contribution.inputType, contribution.search);
+  const owner = rendererOwnerOf(normalized.id);
+  try {
+    for (const contribution of inputRenderers) {
+      if (contribution.search) {
+        registerSearchRenderer(contribution.inputType, contribution.search, {
+          owner
+        });
+      }
+      if (contribution.form) {
+        registerFormRenderer(contribution.inputType, contribution.form, {
+          owner
+        });
+      }
+      if (contribution.detail) {
+        registerDetailRenderer(contribution.inputType, contribution.detail, {
+          owner
+        });
+      }
     }
-    if (contribution.form) {
-      registerFormRenderer(contribution.inputType, contribution.form);
-    }
-    if (contribution.detail) {
-      registerDetailRenderer(contribution.inputType, contribution.detail);
-    }
+    setRegisteredExtension(normalized);
+  } catch (error) {
+    unregisterRenderersByOwner(owner);
+    throw error;
   }
-  setRegisteredExtension(normalized);
 }
 
 export function getExtension(id: string): ExtensionDefinition | undefined {
@@ -306,15 +338,19 @@ export function listExtensions(): ExtensionDefinition[] {
 
 /**
  * 从扩展注册表移除指定扩展（不存在则无操作），供 runtime 加载器版本切换 / 卸载使用。
- * 不清空 RePlusPage 渲染器注册表（与 `resetExtensions` 保持一致）；
+ * 同时按 owner 撤销该扩展贡献的 inputRenderers，回落到内置 / 更早的注册层；
  * 已挂载的 `ExtensionSlot` 经注册表响应式更新。
  */
 export function unregisterExtension(id: string): void {
   deleteRegisteredExtension(id);
+  unregisterRenderersByOwner(rendererOwnerOf(id));
 }
 
-/** 清空扩展注册表与扩展点定义（测试 / 热重载用）；不清空 RePlusPage 渲染器注册表 */
+/** 清空扩展注册表、扩展点定义与全部扩展归属的渲染器（测试 / 热重载用） */
 export function resetExtensions(): void {
+  for (const extension of listRegisteredExtensions()) {
+    unregisterRenderersByOwner(rendererOwnerOf(extension.id));
+  }
   clearRegisteredExtensions();
   clearExtensionPoints();
 }

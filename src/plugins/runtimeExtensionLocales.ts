@@ -93,30 +93,28 @@ async function fetchLocaleMessages(
 }
 
 /**
- * 同步（替换）runtime 扩展词条：按清单 `locales` 逐个拉取 JSON 后原子替换该扩展词条。
+ * 预先拉取并校验 runtime 扩展词条 JSON（不写注册表，可安全失败）。
  *
- * - 清单未声明 locales 时清空该扩展旧词条（热更新移除词条场景）；
- * - 任一语言拉取失败 / 超时或注册冲突时只告警并保留旧词条（不撤销已加载扩展）；
- * - 取消 / 卸载后中止在途请求并返回 false，不写入任何词条（不打印错误）。
+ * 成功返回按清单 `locales` 解析出的全部词条；清单未声明 locales 返回空数组。
+ * 任一语言拉取 / 解析失败时只告警并返回 null；取消时同样返回 null
+ * （调用方用 isCancelled 区分取消与失败）。
  */
-export async function syncRuntimeExtensionLocales(
+export async function prepareRuntimeExtensionLocales(
   manifest: RuntimeExtensionManifest,
   options: RuntimeExtensionLocaleSyncOptions = {}
-): Promise<boolean> {
+): Promise<RuntimeLocaleEntry[] | null> {
   const isCancelled = () =>
     options.isCancelled?.() === true || options.signal?.aborted === true;
   const locales = manifest.locales ?? {};
   if (Object.keys(locales).length === 0) {
-    if (isCancelled()) return false;
-    replaceRuntimeExtensionLocales(manifest.id, []);
-    return true;
+    return isCancelled() ? null : [];
   }
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
   if (typeof fetchImpl !== "function") {
     console.warn(
       `[runtime-extensions] 当前环境缺少 fetch，跳过扩展词条加载：${manifest.id}`
     );
-    return false;
+    return null;
   }
   const baseUrl = normalizeRuntimeExtensionBaseUrl(
     options.baseUrl ?? DEFAULT_RUNTIME_EXTENSION_BASE_URL
@@ -125,7 +123,7 @@ export async function syncRuntimeExtensionLocales(
   const entries: RuntimeLocaleEntry[] = [];
   let failed = false;
   for (const [localeKey, relPath] of Object.entries(locales)) {
-    if (isCancelled()) return false;
+    if (isCancelled()) return null;
     try {
       const lang = normalizeRuntimeExtensionLang(localeKey);
       if (!lang) {
@@ -150,7 +148,7 @@ export async function syncRuntimeExtensionLocales(
         )
       });
     } catch (error) {
-      if (isCancelled()) return false;
+      if (isCancelled()) return null;
       failed = true;
       const code =
         error instanceof RuntimeExtensionError ? `（${error.code}）` : "";
@@ -160,7 +158,26 @@ export async function syncRuntimeExtensionLocales(
       );
     }
   }
-  if (failed || isCancelled()) return false;
+  if (failed || isCancelled()) return null;
+  return entries;
+}
+
+/**
+ * 预先拉取并原子替换 runtime 扩展词条。
+ *
+ * - 清单未声明 locales 时清空该扩展旧词条（热更新移除词条场景）；
+ * - 任一语言拉取失败 / 超时或注册冲突时只告警并保留旧词条（不撤销已加载扩展）；
+ * - 取消 / 卸载后中止在途请求并返回 false，不写入任何词条（不打印错误）。
+ */
+export async function syncRuntimeExtensionLocales(
+  manifest: RuntimeExtensionManifest,
+  options: RuntimeExtensionLocaleSyncOptions = {}
+): Promise<boolean> {
+  const entries = await prepareRuntimeExtensionLocales(manifest, options);
+  if (entries === null) return false;
+  const isCancelled = () =>
+    options.isCancelled?.() === true || options.signal?.aborted === true;
+  if (isCancelled()) return false;
   try {
     replaceRuntimeExtensionLocales(manifest.id, entries);
     return true;

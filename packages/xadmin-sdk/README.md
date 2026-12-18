@@ -6,7 +6,8 @@ xadmin 插件前端 SDK 稳定门面的独立包形态：`package.json`（`name:
 - 默认入口 `dist/index.js` + `dist/index.d.ts`（纯 SDK 协议 / 扩展运行时逻辑，宿主耦合模块与
   共享运行时全部外置，依赖宿主 import map 解析）；
 - 自包含 bundle 入口 `./bundle`：`dist-bundle/index.js` + `dist-bundle/index.d.ts` +
-  `dist-bundle/style.css`（宿主源码 / 组件打包进单文件，仅外置共享运行时裸模块）。
+  `dist-bundle/style.css` + `dist-bundle/THIRD_PARTY_NOTICES.md`（宿主源码 / 组件打包进单文件，
+  只外置 6 个共享运行时包，契约见下「分发契约」）。
 
 ## 构建
 
@@ -37,11 +38,14 @@ pnpm verify:sdk:package   # 发布包内容校验（npm pack --dry-run，不落�
 
 `scripts/build-sdk-bundle.mjs` 产出：
 
-- `dist-bundle/index.js`（约 4.35 MB，39 个运行时导出）：宿主源码 / 组件打包进单文件，
-  仅外置共享运行时裸模块（`vue` / `vue-router` / `pinia` / `element-plus` /
-  `@element-plus/icons-vue` / `echarts` 及其它 `node_modules` 包名）；产物无宿主内部别名、
-  相对导入、自身说明符与 `node_modules/` 残留；支持 `--out-dir` / `--json`；
-- `dist-bundle/style.css`（约 223 KB）：打包内联样式，经 `@xadmin-io/sdk/bundle/style.css` 引用；
+- `dist-bundle/index.js`（8,686,285 B，gzip 2,495,271 B，构建约 3.5 s）：宿主源码 / 组件打包进单文件；
+  只外置 6 个共享运行时包的根及其子路径（`vue` / `vue-router` / `pinia` / `element-plus` /
+  `@element-plus/icons-vue` / `echarts`；`element-plus/es/...`、`echarts/core` 等子路径原样保留）；
+  `@xadmin-io/sdk` 自身不出现在任何 import 说明符里；其余 66 个第三方包（含 axios、lodash-es、
+  dayjs、vue-i18n、@vueuse/core 等）已内联；产物无宿主内部别名、相对导入、自身说明符与
+  `node_modules/` 残留；支持 `--out-dir` / `--json`；
+- `dist-bundle/style.css`（222,995 B，约 223 KB）：打包内联样式，经 `@xadmin-io/sdk/bundle/style.css` 引用；
+- `dist-bundle/THIRD_PARTY_NOTICES.md`（约 88 KB）：随包发布的第三方许可证清单，已被 `verify:sdk:package` 必需文件清单守护；
 - `dist-bundle/index.d.ts`（约 24 KB）：**自包含类型声明**，不引用任何宿主源码路径或宿主内部
   别名，仅依赖共享运行时 `vue` 的类型；可被独立消费者 TS 项目直接解析（`paths` 映射
   `@xadmin-io/sdk` 即可，无需宿主 `paths` 别名）。声明头部与生成脚本均标注精度边界：
@@ -63,26 +67,48 @@ pnpm verify:sdk:package   # 发布包内容校验（npm pack --dry-run，不落�
     Vue 的 `Component`；宿主复杂 props（`RePlusPageProps` / `PageColumn` / `DialogOptions` /
     `DrawerOptions` 等）按简化形态声明（保留常用字段与开放索引签名），**不保证与宿主内部
     类型逐字段一致**；
-  - 需要消费者可解析 `vue` 类型（peerDependency）并启用 DOM lib（`fetch` / `AbortSignal` /
+  - 需要消费者可解析 `vue` 类型（6 个 optional peer 之一）并启用 DOM lib（`fetch` / `AbortSignal` /
     `File` 等类型）；`RuntimeExtensionError` 类型声明随包提供（宿主门面当前未直接导出该
     运行时类，运行时错误码以 `loadRuntimeExtension` 返回的 `code` / `error` 为准）。
+
+### 分发契约（自包含 bundle 的外部依赖）
+
+自包含 bundle 只把 **6 个共享运行时包**视为外部依赖，`peerDependencies` 全部标记 optional：
+
+| 包                        | 版本范围  |
+| ------------------------- | --------- |
+| `vue`                     | `^3.5.0`  |
+| `vue-router`              | `^5.6.0`  |
+| `pinia`                   | `^4.0.0`  |
+| `element-plus`            | `^2.14.0` |
+| `@element-plus/icons-vue` | `^2.3.0`  |
+| `echarts`                 | `^6.0.0`  |
+
+消费方构建需能解析这 6 个共享包（宿主 import map 提供，或自行按需安装）；其余 66 个第三方包
+已内联进 `dist-bundle/index.js`，无需安装。`@xadmin-io/sdk` 自身已打进 bundle，不再出现在任何
+import 说明符里 —— 这与浏览器 runtime 扩展把 `@xadmin-io/sdk` 作为第 7 个外置共享项不同，勿混用。
+`dist-bundle/THIRD_PARTY_NOTICES.md` 随包发布。
 
 bundle 用法（消费者）：
 
 ```ts
-// 宿主构建需为共享运行时提供 external / import map（vue、element-plus 等）
+// 消费方构建需能解析 6 个共享运行时包（宿主 import map 或自行安装）；@xadmin-io/sdk 自身已打进 bundle
 import { defineExtension, loadRuntimeExtension } from "@xadmin-io/sdk/bundle";
 import "@xadmin-io/sdk/bundle/style.css";
 ```
 
-**体积与发布评估**：自包含 bundle 约 4.35 MB（未压缩）+ 223 KB 样式，显著大于默认入口的
-~35 KB；发布前需评估 CDN / 宿主分发成本。`pnpm verify:sdk:package` 会校验发布包必须包含
+**体积与发布评估（2026-12-18 实测）**：自包含 bundle `index.js` 8,686,285 B（gzip 2,495,271 B）+ `style.css`
+222,995 B，构建约 3.5 s；较旧外置版 `index.js` 4.38 MB 约翻倍（换取消费方无需安装 66 个第三方依赖），
+显著大于默认入口的 ~35 KB；2026-12-18 已用本地 tarball 做干净消费者实测（Vite build + 裸说明符解析，仅剩 6 个共享包根及 element-plus / echarts 子路径；npm 1.0.1 发布后干净消费者复验待补）。`pnpm verify:sdk:package` 会校验发布包必须包含
 `dist/index.js`、`dist/index.d.ts`、`dist-bundle/index.js`、`dist-bundle/index.d.ts`、
-`dist-bundle/style.css`、`README.md`，且不含 `src/`、`node_modules/` 与测试文件。
+`dist-bundle/style.css`、`dist-bundle/THIRD_PARTY_NOTICES.md`、`README.md`、`package.json`，
+且不含 `src/`、`node_modules/` 与测试文件。2026-12-18 实测 `node scripts/verify-sdk-package.mjs`
+→ `{ok:true, files:[README.md, dist-bundle/THIRD_PARTY_NOTICES.md, dist-bundle/index.d.ts,
+dist-bundle/index.js, dist-bundle/style.css, dist/index.d.ts, dist/index.js, package.json], size:2542940}`。
 
 ## 发布
 
-已发布到 npm：`@xadmin-io/sdk`（`latest` = 1.0.0）；仓库 `NPM_TOKEN` secret 已配置（granular token，scope `@xadmin-io`）。
+已发布到 npm：`@xadmin-io/sdk`（`latest` = 1.0.1，2026-12-18 确认）；仓库 `NPM_TOKEN` secret 已配置（granular token，scope `@xadmin-io`）。
 发布链路为 `scripts/publish-sdk.mjs`：默认只做**预演（dry-run）**，显式传 `--publish`
 才真正执行 `npm publish`；凭据缺失时拒绝联网并以非零退出。
 
@@ -129,6 +155,7 @@ pnpm publish:sdk --publish --registry https://registry.npmjs.org/ --tag latest -
   "version": "1.0.0",
   "files": [
     "README.md",
+    "dist-bundle/THIRD_PARTY_NOTICES.md",
     "dist-bundle/index.d.ts",
     "dist-bundle/index.js",
     "dist-bundle/style.css",
@@ -169,5 +196,6 @@ pnpm publish:sdk --publish --registry https://registry.npmjs.org/ --tag latest -
   `tsconfig.json` 的 `paths` 把 `@xadmin-io/sdk` 指向 `src/sdk/plugin/index.ts`（同一模块实例），
   本包不改变既有构建与运行链路；
 - 浏览器运行时（runtime 扩展包）经宿主注入的 import map 把裸说明符 `@xadmin-io/sdk` 映射到宿主
-  shim（`src/sdk/runtimeShims/xadmin-sdk.ts`），插件产物的 `@xadmin-io/sdk` 应保持 external；
-  `vue` 声明为可选 peer 依赖（共享运行时由宿主提供）。
+  shim（`src/sdk/runtimeShims/xadmin-sdk.ts`），扩展产物的 `@xadmin-io/sdk` 保持 external（扩展构建
+  外置 7 项，见 `packages/xadmin-cli/README.md`）。**自包含 bundle 自身不 import `@xadmin-io/sdk`**，
+  只外置 6 个共享运行时包；这 6 项均为 optional peerDependencies（宿主提供，消费方按需安装）。

@@ -175,6 +175,7 @@ describe("runtime 扩展词条同步：取消与超时", () => {
     };
     const deferred = createDeferredFetch();
     const pending = initRuntimeExtensions({
+      verifyChecksums: false,
       fetchImpl: deferred.fetchImpl,
       loadModule: async () => ({ default: { id, version: "1.0.0" } })
     });

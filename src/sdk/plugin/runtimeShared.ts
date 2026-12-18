@@ -3,56 +3,36 @@
  *
  * 扩展入口 bundle 以裸说明符（`vue` / `element-plus` / `@xadmin-io/sdk` 等）外置，
  * 浏览器经宿主注入的 import map 解析到宿主 shim 模块，从而与宿主共享同一份
- * Vue / Element Plus / Pinia / Vue Router / ECharts 实例与 `@xadmin-io/sdk`。
- * 本模块保持零依赖，供宿主构建插件、单测与扩展作者工具链共用。
+ * Vue / Element Plus / Pinia / Vue Router / ECharts / 图标实例与 `@xadmin-io/sdk`。
+ *
+ * 清单唯一来源是 `packages/xadmin-cli/src/runtime-shared.json`：宿主 import map、
+ * shim 文件、CLI 外置白名单与边界门禁都从它派生，新增共享模块只改这一处。
  */
+import runtimeSharedManifest from "../../../packages/xadmin-cli/src/runtime-shared.json";
+
 export const RUNTIME_SHARED_DEV_DIR = "src/sdk/runtimeShims";
 export const RUNTIME_SHARED_RUNTIME_DIR = "static/runtime";
 
-/** 宿主共享运行时支持的裸模块说明符（import map 键） */
-export const RUNTIME_SHARED_SPECIFIERS = [
-  "vue",
-  "vue-router",
-  "pinia",
-  "element-plus",
-  "echarts",
-  "@xadmin-io/sdk"
-] as const;
-
-export type RuntimeSharedSpecifier = (typeof RUNTIME_SHARED_SPECIFIERS)[number];
-
 export interface RuntimeSharedModuleDefinition {
-  specifier: RuntimeSharedSpecifier;
+  specifier: string;
   /** 宿主 shim 文件名（位于 src/sdk/runtimeShims，开发模式按源码路径提供） */
   shim: string;
   /** 构建产物文件名（位于 static/runtime） */
   buildFile: string;
 }
 
-const SHARED_MODULE_DEFINITIONS: readonly RuntimeSharedModuleDefinition[] = [
-  { specifier: "vue", shim: "vue.ts", buildFile: "vue.js" },
-  {
-    specifier: "vue-router",
-    shim: "vue-router.ts",
-    buildFile: "vue-router.js"
-  },
-  { specifier: "pinia", shim: "pinia.ts", buildFile: "pinia.js" },
-  {
-    specifier: "element-plus",
-    shim: "element-plus.ts",
-    buildFile: "element-plus.js"
-  },
-  { specifier: "echarts", shim: "echarts.ts", buildFile: "echarts.js" },
-  {
-    specifier: "@xadmin-io/sdk",
-    shim: "xadmin-sdk.ts",
-    buildFile: "xadmin-sdk.js"
-  }
-];
-
 /** 共享模块定义表：shim 文件仅做同源再导出，不复制实现 */
 export const RUNTIME_SHARED_MODULES: readonly RuntimeSharedModuleDefinition[] =
-  Object.freeze(SHARED_MODULE_DEFINITIONS.map(item => Object.freeze(item)));
+  Object.freeze(
+    runtimeSharedManifest.modules.map(item => Object.freeze({ ...item }))
+  );
+
+/** 宿主共享运行时支持的裸模块说明符（import map 键） */
+export const RUNTIME_SHARED_SPECIFIERS: readonly string[] = Object.freeze(
+  RUNTIME_SHARED_MODULES.map(item => item.specifier)
+);
+
+export type RuntimeSharedSpecifier = string;
 
 export interface RuntimeSharedImportMapOptions {
   /** dev：映射到 src/sdk/runtimeShims；build：映射到 static/runtime */

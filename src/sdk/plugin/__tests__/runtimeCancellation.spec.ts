@@ -88,7 +88,10 @@ describe("runtime 扩展取消：AbortSignal 与队列释放", () => {
         default: buildDefinition("acme-crm", { version })
       }
     });
-    const result = await loadRuntimeExtension(manifest, { loadModule });
+    const result = await loadRuntimeExtension(manifest, {
+      verifyChecksums: false,
+      loadModule
+    });
     expect(result.ok).toBe(true);
   }
 
@@ -201,6 +204,7 @@ describe("runtime 扩展取消：AbortSignal 与队列释放", () => {
       manifest: updateManifest("2.0.0", {
         locales: { "zh-CN": "locales/zh-CN.json" }
       }),
+      verifyChecksums: false,
       fetchImpl: deferred.fetchImpl,
       loadModule: async () => ({
         default: buildDefinition("acme-crm", { version: "2.0.0" })
@@ -228,9 +232,11 @@ describe("runtime 扩展取消：AbortSignal 与队列释放", () => {
   it("永不 resolve 的 loadModule 在取消后立即结束且不阻塞新操作", async () => {
     const never = new Promise<{ default?: unknown }>(() => undefined);
     const first = loadRuntimeExtension(updateManifest("2.0.0"), {
+      verifyChecksums: false,
       loadModule: () => never
     });
     const queued = loadRuntimeExtension(updateManifest("3.0.0"), {
+      verifyChecksums: false,
       loadModule: () => never
     });
     await flushTasks();
@@ -248,6 +254,7 @@ describe("runtime 扩展取消：AbortSignal 与队列释放", () => {
 
     const fresh = await withDeadline(
       reloadRuntimeExtension("acme-crm", {
+        verifyChecksums: false,
         manifest: updateManifest("4.0.0"),
         loadModule: async () => ({
           default: buildDefinition("acme-crm", { version: "4.0.0" })
@@ -267,6 +274,7 @@ describe("runtime 扩展取消：AbortSignal 与队列释放", () => {
     await loadInitial("1.0.0");
     const gate = createGate();
     const first = reloadRuntimeExtension("acme-crm", {
+      verifyChecksums: false,
       manifest: updateManifest("2.0.0"),
       loadModule: async () => {
         await gate.promise;
@@ -276,12 +284,14 @@ describe("runtime 扩展取消：AbortSignal 与队列释放", () => {
     await flushTasks();
     unloadRuntimeExtension("acme-crm");
     const second = reloadRuntimeExtension("acme-crm", {
+      verifyChecksums: false,
       manifest: updateManifest("3.0.0"),
       loadModule: async () => ({
         default: buildDefinition("acme-crm", { version: "3.0.0" })
       })
     });
     const third = loadRuntimeExtension(updateManifest("4.0.0"), {
+      verifyChecksums: false,
       loadModule: async () => ({
         default: buildDefinition("acme-crm", { version: "4.0.0" })
       })
@@ -303,6 +313,7 @@ describe("runtime 扩展取消：AbortSignal 与队列释放", () => {
     vi.stubGlobal("AbortController", undefined);
     const gate = createGate();
     const pending = loadRuntimeExtension(updateManifest("2.0.0"), {
+      verifyChecksums: false,
       loadModule: async () => {
         await gate.promise;
         return { default: buildDefinition("acme-crm", { version: "2.0.0" }) };
@@ -318,6 +329,7 @@ describe("runtime 扩展取消：AbortSignal 与队列释放", () => {
 
     const fresh = await withDeadline(
       reloadRuntimeExtension("acme-crm", {
+        verifyChecksums: false,
         manifest: updateManifest("3.0.0"),
         loadModule: async () => ({
           default: buildDefinition("acme-crm", { version: "3.0.0" })

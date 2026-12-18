@@ -7,9 +7,10 @@ import {
   resetRuntimeExtensions,
   unloadRuntimeExtension
 } from "../runtime";
+import { RUNTIME_EXTENSION_ERROR_CODES } from "../runtimeManifest";
 import {
+  ENTRY_CONTENT,
   ENTRY_URL,
-  STYLE_CONTENT,
   STYLE_URL,
   buildDefinition,
   buildManifest,
@@ -41,7 +42,10 @@ describe("loadRuntimeExtension 成功路径与样式", () => {
     const { loadModule, urls } = createLoadModule({
       [ENTRY_URL]: { default: definition }
     });
-    const result = await loadRuntimeExtension(manifest, { loadModule });
+    const result = await loadRuntimeExtension(manifest, {
+      verifyChecksums: false,
+      loadModule
+    });
 
     expect(result.ok).toBe(true);
     expect(result.id).toBe("acme-crm");
@@ -81,13 +85,34 @@ describe("loadRuntimeExtension 成功路径与样式", () => {
     expect(STYLE_URL.endsWith("style.css")).toBe(true);
   });
 
-  it("files 仅校验声明路径（未声明 entry 时不拉取入口）", async () => {
+  it("缺少 files 时拒绝加载，不拉取资产也不执行入口模块", async () => {
+    const manifest = buildManifest({ styles: ["style.css"] });
+    const fetchMock = createFetchMock({});
+    const { loadModule, urls } = createLoadModule({
+      [ENTRY_URL]: { default: buildDefinition() }
+    });
+
+    const result = await loadRuntimeExtension(manifest, {
+      fetchImpl: fetchMock.fetchImpl,
+      loadModule
+    });
+
+    expect(result.ok).toBe(false);
+    expect(result.code).toBe(RUNTIME_EXTENSION_ERROR_CODES.checksumMismatch);
+    expect(result.error).toContain("files");
+    expect(result.error).toContain("entry.js");
+    expect(fetchMock.calls).toEqual([]);
+    expect(urls).toEqual([]);
+    expect(getExtension("acme-crm")).toBeUndefined();
+  });
+
+  it("files 未覆盖 styles / locales 声明的资产时拒绝加载", async () => {
     const manifest = buildManifest({
-      files: { "style.css": sha256(STYLE_CONTENT) }
+      styles: ["style.css"],
+      locales: { "zh-CN": "locales/zh-CN.json" },
+      files: { "entry.js": sha256(ENTRY_CONTENT) }
     });
-    const fetchMock = createFetchMock({
-      "/api/xadmin/extensions/acme-crm/1.0.0/style.css": STYLE_CONTENT
-    });
+    const fetchMock = createFetchMock({});
     const { loadModule } = createLoadModule({
       [ENTRY_URL]: { default: buildDefinition() }
     });
@@ -97,10 +122,12 @@ describe("loadRuntimeExtension 成功路径与样式", () => {
       loadModule
     });
 
-    expect(result.ok).toBe(true);
-    expect(fetchMock.calls).toEqual([
-      "/api/xadmin/extensions/acme-crm/1.0.0/style.css"
-    ]);
+    expect(result.ok).toBe(false);
+    expect(result.code).toBe(RUNTIME_EXTENSION_ERROR_CODES.checksumMismatch);
+    expect(result.error).toContain("style.css");
+    expect(result.error).toContain("locales/zh-CN.json");
+    expect(fetchMock.calls).toEqual([]);
+    expect(getExtension("acme-crm")).toBeUndefined();
   });
 
   it("verifyChecksums=false 时跳过拉取与校验", async () => {
@@ -130,6 +157,7 @@ describe("loadRuntimeExtension 成功路径与样式", () => {
     });
 
     const result = await loadRuntimeExtension(manifest, {
+      verifyChecksums: false,
       loadModule,
       injectStyle: (url, id) => injected.push([url, id]),
       removeStyle: (url, id) => removed.push([url, id])
@@ -162,9 +190,14 @@ describe("unloadRuntimeExtension / listRuntimeExtensions / reset", () => {
     const { loadModule } = createLoadModule({
       [ENTRY_URL]: { default: buildDefinition() }
     });
-    expect((await loadRuntimeExtension(manifest, { loadModule })).ok).toBe(
-      true
-    );
+    expect(
+      (
+        await loadRuntimeExtension(manifest, {
+          verifyChecksums: false,
+          loadModule
+        })
+      ).ok
+    ).toBe(true);
     expect(styleLinks("acme-crm")).toHaveLength(1);
 
     unloadRuntimeExtension("acme-crm");
@@ -181,7 +214,12 @@ describe("unloadRuntimeExtension / listRuntimeExtensions / reset", () => {
       [ENTRY_URL]: { default: buildDefinition() }
     });
     expect(
-      (await loadRuntimeExtension(buildManifest(), { loadModule })).ok
+      (
+        await loadRuntimeExtension(buildManifest(), {
+          verifyChecksums: false,
+          loadModule
+        })
+      ).ok
     ).toBe(true);
     registerRuntimeExtensionLocale("runtime:acme-crm", "zh-CN", {
       runtimeUnloadPack: { title: "扩展文案" }
@@ -205,8 +243,18 @@ describe("unloadRuntimeExtension / listRuntimeExtensions / reset", () => {
       [ENTRY_URL]: { default: buildDefinition("acme-crm") }
     });
 
-    expect((await loadRuntimeExtension(alpha, { loadModule })).ok).toBe(true);
-    expect((await loadRuntimeExtension(beta, { loadModule })).ok).toBe(true);
+    expect(
+      (
+        await loadRuntimeExtension(alpha, {
+          verifyChecksums: false,
+          loadModule
+        })
+      ).ok
+    ).toBe(true);
+    expect(
+      (await loadRuntimeExtension(beta, { verifyChecksums: false, loadModule }))
+        .ok
+    ).toBe(true);
 
     const listed = listRuntimeExtensions();
     expect(listed.map(item => item.id)).toEqual(["acme-crm", "beta-ext"]);
@@ -236,8 +284,18 @@ describe("unloadRuntimeExtension / listRuntimeExtensions / reset", () => {
         default: buildDefinition("acme-crm")
       }
     });
-    expect((await loadRuntimeExtension(alpha, { loadModule })).ok).toBe(true);
-    expect((await loadRuntimeExtension(beta, { loadModule })).ok).toBe(true);
+    expect(
+      (
+        await loadRuntimeExtension(alpha, {
+          verifyChecksums: false,
+          loadModule
+        })
+      ).ok
+    ).toBe(true);
+    expect(
+      (await loadRuntimeExtension(beta, { verifyChecksums: false, loadModule }))
+        .ok
+    ).toBe(true);
     expect(styleLinks("beta-ext")).toHaveLength(1);
     expect(styleLinks("acme-crm")).toHaveLength(1);
 

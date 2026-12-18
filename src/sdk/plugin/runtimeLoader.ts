@@ -13,7 +13,8 @@ import {
   RUNTIME_EXTENSION_ERROR_CODES,
   RuntimeExtensionError,
   normalizeRuntimeExtensionBaseUrl,
-  resolveRuntimeExtensionAssetUrl
+  resolveRuntimeExtensionAssetUrl,
+  runtimeExtensionChecksumCoverageError
 } from "./runtimeManifest";
 import type {
   LoadedRuntimeExtension,
@@ -440,8 +441,11 @@ async function performLoad(
   );
   const urls = resolveManifestUrls(manifest, baseUrl);
   const timeoutMs = resolveTimeoutMs(options.timeoutMs);
-  const hasFiles = Object.keys(manifest.files ?? {}).length > 0;
-  if (hasFiles && options.verifyChecksums !== false) {
+  if (options.verifyChecksums !== false) {
+    const coverageError = runtimeExtensionChecksumCoverageError(manifest);
+    if (coverageError) {
+      return failureResult(manifest.id, manifest.version, coverageError);
+    }
     const fetchImpl = options.fetchImpl ?? globalThis.fetch;
     if (typeof fetchImpl !== "function") {
       throw new RuntimeExtensionError(

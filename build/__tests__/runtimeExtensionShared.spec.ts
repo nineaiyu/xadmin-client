@@ -103,6 +103,8 @@ describe("runtime 扩展共享运行时 Vite 插件", () => {
         "vue-router": "/src/sdk/runtimeShims/vue-router.ts",
         pinia: "/src/sdk/runtimeShims/pinia.ts",
         "element-plus": "/src/sdk/runtimeShims/element-plus.ts",
+        "@element-plus/icons-vue":
+          "/src/sdk/runtimeShims/element-plus-icons-vue.ts",
         echarts: "/src/sdk/runtimeShims/echarts.ts",
         "@xadmin-io/sdk": "/src/sdk/runtimeShims/xadmin-sdk.ts"
       }
@@ -181,6 +183,7 @@ describe("runtime 扩展共享运行时 Vite 插件", () => {
       "vue-router": "/static/runtime/vue-router.js",
       pinia: "/static/runtime/pinia.js",
       "element-plus": "/static/runtime/element-plus.js",
+      "@element-plus/icons-vue": "/static/runtime/element-plus-icons-vue.js",
       echarts: "/static/runtime/echarts.js",
       "@xadmin-io/sdk": "/static/runtime/xadmin-sdk.js"
     });

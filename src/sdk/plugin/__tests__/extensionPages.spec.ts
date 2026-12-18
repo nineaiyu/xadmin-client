@@ -210,6 +210,7 @@ describe("runtime 扩展热重载与页面注册表", () => {
   it("加载后可查询，重载替换为新页面，重载失败保留旧页面，卸载后失效", async () => {
     const v1 = buildManifest({ version: "1.0.0" });
     const loaded = await loadRuntimeExtension(v1, {
+      verifyChecksums: false,
       loadModule: createLoadModule({
         [entryUrl("acme-crm", "1.0.0")]: {
           default: definition("1.0.0", v1Page)
@@ -221,6 +222,7 @@ describe("runtime 扩展热重载与页面注册表", () => {
 
     const v2 = buildManifest({ version: "2.0.0" });
     const reloaded = await reloadRuntimeExtension("acme-crm", {
+      verifyChecksums: false,
       manifest: v2,
       loadModule: createLoadModule({
         [entryUrl("acme-crm", "2.0.0")]: {
@@ -233,6 +235,7 @@ describe("runtime 扩展热重载与页面注册表", () => {
 
     // 重载失败：旧版本保持可用（页面仍指向 v2）
     const failed = await reloadRuntimeExtension("acme-crm", {
+      verifyChecksums: false,
       manifest: buildManifest({ version: "3.0.0" }),
       loadModule: async () => {
         throw new Error("网络中断");

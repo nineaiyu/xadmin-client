@@ -13,6 +13,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { SHARED_RUNTIME_EXTERNALS } from "../../scripts/build-sdk-bundle.mjs";
 
 const CLIENT_ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -109,7 +110,14 @@ let summary: {
   files: string[];
   exports: string[];
   size: number;
+  bundledPackages: string[];
 };
+
+/** 裸说明符所属的 npm 包根（`@scope/pkg/sub` → `@scope/pkg`，`pkg/sub` → `pkg`） */
+function packageRoot(specifier: string): string {
+  const parts = specifier.split("/");
+  return specifier.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0];
+}
 
 /** 解析 ESM 产物中的静态 / 动态导入说明符与命名导出名 */
 function inspectBundle(code: string, filePath: string) {
@@ -164,6 +172,8 @@ describe("@xadmin-io/sdk 自包含分发包", () => {
     expect(summary.files).toContain("index.js");
     expect(summary.files).toContain("style.css");
     expect(summary.files).toContain("index.d.ts");
+    expect(summary.files).toContain("THIRD_PARTY_NOTICES.md");
+    expect(summary.bundledPackages.length).toBeGreaterThan(20);
     expect(summary.size).toBe(statSync(path.join(outDir, "index.js")).size);
     expect(summary.exports).toContain("defineExtension");
     expect(summary.exports).toContain("loadRuntimeExtension");
@@ -175,7 +185,12 @@ describe("@xadmin-io/sdk 自包含分发包", () => {
 
   it("产物不残留宿主别名 / 相对导入 / 自身说明符 / node_modules 路径", () => {
     const code = readFileSync(path.join(outDir, "index.js"), "utf-8");
-    expect(code).not.toContain("node_modules/");
+    // 打包器会在模块边界写 `// node_modules/...` 注释（归属说明）；只看实际代码
+    const codeWithoutLineComments = code
+      .split("\n")
+      .filter(line => !line.trimStart().startsWith("//"))
+      .join("\n");
+    expect(codeWithoutLineComments).not.toContain("node_modules/");
     const { specifiers } = inspectBundle(code, path.join(outDir, "index.js"));
     expect(specifiers.length).toBeGreaterThan(0);
     for (const specifier of specifiers) {
@@ -186,6 +201,47 @@ describe("@xadmin-io/sdk 自包含分发包", () => {
       expect(specifier).not.toBe("@xadmin-io/sdk");
     }
     expect(code).not.toMatch(/(?:from|import\()\s*["']@(?:build)?\//);
+  });
+
+  it("裸说明符的包根只属于声明的共享运行时清单（其余第三方依赖已内联）", () => {
+    const jsPath = path.join(outDir, "index.js");
+    const { specifiers } = inspectBundle(readFileSync(jsPath, "utf-8"), jsPath);
+    const roots = new Set(specifiers.map(packageRoot));
+    expect([...roots].sort()).toEqual([...SHARED_RUNTIME_EXTERNALS].sort());
+    for (const specifier of specifiers) {
+      expect(SHARED_RUNTIME_EXTERNALS).toContain(packageRoot(specifier));
+    }
+    // 第三方依赖不再作为裸说明符出现（已内联）
+    for (const previouslyExternal of [
+      "axios",
+      "lodash-es",
+      "dayjs",
+      "vue-i18n",
+      "@vueuse/core",
+      "dompurify"
+    ]) {
+      expect(roots.has(previouslyExternal)).toBe(false);
+    }
+  });
+
+  it("被内联的第三方包附许可声明；外置共享运行时不列入", () => {
+    const notices = readFileSync(
+      path.join(outDir, "THIRD_PARTY_NOTICES.md"),
+      "utf-8"
+    );
+    for (const bundled of ["lodash-es", "axios", "dayjs", "vue-i18n"]) {
+      expect(notices).toContain(`| ${bundled} |`);
+    }
+    for (const shared of SHARED_RUNTIME_EXTERNALS) {
+      expect(notices).not.toMatch(
+        new RegExp(
+          `^\\| ${shared.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\|`,
+          "m"
+        )
+      );
+    }
+    expect(notices).toContain("## lodash-es@");
+    expect(notices).toContain("MIT");
   });
 
   it("门面运行时导出完整且共享运行时外置（未把 vue 实现打入包体）", () => {

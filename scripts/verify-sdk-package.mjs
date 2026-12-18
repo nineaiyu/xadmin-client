@@ -33,7 +33,8 @@ export const REQUIRED_PACK_FILES = Object.freeze([
   "dist/index.d.ts",
   "dist-bundle/index.js",
   "dist-bundle/index.d.ts",
-  "dist-bundle/style.css"
+  "dist-bundle/style.css",
+  "dist-bundle/THIRD_PARTY_NOTICES.md"
 ]);
 
 /** 不允许进入发布包的路径前缀 */

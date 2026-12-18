@@ -79,7 +79,10 @@ describe("reloadRuntimeExtension 热更新", () => {
         default: buildDefinition("acme-crm", { version })
       }
     });
-    const result = await loadRuntimeExtension(manifest, { loadModule });
+    const result = await loadRuntimeExtension(manifest, {
+      verifyChecksums: false,
+      loadModule
+    });
     expect(result.ok).toBe(true);
     return { manifest, loadModule };
   }
@@ -98,6 +101,7 @@ describe("reloadRuntimeExtension 热更新", () => {
     };
 
     const result = await reloadRuntimeExtension("acme-crm", {
+      verifyChecksums: false,
       fetchImpl: fetchMock.fetchImpl,
       loadModule: multiLoader
     });
@@ -137,6 +141,7 @@ describe("reloadRuntimeExtension 热更新", () => {
 
     const result = await reloadRuntimeExtension("acme-crm", {
       manifest: v1,
+      verifyChecksums: false,
       loadModule,
       fetchImpl
     });
@@ -159,6 +164,7 @@ describe("reloadRuntimeExtension 热更新", () => {
     });
 
     const result = await reloadRuntimeExtension("acme-crm", {
+      verifyChecksums: false,
       fetchImpl: fetchMock.fetchImpl,
       loadModule
     });
@@ -174,6 +180,7 @@ describe("reloadRuntimeExtension 热更新", () => {
     const v2 = versionManifest("2.0.0");
 
     const loadFailed = await reloadRuntimeExtension("acme-crm", {
+      verifyChecksums: false,
       manifest: v2,
       loadModule: () => Promise.reject(new Error("v2 load fail"))
     });
@@ -181,6 +188,7 @@ describe("reloadRuntimeExtension 热更新", () => {
     expect(loadFailed.code).toBe(CODES.moduleLoadFailed);
 
     const badDefinition = await reloadRuntimeExtension("acme-crm", {
+      verifyChecksums: false,
       manifest: versionManifest("2.1.0"),
       loadModule: () =>
         Promise.resolve({ default: buildDefinition("other-ext") })
@@ -198,12 +206,14 @@ describe("reloadRuntimeExtension 热更新", () => {
     expect(badChecksum.code).toBe(CODES.checksumMismatch);
 
     const incompatible = await reloadRuntimeExtension("acme-crm", {
+      verifyChecksums: false,
       manifest: versionManifest("4.0.0", { host: "^9" }),
       loadModule
     });
     expect(incompatible.code).toBe(CODES.incompatibleVersion);
 
     const timedOut = await reloadRuntimeExtension("acme-crm", {
+      verifyChecksums: false,
       manifest: versionManifest("5.0.0"),
       loadModule: () => new Promise<{ default?: unknown }>(() => undefined),
       timeoutMs: 0
@@ -226,7 +236,9 @@ describe("reloadRuntimeExtension 热更新", () => {
     await loadInitial("1.0.0");
     const original = getExtension("acme-crm");
 
-    const invalidId = await reloadRuntimeExtension("Bad Id", {});
+    const invalidId = await reloadRuntimeExtension("Bad Id", {
+      verifyChecksums: false
+    });
     expect(invalidId.ok).toBe(false);
     expect(invalidId.code).toBe(CODES.invalidManifest);
 
@@ -310,6 +322,7 @@ describe("reloadRuntimeExtension 热更新", () => {
       }
     });
     const reloaded = await reloadRuntimeExtension("acme-crm", {
+      verifyChecksums: false,
       fetchImpl: fetchMock.fetchImpl,
       loadModule
     });
@@ -336,10 +349,12 @@ describe("reloadRuntimeExtension 热更新", () => {
     };
 
     const first = reloadRuntimeExtension("acme-crm", {
+      verifyChecksums: false,
       manifest: versionManifest("2.0.0"),
       loadModule
     });
     const second = reloadRuntimeExtension("acme-crm", {
+      verifyChecksums: false,
       manifest: versionManifest("3.0.0"),
       loadModule
     });
@@ -387,9 +402,11 @@ describe("reloadRuntimeExtension 热更新", () => {
     };
 
     const first = loadRuntimeExtension(versionManifest("2.0.0"), {
+      verifyChecksums: false,
       loadModule
     });
     const second = loadRuntimeExtension(versionManifest("3.0.0"), {
+      verifyChecksums: false,
       loadModule
     });
     await flushTasks();
@@ -425,6 +442,7 @@ describe("reloadRuntimeExtension 入口校验", () => {
       [ENTRY_URL]: { default: buildDefinition("acme-crm") }
     });
     const result = await reloadRuntimeExtension("acme-crm", {
+      verifyChecksums: false,
       manifest: buildManifest({ id: "other-ext" }),
       loadModule
     });

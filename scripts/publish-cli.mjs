@@ -9,11 +9,15 @@
 // 4. `--publish`：要求环境变量 `NPM_TOKEN` 或 `NODE_AUTH_TOKEN`，缺失时输出指引并以非零
 //    退出（不联网）；凭据写入权限 0600 的临时 `.npmrc`（经 NPM_CONFIG_USERCONFIG 传入），
 //    执行 `npm publish --ignore-scripts` 后立即删除临时文件，日志 / JSON 均不输出 token。
+// 5. 发布纪律：`--release-tag` 必须与 package.json version 一致；dist-tag 只允许白名单；
+//    鉴权至少提供 `--otp <6 位数字>` 或 GitHub Actions OIDC `--provenance`
+//    （需 workflow `id-token: write` 与 package.json 的 repository 字段）。
 //
 // 用法：
 //   node scripts/publish-cli.mjs --dry-run [--json]
 //   node scripts/publish-cli.mjs --publish [--registry <url>] [--tag <dist-tag>]
 //                                 [--access public|restricted] [--json]
+//                                 --release-tag <vX.Y.Z> (--otp <6 位> | --provenance)
 //
 // 输出结构化摘要：{ ok, action, package, version, files, totalSize, registry, tag, dryRun, problems }；
 // `--json` 时 stdout 仅输出单个合法 JSON；失败退出码非 0。
@@ -28,6 +32,13 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  validateDistTag,
+  validateOtp,
+  validateProvenanceEnv,
+  validatePublishAuth,
+  validateReleaseTag
+} from "./lib/publish-policy.mjs";
 
 const CLIENT_ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -64,7 +75,10 @@ export function parsePublishArgs(argv = []) {
     tag: DEFAULT_TAG,
     access: DEFAULT_ACCESS,
     json: false,
-    packageDir: DEFAULT_PACKAGE_DIR
+    packageDir: DEFAULT_PACKAGE_DIR,
+    releaseTag: "",
+    otp: "",
+    provenance: false
   };
   let explicitDryRun = false;
   for (let index = 0; index < argv.length; index += 1) {
@@ -104,6 +118,19 @@ export function parsePublishArgs(argv = []) {
       case "--access":
         options.access = takeValue().trim();
         break;
+      case "--release-tag":
+        options.releaseTag = takeValue().trim();
+        break;
+      case "--otp": {
+        const otp = takeValue().trim();
+        const problem = validateOtp(otp);
+        if (problem) throw new Error(problem);
+        options.otp = otp;
+        break;
+      }
+      case "--provenance":
+        options.provenance = true;
+        break;
       default:
         throw new Error(`未知参数：${raw}`);
     }
@@ -118,9 +145,8 @@ export function parsePublishArgs(argv = []) {
     );
   }
   if (!options.registry) throw new Error("--registry 不能为空");
-  if (!options.tag || /\s/.test(options.tag)) {
-    throw new Error(`无效的 dist-tag：${options.tag}`);
-  }
+  const tagProblem = validateDistTag(options.tag);
+  if (tagProblem) throw new Error(tagProblem);
   options.packageDir = path.resolve(options.packageDir);
   return options;
 }
@@ -382,6 +408,8 @@ function publishWithToken({
   tag,
   access,
   token,
+  otp,
+  provenance,
   runCommand,
   env,
   tmpBase
@@ -405,7 +433,9 @@ function publishWithToken({
         "--tag",
         tag,
         "--access",
-        access
+        access,
+        ...(provenance ? ["--provenance"] : []),
+        ...(otp ? ["--otp", otp] : [])
       ],
       cwd: packageDir,
       env: { ...env, NPM_CONFIG_USERCONFIG: temp.file }
@@ -426,6 +456,7 @@ function publishWithToken({
  */
 export function publishCli(options = {}, deps = {}) {
   const runCommand = deps.runCommand ?? defaultRunCommand;
+  const verify = deps.verifyCliPackage ?? verifyCliPackage;
   const env = deps.env ?? process.env;
   const tmpBase = deps.tmpDir ?? tmpdir();
   const packageDir = path.resolve(options.packageDir ?? DEFAULT_PACKAGE_DIR);
@@ -452,10 +483,20 @@ export function publishCli(options = {}, deps = {}) {
     );
   }
   if (registryCheck.problem) summary.problems.push(registryCheck.problem);
-  if (!tag || /\s/.test(tag)) summary.problems.push(`无效的 dist-tag：${tag}`);
+  const tagProblem = validateDistTag(tag);
+  if (tagProblem) summary.problems.push(tagProblem);
+  const otpProblem = validateOtp(options.otp);
+  if (otpProblem) summary.problems.push(otpProblem);
   validateManifest(packageDir, summary);
+  if (options.releaseTag || !dryRun) {
+    const releaseTagProblem = validateReleaseTag(
+      options.releaseTag,
+      summary.version
+    );
+    if (releaseTagProblem) summary.problems.push(releaseTagProblem);
+  }
   if (summary.problems.length > 0) return summary;
-  const verified = verifyCliPackage({ packageDir, runCommand, env });
+  const verified = verify({ packageDir, runCommand, env });
   summary.files = Array.isArray(verified.files) ? verified.files : [];
   summary.totalSize = typeof verified.size === "number" ? verified.size : 0;
   if (!verified.ok) {
@@ -470,6 +511,16 @@ export function publishCli(options = {}, deps = {}) {
     summary.ok = true;
     return summary;
   }
+  const authProblem = validatePublishAuth({
+    otp: options.otp,
+    provenance: options.provenance === true
+  });
+  if (authProblem) summary.problems.push(authProblem);
+  if (options.provenance === true) {
+    const provenanceProblem = validateProvenanceEnv(env);
+    if (provenanceProblem) summary.problems.push(provenanceProblem);
+  }
+  if (summary.problems.length > 0) return summary;
   const token = resolvePublishToken(env);
   if (!token) {
     summary.problems.push(
@@ -484,6 +535,8 @@ export function publishCli(options = {}, deps = {}) {
       tag,
       access,
       token,
+      otp: options.otp,
+      provenance: options.provenance === true,
       runCommand,
       env,
       tmpBase

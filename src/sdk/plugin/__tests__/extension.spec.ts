@@ -205,6 +205,53 @@ describe("registerExtension", () => {
     expect(listExtensions()).toHaveLength(0);
     expect(() => registerExtension({ id: "goodid" })).not.toThrow();
   });
+
+  it("跨扩展占用同一渲染器显式报冲突，冲突扩展整体回滚不留下半注册", () => {
+    const sharedType = uniqueInputType("conflict-shared");
+    const rolledBackType = uniqueInputType("conflict-rollback");
+    const first: PlusColumnHandler = noopHandler;
+    const second: PlusColumnHandler = noopHandler;
+    const third: PlusColumnHandler = noopHandler;
+    registerExtension({
+      id: "ext-conflict-a",
+      contributions: {
+        inputRenderers: [{ inputType: sharedType, search: first }]
+      }
+    });
+
+    expect(() =>
+      registerExtension({
+        id: "ext-conflict-b",
+        contributions: {
+          inputRenderers: [
+            { inputType: rolledBackType, detail: second },
+            { inputType: sharedType, search: third }
+          ]
+        }
+      })
+    ).toThrow(/渲染器注册冲突.*extension:ext-conflict-a/);
+
+    // 先写入的 rolledBackType 也被回滚，原注册保持生效
+    expect(getDetailRenderer(rolledBackType)).toBeUndefined();
+    expect(getSearchRenderer(sharedType)).toBe(first);
+    expect(getExtension("ext-conflict-b")).toBeUndefined();
+    expect(listExtensions().map(item => item.id)).toEqual(["ext-conflict-a"]);
+  });
+
+  it("同一扩展重复声明同一 (面, inputType) 的渲染器时拒绝", () => {
+    const inputType = uniqueInputType("dup-decl");
+    expect(() =>
+      defineRaw({
+        id: "ext-dup-decl",
+        contributions: {
+          inputRenderers: [
+            { inputType, search: noopHandler },
+            { inputType, search: noopHandler }
+          ]
+        }
+      })
+    ).toThrow(/inputRenderers 重复声明 search 渲染器/);
+  });
 });
 
 describe("getExtension / listExtensions", () => {
@@ -282,7 +329,7 @@ describe("getShellSlotContributions", () => {
 });
 
 describe("unregisterExtension", () => {
-  it("移除指定扩展：查询与槽位贡献不再命中，重复调用幂等", () => {
+  it("移除指定扩展：查询、槽位贡献与渲染器不再命中，重复调用幂等", () => {
     const inputType = uniqueInputType("unregister");
     const search: PlusColumnHandler = noopHandler;
     const component = slotComponent("UnregisterSlot");
@@ -304,17 +351,37 @@ describe("unregisterExtension", () => {
     expect(getExtension("ext-keep")?.id).toBe("ext-keep");
     expect(listExtensions().map(item => item.id)).toEqual(["ext-keep"]);
     expect(getShellSlotContributions("topbar")).toHaveLength(1);
-    // 渲染器注册表独立，unregister 不撤销已应用的渲染器
-    expect(getSearchRenderer(inputType)).toBe(search);
+    // 卸载按 owner 撤销 inputRenderers，旧 renderer 不残留
+    expect(getSearchRenderer(inputType)).not.toBe(search);
 
     expect(() => unregisterExtension("ext-drop")).not.toThrow();
     expect(() => unregisterExtension("missing")).not.toThrow();
     expect(listExtensions().map(item => item.id)).toEqual(["ext-keep"]);
   });
+
+  it("卸载后回落到内置渲染器，重新注册的扩展重新生效", () => {
+    const builtin = getSearchRenderer("text");
+    const replacement: PlusColumnHandler = noopHandler;
+    const contribution = { inputType: "text", search: replacement };
+    registerExtension({
+      id: "ext-replace",
+      contributions: { inputRenderers: [contribution] }
+    });
+    expect(getSearchRenderer("text")).toBe(replacement);
+
+    unregisterExtension("ext-replace");
+    expect(getSearchRenderer("text")).toBe(builtin);
+
+    registerExtension({
+      id: "ext-replace",
+      contributions: { inputRenderers: [contribution] }
+    });
+    expect(getSearchRenderer("text")).toBe(replacement);
+  });
 });
 
 describe("resetExtensions", () => {
-  it("清空扩展注册表但不清空 RePlusPage 渲染器表", () => {
+  it("清空扩展注册表、扩展点与扩展归属的渲染器", () => {
     const inputType = uniqueInputType("reset");
     const search: PlusColumnHandler = noopHandler;
     registerExtension({
@@ -330,7 +397,6 @@ describe("resetExtensions", () => {
     expect(getExtension("ext-reset")).toBeUndefined();
     expect(listExtensions()).toEqual([]);
     expect(getShellSlotContributions("topbar")).toEqual([]);
-    // 渲染器注册表独立，reset 不撤销已应用的渲染器
-    expect(getSearchRenderer(inputType)).toBe(search);
+    expect(getSearchRenderer(inputType)).not.toBe(search);
   });
 });

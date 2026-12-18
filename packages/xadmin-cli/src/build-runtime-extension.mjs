@@ -11,8 +11,9 @@
 // 构建约定：
 // - 入口以 Vite ESM 库模式构建为单文件 `entry.js`（支持 .ts/.tsx/.js/.jsx/.vue，
 //   .vue 依赖已安装的 @vitejs/plugin-vue；扩展自身相对导入参与打包）；
-// - 共享运行时（vue / vue-router / pinia / element-plus / @element-plus/icons-vue /
-//   echarts / @xadmin-io/sdk）与宿主内部前缀（@/、@build/）一律外置，由宿主 import map 提供；
+// - 共享运行时（见 runtime-shared.json 的唯一清单，宿主 import map 同源）外置，
+//   由宿主 import map 提供；其它裸模块（含 @/、@build/）在构建期直接报错，
+//   避免产出宿主无法解析的 import；
 // - 清单重写 `entry` 为 `entry.js`，剔除旧 `files` / `signature` 后按输出目录实际文件
 //   重算 SHA-256；可选 `--sign-key` 用 Ed25519 私钥签名（输入与宿主
 //   `extensions_trust.canonical_signature_payload` 一致）。
@@ -36,6 +37,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
+import runtimeSharedManifest from "./runtime-shared.json" with { type: "json" };
 import {
   MANIFEST_FILENAME,
   VERSION_PATTERN,
@@ -53,19 +55,14 @@ export { canonicalJson, createSignaturePayload };
 const OUTPUT_ENTRY_NAME = "entry.js";
 const OUTPUT_ENTRY_CSS_NAME = "entry.css";
 
-/** 宿主经 import map 提供的共享运行时（外置，不打包进扩展产物） */
-export const SHARED_RUNTIME_EXTERNALS = Object.freeze([
-  "vue",
-  "vue-router",
-  "pinia",
-  "element-plus",
-  "@element-plus/icons-vue",
-  "echarts",
-  "@xadmin-io/sdk"
-]);
-
-/** 宿主内部路径前缀：扩展不可打包，统一外置由宿主解析 */
-const HOST_INTERNAL_PREFIXES = ["@/", "@build/"];
+/**
+ * 宿主经 import map 提供的共享运行时（外置，不打包进扩展产物）。
+ * 与宿主 `src/sdk/plugin/runtimeShared.ts`、`build-sdk-bundle.mjs` 共用
+ * `runtime-shared.json` 这份唯一清单（顺序即 import map 顺序）。
+ */
+export const SHARED_RUNTIME_EXTERNALS = Object.freeze(
+  runtimeSharedManifest.modules.map(item => item.specifier)
+);
 
 const USAGE = `用法：xadmin-ext <source-dir> --out <out-dir> [选项]
 
@@ -120,15 +117,60 @@ async function loadVuePlugin() {
   }
 }
 
-/** 裸模块与宿主内部前缀一律外置；相对 / 绝对路径参与打包 */
+/**
+ * 仅共享清单内的裸说明符外置；相对 / 绝对路径参与打包。
+ * 其它裸说明符（含 @/、@build/）不再静默外置，交给构建期守卫报错。
+ */
 function isExternalId(id) {
-  if (HOST_INTERNAL_PREFIXES.some(prefix => id.startsWith(prefix))) return true;
   if (SHARED_RUNTIME_EXTERNALS.includes(id)) return true;
-  if (id.startsWith(".") || id.startsWith("/") || id.startsWith("\0")) {
-    return false;
+  return false;
+}
+
+/**
+ * 未映射的裸模块在构建阶段直接失败（而不是外置后在宿主运行时 404）。
+ * 相对 / 绝对路径与 Vite 内部虚拟模块交给默认解析。
+ */
+function sharedRuntimeGuardPlugin() {
+  const shared = new Set(SHARED_RUNTIME_EXTERNALS);
+  return {
+    name: "xadmin-runtime-extension-shared-guard",
+    enforce: "pre",
+    resolveId(source, importer) {
+      if (!importer || source.startsWith("\0")) return null;
+      if (
+        source.startsWith(".") ||
+        source.startsWith("/") ||
+        source.startsWith("file:")
+      ) {
+        return null;
+      }
+      // Vite / 插件的虚拟模块（如 vite/preload-helper）由内部解析
+      if (source.startsWith("vite/") || source.startsWith("virtual:")) {
+        return null;
+      }
+      if (shared.has(source)) return null;
+      this.error(
+        `不支持的裸模块导入 "${source}"（来自 ${importer}）：扩展只能导入宿主共享运行时清单（${SHARED_RUNTIME_EXTERNALS.join("、")}）内的模块；其它依赖请改为相对导入或打包进扩展源码`
+      );
+    }
+  };
+}
+
+const IMPORT_SPECIFIER_PATTERN =
+  /(?:\bfrom\s*|\bimport\s*\(\s*)["']([^"']+)["']/g;
+
+/** 构建后再次核对产物：只允许相对导入与共享清单内裸说明符 */
+function assertOnlySharedRuntimeImports(outDir) {
+  const code = readFileSync(path.join(outDir, OUTPUT_ENTRY_NAME), "utf8");
+  const shared = new Set(SHARED_RUNTIME_EXTERNALS);
+  for (const match of code.matchAll(IMPORT_SPECIFIER_PATTERN)) {
+    const specifier = match[1];
+    if (specifier.startsWith("./") || specifier.startsWith("../")) continue;
+    if (specifier.startsWith("data:") || specifier.startsWith("blob:"))
+      continue;
+    if (shared.has(specifier)) continue;
+    throw new Error(`入口产物包含未在宿主共享运行时清单中的导入：${specifier}`);
   }
-  // 其它裸模块同样外置，避免把宿主 node_modules 误打进第三方扩展产物
-  return true;
 }
 
 async function buildEntryBundle({
@@ -144,7 +186,10 @@ async function buildEntryBundle({
       root: sourceDir,
       publicDir: false,
       logLevel: "warn",
-      plugins: vuePlugin ? [vuePlugin()] : [],
+      plugins: [
+        sharedRuntimeGuardPlugin(),
+        ...(vuePlugin ? [vuePlugin()] : [])
+      ],
       build: {
         outDir,
         emptyOutDir: true,
@@ -171,6 +216,7 @@ async function buildEntryBundle({
   if (!existsSync(path.join(outDir, OUTPUT_ENTRY_NAME))) {
     throw new Error(`入口构建未产出 ${OUTPUT_ENTRY_NAME}`);
   }
+  assertOnlySharedRuntimeImports(outDir);
 }
 
 function collectOutputFiles(dir, prefix = "") {
