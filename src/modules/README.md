@@ -12,7 +12,7 @@
 - **生成物**：`src/modules/manifest.json` 仅保留构建期所需投影（`modules` + `ownership.views` /
   `ownership.api` / `ownership.i18n`）。改完后端清单后执行
   `pnpm sync:module-manifest`（等价 `node scripts/check-module-manifest.mjs --write`）重新生成。
-- **命名约定**：官方包前端包名 `@xadmin/<包 id 的 kebab-case>-ui`，`mode` 固定 `bundled`；
+- **命名约定**：官方包前端包名 `@xadmin-io/<包 id 的 kebab-case>-ui`，`mode` 固定 `bundled`；
   包级 `frontend.i18n` 仅兼容单命名空间第三方包，官方包各模块命名空间以
   `modules[].frontend.i18n` 为准；内置模块页面/API 归属各自落到 `modules[].frontend`。
 - **单仓检出**：缺少兄弟仓 `xadmin-server` 时，`pnpm check:module-manifest` 仅校验结构/语言包并

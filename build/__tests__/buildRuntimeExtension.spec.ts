@@ -100,7 +100,7 @@ function writeExtensionSource(
     path.join(sourceDir, "entry.ts"),
     [
       'import { ref } from "vue";',
-      'import { defineExtension } from "@xadmin/sdk";',
+      'import { defineExtension } from "@xadmin-io/sdk";',
       'import { greeting } from "./helper";',
       "",
       "export default defineExtension({",
@@ -270,7 +270,7 @@ describe("runtime 扩展构建脚本", () => {
   it("入口保留共享运行时外置且打包扩展自身相对导入", () => {
     const code = readFileSync(path.join(basicVersionDir, "entry.js"), "utf8");
     expect(code).toMatch(/from\s+["']vue["']/);
-    expect(code).toMatch(/from\s+["']@xadmin\/sdk["']/);
+    expect(code).toMatch(/from\s+["']@xadmin-io\/sdk["']/);
     expect(code).toContain("HELPER_BUNDLED_MARKER");
     expect(code).not.toMatch(/from\s+["']\.\/helper["']/);
     expect(code).not.toContain("node_modules/");

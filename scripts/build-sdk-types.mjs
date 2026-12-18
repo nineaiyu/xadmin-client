@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// `@xadmin/sdk` 自包含类型声明生成与校验（由 `build-sdk-bundle.mjs` 调用）。
+// `@xadmin-io/sdk` 自包含类型声明生成与校验（由 `build-sdk-bundle.mjs` 调用）。
 //
 // 目标：产出的 `index.d.ts` 不依赖宿主源码路径与宿主内部别名，可被独立消费者
 // TypeScript 项目直接解析（仅需共享运行时 `vue` 的类型）。
@@ -56,7 +56,7 @@ export const REQUIRED_DECLARATION_SYMBOLS = Object.freeze([
   "useDict"
 ]);
 
-const HEADER = `// @xadmin/sdk 自包含类型声明（由 xadmin-client/scripts/build-sdk-bundle.mjs 生成，请勿手工编辑）。
+const HEADER = `// @xadmin-io/sdk 自包含类型声明（由 xadmin-client/scripts/build-sdk-bundle.mjs 生成，请勿手工编辑）。
 //
 // 精度边界：
 // 1. 插件 SDK 自身 API（扩展定义 / 扩展点 / runtime 扩展加载器 / 字典 / 响应信封 /

@@ -36,7 +36,7 @@ const SHIM_SOURCES: Record<string, string> = {
   pinia: "pinia",
   "element-plus": "element-plus",
   echarts: "echarts",
-  "@xadmin/sdk": "@/sdk/plugin"
+  "@xadmin-io/sdk": "@/sdk/plugin"
 };
 
 describe("runtime 扩展共享运行时清单", () => {
@@ -47,7 +47,7 @@ describe("runtime 扩展共享运行时清单", () => {
       "pinia",
       "element-plus",
       "echarts",
-      "@xadmin/sdk"
+      "@xadmin-io/sdk"
     ]);
     expect(Object.isFrozen(RUNTIME_SHARED_MODULES)).toBe(true);
     expect(RUNTIME_SHARED_MODULES.map(item => item.specifier)).toEqual([
@@ -94,7 +94,7 @@ describe("runtime 扩展共享运行时清单", () => {
 
   it("resolveRuntimeSharedModule 命中白名单，未知说明符返回 undefined", () => {
     expect(resolveRuntimeSharedModule("vue")?.buildFile).toBe("vue.js");
-    expect(resolveRuntimeSharedModule("@xadmin/sdk")?.shim).toBe(
+    expect(resolveRuntimeSharedModule("@xadmin-io/sdk")?.shim).toBe(
       "xadmin-sdk.ts"
     );
     expect(resolveRuntimeSharedModule("lodash-es")).toBeUndefined();
@@ -109,7 +109,7 @@ describe("runtime 扩展共享运行时清单", () => {
       "/static/runtime/vue.js"
     );
     expect(
-      runtimeSharedShimUrl("@xadmin/sdk", { mode: "build", base: "/admin" })
+      runtimeSharedShimUrl("@xadmin-io/sdk", { mode: "build", base: "/admin" })
     ).toBe("/admin/static/runtime/xadmin-sdk.js");
     expect(
       runtimeSharedShimUrl("element-plus", { mode: "dev", base: "/admin/" })
@@ -128,7 +128,7 @@ describe("runtime 扩展共享运行时清单", () => {
     const devMap = buildRuntimeSharedImportMap({ mode: "dev", base: "/" });
     expect(Object.keys(devMap.imports)).toEqual([...RUNTIME_SHARED_SPECIFIERS]);
     expect(devMap.imports.vue).toBe(`/${RUNTIME_SHARED_DEV_DIR}/vue.ts`);
-    expect(devMap.imports["@xadmin/sdk"]).toBe(
+    expect(devMap.imports["@xadmin-io/sdk"]).toBe(
       `/${RUNTIME_SHARED_DEV_DIR}/xadmin-sdk.ts`
     );
 
@@ -142,7 +142,7 @@ describe("runtime 扩展共享运行时清单", () => {
       pinia: "/admin/static/runtime/pinia.js",
       "element-plus": "/admin/static/runtime/element-plus.js",
       echarts: "/admin/static/runtime/echarts.js",
-      "@xadmin/sdk": "/admin/static/runtime/xadmin-sdk.js"
+      "@xadmin-io/sdk": "/admin/static/runtime/xadmin-sdk.js"
     });
     expect(RUNTIME_SHARED_RUNTIME_DIR).toBe("static/runtime");
   });

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// `@xadmin/sdk` 发布链路脚本（默认预演，显式 --publish 才真正执行 npm publish）。
+// `@xadmin-io/sdk` 发布链路脚本（默认预演，显式 --publish 才真正执行 npm publish）。
 //
 // 流程：
 // 1. 校验包目录 `packages/xadmin-sdk` 与清单（name / version / access / tag）；

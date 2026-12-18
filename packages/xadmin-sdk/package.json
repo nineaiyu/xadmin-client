@@ -1,5 +1,5 @@
 {
-  "name": "@xadmin/sdk",
+  "name": "@xadmin-io/sdk",
   "version": "1.0.0",
   "description": "xadmin 插件前端 SDK 稳定门面（ESM + 类型声明，伴随宿主构建分发）",
   "license": "MIT",

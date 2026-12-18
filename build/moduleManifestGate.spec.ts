@@ -66,7 +66,7 @@ const OFFICIAL_MANIFEST = {
   id: "demo",
   kind: "official",
   frontend: {
-    package: "@xadmin/demo-ui",
+    package: "@xadmin-io/demo-ui",
     mode: "bundled",
     i18n: "",
     contributions: "",
@@ -228,7 +228,7 @@ describe("跨仓官方清单核对", () => {
     });
     expect(
       validateOfficialModulesAt(fixtureManifest(), duplicated).errors.join("\n")
-    ).toMatch(/官方包前端包名重复：@xadmin\/demo-ui/);
+    ).toMatch(/官方包前端包名重复：@xadmin-io\/demo-ui/);
 
     const badModuleFrontend = makeTempRoot({
       "demo/xadmin.json": JSON.stringify({

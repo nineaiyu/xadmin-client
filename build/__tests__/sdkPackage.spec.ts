@@ -53,7 +53,7 @@ function collectNamedExports(filePath: string, scriptKind: ts.ScriptKind) {
   return names.sort();
 }
 
-describe("@xadmin/sdk 独立分发包", () => {
+describe("@xadmin-io/sdk 独立分发包", () => {
   beforeAll(() => {
     workDir = mkdtempSync(path.join(tmpdir(), "xadmin-sdk-"));
     outDir = path.join(workDir, "dist");
@@ -71,7 +71,7 @@ describe("@xadmin/sdk 独立分发包", () => {
     const manifest = JSON.parse(
       readFileSync(path.join(PACKAGE_DIR, "package.json"), "utf-8")
     );
-    expect(manifest.name).toBe("@xadmin/sdk");
+    expect(manifest.name).toBe("@xadmin-io/sdk");
     expect(manifest.version).toBe("1.0.0");
     expect(manifest.type).toBe("module");
     expect(manifest.sideEffects).toBe(false);

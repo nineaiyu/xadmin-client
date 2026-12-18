@@ -1,6 +1,6 @@
 # src/extensions/ —— 二开页面扩展区
 
-> 插件页面优先从 `@xadmin/sdk` 导入稳定面（`RePlusPage` / `DataTable` /
+> 插件页面优先从 `@xadmin-io/sdk` 导入稳定面（`RePlusPage` / `DataTable` /
 > `ReStateContainer` / `addDialog` / `addDrawer` / `BaseApi` / `usePageAuth` /
 > `useDict` 等字典读取 / 契约类型）；`@/sdk/plugin` 作为兼容别名保留，两种写法
 > 指向同一门面文件与同一模块实例（导出对象引用一致）。不要直接依赖组件与接口层的
@@ -37,7 +37,7 @@ pnpm gen:module <module> [page] --extension [--force]
 
 - `page` 省略时与 `module` 同名；命名规则与普通 `gen:module` 一致（组件名即菜单 `name` 与权限点后缀）。
 - 产物：
-  - `src/extensions/<module>/<page>/index.vue`：仅从 `@xadmin/sdk`（兼容别名
+  - `src/extensions/<module>/<page>/index.vue`：仅从 `@xadmin-io/sdk`（兼容别名
     `@/sdk/plugin`）导入 `BaseApi` / `RePlusPage` / `defineListPage` 的最小元数据列表页；
   - `src/extensions/<module>/locales/{zh-CN,en}.yaml`：顶层键为扩展词条命名空间，zh/en 对称的最小词条；
   - `scaffold/<module>/menu.json`：待合入后端种子的菜单与权限点片段
@@ -48,13 +48,13 @@ pnpm gen:module <module> [page] --extension [--force]
 
 ## 扩展贡献运行时（SDK）
 
-`@xadmin/sdk`（兼容别名 `@/sdk/plugin`）导出 `defineExtension` / `registerExtension` 等扩展贡献 API，
+`@xadmin-io/sdk`（兼容别名 `@/sdk/plugin`）导出 `defineExtension` / `registerExtension` 等扩展贡献 API，
 可声明元数据 `inputType` 渲染器贡献（`inputRenderers`，注册时写入 RePlusPage
 既有 search / form / detail 渲染器表）与宿主壳层插槽贡献（`shellSlots`，排序
 按 `order` 升序、缺省 0）。最小用法：
 
 ```ts
-import { defineExtension, registerExtension } from "@xadmin/sdk";
+import { defineExtension, registerExtension } from "@xadmin-io/sdk";
 
 const ext = defineExtension({
   id: "my-plugin",
@@ -68,9 +68,14 @@ registerExtension(ext);
 `defineExtension` 只校验并返回冻结副本；`registerExtension` 先做完整校验
 （含 id 重复），失败不留下半注册状态。
 
-## runtime 扩展包加载器（默认关闭）
+## runtime 扩展包加载器（默认开启）
 
-`@xadmin/sdk`（兼容别名 `@/sdk/plugin`）额外导出 runtime 扩展包加载 API：`parseRuntimeExtensionManifest` /
+> 宿主接入默认开启 runtime 扩展加载：仅当 `VITE_RUNTIME_EXTENSIONS` 显式为 `0` / `false` 时关闭（见下文「宿主接入」）。
+> **信任策略**由宿主侧决定：生产语义默认 `signed-only`（仅信任通过 Ed25519 验签且公钥在可信目录中的扩展，未签名扩展不进入公开索引）；
+> 开发 / 测试 / Django `DEBUG` 环境默认 `allow-unsigned`（显式配置 `XADMIN_PACKAGE_SIGNATURE_POLICY=allow-unsigned` 亦可放行未签名产物）。
+> 扩展页面可通过 `pages` 贡献由动态宿主组件响应式渲染（重载自动切新页面、卸载回退兜底，见文末与后端限制页 §1.6）。
+
+`@xadmin-io/sdk`（兼容别名 `@/sdk/plugin`）额外导出 runtime 扩展包加载 API：`parseRuntimeExtensionManifest` /
 `loadRuntimeExtension` / `reloadRuntimeExtension` / `unloadRuntimeExtension` /
 `listRuntimeExtensions` / `listLoadedRuntimeExtensions` / `getLoadedRuntimeExtension` /
 `isRuntimeExtensionLoaded` / `resetRuntimeExtensions`（管理 / 测试辅助：清空已加载扩展并取消在途操作）
@@ -92,7 +97,7 @@ import {
   listLoadedRuntimeExtensions,
   reloadRuntimeExtension,
   unloadRuntimeExtension
-} from "@xadmin/sdk";
+} from "@xadmin-io/sdk";
 
 // 重新拉取清单（缺省取 `${baseUrl}/index.json` 中该 id 的最高版本）与资源并校验加载；
 // 也可用 options.manifest 直接指定目标清单（仍走完整校验 / 加载）
@@ -162,7 +167,7 @@ cancelled: true }` 且不注册、不写样式、不写表、不写词条，不�
 
 ## Shell 槽位
 
-宿主壳层通过 `ExtensionSlot`（`@xadmin/sdk` 同名导出，与
+宿主壳层通过 `ExtensionSlot`（`@xadmin-io/sdk` 同名导出，与
 `@/components/ExtensionSlot` 同一引用）预留扩展注入点：
 
 ```vue
@@ -171,7 +176,7 @@ cancelled: true }` 且不注册、不写样式、不写表、不写词条，不�
 </template>
 
 <script setup lang="ts">
-import { ExtensionSlot } from "@xadmin/sdk";
+import { ExtensionSlot } from "@xadmin-io/sdk";
 </script>
 ```
 
@@ -194,7 +199,7 @@ import {
   invokeExtensionPoint,
   registerExtension,
   registerExtensionPoint
-} from "@xadmin/sdk";
+} from "@xadmin-io/sdk";
 
 // 宿主声明扩展点（可选：版本与旧主版本适配器）
 registerExtensionPoint({
@@ -245,7 +250,7 @@ const summary = await invokeExtensionPoint("editor.toolbar", payload);
 扩展代码只能从三类来源导入，越界会被 `pnpm check:extension-boundary` 拦下：
 
 - 同一扩展根目录内的相对路径（`./` / `../` 不得越出 `src/extensions/<ext>/`）；
-- SDK 门面 `@xadmin/sdk` 或兼容别名 `@/sdk/plugin`（精确匹配，禁止 `@/components/*`、
+- SDK 门面 `@xadmin-io/sdk` 或兼容别名 `@/sdk/plugin`（精确匹配，禁止 `@/components/*`、
   `@/views/*` 等内部路径）；
 - 白名单共享依赖：`vue`、`vue-router`、`pinia`、`element-plus`、`@element-plus/icons-vue`。
 
@@ -272,11 +277,16 @@ const summary = await invokeExtensionPoint("editor.toolbar", payload);
 - 插件页面的存活周期跟随插件：插件卸载后请同步移除对应 extensions 页面，
   避免种子已删、页面残留的孤儿组件。
 
-## runtime 扩展构建（`pnpm build:runtime-extension`）
+## runtime 扩展构建（`@xadmin-io/cli` / `xadmin-ext`）
 
-第三方 runtime 扩展（免宿主构建）用构建脚本产出宿主可加载的版本化产物：
+第三方 runtime 扩展（免宿主构建）用独立工具包 `@xadmin-io/cli`（位于 `packages/xadmin-cli/`，包名 `@xadmin-io/cli`，bin `xadmin-ext`）产出宿主可加载的版本化产物；宿主仓内 `pnpm build:runtime-extension` 与 `scripts/lib/runtime-extension-manifest.mjs` 保留为兼容转发，行为不变，第三方无需检出宿主前端仓：
 
 ```bash
+# 独立工具（发布后全局安装；仓内可直接执行或 pnpm exec）
+xadmin-ext <source-dir> --out <out-dir> \
+  [--version x.y.z] [--minify] [--sign-key <pem>] [--key-id <id>] [--json]
+
+# 宿主仓内兼容入口（转发到 @xadmin-io/cli 同一实现）
 pnpm build:runtime-extension <source-dir> --out <out-dir> \
   [--version x.y.z] [--minify] [--sign-key <pem>] [--key-id <id>] [--json]
 ```
@@ -284,11 +294,15 @@ pnpm build:runtime-extension <source-dir> --out <out-dir> \
 - 输入 `<source-dir>`：`xadmin.extension.json` 及清单声明的 `entry` / `styles` / `locales` 源文件；
 - 输出 `<out-dir>/<id>/<version>/`：`xadmin.extension.json`、`entry.js`、`style.css`、`locales/*.json`；
   清单 `entry` 统一重写为 `entry.js`，剔除旧 `files` / `signature` 后按实际产物重算 SHA-256；
-- 共享运行时（`vue` / `vue-router` / `pinia` / `element-plus` / `@element-plus/icons-vue` / `echarts` / `@xadmin/sdk`）
-  与 `@/` / `@build/` 外置，扩展自身相对导入打包；支持 `.ts/.tsx/.js/.jsx/.vue`（`.vue` 需已安装 `@vitejs/plugin-vue`）；
+- 共享运行时（`vue` / `vue-router` / `pinia` / `element-plus` / `@element-plus/icons-vue` / `echarts` / `@xadmin-io/sdk`）
+  与 `@/` / `@build/` 外置，扩展自身相对导入打包；支持 `.ts/.tsx/.js/.jsx/.vue`（`.vue` 需已安装可选 peer `@vitejs/plugin-vue`；`@xadmin-io/cli` 依赖 `vite ^8.3.5`）；
+- 可编程 API：`import { buildRuntimeExtension, SHARED_RUNTIME_EXTERNALS } from "@xadmin-io/cli/extension"`，
+  清单规范化 / 签名负载工具从 `@xadmin-io/cli/manifest` 导出；
 - `--sign-key` 为 Ed25519 PKCS8 PEM，签名输入与宿主 `extensions_trust.canonical_signature_payload` 一致，
   输出 `signature: {algorithm: "ed25519", keyId, value}`；`--json` 输出 `{ok, id, version, outDir, manifestPath, files, entry, styles, locales, signed, problems}`。
 - 产物目录布局与宿主扩展资产地址 `/api/xadmin/extensions/<id>/<version>/<relative_path>` 对应。
 - 产物校验与托管：`xadmin extension verify <built-dir>` 校验清单 / `files` SHA-256 / 签名策略，
   `xadmin extension install <built-dir> --dir <BASE_DIR>/extensions` 原子落位（`list` / `remove` 管理已装扩展）；
-- runtime 扩展 `pages` 页面贡献由动态宿主组件响应式渲染：重载自动切换到新页面、卸载回退兜底提示。
+  也可交给后端统一归档：`python manage.py xadmin package build <包目录> --frontend-dir <built-dir> --output <file>` 将产物写入归档 `frontend/` 条目，随 `xadmin runtime install/upgrade` 联动安装到 `<extensions_dir>/<ext_id>/<version>/`（失败回滚后端目录）；
+- runtime 扩展 `pages` 页面贡献由动态宿主组件响应式渲染：重载自动切换到新页面、卸载回退兜底提示；未登录 / 无权限时按宿主鉴权链处理。
+- 扩展产物校验与托管遵循宿主签名策略：生产默认 `signed-only`，未签名产物仅在显式 `allow-unsigned`（开发 / 测试）时进入索引。

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// `@xadmin/sdk` 发布包内容校验（发布前门禁）。
+// `@xadmin-io/sdk` 发布包内容校验（发布前门禁）。
 //
 // 通过 `npm pack --dry-run --json --ignore-scripts` 读取实际会进入 tarball 的文件清单
 // （不落盘 tarball、不执行生命周期脚本），校验：

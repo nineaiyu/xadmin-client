@@ -1,0 +1,61 @@
+name: Publish @xadmin-io/sdk
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "仅预演（构建 + verify + npm pack --dry-run，不真正发布）"
+        required: true
+        default: true
+        type: boolean
+      dist_tag:
+        description: "npm dist-tag（latest / next 等）"
+        required: false
+        default: "latest"
+        type: string
+      registry:
+        description: "目标 npm registry"
+        required: false
+        default: "https://registry.npmjs.org/"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish-sdk:
+    name: Publish SDK package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 11.25.0
+          run_install: false
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Dry-run package verification
+        if: ${{ inputs.dry_run }}
+        run: node scripts/publish-sdk.mjs --dry-run --json
+
+      - name: Publish to npm
+        if: ${{ !inputs.dry_run }}
+        # 凭据只来自仓库 secret（NPM_TOKEN）；缺失时脚本输出指引并以非零退出，不回显 token
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: >-
+          node scripts/publish-sdk.mjs
+          --publish
+          --tag "${{ inputs.dist_tag }}"
+          --registry "${{ inputs.registry }}"
+          --json

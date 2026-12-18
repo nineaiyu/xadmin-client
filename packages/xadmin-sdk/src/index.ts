@@ -2,7 +2,7 @@
  * 独立分发入口（由 `xadmin-client/scripts/build-sdk-package.mjs` 按宿主稳定门面
  * `src/sdk/plugin/index.ts` 的公开导出面生成，请勿手工编辑）。
  *
- * 导出面与宿主 `@xadmin/sdk` / `@/sdk/plugin` 一致：只做同源再导出，不复制实现。
+ * 导出面与宿主 `@xadmin-io/sdk` / `@/sdk/plugin` 一致：只做同源再导出，不复制实现。
  */
 
 export {

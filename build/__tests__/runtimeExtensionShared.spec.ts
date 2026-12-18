@@ -104,7 +104,7 @@ describe("runtime 扩展共享运行时 Vite 插件", () => {
         pinia: "/src/sdk/runtimeShims/pinia.ts",
         "element-plus": "/src/sdk/runtimeShims/element-plus.ts",
         echarts: "/src/sdk/runtimeShims/echarts.ts",
-        "@xadmin/sdk": "/src/sdk/runtimeShims/xadmin-sdk.ts"
+        "@xadmin-io/sdk": "/src/sdk/runtimeShims/xadmin-sdk.ts"
       }
     });
 
@@ -115,7 +115,7 @@ describe("runtime 扩展共享运行时 Vite 插件", () => {
     expect(JSON.parse(buildTag.children).imports.vue).toBe(
       "/admin/static/runtime/vue.js"
     );
-    expect(JSON.parse(buildTag.children).imports["@xadmin/sdk"]).toBe(
+    expect(JSON.parse(buildTag.children).imports["@xadmin-io/sdk"]).toBe(
       "/admin/static/runtime/xadmin-sdk.js"
     );
   });
@@ -182,7 +182,7 @@ describe("runtime 扩展共享运行时 Vite 插件", () => {
       pinia: "/static/runtime/pinia.js",
       "element-plus": "/static/runtime/element-plus.js",
       echarts: "/static/runtime/echarts.js",
-      "@xadmin/sdk": "/static/runtime/xadmin-sdk.js"
+      "@xadmin-io/sdk": "/static/runtime/xadmin-sdk.js"
     });
   });
 });

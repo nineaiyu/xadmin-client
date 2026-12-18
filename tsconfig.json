@@ -21,7 +21,7 @@
     "allowImportingTsExtensions": true,
     "lib": ["ESNext", "DOM"],
     "paths": {
-      "@xadmin/sdk": ["./src/sdk/plugin/index.ts"],
+      "@xadmin-io/sdk": ["./src/sdk/plugin/index.ts"],
       "@/*": ["./src/*"],
       "@build/*": ["./build/*"]
     },

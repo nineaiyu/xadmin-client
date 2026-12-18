@@ -1,6 +1,6 @@
-# `@xadmin/sdk`（独立分发包）
+# `@xadmin-io/sdk`（独立分发包）
 
-xadmin 插件前端 SDK 稳定门面的独立包形态：`package.json`（`name: "@xadmin/sdk"`、
+xadmin 插件前端 SDK 稳定门面的独立包形态：`package.json`（`name: "@xadmin-io/sdk"`、
 `type: module`、`exports` / `types` / `files`）与两套入口产物：
 
 - 默认入口 `dist/index.js` + `dist/index.d.ts`（纯 SDK 协议 / 扩展运行时逻辑，宿主耦合模块与
@@ -41,10 +41,10 @@ pnpm verify:sdk:package   # 发布包内容校验（npm pack --dry-run，不落�
   仅外置共享运行时裸模块（`vue` / `vue-router` / `pinia` / `element-plus` /
   `@element-plus/icons-vue` / `echarts` 及其它 `node_modules` 包名）；产物无宿主内部别名、
   相对导入、自身说明符与 `node_modules/` 残留；支持 `--out-dir` / `--json`；
-- `dist-bundle/style.css`（约 223 KB）：打包内联样式，经 `@xadmin/sdk/bundle/style.css` 引用；
+- `dist-bundle/style.css`（约 223 KB）：打包内联样式，经 `@xadmin-io/sdk/bundle/style.css` 引用；
 - `dist-bundle/index.d.ts`（约 24 KB）：**自包含类型声明**，不引用任何宿主源码路径或宿主内部
   别名，仅依赖共享运行时 `vue` 的类型；可被独立消费者 TS 项目直接解析（`paths` 映射
-  `@xadmin/sdk` 即可，无需宿主 `paths` 别名）。声明头部与生成脚本均标注精度边界：
+  `@xadmin-io/sdk` 即可，无需宿主 `paths` 别名）。声明头部与生成脚本均标注精度边界：
 
   - 插件 SDK 自身 API 精确声明：扩展定义（`defineExtension` / `registerExtension` /
     `unregisterExtension` / `ExtensionDefinition` / `ExtensionContributions` /
@@ -71,8 +71,8 @@ bundle 用法（消费者）：
 
 ```ts
 // 宿主构建需为共享运行时提供 external / import map（vue、element-plus 等）
-import { defineExtension, loadRuntimeExtension } from "@xadmin/sdk/bundle";
-import "@xadmin/sdk/bundle/style.css";
+import { defineExtension, loadRuntimeExtension } from "@xadmin-io/sdk/bundle";
+import "@xadmin-io/sdk/bundle/style.css";
 ```
 
 **体积与发布评估**：自包含 bundle 约 4.35 MB（未压缩）+ 223 KB 样式，显著大于默认入口的
@@ -82,8 +82,8 @@ import "@xadmin/sdk/bundle/style.css";
 
 ## 发布
 
-该包**当前尚未发布到 npm**，仓库内也未配置 registry 凭据（属于外部条件，需维护者提供）。
-发布链路已收敛为 `scripts/publish-sdk.mjs`：默认只做**预演（dry-run）**，显式传 `--publish`
+已发布到 npm：`@xadmin-io/sdk`（`latest` = 1.0.0）；仓库 `NPM_TOKEN` secret 已配置（granular token，scope `@xadmin-io`）。
+发布链路为 `scripts/publish-sdk.mjs`：默认只做**预演（dry-run）**，显式传 `--publish`
 才真正执行 `npm publish`；凭据缺失时拒绝联网并以非零退出。
 
 ### 本地构建与预演
@@ -125,7 +125,7 @@ pnpm publish:sdk --publish --registry https://registry.npmjs.org/ --tag latest -
 {
   "ok": true,
   "action": "dry-run",
-  "package": "@xadmin/sdk",
+  "package": "@xadmin-io/sdk",
   "version": "1.0.0",
   "files": [
     "README.md",
@@ -150,7 +150,7 @@ pnpm publish:sdk --publish --registry https://registry.npmjs.org/ --tag latest -
   退出，不尝试联网。
 - token 通过权限 `0600` 的临时 `.npmrc`（`NPM_CONFIG_USERCONFIG`）传给 npm，发布结束后立即
   删除；日志、错误信息与 JSON 摘要均不输出 token（错误输出会脱敏为 `***`）。
-- 包名 `@xadmin/sdk` 的归属属外部条件：需先在目标 registry 创建 `@xadmin` 作用域并有发布权限
+- 包名 `@xadmin-io/sdk` 的归属属外部条件：需先在目标 registry 创建 `@xadmin` 作用域并有发布权限
   （npm 公共仓需 `--access public`；私有 registry 可传 `--access restricted` 或自定义
   `--registry`）。本包不硬编码私有 registry，`publishConfig` 仅声明 `access: public`。
 - 发布前脚本会先跑 `verify-sdk-package.mjs`；包内 `prepublishOnly` 亦挂了同一校验，手动在
@@ -164,10 +164,10 @@ pnpm publish:sdk --publish --registry https://registry.npmjs.org/ --tag latest -
 
 - 包入口 `src/index.ts` 由 `scripts/build-sdk-package.mjs` 从宿主门面
   `xadmin-client/src/sdk/plugin/index.ts` 的导出面生成（只再导出、不复制实现），导出名与
-  宿主内 `@xadmin/sdk` / `@/sdk/plugin` 保持一致；
+  宿主内 `@xadmin-io/sdk` / `@/sdk/plugin` 保持一致；
 - 宿主仓库内 Vite / Vitest / TypeScript 仍经 `build/utils.ts` 的 `alias` 与
-  `tsconfig.json` 的 `paths` 把 `@xadmin/sdk` 指向 `src/sdk/plugin/index.ts`（同一模块实例），
+  `tsconfig.json` 的 `paths` 把 `@xadmin-io/sdk` 指向 `src/sdk/plugin/index.ts`（同一模块实例），
   本包不改变既有构建与运行链路；
-- 浏览器运行时（runtime 扩展包）经宿主注入的 import map 把裸说明符 `@xadmin/sdk` 映射到宿主
-  shim（`src/sdk/runtimeShims/xadmin-sdk.ts`），插件产物的 `@xadmin/sdk` 应保持 external；
+- 浏览器运行时（runtime 扩展包）经宿主注入的 import map 把裸说明符 `@xadmin-io/sdk` 映射到宿主
+  shim（`src/sdk/runtimeShims/xadmin-sdk.ts`），插件产物的 `@xadmin-io/sdk` 应保持 external；
   `vue` 声明为可选 peer 依赖（共享运行时由宿主提供）。

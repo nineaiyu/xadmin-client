@@ -23,7 +23,7 @@ const EXPECTED_IMPORT_MAP = {
   pinia: "/src/sdk/runtimeShims/pinia.ts",
   "element-plus": "/src/sdk/runtimeShims/element-plus.ts",
   echarts: "/src/sdk/runtimeShims/echarts.ts",
-  "@xadmin/sdk": "/src/sdk/runtimeShims/xadmin-sdk.ts"
+  "@xadmin-io/sdk": "/src/sdk/runtimeShims/xadmin-sdk.ts"
 };
 
 test.describe("runtime 扩展加载", () => {
@@ -85,7 +85,7 @@ test.describe("runtime 扩展加载", () => {
       "/api/xadmin/extensions/acme-demo/1.0.0/style.css"
     );
 
-    // 真实组件：登录后挂载到宿主 navbar-actions 槽位（依赖 vue / element-plus / @xadmin/sdk）
+    // 真实组件：登录后挂载到宿主 navbar-actions 槽位（依赖 vue / element-plus / @xadmin-io/sdk）
     const trigger = page.getByTestId("acme-demo-trigger").first();
     await expect(trigger).toBeVisible({ timeout: 30_000 });
     await expect(trigger).toHaveText(/Acme (示例|Demo)/);
@@ -115,7 +115,7 @@ test.describe("runtime 扩展加载", () => {
       const sdkPath = "/src/sdk/plugin/index.ts";
       const sdk = (await import(
         /* @vite-ignore */ sdkPath
-      )) as typeof import("@xadmin/sdk");
+      )) as typeof import("@xadmin-io/sdk");
       const result = await sdk.reloadRuntimeExtension("acme-demo");
       return {
         ok: result.ok,
@@ -134,7 +134,7 @@ test.describe("runtime 扩展加载", () => {
       const sdkPath = "/src/sdk/plugin/index.ts";
       const sdk = (await import(
         /* @vite-ignore */ sdkPath
-      )) as typeof import("@xadmin/sdk");
+      )) as typeof import("@xadmin-io/sdk");
       sdk.unloadRuntimeExtension("acme-demo");
       return {
         loaded: sdk.isRuntimeExtensionLoaded("acme-demo"),
@@ -150,7 +150,7 @@ test.describe("runtime 扩展加载", () => {
       const sdkPath = "/src/sdk/plugin/index.ts";
       const sdk = (await import(
         /* @vite-ignore */ sdkPath
-      )) as typeof import("@xadmin/sdk");
+      )) as typeof import("@xadmin-io/sdk");
       const result = await sdk.reloadRuntimeExtension("acme-demo");
       return {
         ok: result.ok,

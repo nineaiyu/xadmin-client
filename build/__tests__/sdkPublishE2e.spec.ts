@@ -97,7 +97,11 @@ function createIsolatedClient() {
     path.join(PACKAGE_DIR, "package.json"),
     path.join(packageDir, "package.json")
   );
-  writeFileSync(path.join(packageDir, "README.md"), "# @xadmin/sdk\n", "utf-8");
+  writeFileSync(
+    path.join(packageDir, "README.md"),
+    "# @xadmin-io/sdk\n",
+    "utf-8"
+  );
   const files: Record<string, string> = {
     "dist/index.js": "export {};\n",
     "dist/index.d.ts": "export {};\n",
@@ -232,7 +236,7 @@ if (args[0] === "pack") {
   }));
   process.stdout.write(
     JSON.stringify([
-      { name: "@xadmin/sdk", version: "1.0.0", size: 112, files }
+      { name: "@xadmin-io/sdk", version: "1.0.0", size: 112, files }
     ])
   );
   process.exit(0);
@@ -260,7 +264,7 @@ if (args[0] === "publish") {
     process.stderr.write("npm ERR! 401 Unauthorized token=" + token + "\\n");
     process.exit(1);
   }
-  process.stdout.write("+ @xadmin/sdk@1.0.0\\n");
+  process.stdout.write("+ @xadmin-io/sdk@1.0.0\\n");
   process.exit(0);
 }
 process.stderr.write("stub npm: unsupported args " + args.join(" ") + "\\n");
@@ -308,7 +312,7 @@ afterAll(() => {
   }
 });
 
-describe("@xadmin/sdk 发布脚本端到端（离线桩 registry + 真实 npm）", () => {
+describe("@xadmin-io/sdk 发布脚本端到端（离线桩 registry + 真实 npm）", () => {
   it("--publish 向本地桩 registry 发布：认证头带 token、stdout 单个 JSON、临时 npmrc 清理", async () => {
     const client = createIsolatedClient();
     const home = makeTempDir("xadmin-sdk-home-");
@@ -337,7 +341,7 @@ describe("@xadmin/sdk 发布脚本端到端（离线桩 registry + 真实 npm）
       expect(summary?.ok).toBe(true);
       expect(summary?.action).toBe("publish");
       expect(summary?.dryRun).toBe(false);
-      expect(summary?.package).toBe("@xadmin/sdk");
+      expect(summary?.package).toBe("@xadmin-io/sdk");
       expect(summary?.version).toBe("1.0.0");
       expect(summary?.registry).toBe(registry.url);
       expect(summary?.tag).toBe("next");
@@ -352,7 +356,7 @@ describe("@xadmin/sdk 发布脚本端到端（离线桩 registry + 真实 npm）
 
       const put = registry.requests.find(req => req.method === "PUT");
       expect(put).toBeTruthy();
-      expect(decodeURIComponent(put?.url ?? "")).toBe("/@xadmin/sdk");
+      expect(decodeURIComponent(put?.url ?? "")).toBe("/@xadmin-io/sdk");
       expect((put?.bodySize ?? 0) > 0).toBe(true);
       expect(put?.body.includes("_attachments")).toBe(true);
       // 只断言包含关系，失败信息不打印 token 明文
@@ -395,7 +399,7 @@ describe("@xadmin/sdk 发布脚本端到端（离线桩 registry + 真实 npm）
   }, 60_000);
 });
 
-describe("@xadmin/sdk 发布脚本端到端（桩 npm 子进程）", () => {
+describe("@xadmin-io/sdk 发布脚本端到端（桩 npm 子进程）", () => {
   it("--publish 走完参数解析 → 凭据优先级 → 0600 临时 npmrc → spawn npm → 清理", async () => {
     const client = createIsolatedClient();
     const home = makeTempDir("xadmin-sdk-home-");
@@ -549,7 +553,7 @@ describe("@xadmin/sdk 发布脚本端到端（桩 npm 子进程）", () => {
   });
 });
 
-describe("@xadmin/sdk 发布脚本异常 registry 输入", () => {
+describe("@xadmin-io/sdk 发布脚本异常 registry 输入", () => {
   it("缺少协议 / 不支持的协议 / 空值均给出清晰问题且不崩溃", async () => {
     const client = createIsolatedClient();
     const home = makeTempDir("xadmin-sdk-home-");

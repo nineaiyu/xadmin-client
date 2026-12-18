@@ -1,9 +1,9 @@
 /**
  * runtime 扩展共享运行时：宿主经同源 import map 暴露的模块清单与解析工具。
  *
- * 扩展入口 bundle 以裸说明符（`vue` / `element-plus` / `@xadmin/sdk` 等）外置，
+ * 扩展入口 bundle 以裸说明符（`vue` / `element-plus` / `@xadmin-io/sdk` 等）外置，
  * 浏览器经宿主注入的 import map 解析到宿主 shim 模块，从而与宿主共享同一份
- * Vue / Element Plus / Pinia / Vue Router / ECharts 实例与 `@xadmin/sdk`。
+ * Vue / Element Plus / Pinia / Vue Router / ECharts 实例与 `@xadmin-io/sdk`。
  * 本模块保持零依赖，供宿主构建插件、单测与扩展作者工具链共用。
  */
 export const RUNTIME_SHARED_DEV_DIR = "src/sdk/runtimeShims";
@@ -16,7 +16,7 @@ export const RUNTIME_SHARED_SPECIFIERS = [
   "pinia",
   "element-plus",
   "echarts",
-  "@xadmin/sdk"
+  "@xadmin-io/sdk"
 ] as const;
 
 export type RuntimeSharedSpecifier = (typeof RUNTIME_SHARED_SPECIFIERS)[number];
@@ -44,7 +44,7 @@ const SHARED_MODULE_DEFINITIONS: readonly RuntimeSharedModuleDefinition[] = [
   },
   { specifier: "echarts", shim: "echarts.ts", buildFile: "echarts.js" },
   {
-    specifier: "@xadmin/sdk",
+    specifier: "@xadmin-io/sdk",
     shim: "xadmin-sdk.ts",
     buildFile: "xadmin-sdk.js"
   }

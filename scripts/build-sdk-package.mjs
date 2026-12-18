@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// `@xadmin/sdk` 独立分发包构建 / 校验脚本。
+// `@xadmin-io/sdk` 独立分发包构建 / 校验脚本。
 //
 // 目标：从宿主稳定门面 `src/sdk/plugin/index.ts` 的公开导出面生成独立包入口
 // `packages/xadmin-sdk/src/index.ts`，并构建 `dist/index.js`（ESM）+ `dist/index.d.ts`：
-// - 导出名与宿主门面 `@xadmin/sdk` / `@/sdk/plugin` 完全一致（只再导出、不复制实现）；
+// - 导出名与宿主门面 `@xadmin-io/sdk` / `@/sdk/plugin` 完全一致（只再导出、不复制实现）；
 // - 宿主耦合模块（`@/...`）与共享运行时（`vue` 等裸模块）一律外置，不把 Vue / Element /
 //   宿主业务代码打进包体；
 // - `--check` 只校验包清单与生成入口是否同步（不写文件）；默认构建到包内 `dist/`，
@@ -31,7 +31,7 @@ const DEFAULT_OUT_DIR = path.join(PACKAGE_DIR, "dist");
 const FACADE_IMPORT = "../../../src/sdk/plugin/index";
 
 const EXPECTED_MANIFEST = {
-  name: "@xadmin/sdk",
+  name: "@xadmin-io/sdk",
   version: "1.0.0",
   type: "module",
   sideEffects: false,
@@ -85,7 +85,7 @@ export function renderEntrySource({ runtime, types }) {
     " * 独立分发入口（由 `xadmin-client/scripts/build-sdk-package.mjs` 按宿主稳定门面",
     " * `src/sdk/plugin/index.ts` 的公开导出面生成，请勿手工编辑）。",
     " *",
-    " * 导出面与宿主 `@xadmin/sdk` / `@/sdk/plugin` 一致：只做同源再导出，不复制实现。",
+    " * 导出面与宿主 `@xadmin-io/sdk` / `@/sdk/plugin` 一致：只做同源再导出，不复制实现。",
     " */",
     "",
     "export {",
@@ -292,7 +292,7 @@ async function main(argv) {
   const { written, facadeExports } = syncEntrySource({ check });
   if (check) {
     console.log(
-      `[ok] @xadmin/sdk 包清单与入口同步（运行时导出 ${facadeExports.runtime.length} 个 / 类型导出 ${facadeExports.types.length} 个）`
+      `[ok] @xadmin-io/sdk 包清单与入口同步（运行时导出 ${facadeExports.runtime.length} 个 / 类型导出 ${facadeExports.types.length} 个）`
     );
     return;
   }

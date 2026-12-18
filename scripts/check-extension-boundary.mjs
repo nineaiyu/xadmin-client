@@ -6,7 +6,7 @@
 // 把插件打碎、并且插件之间会形成隐式耦合。本门禁把依赖面收口到三类：
 //
 //   1. 同扩展相对路径（./ ../ 解析后必须仍位于同一扩展根 src/extensions/<ext>/ 内）；
-//   2. 稳定 SDK 门面 @xadmin/sdk（兼容别名 @/sdk/plugin；精确匹配，不允许其子路径与其它 @/...）；
+//   2. 稳定 SDK 门面 @xadmin-io/sdk（兼容别名 @/sdk/plugin；精确匹配，不允许其子路径与其它 @/...）；
 //   3. 共享运行时白名单：vue / vue-router / pinia / element-plus / @element-plus/icons-vue。
 //
 // 扫描面：src/extensions/**/*.{ts,tsx,vue,js,jsx}；.vue 只取 <script> 块（保留原行号），
@@ -24,8 +24,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const EXTENSIONS_ROOT = path.join(ROOT, "src", "extensions");
 const SCAN_EXTS = new Set([".ts", ".tsx", ".vue", ".js", ".jsx"]);
 const SKIP_DIRS = new Set(["node_modules", "dist", "coverage", ".git"]);
-const SDK_FACADES = new Set(["@/sdk/plugin", "@xadmin/sdk"]);
-const SDK_FACADE_TEXT = "@xadmin/sdk（兼容别名 @/sdk/plugin）";
+const SDK_FACADES = new Set(["@/sdk/plugin", "@xadmin-io/sdk"]);
+const SDK_FACADE_TEXT = "@xadmin-io/sdk（兼容别名 @/sdk/plugin）";
 const ALLOWED_PACKAGES = new Set([
   "vue",
   "vue-router",

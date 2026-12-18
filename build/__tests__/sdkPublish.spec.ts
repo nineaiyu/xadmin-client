@@ -126,7 +126,7 @@ function createPackageFixture(options: { omit?: string[] } = {}) {
     path.join(PACKAGE_DIR, "package.json"),
     path.join(dir, "package.json")
   );
-  writeFileSync(path.join(dir, "README.md"), "# @xadmin/sdk\n", "utf-8");
+  writeFileSync(path.join(dir, "README.md"), "# @xadmin-io/sdk\n", "utf-8");
   const files: Record<string, string> = {
     "dist/index.js": "export {};\n",
     "dist/index.d.ts": "export {};\n",
@@ -173,12 +173,12 @@ afterAll(() => {
   }
 });
 
-describe("@xadmin/sdk 发布就绪打包", () => {
+describe("@xadmin-io/sdk 发布就绪打包", () => {
   it("包清单声明 bundle 入口、files 与校验脚本，且不破坏默认入口", () => {
     const manifest = JSON.parse(
       readFileSync(path.join(PACKAGE_DIR, "package.json"), "utf-8")
     );
-    expect(manifest.name).toBe("@xadmin/sdk");
+    expect(manifest.name).toBe("@xadmin-io/sdk");
     expect(manifest.type).toBe("module");
     expect(manifest.sideEffects).toBe(false);
     expect(manifest.main).toBe("./dist/index.js");
@@ -252,7 +252,7 @@ describe("@xadmin/sdk 发布就绪打包", () => {
       JSON.stringify(manifest, null, 2),
       "utf-8"
     );
-    writeFileSync(path.join(dir, "README.md"), "# @xadmin/sdk\n", "utf-8");
+    writeFileSync(path.join(dir, "README.md"), "# @xadmin-io/sdk\n", "utf-8");
     for (const rel of REQUIRED_FILES) {
       if (rel === "package.json" || rel === "README.md") continue;
       const full = path.join(dir, rel);
@@ -290,7 +290,7 @@ const MOCK_VERIFY_OK: VerifySummary = {
   problems: []
 };
 
-describe("@xadmin/sdk 发布脚本（publish-sdk.mjs）", () => {
+describe("@xadmin-io/sdk 发布脚本（publish-sdk.mjs）", () => {
   it("参数解析：默认预演，显式 flag 与 --key=value 均可识别", () => {
     const defaults = publishModule.parsePublishArgs([]);
     expect(defaults.dryRun).toBe(true);
@@ -388,7 +388,7 @@ describe("@xadmin/sdk 发布脚本（publish-sdk.mjs）", () => {
     expect(summary.ok).toBe(true);
     expect(summary.action).toBe("dry-run");
     expect(summary.dryRun).toBe(true);
-    expect(summary.package).toBe("@xadmin/sdk");
+    expect(summary.package).toBe("@xadmin-io/sdk");
     expect(summary.version).toBe("1.0.0");
     expect(summary.files).toEqual(MOCK_VERIFY_OK.files);
     expect(summary.totalSize).toBe(MOCK_VERIFY_OK.size);
@@ -397,7 +397,9 @@ describe("@xadmin/sdk 发布脚本（publish-sdk.mjs）", () => {
     expect(summary.problems).toEqual([]);
     expect(verifyCalls).toEqual([dir]);
     expect(runCalls).toEqual([]);
-    expect(publishModule.formatSummary(summary)).toContain("@xadmin/sdk@1.0.0");
+    expect(publishModule.formatSummary(summary)).toContain(
+      "@xadmin-io/sdk@1.0.0"
+    );
   });
 
   it("未指定 --skip-build 时依次执行 build:sdk 与 build:sdk:bundle 再校验", () => {
@@ -433,7 +435,7 @@ describe("@xadmin/sdk 发布脚本（publish-sdk.mjs）", () => {
       path.join(PACKAGE_DIR, "package.json"),
       path.join(dir, "package.json")
     );
-    writeFileSync(path.join(dir, "README.md"), "# @xadmin/sdk\n", "utf-8");
+    writeFileSync(path.join(dir, "README.md"), "# @xadmin-io/sdk\n", "utf-8");
     mkdirSync(path.join(dir, "dist"), { recursive: true });
     writeFileSync(path.join(dir, "dist/index.js"), "export {};\n", "utf-8");
     let verifyCalled = false;

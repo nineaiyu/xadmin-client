@@ -21,7 +21,7 @@ const CLIENT_ROOT = path.resolve(
 );
 const BUNDLE_SCRIPT = path.join(CLIENT_ROOT, "scripts/build-sdk-bundle.mjs");
 
-/** 独立消费者示例：只经 @xadmin/sdk 与 vue 类型解析，不含宿主别名 */
+/** 独立消费者示例：只经 @xadmin-io/sdk 与 vue 类型解析，不含宿主别名 */
 const CONSUMER_SOURCE = `import {
   defineExtension,
   registerExtension,
@@ -52,7 +52,7 @@ const CONSUMER_SOURCE = `import {
   type DrawerOptions,
   type ExtensionSlotProps,
   type RePlusPageProps
-} from "@xadmin/sdk";
+} from "@xadmin-io/sdk";
 
 const extension: ExtensionDefinition = defineExtension({ id: "demo", name: "Demo" });
 registerExtension(extension);
@@ -142,7 +142,7 @@ function inspectBundle(code: string, filePath: string) {
   return { specifiers, exported };
 }
 
-describe("@xadmin/sdk 自包含分发包", () => {
+describe("@xadmin-io/sdk 自包含分发包", () => {
   beforeAll(() => {
     workDir = mkdtempSync(path.join(tmpdir(), "xadmin-sdk-bundle-"));
     outDir = path.join(workDir, "dist-bundle");
@@ -183,7 +183,7 @@ describe("@xadmin/sdk 自包含分发包", () => {
       expect(specifier.startsWith("/")).toBe(false);
       expect(specifier.startsWith("@/")).toBe(false);
       expect(specifier.startsWith("@build/")).toBe(false);
-      expect(specifier).not.toBe("@xadmin/sdk");
+      expect(specifier).not.toBe("@xadmin-io/sdk");
     }
     expect(code).not.toMatch(/(?:from|import\()\s*["']@(?:build)?\//);
   });
@@ -267,7 +267,7 @@ describe("@xadmin/sdk 自包含分发包", () => {
         lib: ["ESNext", "DOM"],
         types: [],
         paths: {
-          "@xadmin/sdk": [path.relative(consumerDir, dtsPath)],
+          "@xadmin-io/sdk": [path.relative(consumerDir, dtsPath)],
           vue: [path.relative(consumerDir, vueTypesPath)]
         }
       },

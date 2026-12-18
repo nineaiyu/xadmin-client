@@ -14,7 +14,7 @@ import {
  * 默认开启，仅当 `VITE_RUNTIME_EXTENSIONS` 显式为 "0" / "false"（忽略大小写与
  * 首尾空白）时关闭；开启时生效：
  * - 在 index.html 头部注入同源 import map，把 vue / vue-router / pinia /
- *   element-plus / echarts / @xadmin/sdk 映射到宿主模块入口；
+ *   element-plus / echarts / @xadmin-io/sdk 映射到宿主模块入口；
  * - 构建期把宿主 shim 模块作为独立 chunk 产出到 static/runtime/<name>.js，
  *   import map 在构建产物中指向这些稳定路径；
  * - 关闭时完全不注入标签、不产出额外 chunk，首屏闭包与既有构建产物不变。

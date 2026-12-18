@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// `@xadmin/sdk` 自包含（bundle）构建脚本（可选增量模式，不改变默认 `build-sdk-package.mjs` 行为）。
+// `@xadmin-io/sdk` 自包含（bundle）构建脚本（可选增量模式，不改变默认 `build-sdk-package.mjs` 行为）。
 //
 // 与默认 `pnpm build:sdk` 的差异：
 // - 默认模式把宿主耦合模块（`@/`、`@build/`）与裸模块一律外置，依赖宿主 import map；
-// - 本脚本把宿主源码（`@/`、`@build/`、`@xadmin/sdk` 别名）打包进单文件 `index.js`，
+// - 本脚本把宿主源码（`@/`、`@build/`、`@xadmin-io/sdk` 别名）打包进单文件 `index.js`，
 //   仅外置共享运行时裸模块（`vue` / `vue-router` / `pinia` / `element-plus` /
 //   `@element-plus/icons-vue` / `echarts` 及其它 `node_modules` 包名），产物不再残留
 //   `@/` / `@build/` / 相对导入，可在无宿主别名的环境下加载（共享运行时仍需宿主提供）；
@@ -51,7 +51,7 @@ const DEFAULT_OUT_DIR = path.join(PACKAGE_DIR, "dist-bundle");
 
 /** 宿主内部别名前缀：自包含模式下参与打包，不保留在产物中 */
 const HOST_ALIAS_PREFIXES = ["@/", "@build/"];
-const SDK_SELF_SPECIFIER = "@xadmin/sdk";
+const SDK_SELF_SPECIFIER = "@xadmin-io/sdk";
 /** 宿主经 import map / 宿主实例提供的共享运行时（外置） */
 export const SHARED_RUNTIME_EXTERNALS = Object.freeze([
   "vue",
@@ -106,7 +106,7 @@ export function isBundleExternalId(id) {
 
 function resolveAlias() {
   return {
-    "@xadmin/sdk": FACADE_PATH,
+    "@xadmin-io/sdk": FACADE_PATH,
     "@": path.join(CLIENT_ROOT, "src"),
     "@build": path.join(CLIENT_ROOT, "build")
   };
