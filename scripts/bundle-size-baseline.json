@@ -1,16 +1,16 @@
 {
-  "updated": "2026-12-10",
+  "updated": "2026-12-18",
   "budget_kb": 15,
   "i18n_budget_kb": 15,
-  "closure_gzip9_kb": 494.9,
-  "code_gzip9_kb": 420.1,
-  "i18n_gzip9_kb": 74.8,
-  "main_chunk_gzip9_kb": 58.4,
+  "closure_gzip9_kb": 531.9,
+  "code_gzip9_kb": 476.7,
+  "i18n_gzip9_kb": 55.2,
+  "main_chunk_gzip9_kb": 18.1,
   "chunks": [
     {
       "name": "index.js",
-      "file": "index-BBG0YgsB.js",
-      "kb": 58.4
+      "file": "index-_1V-Njjg.js",
+      "kb": 18.1
     },
     {
       "name": "rolldown.js",
@@ -19,8 +19,13 @@
     },
     {
       "name": "vue.js",
-      "file": "vue-core-CJXCQpQ-.js",
-      "kb": 95.2
+      "file": "vue-core-o4IB83fp.js",
+      "kb": 99.2
+    },
+    {
+      "name": "en.js",
+      "file": "en-B73jJwGw.js",
+      "kb": 1.6
     },
     {
       "name": "fromPairs.js",
@@ -29,17 +34,17 @@
     },
     {
       "name": "use.js",
-      "file": "use-namespace-C669klph.js",
+      "file": "use-namespace-BM9pCRmb.js",
       "kb": 1
     },
     {
-      "name": "isSymbol.js",
-      "file": "isSymbol-DSoWBn8o.js",
-      "kb": 0.2
+      "name": "error.js",
+      "file": "error-BLmec9Mw.js",
+      "kb": 2
     },
     {
       "name": "toNumber.js",
-      "file": "toNumber-I3xjWDag.js",
+      "file": "toNumber-Bp_6KaF-.js",
       "kb": 0.4
     },
     {
@@ -48,143 +53,113 @@
       "kb": 0.1
     },
     {
-      "name": "isArray.js",
-      "file": "isArray-CeA54qlt.js",
-      "kb": 0
-    },
-    {
-      "name": "_baseGet.js",
-      "file": "_baseGet-CZ19_3-T.js",
-      "kb": 1.5
-    },
-    {
-      "name": "get.js",
-      "file": "get-BQsmNJOs.js",
-      "kb": 0.1
+      "name": "objects.js",
+      "file": "objects-DYJ3grTG.js",
+      "kb": 0.2
     },
     {
       "name": "castArray.js",
-      "file": "castArray-DpSPKhq1.js",
+      "file": "castArray-C3-iF_tm.js",
       "kb": 0.1
     },
     {
       "name": "clamp.js",
-      "file": "clamp-v6VostPO.js",
+      "file": "clamp-I3G5_FLF.js",
       "kb": 0.2
     },
     {
-      "name": "_assignValue.js",
-      "file": "_assignValue-B8FNlMSX.js",
-      "kb": 0.3
-    },
-    {
       "name": "_arrayPush.js",
-      "file": "_arrayPush-mKo41kXC.js",
+      "file": "_arrayPush-HyR_mDpO.js",
       "kb": 0.3
     },
     {
       "name": "_Uint8Array.js",
-      "file": "_Uint8Array-DHv2Cq7w.js",
+      "file": "_Uint8Array-B37s1mez.js",
       "kb": 1.7
     },
     {
       "name": "isEqual.js",
-      "file": "isEqual-BGlTLBzP.js",
+      "file": "isEqual-D0ojAWiO.js",
       "kb": 1.5
     },
     {
       "name": "flatten.js",
-      "file": "flatten-DDoy0tCc.js",
+      "file": "flatten-C-6x7OUT.js",
       "kb": 0.3
     },
     {
       "name": "_flatRest.js",
-      "file": "_flatRest-BoWtDPkg.js",
+      "file": "_flatRest-B2BScy0j.js",
       "kb": 0.5
     },
     {
-      "name": "_baseSet.js",
-      "file": "_baseSet-Csh9Oe63.js",
-      "kb": 0.3
-    },
-    {
       "name": "runtime.js",
-      "file": "runtime-DTuNOc4K.js",
+      "file": "runtime-BDHqIhu3.js",
       "kb": 0.5
     },
     {
       "name": "use.js",
-      "file": "use-aria-CtZyh6qB.js",
+      "file": "use-aria-D0Z0JSfo.js",
       "kb": 0.5
     },
     {
       "name": "_baseIteratee.js",
-      "file": "_baseIteratee-BT2nC_nX.js",
+      "file": "_baseIteratee-DlD1mVRY.js",
       "kb": 0.7
     },
     {
       "name": "types.js",
-      "file": "types-BvpblEVe.js",
-      "kb": 0.3
-    },
-    {
-      "name": "error.js",
-      "file": "error-Ddv1jlSA.js",
-      "kb": 0.2
-    },
-    {
-      "name": "en.js",
-      "file": "en-B73jJwGw.js",
-      "kb": 1.6
-    },
-    {
-      "name": "use.js",
-      "file": "use-locale-BGKQWvX5.js",
+      "file": "types-LUEQjJ2m.js",
       "kb": 0.3
     },
     {
       "name": "use.js",
-      "file": "use-size-Dr0ps7Vd.js",
-      "kb": 0.2
+      "file": "use-locale-Daj5CySJ.js",
+      "kb": 0.3
     },
     {
       "name": "use.js",
-      "file": "use-empty-values-BfOgKun7.js",
+      "file": "use-size-BVYOZ_TO.js",
+      "kb": 0.3
+    },
+    {
+      "name": "use.js",
+      "file": "use-empty-values-BLCR3YHk.js",
       "kb": 0.5
     },
     {
       "name": "dist.js",
-      "file": "dist-Dihc23t5.js",
-      "kb": 6.3
+      "file": "dist-XgI69O5-.js",
+      "kb": 40.9
     },
     {
       "name": "icon.js",
-      "file": "icon-1winsLcR.js",
+      "file": "icon-D1xUHUfs.js",
       "kb": 0.3
     },
     {
       "name": "browser.js",
-      "file": "browser-BqwJIBUM.js",
+      "file": "browser-Dwrc2ug3.js",
       "kb": 0.1
     },
     {
       "name": "event.js",
-      "file": "event-Do1dpkVV.js",
+      "file": "event-DEoEOHoI.js",
       "kb": 0.5
     },
     {
       "name": "style.js",
-      "file": "style-BH9vFEFJ.js",
-      "kb": 1.2
+      "file": "style-8nwxsq9k.js",
+      "kb": 1.3
     },
     {
       "name": "icon.js",
-      "file": "icon-CSUMX4xH.js",
+      "file": "icon-CPZiYMcg.js",
       "kb": 0.4
     },
     {
       "name": "strings.js",
-      "file": "strings-FL8dQG79.js",
+      "file": "strings-UMFngOOZ.js",
       "kb": 0.1
     },
     {
@@ -194,17 +169,17 @@
     },
     {
       "name": "raf.js",
-      "file": "raf-DlWRdRxw.js",
-      "kb": 0.2
+      "file": "raf-BUJrQto0.js",
+      "kb": 0.1
     },
     {
       "name": "scroll.js",
-      "file": "scroll-Dq--bVO-.js",
-      "kb": 0.6
+      "file": "scroll-DpteHPMv.js",
+      "kb": 0.9
     },
     {
       "name": "use.js",
-      "file": "use-id-CPeH0rn_.js",
+      "file": "use-id-V-M0Hn-4.js",
       "kb": 0.4
     },
     {
@@ -214,7 +189,7 @@
     },
     {
       "name": "use.js",
-      "file": "use-composition-BOrl14qz.js",
+      "file": "use-composition-BwwM9yL9.js",
       "kb": 0.6
     },
     {
@@ -224,17 +199,17 @@
     },
     {
       "name": "use.js",
-      "file": "use-form-common-props-nrlws7SU.js",
+      "file": "use-form-common-props-DrOyblGH.js",
       "kb": 0.4
     },
     {
       "name": "use.js",
-      "file": "use-form-item-D4UpottF.js",
+      "file": "use-form-item-Bjm-iqSt.js",
       "kb": 0.5
     },
     {
       "name": "vnode.js",
-      "file": "vnode-DF-_CMO1.js",
+      "file": "vnode-BESebsBE.js",
       "kb": 0.5
     },
     {
@@ -244,22 +219,22 @@
     },
     {
       "name": "use.js",
-      "file": "use-z-index-BFk5UhE0.js",
+      "file": "use-z-index-C3FiNHFq.js",
       "kb": 0.5
     },
     {
       "name": "focus.js",
-      "file": "focus-trap-JfVBD1E4.js",
+      "file": "focus-trap-Bp2LGuRJ.js",
       "kb": 2.2
     },
     {
       "name": "tooltip.js",
-      "file": "tooltip-BFmL5-CD.js",
-      "kb": 14
+      "file": "tooltip-CXcxEcDd.js",
+      "kb": 14.2
     },
     {
       "name": "util.js",
-      "file": "util-BpfF8615.js",
+      "file": "util-D0k8gLLy.js",
       "kb": 0.2
     },
     {
@@ -269,57 +244,47 @@
     },
     {
       "name": "scrollbar.js",
-      "file": "scrollbar-B2GGBXnZ.js",
-      "kb": 6.7
+      "file": "scrollbar-DE02GaH4.js",
+      "kb": 10.1
     },
     {
       "name": "tag.js",
-      "file": "tag-BNH7HGaE.js",
-      "kb": 0.9
+      "file": "tag-pTq59VA8.js",
+      "kb": 1
     },
     {
       "name": "click.js",
-      "file": "click-outside--QDH9MEB.js",
+      "file": "click-outside--A1CX5ph.js",
       "kb": 0.5
     },
     {
       "name": "select.js",
-      "file": "select-CZLVfH7D.js",
+      "file": "select-CTStmHxy.js",
       "kb": 10.8
     },
     {
       "name": "_baseClone.js",
-      "file": "_baseClone-BLpRbuYY.js",
+      "file": "_baseClone-BhE9Ubt5.js",
       "kb": 1.9
     },
     {
       "name": "omit.js",
-      "file": "omit-BLLLJ42o.js",
+      "file": "omit-DlJ-l1Vg.js",
       "kb": 0.6
     },
     {
-      "name": "cloneDeep.js",
-      "file": "cloneDeep-D4Zb-gY7.js",
-      "kb": 0.1
-    },
-    {
-      "name": "objects.js",
-      "file": "objects-C_22bOpm.js",
-      "kb": 0.2
-    },
-    {
       "name": "debounce.js",
-      "file": "debounce-CdovKS-W.js",
+      "file": "debounce-BKAquC7m.js",
       "kb": 0.5
     },
     {
       "name": "throttle.js",
-      "file": "throttle-DE4Pxo9Q.js",
+      "file": "throttle-FQ0LM0tF.js",
       "kb": 0.2
     },
     {
       "name": "use.js",
-      "file": "use-global-config-gYpvgbt9.js",
+      "file": "use-global-config-DxKxo-3y.js",
       "kb": 0.8
     },
     {
@@ -329,42 +294,72 @@
     },
     {
       "name": "message.js",
-      "file": "message-BWNbySoO.js",
+      "file": "message-cRAzBdET.js",
       "kb": 3.6
     },
     {
+      "name": "validator.js",
+      "file": "validator-CGdis5ZH.js",
+      "kb": 0.1
+    },
+    {
       "name": "use.js",
-      "file": "use-attrs-DJGKniTg.js",
+      "file": "use-lockscreen-BdUC2C-p.js",
+      "kb": 0.5
+    },
+    {
+      "name": "use.js",
+      "file": "use-attrs-DJOwoCWf.js",
       "kb": 0.4
     },
     {
       "name": "input.js",
-      "file": "input-DiD0ZAZg.js",
-      "kb": 5.4
+      "file": "input-uFCkUdFD.js",
+      "kb": 5.5
     },
     {
       "name": "use.js",
-      "file": "use-deprecated-VAewNXY_.js",
+      "file": "use-deprecated-BTQNZT6y.js",
       "kb": 0.3
     },
     {
-      "name": "directive.js",
-      "file": "directive-CXWNB5zv.js",
-      "kb": 6
+      "name": "module.js",
+      "file": "module-Tq9CT-n3.js",
+      "kb": 6.7
     },
     {
-      "name": "dist.js",
-      "file": "dist-CQjE05jy.js",
-      "kb": 6.8
+      "name": "button.js",
+      "file": "button-DkolLvzQ.js",
+      "kb": 2.4
     },
     {
       "name": "message.js",
-      "file": "message-DJL-PKsn.js",
-      "kb": 0.3
+      "file": "message-box-CfqKD7iS.js",
+      "kb": 5.2
+    },
+    {
+      "name": "dropdown.js",
+      "file": "dropdown-BNbHH1lj.js",
+      "kb": 6.3
+    },
+    {
+      "name": "position.js",
+      "file": "position-Dp-Yfcsh.js",
+      "kb": 0.2
+    },
+    {
+      "name": "loading.js",
+      "file": "loading-rM30arXH.js",
+      "kb": 15.7
+    },
+    {
+      "name": "dist.js",
+      "file": "dist-CdGVOEvN.js",
+      "kb": 6.8
     },
     {
       "name": "config.js",
-      "file": "config-DHht3yDB.js",
+      "file": "config-AQMeOBB0.js",
       "kb": 19.3
     },
     {
@@ -374,8 +369,8 @@
     },
     {
       "name": "i18n.js",
-      "file": "i18n-CqpEEd4z.js",
-      "kb": 74.8
+      "file": "i18n-B6vp6Oqp.js",
+      "kb": 55.2
     },
     {
       "name": "types.js",
@@ -384,13 +379,18 @@
     },
     {
       "name": "store.js",
-      "file": "store-YdqVCyR-.js",
+      "file": "store-BlEMlQpF.js",
       "kb": 0.1
     },
     {
       "name": "refreshToken.js",
-      "file": "refreshToken-Bf3MK7Co.js",
-      "kb": 3.2
+      "file": "refreshToken-UVj4aa_N.js",
+      "kb": 3.1
+    },
+    {
+      "name": "message.js",
+      "file": "message-D2zMUU0z.js",
+      "kb": 0.3
     },
     {
       "name": "lib.js",
@@ -404,47 +404,47 @@
     },
     {
       "name": "download.js",
-      "file": "download-CMU0Cz8O.js",
+      "file": "download-COi84CEt.js",
       "kb": 0.8
     },
     {
       "name": "http.js",
-      "file": "http-ByX8U-YM.js",
-      "kb": 7.8
+      "file": "http-BQTiCv2f.js",
+      "kb": 7.9
     },
     {
       "name": "aes.js",
-      "file": "aes-DF0IoDNp.js",
+      "file": "aes-DTCyH2SJ.js",
       "kb": 5.8
     },
     {
       "name": "utils.js",
-      "file": "utils-wOSjoVn-.js",
+      "file": "utils-CV_isMAd.js",
       "kb": 0.2
     },
     {
       "name": "url.js",
-      "file": "url-B5Q9xqbP.js",
+      "file": "url-D9qEDYZv.js",
       "kb": 0.2
     },
     {
       "name": "websocket.js",
-      "file": "websocket-DtHIMRKJ.js",
+      "file": "websocket-CSJ7GzdS.js",
       "kb": 1.6
     },
     {
       "name": "domProps.js",
-      "file": "domProps-I_YW0bkh.js",
+      "file": "domProps-DlkSHQAa.js",
       "kb": 1.3
     },
     {
       "name": "useOverlayScrollLock.js",
-      "file": "useOverlayScrollLock-oCs5PIAs.js",
+      "file": "useOverlayScrollLock-DBiFsCMV.js",
       "kb": 1
     },
     {
       "name": "ReDialog.js",
-      "file": "ReDialog-CkBZYK5y.js",
+      "file": "ReDialog-CVPQKCY2.js",
       "kb": 2.2
     },
     {
@@ -464,48 +464,33 @@
     },
     {
       "name": "progress.js",
-      "file": "progress-l68E0QJF.js",
+      "file": "progress-CdHiMecF.js",
       "kb": 1.8
     },
     {
       "name": "notification.js",
-      "file": "notification-DOnblFPI.js",
+      "file": "notification-Cd4-xooF.js",
       "kb": 2.7
     },
     {
       "name": "user.js",
-      "file": "user-C4nUGelA.js",
-      "kb": 16.8
+      "file": "user-DOZL47H2.js",
+      "kb": 17.2
     },
     {
       "name": "ReDrawer.js",
-      "file": "ReDrawer-rlXowJ4j.js",
+      "file": "ReDrawer-Dv5bJAKZ.js",
       "kb": 1.5
     },
     {
-      "name": "validator.js",
-      "file": "validator-Cby43ZX6.js",
-      "kb": 0.1
+      "name": "useConfirm.js",
+      "file": "useConfirm-CBBq9sHl.js",
+      "kb": 0.4
     },
     {
-      "name": "use.js",
-      "file": "use-lockscreen-5mcr6B0G.js",
+      "name": "en.js",
+      "file": "en--roqPIyl.js",
       "kb": 0.5
-    },
-    {
-      "name": "module.js",
-      "file": "module-n3LJGnON.js",
-      "kb": 6.7
-    },
-    {
-      "name": "button.js",
-      "file": "button-Dp3jMZVY.js",
-      "kb": 2.4
-    },
-    {
-      "name": "message.js",
-      "file": "message-box-DWAD8u4f.js",
-      "kb": 5.2
     },
     {
       "name": "themeConstants.js",
@@ -514,18 +499,23 @@
     },
     {
       "name": "chartTheme.js",
-      "file": "chartTheme-PlBazRVz.js",
+      "file": "chartTheme-BcLPqzlU.js",
       "kb": 1.3
     },
     {
       "name": "echarts.js",
-      "file": "echarts-CJq1-RJh.js",
+      "file": "echarts-Cz1KYmZn.js",
       "kb": 0.7
     },
     {
       "name": "utils.js",
-      "file": "utils-DTvxFm5n.js",
-      "kb": 38.4
+      "file": "utils-C7IJQm8w.js",
+      "kb": 44.5
+    },
+    {
+      "name": "autoUpdate.js",
+      "file": "autoUpdate-F5-sNEzt.js",
+      "kb": 0.2
     },
     {
       "name": "safe.js",
@@ -534,73 +524,143 @@
     },
     {
       "name": "router.js",
-      "file": "router-CGCzJE-8.js",
-      "kb": 1.8
+      "file": "router-BtvzA_DJ.js",
+      "kb": 1.9
+    },
+    {
+      "name": "apiSearch.js",
+      "file": "apiSearch-mVfsD7fv.js",
+      "kb": 0.1
+    },
+    {
+      "name": "suggest.js",
+      "file": "suggest-G3WRVzep.js",
+      "kb": 0.1
     },
     {
       "name": "alert.js",
-      "file": "alert-Bq6PLM-4.js",
+      "file": "alert-BVj3SNLo.js",
       "kb": 1
     },
     {
       "name": "container.js",
-      "file": "container-C37MSP_L.js",
+      "file": "container-DWA98zfc.js",
       "kb": 0.7
     },
     {
       "name": "descriptions.js",
-      "file": "descriptions-CbgEmpr_.js",
+      "file": "descriptions-98LW_HX2.js",
       "kb": 1.9
     },
     {
       "name": "collapse.js",
-      "file": "collapse-transition-CDOcnHnq.js",
+      "file": "collapse-transition-C6aO2Ncu.js",
       "kb": 0.5
     },
     {
       "name": "checkbox.js",
-      "file": "checkbox-DQZh4QHw.js",
-      "kb": 3.6
+      "file": "checkbox-DNZrQy0J.js",
+      "kb": 3.7
     },
     {
       "name": "col.js",
-      "file": "col-DUpFJOF6.js",
+      "file": "col-g7hoMuxc.js",
       "kb": 0.7
     },
     {
+      "name": "divider.js",
+      "file": "divider-D8egH6Id.js",
+      "kb": 0.5
+    },
+    {
+      "name": "cloneDeep.js",
+      "file": "cloneDeep-CCSEiDnf.js",
+      "kb": 0.1
+    },
+    {
+      "name": "form.js",
+      "file": "form-C6nT2ZjV.js",
+      "kb": 9.3
+    },
+    {
       "name": "repeat.js",
-      "file": "repeat-click-4PMdRGvg.js",
+      "file": "repeat-click-DAer37u6.js",
       "kb": 0.4
     },
     {
+      "name": "input.js",
+      "file": "input-number-z4uRTuNa.js",
+      "kb": 3
+    },
+    {
+      "name": "link.js",
+      "file": "link-SUZxDCDY.js",
+      "kb": 1
+    },
+    {
       "name": "menu.js",
-      "file": "menu-d9XxZQRP.js",
-      "kb": 5.4
+      "file": "menu-DaSPMxsG.js",
+      "kb": 5.5
+    },
+    {
+      "name": "radio.js",
+      "file": "radio-Cy5ayPWM.js",
+      "kb": 2.4
+    },
+    {
+      "name": "switch.js",
+      "file": "switch-CIR6xrkr.js",
+      "kb": 2.2
     },
     {
       "name": "use.js",
-      "file": "use-wheel-B0AbEMvr.js",
+      "file": "use-wheel-sgZlFJ2d.js",
       "kb": 0.3
     },
     {
-      "name": "position.js",
-      "file": "position-Dp-Yfcsh.js",
-      "kb": 0.2
-    },
-    {
       "name": "use.js",
-      "file": "use-ordered-children-BAL_7OJl.js",
+      "file": "use-ordered-children-B9RKBxv3.js",
       "kb": 0.5
     },
     {
       "name": "tabs.js",
-      "file": "tabs-CVOdSz75.js",
+      "file": "tabs-CzL6KEwu.js",
       "kb": 4.9
     },
     {
+      "name": "text.js",
+      "file": "text-jzcQEYaM.js",
+      "kb": 0.9
+    },
+    {
+      "name": "elementPlus.js",
+      "file": "elementPlus-Cpo5W_KP.js",
+      "kb": 3.3
+    },
+    {
+      "name": "layoutPreferences.js",
+      "file": "layoutPreferences-D029tEDC.js",
+      "kb": 0.2
+    },
+    {
+      "name": "clipboard.js",
+      "file": "clipboard-CdDdsAFl.js",
+      "kb": 0.5
+    },
+    {
+      "name": "longpress.js",
+      "file": "longpress-DNvLzLMf.js",
+      "kb": 0.5
+    },
+    {
       "name": "ReEmpty.js",
-      "file": "ReEmpty-DFw2cUdm.js",
+      "file": "ReEmpty-CoDcS3am.js",
       "kb": 4.7
+    },
+    {
+      "name": "ReIcon.js",
+      "file": "ReIcon-BbprwloO.js",
+      "kb": 5.4
     },
     {
       "name": "color.js",
@@ -609,8 +669,13 @@
     },
     {
       "name": "epTheme.js",
-      "file": "epTheme-A2L77g1W.js",
+      "file": "epTheme-3llmb5J3.js",
       "kb": 0.4
+    },
+    {
+      "name": "themeColorScheme.js",
+      "file": "themeColorScheme-DdL4APD7.js",
+      "kb": 1.5
     }
   ]
 }

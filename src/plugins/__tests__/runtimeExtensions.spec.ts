@@ -481,7 +481,8 @@ describe("initRuntimeExtensions 宿主接入", () => {
       initRuntimeExtensions({
         verifyChecksums: false,
         fetchImpl,
-        loadModule: async () => ({ default: { id: "acme-crm" } })
+        loadModule: async () => ({ default: { id: "acme-crm" } }),
+        retryDelaysMs: []
       })
     ).resolves.toBeUndefined();
 

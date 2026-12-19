@@ -99,7 +99,7 @@ import "@xadmin-io/sdk/bundle/style.css";
 
 **体积与发布评估（2026-12-18 实测）**：自包含 bundle `index.js` 8,686,285 B（gzip 2,495,271 B）+ `style.css`
 222,995 B，构建约 3.5 s；较旧外置版 `index.js` 4.38 MB 约翻倍（换取消费方无需安装 66 个第三方依赖），
-显著大于默认入口的 ~35 KB；2026-12-18 已用本地 tarball 做干净消费者实测（Vite build + 裸说明符解析，仅剩 6 个共享包根及 element-plus / echarts 子路径；npm 1.0.1 发布后干净消费者复验待补）。`pnpm verify:sdk:package` 会校验发布包必须包含
+显著大于默认入口的 ~35 KB；2026-12-18 已用本地 tarball 做干净消费者实测（Vite build + 裸说明符解析，仅剩 6 个共享包根及 element-plus / echarts 子路径）；2026-12-19 已用 npm 发布的 `@xadmin-io/sdk@1.0.1` 在全新项目复验（105 packages、Vite 构建通过且产物无 `@xadmin-io/sdk` 外部说明符、TS 7.1.2 `tsc --noEmit` 通过；TS 消费方需为 CSS 副作用导入补充 `declare module "@xadmin-io/sdk/bundle/style.css" {}`）。`pnpm verify:sdk:package` 会校验发布包必须包含
 `dist/index.js`、`dist/index.d.ts`、`dist-bundle/index.js`、`dist-bundle/index.d.ts`、
 `dist-bundle/style.css`、`dist-bundle/THIRD_PARTY_NOTICES.md`、`README.md`、`package.json`，
 且不含 `src/`、`node_modules/` 与测试文件。2026-12-18 实测 `node scripts/verify-sdk-package.mjs`
@@ -111,6 +111,23 @@ dist-bundle/index.js, dist-bundle/style.css, dist/index.d.ts, dist/index.js, pac
 已发布到 npm：`@xadmin-io/sdk`（`latest` = 1.0.1，2026-12-18 确认）；仓库 `NPM_TOKEN` secret 已配置（granular token，scope `@xadmin-io`）。
 发布链路为 `scripts/publish-sdk.mjs`：默认只做**预演（dry-run）**，显式传 `--publish`
 才真正执行 `npm publish`；凭据缺失时拒绝联网并以非零退出。
+
+### 发布 tag 规则（npm 专属前缀）
+
+- 平台发布 tag 仍是 `vX.Y.Z`；npm 发布 tag 必须使用包专属前缀且与包版本一致：
+  `@xadmin-io/sdk` 只接受 `npm-sdk-vX.Y.Z`（如 `npm-sdk-v1.0.1`，其中 `X.Y.Z` 必须等于
+  `packages/xadmin-sdk/package.json` 的 `version`），同仓 `@xadmin-io/cli` 使用
+  `npm-cli-vX.Y.Z`，两者不可混用（每个 npm 包只能使用自己的专属前缀）。
+- `--publish` 时 `--release-tag` 必填且必须为 `npm-sdk-v<version>`；传 `vX.Y.Z`、裸 `X.Y.Z`
+  或他包前缀（如 `npm-cli-v...`）会在构建与上传前被拒绝，不会调用 `npm publish`。
+- 真实发布的 CI 入口只有 `.github/workflows/publish-sdk.yml`（`workflow_dispatch`，
+  `dry_run` 默认 `true`）：必须从 tag ref 触发，tag 名取自 `github.ref_name`（不提供自由填写的
+  tag 输入），且 `npm-sdk-vX.Y.Z` 必须指向 HEAD。`Verify release tag` 步骤先执行
+  `git fetch --force --tags origin`，再运行
+  `node scripts/verify-release-tag.mjs --manifest packages/xadmin-sdk/package.json --tag-prefix npm-sdk-v --ref-type "$RELEASE_REF_TYPE" --ref-name "$RELEASE_REF_NAME"`；
+  `--tag-prefix` 必须与 manifest 包名匹配，脚本同时校验 ref 类型为 tag、ref 名等于
+  `npm-sdk-v<version>` 且本地 `git tag --points-at HEAD` 含该 tag。
+- dry-run（默认）不要求发布 tag，可在分支上运行；若显式传入 `--release-tag`，同样按上述专属前缀规则校验。
 
 ### 本地构建与预演
 
@@ -128,7 +145,8 @@ pnpm publish:sdk:dry --skip-build         # 复用已构建产物，跳过构建
 ```bash
 cd xadmin-client
 # 需先具备目标 registry 的发布凭据（环境变量 NPM_TOKEN 或 NODE_AUTH_TOKEN）
-pnpm publish:sdk --publish --registry https://registry.npmjs.org/ --tag latest --access public
+pnpm publish:sdk --publish --registry https://registry.npmjs.org/ --tag latest --access public \
+  --release-tag npm-sdk-v1.0.1 --otp <6 位数字>
 ```
 
 脚本参数（`node scripts/publish-sdk.mjs` 同）：
@@ -140,6 +158,11 @@ pnpm publish:sdk --publish --registry https://registry.npmjs.org/ --tag latest -
   直接报错（`--json` 仍输出单个 JSON 摘要，退出码 2）；
 - `--tag <dist-tag>`：dist-tag，默认 `latest`；
 - `--access public|restricted`：访问级别，默认 `public`（与 `publishConfig.access` 一致）；
+- `--release-tag <npm-sdk-vX.Y.Z>`：npm 发布 tag，必须等于 `npm-sdk-` + `package.json` 的 `version`；
+  `--publish` 时必填，错误 / 裸 v / 裸版本 / 他包前缀一律拒绝；dry-run 显式传入时同样校验；
+- `--otp <6 位数字>`：npm 一次性口令，与 `--provenance` 至少提供一项才能 `--publish`；
+- `--provenance`：让 npm 生成 OIDC provenance 声明，需要 GitHub Actions OIDC 环境
+  （`ACTIONS_ID_TOKEN_REQUEST_URL` 与 `ACTIONS_ID_TOKEN_REQUEST_TOKEN`，由 `id-token: write` 提供）；
 - `--skip-build`：跳过 `build:sdk` / `build:sdk:bundle`（要求两套产物已存在）；
 - `--json`：stdout 仅输出单个合法 JSON 摘要（npm 子进程输出被捕获，不混入 stdout）。
 

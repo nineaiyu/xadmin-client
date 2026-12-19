@@ -149,6 +149,11 @@ cancelled: true }` 且不注册、不写样式、不写表、不写词条，不�
 `VITE_RUNTIME_EXTENSIONS` 显式为 `0` / `false`（忽略大小写与首尾空白）时关闭；
 开启时拉取 `${baseUrl}/index.json`（`{"extensions":[manifest...]}`，默认
 `baseUrl="/api/xadmin/extensions"`）并逐个加载；单条失败只告警不阻塞启动。
+索引级失败（网络 / HTTP / 超时 / 非法格式）按 `retryDelaysMs` 有界自动重试
+（默认 `[1000, 2000, 4000]`，传 `[]` 关闭；负数 / 非有限值被忽略，超大值钳制到定时器安全上限）；
+失败不永久缓存 Promise，`getRuntimeExtensionsInitState()` 返回 `{status, attempts, error?}`，
+`retryRuntimeExtensionsInit()` 可手动重试，`resetRuntimeExtensionsHost()` 中止在途初始化、
+清理未决重试计时器并复位状态；外部 `signal` 中止或重置后旧任务不会回写状态或注册扩展。
 共享运行时注入（`build/runtimeExtensionShared.ts`，import map 与 shim chunk）使用同一
 开关语义，默认注入；设为 `0` / `false` 时既不注入标签也不产出额外 chunk，首屏闭包与
 体积不变。生产启用扩展保持默认开启即可（也可显式 `VITE_RUNTIME_EXTENSIONS=1`），
