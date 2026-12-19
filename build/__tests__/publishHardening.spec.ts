@@ -6,7 +6,7 @@ import {
   rmSync,
   writeFileSync
 } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -35,12 +35,27 @@ const CLI_WORKFLOW = path.join(
 
 interface PolicyModule {
   DIST_TAG_WHITELIST: readonly string[];
+  RELEASE_TAG_PREFIX_BY_PACKAGE: Readonly<Record<string, string>>;
+  releaseTagPrefixFor: (packageName: unknown) => string | null;
+  expectedReleaseTag: (packageName: unknown, version: unknown) => string | null;
   validateDistTag: (tag: unknown) => string | null;
   normalizeReleaseTag: (tag: unknown) => string;
-  validateReleaseTag: (releaseTag: unknown, version: unknown) => string | null;
+  validateReleaseTag: (
+    releaseTag: unknown,
+    version: unknown,
+    packageName: unknown
+  ) => string | null;
+  validateReleaseTagPrefix: (
+    tagPrefix: unknown,
+    packageName: unknown
+  ) => string | null;
   validatePublishRefType: (refType: unknown) => string | null;
   parseTagsPointingAtHead: (output: unknown) => string[];
-  validateTagPointsAtHead: (tags: unknown, version: unknown) => string | null;
+  validateTagPointsAtHead: (
+    tags: unknown,
+    version: unknown,
+    packageName: unknown
+  ) => string | null;
   validateOtp: (otp: unknown) => string | null;
   validatePublishAuth: (options?: {
     otp?: string;
@@ -84,11 +99,20 @@ let cliModule: {
 let releaseTagModule: {
   verifyReleaseTag: (options: {
     manifestPath: string;
+    tagPrefix?: unknown;
     refType: unknown;
     refName: unknown;
     cwd?: string;
     tagsAtHead?: unknown;
-  }) => { ok: boolean; version: string; tags: string[]; problems: string[] };
+  }) => {
+    ok: boolean;
+    package: string | null;
+    version: string;
+    tagPrefix: string;
+    expectedTag: string | null;
+    tags: string[];
+    problems: string[];
+  };
 };
 
 beforeAll(async () => {
@@ -150,7 +174,7 @@ function createSdkFixture() {
 }
 
 /** CLI 发布用例直接读真实包目录，release tag 跟随 package.json 当前版本 */
-const CLI_RELEASE_TAG = `v${
+const CLI_RELEASE_TAG = `npm-cli-v${
   (
     JSON.parse(
       readFileSync(
@@ -181,6 +205,40 @@ const OIDC_ENV = {
 };
 
 describe("npm 发布安全策略（publish-policy）", () => {
+  it("npm 发布 tag 前缀按包名映射且各有专属规则", () => {
+    expect({ ...policy.RELEASE_TAG_PREFIX_BY_PACKAGE }).toEqual({
+      "@xadmin-io/sdk": "npm-sdk-v",
+      "@xadmin-io/cli": "npm-cli-v"
+    });
+    expect(policy.releaseTagPrefixFor("@xadmin-io/sdk")).toBe("npm-sdk-v");
+    expect(policy.releaseTagPrefixFor("@xadmin-io/cli")).toBe("npm-cli-v");
+    expect(policy.releaseTagPrefixFor("@xadmin-io/other")).toBeNull();
+    expect(policy.expectedReleaseTag("@xadmin-io/sdk", "1.0.0")).toBe(
+      "npm-sdk-v1.0.0"
+    );
+    expect(policy.expectedReleaseTag("@xadmin-io/cli", "1.0.0")).toBe(
+      "npm-cli-v1.0.0"
+    );
+    expect(policy.expectedReleaseTag("@xadmin-io/other", "1.0.0")).toBeNull();
+
+    expect(
+      policy.validateReleaseTagPrefix("npm-sdk-v", "@xadmin-io/sdk")
+    ).toBeNull();
+    expect(
+      policy.validateReleaseTagPrefix("npm-cli-v", "@xadmin-io/cli")
+    ).toBeNull();
+    const mismatch =
+      policy.validateReleaseTagPrefix("npm-cli-v", "@xadmin-io/sdk") ?? "";
+    expect(mismatch).toContain("前缀与包名不匹配");
+    expect(mismatch).toContain("npm-sdk-v");
+    expect(
+      policy.validateReleaseTagPrefix("", "@xadmin-io/sdk") ?? ""
+    ).toContain("--tag-prefix npm-sdk-v");
+    expect(
+      policy.validateReleaseTagPrefix("npm-sdk-v", "@xadmin-io/other") ?? ""
+    ).toContain("未登记");
+  });
+
   it("dist-tag 只允许白名单取值", () => {
     expect([...policy.DIST_TAG_WHITELIST]).toEqual([
       "latest",
@@ -197,17 +255,56 @@ describe("npm 发布安全策略（publish-policy）", () => {
     expect(policy.validateDistTag("") ?? "").toContain("无效的 dist-tag");
   });
 
-  it("发布 tag 必须与包版本一致（允许 v 前缀）", () => {
+  it("发布 tag 必须使用包专属前缀并与版本一致；通用 normalize 不放行发布", () => {
     expect(policy.normalizeReleaseTag("v1.0.0")).toBe("1.0.0");
-    expect(policy.validateReleaseTag("v1.0.0", "1.0.0")).toBeNull();
-    expect(policy.validateReleaseTag("1.0.0", "1.0.0")).toBeNull();
-    expect(policy.validateReleaseTag("v1.0.1", "1.0.0") ?? "").toContain(
-      "不一致"
-    );
-    expect(policy.validateReleaseTag("dev", "1.0.0") ?? "").toContain("不一致");
-    expect(policy.validateReleaseTag("", "1.0.0") ?? "").toContain(
-      "缺少发布 tag"
-    );
+    expect(policy.normalizeReleaseTag("npm-sdk-v1.0.0")).toBe("npm-sdk-v1.0.0");
+    expect(
+      policy.validateReleaseTag("npm-sdk-v1.0.0", "1.0.0", "@xadmin-io/sdk")
+    ).toBeNull();
+    expect(
+      policy.validateReleaseTag("npm-cli-v1.0.0", "1.0.0", "@xadmin-io/cli")
+    ).toBeNull();
+
+    for (const loose of ["v1.0.0", "1.0.0"]) {
+      const sdk =
+        policy.validateReleaseTag(loose, "1.0.0", "@xadmin-io/sdk") ?? "";
+      expect(sdk).toContain("缺少包专属前缀 npm-sdk-v");
+      expect(sdk).toContain("npm-sdk-v1.0.0");
+      const cli =
+        policy.validateReleaseTag(loose, "1.0.0", "@xadmin-io/cli") ?? "";
+      expect(cli).toContain("缺少包专属前缀 npm-cli-v");
+      expect(cli).toContain("npm-cli-v1.0.0");
+    }
+    const wrongPackage =
+      policy.validateReleaseTag("npm-cli-v1.0.0", "1.0.0", "@xadmin-io/sdk") ??
+      "";
+    expect(wrongPackage).toContain("其他包的前缀 npm-cli-v");
+    expect(wrongPackage).toContain("npm-sdk-v1.0.0");
+    expect(
+      policy.validateReleaseTag("npm-sdk-v1.0.0", "1.0.0", "@xadmin-io/cli") ??
+        ""
+    ).toContain("其他包的前缀 npm-sdk-v");
+    expect(
+      policy.validateReleaseTag("npm-sdk-v1.0.1", "1.0.0", "@xadmin-io/sdk") ??
+        ""
+    ).toContain("不一致");
+    expect(
+      policy.validateReleaseTag("dev", "1.0.0", "@xadmin-io/sdk") ?? ""
+    ).toContain("缺少包专属前缀");
+    const empty =
+      policy.validateReleaseTag("", "1.0.0", "@xadmin-io/sdk") ?? "";
+    expect(empty).toContain("缺少发布 tag");
+    expect(empty).toContain("npm-sdk-v1.0.0");
+    expect(
+      policy.validateReleaseTag(
+        "npm-sdk-v1.0.0",
+        "1.0.0",
+        "@xadmin-io/other"
+      ) ?? ""
+    ).toContain("未登记专属前缀");
+    expect(
+      policy.validateReleaseTag("npm-sdk-v1.0.0", "", "@xadmin-io/sdk") ?? ""
+    ).toContain("缺少 package.json version");
   });
 
   it("仅 tag ref 可发布；分支 / PR 的 ref_type 一律拒绝", () => {
@@ -219,26 +316,59 @@ describe("npm 发布安全策略（publish-policy）", () => {
     }
   });
 
-  it("git tag --points-at HEAD 必须包含与包版本一致的 tag", () => {
+  it("git tag --points-at HEAD 必须包含包专属发布 tag", () => {
     expect(policy.parseTagsPointingAtHead("v1.0.0\nv1.0.0-rc.1\n\n")).toEqual([
       "v1.0.0",
       "v1.0.0-rc.1"
     ]);
     expect(policy.parseTagsPointingAtHead("  \n")).toEqual([]);
     expect(policy.parseTagsPointingAtHead(undefined)).toEqual([]);
-    expect(policy.validateTagPointsAtHead(["v1.0.0"], "1.0.0")).toBeNull();
-    expect(policy.validateTagPointsAtHead(["1.0.0"], "1.0.0")).toBeNull();
     expect(
-      policy.validateTagPointsAtHead(["v1.0.1", "v1.0.0"], "1.0.0")
+      policy.validateTagPointsAtHead(
+        ["npm-sdk-v1.0.0"],
+        "1.0.0",
+        "@xadmin-io/sdk"
+      )
     ).toBeNull();
-    const missing = policy.validateTagPointsAtHead(["v1.0.0"], "1.0.1") ?? "";
-    expect(missing).toContain("HEAD 上没有与包版本一致的 git tag");
+    expect(
+      policy.validateTagPointsAtHead(
+        ["npm-cli-v1.0.0", "npm-sdk-v1.0.0"],
+        "1.0.0",
+        "@xadmin-io/sdk"
+      )
+    ).toBeNull();
+    for (const loose of ["v1.0.0", "1.0.0", "npm-cli-v1.0.0"]) {
+      const rejected =
+        policy.validateTagPointsAtHead([loose], "1.0.0", "@xadmin-io/sdk") ??
+        "";
+      expect(rejected).toContain("HEAD 上没有包专属 npm 发布 tag");
+      expect(rejected).toContain("npm-sdk-v1.0.0");
+    }
+    const missing =
+      policy.validateTagPointsAtHead(
+        ["npm-sdk-v1.0.0"],
+        "1.0.1",
+        "@xadmin-io/sdk"
+      ) ?? "";
+    expect(missing).toContain("HEAD 上没有包专属 npm 发布 tag");
     expect(missing).toContain("version=1.0.1");
-    const empty = policy.validateTagPointsAtHead([], "1.0.0") ?? "";
+    const empty =
+      policy.validateTagPointsAtHead([], "1.0.0", "@xadmin-io/sdk") ?? "";
     expect(empty).toContain("<空>");
-    expect(policy.validateTagPointsAtHead(["v1.0.0"], "") ?? "").toContain(
-      "缺少 package.json version"
-    );
+    expect(
+      policy.validateTagPointsAtHead(
+        ["npm-sdk-v1.0.0"],
+        "",
+        "@xadmin-io/sdk"
+      ) ?? ""
+    ).toContain("缺少 package.json version");
+    expect(
+      policy.validateTagPointsAtHead(
+        ["npm-sdk-v1.0.0"],
+        "1.0.0",
+        "@xadmin-io/other"
+      ) ?? ""
+    ).toContain("未登记专属前缀");
   });
 
   it("OTP 需为 6 位数字；未提供时交由发布鉴权判断", () => {
@@ -275,8 +405,12 @@ describe("npm 发布 workflow 安全守卫", () => {
     { name: "publish-sdk.yml", path: SDK_WORKFLOW },
     { name: "publish-cli.yml", path: CLI_WORKFLOW }
   ];
+  const prefixByWorkflow: Record<string, string> = {
+    "publish-sdk.yml": "npm-sdk-v",
+    "publish-cli.yml": "npm-cli-v"
+  };
 
-  it("两个 workflow 声明 id-token: write、--provenance，并由触发 tag 推导 --release-tag", () => {
+  it("两个 workflow 声明 id-token: write、--provenance，并由触发 tag 推导 --release-tag，不开放自由输入", () => {
     for (const workflow of workflows) {
       const text = readFileSync(workflow.path, "utf-8");
       expect(text).toContain("id-token: write");
@@ -291,10 +425,13 @@ describe("npm 发布 workflow 安全守卫", () => {
       expect(text).not.toContain("release_tag:");
       expect(text).not.toContain("inputs.release_tag");
       expect(text).toContain("白名单");
+      // npm 发布 tag 必须带本包专属前缀，与平台 release tag vX.Y.Z 区分。
+      expect(text).toContain(`--tag-prefix ${prefixByWorkflow[workflow.name]}`);
+      expect(text).toContain("npm 发布 tag");
     }
   });
 
-  it("两个 workflow 仅允许 tag ref 发布，并校验 HEAD 上的 tag 与包版本一致", () => {
+  it("两个 workflow 仅允许 tag ref 发布，并校验专属前缀、HEAD 上的 tag 与包版本一致", () => {
     const manifestByWorkflow: Record<string, string> = {
       "publish-sdk.yml": "packages/xadmin-sdk/package.json",
       "publish-cli.yml": "packages/xadmin-cli/package.json"
@@ -307,6 +444,7 @@ describe("npm 发布 workflow 安全守卫", () => {
       );
       expect(text).toContain("scripts/verify-release-tag.mjs");
       expect(text).toContain(`--manifest ${manifestByWorkflow[workflow.name]}`);
+      expect(text).toContain(`--tag-prefix ${prefixByWorkflow[workflow.name]}`);
       expect(text).toContain('--ref-type "$RELEASE_REF_TYPE"');
       expect(text).toContain('--ref-name "$RELEASE_REF_NAME"');
       expect(text).toContain("RELEASE_REF_TYPE: ${{ github.ref_type }}");
@@ -333,42 +471,89 @@ describe("npm 发布 workflow 安全守卫", () => {
     }
   });
 
-  it("verify-release-tag 聚合 ref 类型 / tag 名 / HEAD tag 三层校验", () => {
+  it("verify-release-tag 聚合前缀匹配 / ref 类型 / 专属 tag 名 / HEAD tag 校验", () => {
     const dir = makeTempDir("xadmin-release-tag-");
     const manifestPath = path.join(dir, "package.json");
-    writeFileSync(manifestPath, JSON.stringify({ version: "1.2.3" }));
+    writeFileSync(
+      manifestPath,
+      JSON.stringify({ name: "@xadmin-io/sdk", version: "1.2.3" })
+    );
 
     const ok = releaseTagModule.verifyReleaseTag({
       manifestPath,
+      tagPrefix: "npm-sdk-v",
       refType: "tag",
-      refName: "v1.2.3",
-      tagsAtHead: ["v1.2.3"]
+      refName: "npm-sdk-v1.2.3",
+      tagsAtHead: ["npm-sdk-v1.2.3"]
     });
-    expect(ok).toMatchObject({ ok: true, version: "1.2.3", problems: [] });
-    expect(ok.tags).toEqual(["v1.2.3"]);
+    expect(ok).toMatchObject({
+      ok: true,
+      package: "@xadmin-io/sdk",
+      version: "1.2.3",
+      tagPrefix: "npm-sdk-v",
+      expectedTag: "npm-sdk-v1.2.3",
+      problems: []
+    });
+    expect(ok.tags).toEqual(["npm-sdk-v1.2.3"]);
+
+    const noPrefix = releaseTagModule.verifyReleaseTag({
+      manifestPath,
+      refType: "tag",
+      refName: "npm-sdk-v1.2.3",
+      tagsAtHead: ["npm-sdk-v1.2.3"]
+    });
+    expect(noPrefix.ok).toBe(false);
+    expect(noPrefix.problems.join("\n")).toContain("缺少 npm 发布 tag 前缀");
+    expect(noPrefix.problems.join("\n")).toContain("--tag-prefix npm-sdk-v");
+
+    const wrongPrefix = releaseTagModule.verifyReleaseTag({
+      manifestPath,
+      tagPrefix: "npm-cli-v",
+      refType: "tag",
+      refName: "npm-sdk-v1.2.3",
+      tagsAtHead: ["npm-sdk-v1.2.3"]
+    });
+    expect(wrongPrefix.ok).toBe(false);
+    expect(wrongPrefix.problems.join("\n")).toContain("前缀与包名不匹配");
+    expect(wrongPrefix.problems.join("\n")).toContain("npm-sdk-v");
 
     const branch = releaseTagModule.verifyReleaseTag({
       manifestPath,
+      tagPrefix: "npm-sdk-v",
       refType: "branch",
-      refName: "v1.2.3",
-      tagsAtHead: ["v1.2.3"]
+      refName: "npm-sdk-v1.2.3",
+      tagsAtHead: ["npm-sdk-v1.2.3"]
     });
     expect(branch.ok).toBe(false);
     expect(branch.problems.join("\n")).toContain("仅允许从 git tag 触发发布");
 
     const wrongName = releaseTagModule.verifyReleaseTag({
       manifestPath,
+      tagPrefix: "npm-sdk-v",
       refType: "tag",
-      refName: "v1.2.4",
-      tagsAtHead: ["v1.2.4"]
+      refName: "npm-sdk-v1.2.4",
+      tagsAtHead: ["npm-sdk-v1.2.4"]
     });
     expect(wrongName.ok).toBe(false);
     expect(wrongName.problems.join("\n")).toContain("不一致");
 
-    const notAtHead = releaseTagModule.verifyReleaseTag({
+    const looseTag = releaseTagModule.verifyReleaseTag({
       manifestPath,
+      tagPrefix: "npm-sdk-v",
       refType: "tag",
       refName: "v1.2.3",
+      tagsAtHead: ["v1.2.3"]
+    });
+    expect(looseTag.ok).toBe(false);
+    const looseProblems = looseTag.problems.join("\n");
+    expect(looseProblems).toContain("缺少包专属前缀 npm-sdk-v");
+    expect(looseProblems).toContain("HEAD 上没有包专属 npm 发布 tag");
+
+    const notAtHead = releaseTagModule.verifyReleaseTag({
+      manifestPath,
+      tagPrefix: "npm-sdk-v",
+      refType: "tag",
+      refName: "npm-sdk-v1.2.3",
       tagsAtHead: []
     });
     expect(notAtHead.ok).toBe(false);
@@ -380,17 +565,21 @@ describe("npm 发布 workflow 安全守卫", () => {
     expect(() =>
       releaseTagModule.verifyReleaseTag({
         manifestPath: noVersionManifest,
+        tagPrefix: "npm-sdk-v",
         refType: "tag",
-        refName: "v1.2.3",
-        tagsAtHead: ["v1.2.3"]
+        refName: "npm-sdk-v1.2.3",
+        tagsAtHead: ["npm-sdk-v1.2.3"]
       })
     ).toThrow("缺少 version");
   });
 
-  it("verify-release-tag 真实读取 git tag --points-at HEAD（临时 git 仓库）", () => {
+  it("verify-release-tag CLI 与函数真实读取 git tag --points-at HEAD（临时 git 仓库）", () => {
     const dir = makeTempDir("xadmin-release-tag-git-");
     const manifestPath = path.join(dir, "package.json");
-    writeFileSync(manifestPath, JSON.stringify({ version: "5.0.0" }));
+    writeFileSync(
+      manifestPath,
+      JSON.stringify({ name: "@xadmin-io/sdk", version: "5.0.0" })
+    );
     const git = (args: string[]) =>
       execFileSync("git", args, { cwd: dir, stdio: "ignore" });
     git(["init", "-q"]);
@@ -398,26 +587,98 @@ describe("npm 发布 workflow 安全守卫", () => {
     git(["config", "user.name", "release-bot"]);
     git(["add", "."]);
     git(["-c", "commit.gpgsign=false", "commit", "-qm", "release"]);
-    git(["tag", "v5.0.0"]);
+    git(["tag", "npm-sdk-v5.0.0"]);
 
     const ok = releaseTagModule.verifyReleaseTag({
       manifestPath,
+      tagPrefix: "npm-sdk-v",
       refType: "tag",
-      refName: "v5.0.0",
+      refName: "npm-sdk-v5.0.0",
       cwd: dir
     });
     expect(ok.ok).toBe(true);
-    expect(ok.tags).toContain("v5.0.0");
+    expect(ok.expectedTag).toBe("npm-sdk-v5.0.0");
+    expect(ok.tags).toContain("npm-sdk-v5.0.0");
 
-    git(["tag", "-d", "v5.0.0"]);
+    const runVerifyCli = (args: string[]) =>
+      spawnSync(process.execPath, [RELEASE_TAG_SCRIPT, ...args], {
+        cwd: dir,
+        encoding: "utf-8"
+      });
+    const cliOk = runVerifyCli([
+      "--manifest",
+      manifestPath,
+      "--tag-prefix",
+      "npm-sdk-v",
+      "--ref-type",
+      "tag",
+      "--ref-name",
+      "npm-sdk-v5.0.0"
+    ]);
+    expect(cliOk.status, cliOk.stderr).toBe(0);
+    expect(cliOk.stdout).toContain("[release-tag] ok");
+    expect(cliOk.stdout).toContain("npm-sdk-v5.0.0");
+
+    const cliWrongPrefix = runVerifyCli([
+      "--manifest",
+      manifestPath,
+      "--tag-prefix",
+      "npm-cli-v",
+      "--ref-type",
+      "tag",
+      "--ref-name",
+      "npm-sdk-v5.0.0"
+    ]);
+    expect(cliWrongPrefix.status).not.toBe(0);
+    expect(cliWrongPrefix.stderr).toContain("前缀与包名不匹配");
+
+    const cliNoPrefix = runVerifyCli([
+      "--manifest",
+      manifestPath,
+      "--ref-type",
+      "tag",
+      "--ref-name",
+      "npm-sdk-v5.0.0"
+    ]);
+    expect(cliNoPrefix.status).not.toBe(0);
+    expect(cliNoPrefix.stderr).toContain("缺少 npm 发布 tag 前缀");
+
+    const cliLoose = runVerifyCli([
+      "--manifest",
+      manifestPath,
+      "--tag-prefix",
+      "npm-sdk-v",
+      "--ref-type",
+      "tag",
+      "--ref-name",
+      "v5.0.0"
+    ]);
+    expect(cliLoose.status).not.toBe(0);
+    expect(cliLoose.stderr).toContain("缺少包专属前缀 npm-sdk-v");
+
+    git(["tag", "-d", "npm-sdk-v5.0.0"]);
     const missing = releaseTagModule.verifyReleaseTag({
       manifestPath,
+      tagPrefix: "npm-sdk-v",
       refType: "tag",
-      refName: "v5.0.0",
+      refName: "npm-sdk-v5.0.0",
       cwd: dir
     });
     expect(missing.ok).toBe(false);
     expect(missing.problems.join("\n")).toContain("HEAD 上没有");
+
+    const cliMissing = runVerifyCli([
+      "--manifest",
+      manifestPath,
+      "--tag-prefix",
+      "npm-sdk-v",
+      "--ref-type",
+      "tag",
+      "--ref-name",
+      "npm-sdk-v5.0.0"
+    ]);
+    expect(cliMissing.status).not.toBe(0);
+    expect(cliMissing.stderr).toContain("HEAD 上没有包专属 npm 发布 tag");
   });
 
   it("SDK 包清单声明 repository（npm provenance 的必需前提）", () => {
@@ -461,6 +722,7 @@ describe("publishSdk 发布纪律（OTP / provenance / tag / dist-tag）", () =>
     );
     expect(missing.ok).toBe(false);
     expect(missing.problems.join("\n")).toContain("缺少发布 tag");
+    expect(missing.problems.join("\n")).toContain("npm-sdk-v1.0.0");
     expect(missingCalls).toEqual([]);
 
     const mismatchCalls: CommandCall[] = [];
@@ -469,7 +731,7 @@ describe("publishSdk 发布纪律（OTP / provenance / tag / dist-tag）", () =>
         packageDir: dir,
         skipBuild: true,
         publish: true,
-        releaseTag: "v1.0.1",
+        releaseTag: "npm-sdk-v1.0.1",
         otp: "123456"
       },
       deps(mismatchCalls, { NPM_TOKEN: "t" })
@@ -477,6 +739,36 @@ describe("publishSdk 发布纪律（OTP / provenance / tag / dist-tag）", () =>
     expect(mismatch.ok).toBe(false);
     expect(mismatch.problems.join("\n")).toContain("不一致");
     expect(mismatchCalls).toEqual([]);
+  });
+
+  it("--publish 对裸 vX.Y.Z / X.Y.Z / 其他包前缀一律拒绝且不调用上传", () => {
+    const dir = createSdkFixture();
+    for (const looseTag of ["v1.0.0", "1.0.0", "npm-cli-v1.0.0"]) {
+      const runCalls: CommandCall[] = [];
+      let verifyCalls = 0;
+      const summary = sdkModule.publishSdk(
+        {
+          packageDir: dir,
+          skipBuild: true,
+          publish: true,
+          releaseTag: looseTag,
+          otp: "123456"
+        },
+        {
+          ...deps(runCalls, { NPM_TOKEN: "t" }),
+          verifySdkPackage: () => {
+            verifyCalls += 1;
+            return SDK_VERIFY_OK;
+          }
+        }
+      );
+      expect(summary.ok, looseTag).toBe(false);
+      const problems = summary.problems.join("\n");
+      expect(problems).toContain("npm-sdk-v1.0.0");
+      expect(problems).toMatch(/专属前缀|其他包的前缀/);
+      expect(runCalls).toEqual([]);
+      expect(verifyCalls).toBe(0);
+    }
   });
 
   it("--publish 既无 --otp 也无 --provenance 时拒绝发布", () => {
@@ -487,7 +779,7 @@ describe("publishSdk 发布纪律（OTP / provenance / tag / dist-tag）", () =>
         packageDir: dir,
         skipBuild: true,
         publish: true,
-        releaseTag: "v1.0.0"
+        releaseTag: "npm-sdk-v1.0.0"
       },
       deps(runCalls, { NPM_TOKEN: "t" })
     );
@@ -504,7 +796,7 @@ describe("publishSdk 发布纪律（OTP / provenance / tag / dist-tag）", () =>
         packageDir: dir,
         skipBuild: true,
         publish: true,
-        releaseTag: "v1.0.0",
+        releaseTag: "npm-sdk-v1.0.0",
         provenance: true
       },
       deps(blockedCalls, { NPM_TOKEN: "t" })
@@ -519,7 +811,7 @@ describe("publishSdk 发布纪律（OTP / provenance / tag / dist-tag）", () =>
         packageDir: dir,
         skipBuild: true,
         publish: true,
-        releaseTag: "v1.0.0",
+        releaseTag: "npm-sdk-v1.0.0",
         provenance: true
       },
       deps(runCalls, { NPM_TOKEN: "t", ...OIDC_ENV })
@@ -538,7 +830,7 @@ describe("publishSdk 发布纪律（OTP / provenance / tag / dist-tag）", () =>
         packageDir: dir,
         skipBuild: true,
         publish: true,
-        releaseTag: "v1.0.0",
+        releaseTag: "npm-sdk-v1.0.0",
         otp: "654321"
       },
       deps(runCalls, { NPM_TOKEN: "t" })
@@ -552,7 +844,7 @@ describe("publishSdk 发布纪律（OTP / provenance / tag / dist-tag）", () =>
         packageDir: dir,
         skipBuild: true,
         publish: true,
-        releaseTag: "v1.0.0",
+        releaseTag: "npm-sdk-v1.0.0",
         otp: "654321",
         tag: "canary"
       },
@@ -563,7 +855,7 @@ describe("publishSdk 发布纪律（OTP / provenance / tag / dist-tag）", () =>
     expect(blockedCalls).toEqual([]);
   });
 
-  it("dry-run 不强制 release tag，但显式传入错误 tag 时仍报错", () => {
+  it("dry-run 不强制 release tag，但显式传入错误 / 宽松 tag 时仍报错", () => {
     const dir = createSdkFixture();
     const runCalls: CommandCall[] = [];
     const noTag = sdkModule.publishSdk(
@@ -574,11 +866,18 @@ describe("publishSdk 发布纪律（OTP / provenance / tag / dist-tag）", () =>
     expect(noTag.ok, noTag.problems.join("\n")).toBe(true);
 
     const wrongTag = sdkModule.publishSdk(
-      { packageDir: dir, skipBuild: true, releaseTag: "v9.9.9" },
+      { packageDir: dir, skipBuild: true, releaseTag: "npm-sdk-v9.9.9" },
       deps([], {})
     );
     expect(wrongTag.ok).toBe(false);
     expect(wrongTag.problems.join("\n")).toContain("不一致");
+
+    const looseTag = sdkModule.publishSdk(
+      { packageDir: dir, skipBuild: true, releaseTag: "v1.0.0" },
+      deps([], {})
+    );
+    expect(looseTag.ok).toBe(false);
+    expect(looseTag.problems.join("\n")).toContain("缺少包专属前缀 npm-sdk-v");
   });
 });
 
@@ -602,12 +901,12 @@ describe("publishCli 发布纪律与 SDK 一致", () => {
     const parsed = cliModule.parsePublishArgs([
       "--publish",
       "--release-tag",
-      "v1.0.1",
+      "npm-cli-v1.0.1",
       "--otp",
       "123456",
       "--provenance"
     ]);
-    expect(parsed.releaseTag).toBe("v1.0.1");
+    expect(parsed.releaseTag).toBe("npm-cli-v1.0.1");
     expect(parsed.otp).toBe("123456");
     expect(parsed.provenance).toBe(true);
     expect(() => cliModule.parsePublishArgs(["--tag", "canary"])).toThrow(
@@ -624,6 +923,7 @@ describe("publishCli 发布纪律与 SDK 一致", () => {
     );
     expect(missingTag.ok).toBe(false);
     expect(missingTag.problems.join("\n")).toContain("缺少发布 tag");
+    expect(missingTag.problems.join("\n")).toContain(CLI_RELEASE_TAG);
     expect(missingTagCalls).toEqual([]);
 
     const missingAuthCalls: CommandCall[] = [];
@@ -634,6 +934,34 @@ describe("publishCli 发布纪律与 SDK 一致", () => {
     expect(missingAuth.ok).toBe(false);
     expect(missingAuth.problems.join("\n")).toContain("缺少发布鉴权");
     expect(missingAuthCalls).toEqual([]);
+  });
+
+  it("--publish 对裸 vX.Y.Z / X.Y.Z / 其他包前缀一律拒绝且不调用上传", () => {
+    const version = CLI_RELEASE_TAG.slice("npm-cli-v".length);
+    for (const looseTag of [`v${version}`, version, `npm-sdk-v${version}`]) {
+      const runCalls: CommandCall[] = [];
+      let verifyCalls = 0;
+      const summary = cliModule.publishCli(
+        {
+          publish: true,
+          releaseTag: looseTag,
+          otp: "123456"
+        },
+        {
+          ...cliDeps(runCalls, { NPM_TOKEN: "t" }),
+          verifyCliPackage: () => {
+            verifyCalls += 1;
+            return CLI_VERIFY_OK;
+          }
+        }
+      );
+      expect(summary.ok, looseTag).toBe(false);
+      const problems = summary.problems.join("\n");
+      expect(problems).toContain(CLI_RELEASE_TAG);
+      expect(problems).toMatch(/专属前缀|其他包的前缀/);
+      expect(runCalls).toEqual([]);
+      expect(verifyCalls).toBe(0);
+    }
   });
 
   it("--publish 在 tag 一致且带 OTP 时把 --otp 传给 npm", () => {

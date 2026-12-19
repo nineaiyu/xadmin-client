@@ -158,3 +158,24 @@ const summary = await buildRuntimeExtension({
 
 宿主仓 `scripts/build-runtime-extension.mjs` 与 `scripts/lib/runtime-extension-manifest.mjs`
 保留为兼容转发层，实现统一来自本包，避免双份漂移。
+
+## npm 包发布
+
+npm 发布 tag 与平台发布 tag（`vX.Y.Z`）及其他 npm 包分离：`@xadmin-io/cli` 只接受包专属
+前缀 `npm-cli-vX.Y.Z`，其中 `X.Y.Z` 必须等于 `packages/xadmin-cli/package.json` 的 `version`；
+`vX.Y.Z`、裸 `X.Y.Z` 或他包前缀（如 `npm-sdk-v...`）一律拒绝，不能用于真实 npm 发布。
+
+- 预演（默认，不要求发布 tag，可在分支运行）：`pnpm publish:cli:dry` 或
+  `node scripts/publish-cli.mjs --dry-run --json`；本包 `prepublishOnly` 同样执行 dry-run 校验。
+- 真实发布：`node scripts/publish-cli.mjs --publish --release-tag npm-cli-v<version>
+(--otp <6 位数字> | --provenance) [--registry <url>] [--tag latest|next|beta|rc] [--access public|restricted] [--json]`。
+  `--publish` 时 `--release-tag` 必填且必须为 `npm-cli-v<version>`，宽松 tag 会在打包与上传前被拒绝；
+  还需目标 registry 凭据（`NPM_TOKEN` 或 `NODE_AUTH_TOKEN`）及 OTP 或 GitHub Actions OIDC
+  provenance 至少一项。
+- CI 发布只走 `.github/workflows/publish-cli.yml`（`workflow_dispatch`，`dry_run` 默认 `true`）：
+  真实发布必须由 tag ref 触发，tag 名取自 `github.ref_name`（不提供自由填写的 tag 输入），
+  该 `npm-cli-vX.Y.Z` 必须指向 HEAD。`Verify release tag` 步骤先 `git fetch --force --tags origin`，
+  再以 `--manifest packages/xadmin-cli/package.json --tag-prefix npm-cli-v --ref-type "$RELEASE_REF_TYPE" --ref-name "$RELEASE_REF_NAME"`
+  调用 `scripts/verify-release-tag.mjs`；`--tag-prefix` 必须与 manifest 包名匹配，脚本同时校验
+  ref 类型为 tag、ref 名等于 `npm-cli-v<version>` 且本地 `git tag --points-at HEAD` 含该 tag。
+  发布 job 绑定 `npm-release` 受保护环境（required reviewers）并申请 `id-token: write` 走 provenance。

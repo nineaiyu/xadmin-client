@@ -1,26 +1,31 @@
 #!/usr/bin/env node
 // 发布前 ref / tag 校验（publish-sdk.yml / publish-cli.yml 的发布 job 调用；dry-run 不调用）。
 //
-// 三层校验（纯函数位于 scripts/lib/publish-policy.mjs）：
-// 1. github.ref_type 必须是 tag（在分支 / PR 上 dispatch 不能发布）；
-// 2. 触发 ref 名（github.ref_name，即 tag 名）必须与包 version 一致（允许 v 前缀）；
-// 3. `git tag --points-at HEAD` 必须包含与 version 一致的 tag（checkout 的提交确实被该 tag 指向）。
+// 四层校验（纯函数位于 scripts/lib/publish-policy.mjs）：
+// 1. 显式传入的 `--tag-prefix` 必须与 manifest 包名匹配（@xadmin-io/sdk → npm-sdk-v，
+//    @xadmin-io/cli → npm-cli-v），防止 workflow 前缀写错互相串用；
+// 2. github.ref_type 必须是 tag（在分支 / PR 上 dispatch 不能发布）；
+// 3. 触发 ref 名（github.ref_name，即 tag 名）必须等于 `<prefix><manifest version>`；
+// 4. `git tag --points-at HEAD` 必须包含该专属 tag（checkout 的提交确实被该 tag 指向）。
 //
 // 用法：
 //   node scripts/verify-release-tag.mjs --manifest packages/xadmin-sdk/package.json \
+//     --tag-prefix npm-sdk-v \
 //     --ref-type "$GITHUB_REF_TYPE" --ref-name "$GITHUB_REF_NAME"
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  expectedReleaseTag,
   parseTagsPointingAtHead,
   validatePublishRefType,
   validateReleaseTag,
+  validateReleaseTagPrefix,
   validateTagPointsAtHead
 } from "./lib/publish-policy.mjs";
 
-function readManifestVersion(manifestPath) {
+function readManifest(manifestPath) {
   const shown = path.resolve(manifestPath);
   let manifest;
   try {
@@ -30,10 +35,11 @@ function readManifestVersion(manifestPath) {
       `无法读取包清单 ${shown}：${error instanceof Error ? error.message : String(error)}`
     );
   }
+  const name = typeof manifest?.name === "string" ? manifest.name.trim() : "";
   const version =
     typeof manifest?.version === "string" ? manifest.version.trim() : "";
   if (!version) throw new Error(`包清单缺少 version：${shown}`);
-  return version;
+  return { name, version };
 }
 
 function readGitTagsAtHead(cwd) {
@@ -52,26 +58,37 @@ function readGitTagsAtHead(cwd) {
 }
 
 /**
- * 校验发布 ref / tag；返回 { ok, version, tags, problems }（不抛业务错误，便于单测与 CLI 输出）。
+ * 校验发布 ref / tag；返回 { ok, package, version, tagPrefix, expectedTag, tags, problems }
+ * （不抛业务错误，便于单测与 CLI 输出）。tagPrefix 必填且须与 manifest 包名匹配。
  * tagsAtHead 可注入（单测用），缺省时执行 `git tag --points-at HEAD`。
  */
 export function verifyReleaseTag({
   manifestPath,
+  tagPrefix,
   refType,
   refName,
   cwd = process.cwd(),
   tagsAtHead
 }) {
-  const version = readManifestVersion(manifestPath);
+  const { name: packageName, version } = readManifest(manifestPath);
   const tags = Array.isArray(tagsAtHead)
     ? tagsAtHead.map(tag => String(tag).trim()).filter(Boolean)
     : readGitTagsAtHead(cwd);
   const problems = [
+    validateReleaseTagPrefix(tagPrefix, packageName),
     validatePublishRefType(refType),
-    validateReleaseTag(refName, version),
-    validateTagPointsAtHead(tags, version)
+    validateReleaseTag(refName, version, packageName),
+    validateTagPointsAtHead(tags, version, packageName)
   ].filter(problem => problem !== null);
-  return { ok: problems.length === 0, version, tags, problems };
+  return {
+    ok: problems.length === 0,
+    package: packageName || null,
+    version,
+    tagPrefix: typeof tagPrefix === "string" ? tagPrefix.trim() : "",
+    expectedTag: expectedReleaseTag(packageName, version),
+    tags,
+    problems
+  };
 }
 
 function argValue(argv, flag) {
@@ -94,6 +111,7 @@ function main(argv) {
   try {
     result = verifyReleaseTag({
       manifestPath,
+      tagPrefix: argValue(argv, "--tag-prefix"),
       refType:
         argValue(argv, "--ref-type") || process.env.GITHUB_REF_TYPE || "",
       refName: argValue(argv, "--ref-name") || process.env.GITHUB_REF_NAME || ""
@@ -111,7 +129,7 @@ function main(argv) {
     process.exit(1);
   }
   console.log(
-    `[release-tag] ok：${result.version} @ ${result.tags.join(", ")}`
+    `[release-tag] ok：${result.package}@${result.version} tag=${result.expectedTag} @ ${result.tags.join(", ")}`
   );
 }
 

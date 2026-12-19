@@ -330,7 +330,7 @@ describe("@xadmin-io/sdk 发布脚本（publish-sdk.mjs）", () => {
       "--access",
       "restricted",
       "--release-tag",
-      "v1.0.0",
+      "npm-sdk-v1.0.0",
       "--otp",
       "123456",
       "--provenance",
@@ -344,7 +344,7 @@ describe("@xadmin-io/sdk 发布脚本（publish-sdk.mjs）", () => {
     expect(publish.access).toBe("restricted");
     expect(publish.skipBuild).toBe(true);
     expect(publish.json).toBe(true);
-    expect(publish.releaseTag).toBe("v1.0.0");
+    expect(publish.releaseTag).toBe("npm-sdk-v1.0.0");
     expect(publish.otp).toBe("123456");
     expect(publish.provenance).toBe(true);
   });
@@ -499,7 +499,7 @@ describe("@xadmin-io/sdk 发布脚本（publish-sdk.mjs）", () => {
         packageDir: dir,
         skipBuild: true,
         publish: true,
-        releaseTag: "v1.0.0",
+        releaseTag: "npm-sdk-v1.0.0",
         otp: "123456"
       },
       {
@@ -537,7 +537,7 @@ describe("@xadmin-io/sdk 发布脚本（publish-sdk.mjs）", () => {
         registry: "https://registry.example.test/npm/",
         tag: "next",
         access: "restricted",
-        releaseTag: "v1.0.0",
+        releaseTag: "npm-sdk-v1.0.0",
         otp: "123456"
       },
       {
@@ -597,7 +597,7 @@ describe("@xadmin-io/sdk 发布脚本（publish-sdk.mjs）", () => {
         packageDir: dir,
         skipBuild: true,
         publish: true,
-        releaseTag: "v1.0.0",
+        releaseTag: "npm-sdk-v1.0.0",
         otp: "123456"
       },
       {

@@ -11,7 +11,8 @@
 // 5. `--publish`：要求环境变量 `NPM_TOKEN` 或 `NODE_AUTH_TOKEN`，缺失时输出指引并以非零
 //    退出（不联网）；凭据写入权限 0600 的临时 `.npmrc`（经 NPM_CONFIG_USERCONFIG 传入），
 //    执行 `npm publish --ignore-scripts` 后立即删除临时文件，日志 / JSON 均不输出 token。
-// 6. 发布纪律：`--release-tag` 必须与 package.json version 一致；dist-tag 只允许白名单；
+// 6. 发布纪律：`--release-tag` 必须是本包专属 `<prefix><version>`（@xadmin-io/sdk 只接受
+//    npm-sdk-vX.Y.Z，vX.Y.Z / X.Y.Z / 其他包前缀一律拒绝且不调用 npm）；dist-tag 只允许白名单；
 //    鉴权至少提供 `--otp <6 位数字>` 或 GitHub Actions OIDC `--provenance`
 //    （需 workflow `id-token: write` 与 package.json 的 repository 字段）。
 //
@@ -19,7 +20,7 @@
 //   node scripts/publish-sdk.mjs --dry-run [--json] [--skip-build]
 //   node scripts/publish-sdk.mjs --publish [--registry <url>] [--tag <dist-tag>]
 //                                 [--access public|restricted] [--skip-build] [--json]
-//                                 --release-tag <vX.Y.Z> (--otp <6 位> | --provenance)
+//                                 --release-tag <npm-sdk-vX.Y.Z> (--otp <6 位> | --provenance)
 //
 // 输出结构化摘要：{ ok, action, package, version, files, totalSize, registry, tag, dryRun, problems }；
 // `--json` 时 stdout 仅输出单个合法 JSON；失败退出码非 0。
@@ -359,11 +360,18 @@ function publishWithToken({
   }
 }
 
-/** 发布前安全校验：release tag、OTP / provenance、OIDC 环境（dry-run 只校验显式传入的 tag） */
-function collectPublishGuardProblems(options, { version, env, dryRun }) {
+/** 发布前安全校验：包专属 release tag、OTP / provenance、OIDC 环境（dry-run 只校验显式传入的 tag） */
+function collectPublishGuardProblems(
+  options,
+  { packageName, version, env, dryRun }
+) {
   const problems = [];
   if (options.releaseTag || !dryRun) {
-    const releaseTagProblem = validateReleaseTag(options.releaseTag, version);
+    const releaseTagProblem = validateReleaseTag(
+      options.releaseTag,
+      version,
+      packageName
+    );
     if (releaseTagProblem) problems.push(releaseTagProblem);
   }
   if (dryRun) return problems;
@@ -419,6 +427,7 @@ export function publishSdk(options = {}, deps = {}) {
   validatePackage(packageDir, summary);
   summary.problems.push(
     ...collectPublishGuardProblems(options, {
+      packageName: summary.package,
       version: summary.version,
       env,
       dryRun

@@ -348,7 +348,7 @@ describe("@xadmin-io/sdk 发布脚本端到端（离线桩 registry + 真实 npm
           "--access",
           "public",
           "--release-tag",
-          "v1.0.0",
+          "npm-sdk-v1.0.0",
           "--otp",
           "123456",
           "--json"
@@ -406,7 +406,7 @@ describe("@xadmin-io/sdk 发布脚本端到端（离线桩 registry + 真实 npm
           "--registry",
           registry.url,
           "--release-tag",
-          "v1.0.0",
+          "npm-sdk-v1.0.0",
           "--otp",
           "123456",
           "--json"
@@ -449,7 +449,7 @@ describe("@xadmin-io/sdk 发布脚本端到端（桩 npm 子进程）", () => {
         "--access",
         "public",
         "--release-tag",
-        "v1.0.0",
+        "npm-sdk-v1.0.0",
         "--otp",
         "123456",
         "--json"
@@ -513,7 +513,7 @@ describe("@xadmin-io/sdk 发布脚本端到端（桩 npm 子进程）", () => {
         "--registry",
         "https://registry.example.test/npm/",
         "--release-tag",
-        "v1.0.0",
+        "npm-sdk-v1.0.0",
         "--otp",
         "123456",
         "--json"
@@ -554,7 +554,7 @@ describe("@xadmin-io/sdk 发布脚本端到端（桩 npm 子进程）", () => {
         "--publish",
         "--skip-build",
         "--release-tag",
-        "v1.0.0",
+        "npm-sdk-v1.0.0",
         "--otp",
         "123456",
         "--json"
@@ -599,6 +599,42 @@ describe("@xadmin-io/sdk 发布脚本端到端（桩 npm 子进程）", () => {
     expect(result.summary?.problems).toEqual([]);
     expect(readStubRecords(stub.logPath)).toEqual([]);
   });
+
+  it("--publish 对宽松平台 tag / 裸版本 / 他包前缀拒绝且不向 registry 上传", async () => {
+    const client = createIsolatedClient();
+    const home = makeTempDir("xadmin-sdk-home-");
+    const tmpBase = makeTempDir("xadmin-sdk-tmp-");
+    const registry = await startStubRegistry();
+    const token = "npm_e2e_stub_token_loose_tag";
+    try {
+      for (const releaseTag of ["v1.0.0", "1.0.0", "npm-cli-v1.0.0"]) {
+        const result = await runCli(
+          client.root,
+          [
+            "--publish",
+            "--skip-build",
+            "--registry",
+            registry.url,
+            "--release-tag",
+            releaseTag,
+            "--otp",
+            "123456",
+            "--json"
+          ],
+          makeEnv(home, tmpBase, { NPM_TOKEN: token })
+        );
+        expect(result.status, releaseTag).toBe(1);
+        expect(result.summary?.ok, releaseTag).toBe(false);
+        const problems = (result.summary?.problems ?? []).join("\n");
+        expect(problems).toContain("npm-sdk-v1.0.0");
+        expect(problems).toMatch(/专属前缀|其他包的前缀/);
+      }
+      expect(registry.requests.some(req => req.method === "PUT")).toBe(false);
+      expect(tempPublishDirs(tmpBase)).toEqual([]);
+    } finally {
+      await registry.close();
+    }
+  }, 60_000);
 });
 
 describe("@xadmin-io/sdk 发布脚本异常 registry 输入", () => {

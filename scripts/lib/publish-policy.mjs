@@ -1,9 +1,11 @@
 // npm 发布安全策略（publish-sdk.mjs / publish-cli.mjs 共用，纯函数便于单测）。
 //
 // 约束：
-//   - 发布 tag 必须与 package.json 的 version 一致（允许 v 前缀）；
+//   - npm 发布 tag 必须使用包专属前缀（@xadmin-io/sdk → npm-sdk-v，
+//     @xadmin-io/cli → npm-cli-v），且为 `<prefix><package.json version>`；
+//     平台发布 tag `vX.Y.Z` / 裸 `X.Y.Z` / 其他包前缀一律不能用于 npm 发布；
 //   - 仅允许从 git tag 触发发布（github.ref_type == 'tag'），且
-//     `git tag --points-at HEAD` 必须包含与包版本一致的 tag（防止任意分支 dispatch 误发）；
+//     `git tag --points-at HEAD` 必须包含该包专属发布 tag（防止任意分支 dispatch 误发）；
 //   - npm dist-tag 只允许白名单取值，避免任意 ref 发布到意外标签；
 //   - 发布鉴权至少满足一项：一次性 OTP（--otp，6 位数字）或 GitHub Actions OIDC
 //     provenance（--provenance）。provenance 需要 workflow 的 `id-token: write`
@@ -21,6 +23,59 @@ export const DIST_TAG_WHITELIST = Object.freeze([
   "rc"
 ]);
 
+/**
+ * npm 包发布 tag 的专属前缀（按包名映射，新增 npm 包需在此显式登记）。
+ * 平台发布 tag 仍是 `vX.Y.Z`；npm 发布 tag 为 `<prefix><version>`，两者互不冲突。
+ */
+export const RELEASE_TAG_PREFIX_BY_PACKAGE = Object.freeze({
+  "@xadmin-io/sdk": "npm-sdk-v",
+  "@xadmin-io/cli": "npm-cli-v"
+});
+
+/** 返回包名对应的 npm 发布 tag 专属前缀；未登记的包返回 null */
+export function releaseTagPrefixFor(packageName) {
+  const name = typeof packageName === "string" ? packageName.trim() : "";
+  return Object.prototype.hasOwnProperty.call(
+    RELEASE_TAG_PREFIX_BY_PACKAGE,
+    name
+  )
+    ? RELEASE_TAG_PREFIX_BY_PACKAGE[name]
+    : null;
+}
+
+function registeredReleaseTagHint() {
+  return Object.entries(RELEASE_TAG_PREFIX_BY_PACKAGE)
+    .map(([name, prefix]) => `${name} → ${prefix}vX.Y.Z`)
+    .join("，");
+}
+
+/** 计算包版本对应的 npm 发布 tag（`<prefix><version>`）；包未登记或版本缺失返回 null */
+export function expectedReleaseTag(packageName, version) {
+  const prefix = releaseTagPrefixFor(packageName);
+  const value = typeof version === "string" ? version.trim() : "";
+  return prefix && value ? `${prefix}${value}` : null;
+}
+
+/**
+ * 校验显式传入的 tag 前缀（workflow `--tag-prefix`）是否与 manifest 包名匹配；
+ * 合法返回 null，否则返回可直接展示的问题描述。
+ */
+export function validateReleaseTagPrefix(tagPrefix, packageName) {
+  const name = typeof packageName === "string" ? packageName.trim() : "";
+  const expectedPrefix = releaseTagPrefixFor(name);
+  if (!expectedPrefix) {
+    return `无法校验 npm 发布 tag 前缀：包 ${name || "<空>"} 未登记专属前缀（已登记：${registeredReleaseTagHint()}）`;
+  }
+  const given = typeof tagPrefix === "string" ? tagPrefix.trim() : "";
+  if (!given) {
+    return `缺少 npm 发布 tag 前缀：包 ${name} 要求传 --tag-prefix ${expectedPrefix}`;
+  }
+  if (given !== expectedPrefix) {
+    return `npm 发布 tag 前缀与包名不匹配：--tag-prefix=${given}，包 ${name} 要求 ${expectedPrefix}（已登记：${registeredReleaseTagHint()}）`;
+  }
+  return null;
+}
+
 /** 校验 npm dist-tag；合法返回 null，否则返回可直接展示的问题描述 */
 export function validateDistTag(tag) {
   const value = typeof tag === "string" ? tag.trim() : "";
@@ -31,23 +86,45 @@ export function validateDistTag(tag) {
   return null;
 }
 
-/** 去掉发布 tag 的 v 前缀，返回可比较的版本字符串 */
+/**
+ * 通用标签归一化：去掉开头的 v 前缀，返回版本字符串。
+ * 仅用于展示或非发布语境；npm 发布校验必须使用 validateReleaseTag /
+ * validateTagPointsAtHead 的专属前缀规则，不得用本函数放行裸 vX.Y.Z。
+ */
 export function normalizeReleaseTag(tag) {
   return String(tag ?? "")
     .trim()
     .replace(/^v/i, "");
 }
 
-/** 校验发布 tag 与包版本一致；合法返回 null，否则返回问题描述 */
-export function validateReleaseTag(releaseTag, version) {
+/** 校验发布 tag 符合包专属前缀且与包版本一致；合法返回 null，否则返回问题描述 */
+export function validateReleaseTag(releaseTag, version, packageName) {
   const raw = typeof releaseTag === "string" ? releaseTag.trim() : "";
+  const name = typeof packageName === "string" ? packageName.trim() : "";
+  const versionValue = typeof version === "string" ? version.trim() : "";
+  const prefix = releaseTagPrefixFor(name);
+  if (!prefix) {
+    return `无法确定 npm 发布 tag 规则：包 ${name || "<空>"} 未登记专属前缀（已登记：${registeredReleaseTagHint()}）`;
+  }
+  if (!versionValue) {
+    return `无法校验 npm 发布 tag：包 ${name} 缺少 package.json version（要求 ${prefix}vX.Y.Z）`;
+  }
+  const expected = `${prefix}${versionValue}`;
   if (!raw) {
-    return "缺少发布 tag：请传 --release-tag <vX.Y.Z>（必须与 package.json version 一致）";
+    return `缺少发布 tag：请传 --release-tag ${expected}（${name} 的 npm 发布 tag 必须带专属前缀 ${prefix}，并与 package.json version 一致）`;
   }
-  if (!version || normalizeReleaseTag(raw) !== version) {
-    return `发布 tag 与包版本不一致：tag=${raw} version=${version ?? "unknown"}`;
+  if (raw === expected) return null;
+  if (raw.startsWith(prefix)) {
+    return `发布 tag 与包版本不一致：tag=${raw} version=${versionValue}（${name} 要求 ${expected}）`;
   }
-  return null;
+  const otherEntry = Object.entries(RELEASE_TAG_PREFIX_BY_PACKAGE).find(
+    ([otherName, otherPrefix]) =>
+      otherName !== name && raw.startsWith(otherPrefix)
+  );
+  if (otherEntry) {
+    return `npm 发布 tag 使用了其他包的前缀 ${otherEntry[1]}：收到 ${raw}，${name} 只能使用专属前缀 ${prefix}（要求 ${expected}）`;
+  }
+  return `npm 发布 tag 缺少包专属前缀 ${prefix}：收到 ${raw}，${name}@${versionValue} 要求 ${expected}（裸 vX.Y.Z / X.Y.Z 只用于平台发布，不能用于 npm 发布）`;
 }
 
 /** 校验 GitHub Actions 触发 ref 类型：仅 tag ref 允许真正发布 */
@@ -67,16 +144,23 @@ export function parseTagsPointingAtHead(output) {
     .filter(Boolean);
 }
 
-/** 校验 HEAD 上存在与包版本一致的 tag（允许 v 前缀）；缺失返回问题描述 */
-export function validateTagPointsAtHead(tags, version) {
+/** 校验 HEAD 上存在包专属发布 tag（`<prefix><version>`）；缺失返回问题描述 */
+export function validateTagPointsAtHead(tags, version, packageName) {
   const list = (Array.isArray(tags) ? tags : [])
     .map(tag => String(tag).trim())
     .filter(Boolean);
-  if (!version) {
+  const name = typeof packageName === "string" ? packageName.trim() : "";
+  const versionValue = typeof version === "string" ? version.trim() : "";
+  const prefix = releaseTagPrefixFor(name);
+  if (!prefix) {
+    return `无法校验 HEAD 上的 npm 发布 tag：包 ${name || "<空>"} 未登记专属前缀（已登记：${registeredReleaseTagHint()}）`;
+  }
+  if (!versionValue) {
     return "无法校验 HEAD 上的 git tag：缺少 package.json version";
   }
-  if (list.some(tag => normalizeReleaseTag(tag) === version)) return null;
-  return `HEAD 上没有与包版本一致的 git tag：version=${version}，git tag --points-at HEAD=${list.length ? list.join(", ") : "<空>"}（请先 checkout 发布 tag 再发布）`;
+  const expected = `${prefix}${versionValue}`;
+  if (list.includes(expected)) return null;
+  return `HEAD 上没有包专属 npm 发布 tag：期望 ${expected}（包 ${name}，version=${versionValue}），git tag --points-at HEAD=${list.length ? list.join(", ") : "<空>"}（请先 checkout 对应 npm 发布 tag 再发布）`;
 }
 
 /** 校验 OTP 格式（6 位数字）；未提供返回 null（是否需要由 validatePublishAuth 判断） */
