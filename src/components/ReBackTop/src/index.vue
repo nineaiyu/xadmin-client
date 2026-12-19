@@ -44,6 +44,15 @@ const buttonStyle = computed(() => ({
 
 const visible = ref(false);
 let scrollEl: HTMLElement | null = null;
+let animationFrame = 0;
+
+/** 平滑滚动时长（ms）：与布局过渡节奏一致，替代在 WebKit 下可能瞬跳的原生 smooth */
+const SMOOTH_SCROLL_MS = 300;
+
+function cancelScrollAnimation(): void {
+  if (animationFrame) cancelAnimationFrame(animationFrame);
+  animationFrame = 0;
+}
 
 function onScroll(): void {
   visible.value = (scrollEl?.scrollTop ?? 0) >= props.visibilityHeight;
@@ -51,6 +60,7 @@ function onScroll(): void {
 
 /** 解绑当前容器监听（target 切换 / 卸载时调用，避免残留监听旧节点） */
 function detachScroll(): void {
+  cancelScrollAnimation();
   scrollEl?.removeEventListener("scroll", onScroll);
   scrollEl = null;
 }
@@ -81,11 +91,30 @@ watch(finalTarget, () => {
 function scrollToTop(): void {
   const el = scrollEl;
   if (!el) return;
+  cancelScrollAnimation();
   // 显式传 behavior 会压过 CSS 的 scroll-behavior；系统开启「减弱动态效果」时退回瞬时，
   // 与 style/transition.scss 的全局退让口径一致
   const reduceMotion =
     window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
-  el.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : props.behavior });
+  if (props.behavior !== "smooth" || reduceMotion || el.scrollTop <= 0) {
+    el.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : props.behavior });
+    return;
+  }
+  // 手写 rAF ease-out 平滑滚动：WebKit 原生 smooth 在无头/高负载下偶发瞬跳，
+  // 无法稳定产生中间帧；rAF 方案在双浏览器下行为一致且可取消。
+  const startTop = el.scrollTop;
+  const startedAt = performance.now();
+  const step = (now: number) => {
+    const progress = Math.min(1, (now - startedAt) / SMOOTH_SCROLL_MS);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    el.scrollTop = Math.round(startTop * (1 - eased));
+    if (progress < 1) {
+      animationFrame = requestAnimationFrame(step);
+    } else {
+      animationFrame = 0;
+    }
+  };
+  animationFrame = requestAnimationFrame(step);
 }
 </script>
 

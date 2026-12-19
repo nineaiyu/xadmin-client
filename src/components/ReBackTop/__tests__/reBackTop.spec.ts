@@ -40,29 +40,47 @@ describe("ReBackTop", () => {
     document.body.innerHTML = "";
   });
 
-  it("缺省 target 绑定布局内容区滚动容器：滚过阈值显示，点击回顶", async () => {
+  it("缺省 target 绑定布局内容区滚动容器：滚过阈值显示，点击平滑回顶（有中间帧）", async () => {
     const wrap = createLayoutTarget();
     const scrollTo = vi.fn();
     wrap.scrollTo = scrollTo;
     setScrollTop(wrap, 0);
 
-    const wrapper = mountBackTop();
-    await nextTick();
-    // jsdom 无布局：以 v-show 的 inline style 判定显隐（isVisible 依赖 offsetWidth 恒为 0）
-    expect(wrapper.find(".re-backtop").attributes("style")).toContain(
-      "display: none"
-    );
+    const callbacks: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+      callbacks.push(cb);
+      return callbacks.length;
+    });
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
+    const nowSpy = vi.spyOn(performance, "now").mockReturnValue(0);
 
-    setScrollTop(wrap, 300);
-    wrap.dispatchEvent(new Event("scroll"));
-    await nextTick();
-    expect(wrapper.find(".re-backtop").attributes("style")).not.toContain(
-      "display: none"
-    );
+    try {
+      const wrapper = mountBackTop();
+      await nextTick();
+      // jsdom 无布局：以 v-show 的 inline style 判定显隐（isVisible 依赖 offsetWidth 恒为 0）
+      expect(wrapper.find(".re-backtop").attributes("style")).toContain(
+        "display: none"
+      );
 
-    await wrapper.find(".re-backtop").trigger("click");
-    // 默认平滑滚动（el-backtop 同口径）：不得退化为直接跳顶
-    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
+      setScrollTop(wrap, 300);
+      wrap.dispatchEvent(new Event("scroll"));
+      await nextTick();
+      expect(wrapper.find(".re-backtop").attributes("style")).not.toContain(
+        "display: none"
+      );
+
+      await wrapper.find(".re-backtop").trigger("click");
+      expect(callbacks).toHaveLength(1);
+      expect(wrap.scrollTop).toBe(300);
+      callbacks.shift()?.(150);
+      expect(wrap.scrollTop).toBeGreaterThan(0);
+      expect(wrap.scrollTop).toBeLessThan(300);
+      callbacks.shift()?.(300);
+      expect(wrap.scrollTop).toBe(0);
+    } finally {
+      nowSpy.mockRestore();
+      vi.unstubAllGlobals();
+    }
   });
 
   it("behavior 可覆盖；系统减弱动效时强制瞬时", async () => {

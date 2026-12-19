@@ -15,7 +15,6 @@ import {
   FRONT_URL,
   captureSettings,
   login,
-  loginWithForm,
   restoreSettings,
   waitForAppShell
 } from "./helpers";
@@ -284,8 +283,8 @@ test.describe("验证码风险分级 enforce", () => {
   });
 
   test("light：点击验证完成 PoW 后登录", async ({ page }) => {
-    // axe 全量分析 + 登录等待在 4 vCPU runner 上会挤占 60s 预算，单独放宽
-    test.setTimeout(120_000);
+    // axe 全量分析 + 登录等待在 4 vCPU runner 上会挤占超时预算，单独放宽
+    test.setTimeout(180_000);
     await configure(page, {
       CAPTCHA_RISK_MODE: "enforce",
       CAPTCHA_RISK_TRUST_PRIVATE_NETWORKS: false,
@@ -318,8 +317,13 @@ test.describe("验证码风险分级 enforce", () => {
         // 忽略非标准 URL
       }
     });
-    // loginWithForm 会等登录完成；这里并行等待 PoW 面板出现并点击
-    const submitPromise = loginWithForm(page).catch(() => undefined);
+    // 不能与 loginWithForm 并发：axe 在 WebKit 上耗时较长时会触发其 60s 落地超时，
+    // 同时阻塞 PoW 点击；改为与「可信网段」用例一致的手动提交 → 等 PoW → axe → 点求解。
+    await page.context().clearCookies();
+    await page.goto("/#/login");
+    await page.getByPlaceholder("账号").fill(ADMIN.username);
+    await page.getByPlaceholder("密码").fill(ADMIN.password);
+    await page.getByRole("button", { name: "登录", exact: true }).click();
     await expect(page.getByTestId("captcha-pow")).toBeVisible({
       timeout: 15_000
     });
@@ -333,9 +337,7 @@ test.describe("验证码风险分级 enforce", () => {
     );
     expect(blocking, JSON.stringify(blocking.map(item => item.id))).toEqual([]);
     await page.getByTestId("captcha-pow-solve").click();
-    await submitPromise;
-    // 登录链路异常已由 loginWithForm 吞掉：这里统一按「会话是否建立 + 应用壳可见」判定，
-    // 并复用其 webkit 路由挂起兜底，避免只剩一个 30s 超时断言
+    // webkit 高负载下路由挂起由 waitForAppShell 硬跳兜底
     await waitForAppShell(page);
     expect(external, external.join(",")).toEqual([]);
   });

@@ -169,6 +169,9 @@
 
     .scrollbar-wrapper {
       overflow-x: hidden;
+
+      /* 手风琴收起/展开子菜单时禁止浏览器 scroll anchoring 改写滚动位置（WebKit 下实测会阶梯跳动） */
+      overflow-anchor: none;
     }
 
     .el-scrollbar__bar.is-vertical {

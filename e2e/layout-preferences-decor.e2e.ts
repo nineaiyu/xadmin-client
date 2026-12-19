@@ -26,15 +26,30 @@ test.describe("布局：内容区回顶", () => {
     const start = await wrap.evaluate(el => (el as HTMLElement).scrollTop);
     expect(start).toBeGreaterThan(200);
 
-    // 平滑回顶守护：按帧采样滚动位置，必须出现中间位置（瞬跳直接落 0 不经过中间值）。
-    // 用定时采样而非 scroll 事件：并行高负载下事件可能被合并，位置采样仍能捕捉中间帧
+    // 平滑回顶守护：同时监听 scroll 事件、rAF 与定时采样，必须出现中间位置
+    // （瞬跳直接落 0 不经过中间值）。WebKit 高负载下主线程定时器可能被延迟/合并，
+    // 仅靠 setInterval 会漏采原生平滑滚动的中间帧。
     const samples = await wrap.evaluate(async el => {
       const node = el as HTMLElement;
       const seen: number[] = [];
-      const timer = setInterval(() => seen.push(node.scrollTop), 16);
+      const record = () => {
+        const value = node.scrollTop;
+        if (!seen.includes(value)) seen.push(value);
+      };
+      const onScroll = () => record();
+      node.addEventListener("scroll", onScroll, { passive: true });
+      const timer = setInterval(record, 16);
+      let raf = 0;
+      const tick = () => {
+        record();
+        if (node.scrollTop > 0) raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
       document.querySelector<HTMLElement>(".re-backtop")?.click();
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      await new Promise(resolve => setTimeout(resolve, 1800));
       clearInterval(timer);
+      cancelAnimationFrame(raf);
+      node.removeEventListener("scroll", onScroll);
       return { seen, top: node.scrollTop };
     });
     expect(samples.top).toBeLessThan(10);
@@ -177,6 +192,11 @@ test.describe("布局：侧栏菜单装饰与激活联动", () => {
     ).toBeGreaterThan(300);
 
     await wrap.evaluate(el => {
+      // 模拟真实用户滚动：wheel 命中 useMenuScrollActive 的「用户接管」监听，
+      // 取消进入页面时尚未完成的自动滚动，避免随后 300 起点被延迟回调覆盖。
+      el.parentElement?.dispatchEvent(
+        new WheelEvent("wheel", { bubbles: true })
+      );
       (el as HTMLElement).scrollTop = 300;
     });
     const before = Math.round(await wrap.evaluate(el => el.scrollTop));
