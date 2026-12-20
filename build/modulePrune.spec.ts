@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   collectDisabledFiles,
@@ -20,6 +21,11 @@ import {
   modulePrunePlugin,
   normalizeModuleId
 } from "./modulePrune.ts";
+
+const CLIENT_ROOT = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  ".."
+);
 
 const tempDirs: string[] = [];
 
@@ -96,12 +102,12 @@ describe("模块清单 resolveEnabledModules", () => {
     const validation = validateManifest(manifest);
     expect(validation.errors).toEqual([]);
     expect(validation.ok).toBe(true);
-    expect(manifest.modules).toHaveLength(24);
+    expect(manifest.modules).toHaveLength(25);
     const packages = (manifest as ManifestWithPackages).packages;
     expect(Object.keys(packages)).toHaveLength(18);
     expect(packages.open_platform).toEqual({
       assembly: "optional",
-      modules: ["open_platform", "webhook"]
+      modules: ["oauth_server", "open_platform", "webhook"]
     });
     expect(packages.integrations).toEqual({
       assembly: "optional",
@@ -109,8 +115,34 @@ describe("模块清单 resolveEnabledModules", () => {
     });
     const resolution = resolveEnabledModules({}, manifest);
     expect(resolution.preset).toBe("full");
-    expect(resolution.enabled).toHaveLength(24);
+    expect(resolution.enabled).toHaveLength(25);
     expect(resolution.disabled).toEqual([]);
+  });
+
+  it("VITE_MODULE_DISABLE=oauth_server 仅裁剪 OAuth 授权页与路由声明", () => {
+    const resolution = resolveWithWarnings(
+      { VITE_MODULE_DISABLE: "oauth_server" },
+      manifest
+    );
+    expect(resolution.disabled).toEqual(["oauth_server"]);
+    expect(resolution.enabled).toContain("open_platform");
+    expect(resolution.enabled).toContain("webhook");
+    const source = buildVirtualModuleSource({
+      rootDir: CLIENT_ROOT,
+      manifest,
+      enabled: resolution.enabled
+    });
+    expect(source.viewLoaderFiles).not.toContain(
+      "/src/views/oauth/authorize.vue"
+    );
+    // 第三方登录回调页属核心登录链路（共享页面），不随 oauth_server 裁剪
+    expect(source.viewLoaderFiles).toContain("/src/views/oauth/callback.vue");
+    expect(source.routeDeclarationFiles).not.toContain(
+      "/src/views/oauth/routes.ts"
+    );
+    expect(source.routeDeclarationFiles).toContain(
+      "/src/views/analysis/screen/routes.ts"
+    );
   });
 
   it("VITE_PACKAGE_DISABLE 单包 / 多包停用归属模块并支持与 MODULE_* 合并", () => {
@@ -119,10 +151,11 @@ describe("模块清单 resolveEnabledModules", () => {
       manifest
     );
     expect(single.disabled).toEqual(
-      expect.arrayContaining(["open_platform", "webhook"])
+      expect.arrayContaining(["oauth_server", "open_platform", "webhook"])
     );
     expect(single.enabled).not.toContain("open_platform");
     expect(single.enabled).not.toContain("webhook");
+    expect(single.enabled).not.toContain("oauth_server");
     expect(single.warnings).toEqual([]);
 
     const multi = resolveWithWarnings(
@@ -130,7 +163,12 @@ describe("模块清单 resolveEnabledModules", () => {
       manifest
     );
     expect(multi.disabled).toEqual(
-      expect.arrayContaining(["open_platform", "webhook", "chat"])
+      expect.arrayContaining([
+        "oauth_server",
+        "open_platform",
+        "webhook",
+        "chat"
+      ])
     );
     expect(multi.enabled).not.toContain("chat");
 
@@ -145,7 +183,12 @@ describe("模块清单 resolveEnabledModules", () => {
     );
     expect(combined.enabled).toContain("chat");
     expect(combined.disabled).toEqual(
-      expect.arrayContaining(["ops", "open_platform", "webhook"])
+      expect.arrayContaining([
+        "ops",
+        "oauth_server",
+        "open_platform",
+        "webhook"
+      ])
     );
   });
 
@@ -154,7 +197,7 @@ describe("模块清单 resolveEnabledModules", () => {
       { VITE_PACKAGE_DISABLE: "integrations" },
       manifest
     );
-    expect(emptyPackage.enabled).toHaveLength(24);
+    expect(emptyPackage.enabled).toHaveLength(25);
     expect(emptyPackage.warnings).toHaveLength(1);
     expect(emptyPackage.warnings[0]).toContain("integrations");
     expect(emptyPackage.warnings[0]).toContain(

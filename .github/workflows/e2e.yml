@@ -125,6 +125,65 @@ jobs:
             test-results/
           retention-days: 7
 
+  package-trim:
+    name: Package trim (open_platform, chromium)
+    # 摘包态守护：后端 PACKAGE_DISABLE=open_platform 与前端
+    # VITE_PACKAGE_DISABLE=open_platform 同摘后，验证宿主可登录/内核页面可用、
+    # 被摘包菜单与 API 不可达、模块管理页锁定「所属包已摘除」。
+    # 只跑单个 chromium spec（约 30s-1min，另加依赖安装固定开销）：与 full/visual
+    # 同档在 PR / main / 夜间 / 手动执行，不拖慢 dev push 的 smoke 反馈。
+    if: >-
+      github.event_name == 'pull_request' ||
+      github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        # 同 smoke：settings_e2e 真库化缺省连接参数（127.0.0.1:55433 / server / pgtest）
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: server
+          POSTGRES_PASSWORD: pgtest
+          POSTGRES_DB: postgres
+        ports:
+          - 55433:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      E2E_PYTHON: python3
+      E2E_SERVER_DIR: xadmin-server
+      CI: "1"
+      # 经 playwright webServer.env 显式透传到后端/前端进程（trim mode 也自带同值注入）
+      PACKAGE_DISABLE: open_platform
+      VITE_PACKAGE_DISABLE: open_platform
+      E2E_PACKAGE_TRIM: "1"
+    steps:
+      - name: Checkout client repository
+        uses: actions/checkout@v7
+
+      - name: Setup E2E environment
+        uses: ./.github/actions/e2e-setup
+        with:
+          # 与其余 job 同口径：main 检出 server main，dev/PR 检出 server dev
+          server-ref: ${{ github.ref_name == 'main' && 'main' || 'dev' }}
+
+      - name: Run package trim E2E
+        run: pnpm test:e2e:trim
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        name: Upload package-trim report
+        with:
+          name: playwright-report-package-trim
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
   visual:
     name: Visual Regression (chromium)
     needs: smoke

@@ -3,7 +3,7 @@ description: >
   准备 E2E 运行环境：检出 xadmin-server 到工作区、安装前后端依赖与 Playwright 浏览器。
   后端以 tests.settings_e2e 运行（真实 PostgreSQL[由 e2e.yml 的 postgres service 提供，
   DB_HOST/DB_PORT 走其缺省 127.0.0.1:55433] + 进程内 FakeRedis）；本 action 被 e2e.yml
-  的 smoke / visual / full 三个 job 复用，避免同一份安装步骤复制两遍。
+  的 smoke / auth-cookie-mode / package-trim / visual / full 各 job 复用，避免同一份安装步骤复制多遍。
 
 inputs:
   server-dir:
@@ -57,10 +57,16 @@ runs:
         python -m pip install --upgrade pip
         grep -v '^mysqlclient' requirements.txt > /tmp/requirements-e2e.txt
         pip install -r /tmp/requirements-e2e.txt "fakeredis[lua]>=2.23"
-        # 框架内核 common 已抽为 uv 工作区成员（packages/xadmin-common），
-        # requirements.txt 以 --no-emit-workspace 导出天然不含它；内核第三方依赖
-        # 已随上方 requirements 锁定，此处 --no-deps 只补装内核本体（导入名 common）
-        pip install --no-deps ./packages/xadmin-common
+        # 框架内核与官方 app 已全部迁入 uv 工作区（packages/xadmin-*），
+        # requirements.txt 以 --no-emit-workspace 导出天然不含它们；内核第三方依赖
+        # 已随上方 requirements 锁定，此处 --no-deps 只补装工作区成员本体：
+        # 既保留单仓（无 packages 目录）兼容，也确保官方宿主 app（message / dataset /
+        # ai / approval / open_platform 等）可 import
+        shopt -s nullglob
+        workspace_pkgs=(./packages/xadmin-*)
+        if [ ${#workspace_pkgs[@]} -gt 0 ]; then
+          pip install --no-deps "${workspace_pkgs[@]}"
+        fi
 
     - name: Compile backend translations
       # locale/*.mo 被 gitignore，全新检出没有编译翻译；USE_I18N=True 时缺 .mo

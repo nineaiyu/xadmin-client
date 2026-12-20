@@ -94,6 +94,18 @@ const MODES = {
     env: { E2E_CSP: "1", E2E_CSP_TLS: "1", E2E_API_PORT: "18896" },
     files: ["e2e/csp-page.e2e.ts"]
   },
+  trim: {
+    // 摘包态验证：后端/前端同摘 open_platform，只跑专项 spec（仅 chromium）
+    kill: [18896, 18897, 8848],
+    env: {
+      E2E_PACKAGE_TRIM: "1",
+      PACKAGE_DISABLE: "open_platform",
+      VITE_PACKAGE_DISABLE: "open_platform",
+      E2E_API_PORT: "18896"
+    },
+    files: ["e2e/package-trim.e2e.ts"],
+    args: ["--project=chromium"]
+  },
   pages: {
     kill: [18896, 18897, 8848],
     env: { E2E_PAGE_SWEEP: "1", E2E_API_PORT: "18896" },

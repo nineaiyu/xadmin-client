@@ -32,7 +32,7 @@
     "notifications": { "assembly": "core", "modules": ["core_notify"] },
     "open_platform": {
       "assembly": "optional",
-      "modules": ["open_platform", "webhook"]
+      "modules": ["oauth_server", "open_platform", "webhook"]
     },
     "settings": { "assembly": "core", "modules": [] },
     "system": {
@@ -120,6 +120,11 @@
       ]
     },
     {
+      "id": "oauth_server",
+      "level": "optional",
+      "depends": ["core_auth", "core_log", "core_open_credential", "core_rbac"]
+    },
+    {
       "id": "open_platform",
       "level": "optional",
       "depends": ["core_auth", "core_log", "core_open_credential", "core_rbac"]
@@ -173,6 +178,7 @@
       "devtools": ["system/codegen/**", "system/plugin/**"],
       "dform": ["form/**"],
       "ldap": ["settings/ldap/**"],
+      "oauth_server": ["oauth/authorize.vue", "oauth/routes.ts"],
       "open_platform": ["integration/api-app/**"],
       "ops": ["system/monitor/**"],
       "task_center": ["system/celery/**", "system/export/**"],

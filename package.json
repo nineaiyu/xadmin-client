@@ -81,6 +81,7 @@
     "test:e2e:perf": "node scripts/e2e-run.mjs perf",
     "test:e2e:perf:update": "node scripts/e2e-run.mjs perf:update",
     "test:e2e:csp": "node scripts/e2e-run.mjs csp",
+    "test:e2e:trim": "node scripts/e2e-run.mjs trim",
     "test:e2e:a11y": "node scripts/e2e-run.mjs a11y",
     "test:e2e:a11y:pages": "node scripts/e2e-run.mjs a11y:pages",
     "test:e2e:a11y:pages:dark": "node scripts/e2e-run.mjs a11y:pages:dark",

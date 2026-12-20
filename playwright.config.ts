@@ -100,7 +100,12 @@ export default defineConfig({
         `"${pythonPath}" -m daphne -b 127.0.0.1 -p ${apiPort} server.asgi:application`,
       env: {
         DJANGO_SETTINGS_MODULE: "tests.settings_e2e",
-        XADMIN_ADMIN_PASSWORD: adminPassword
+        XADMIN_ADMIN_PASSWORD: adminPassword,
+        // 显式透传摘包名单（取自 process.env，未设置时不传递，保持默认装配）：
+        // 种子脚本与 daphne 共用此 command 链，因此两者都继承 PACKAGE_DISABLE。
+        ...(process.env.PACKAGE_DISABLE !== undefined
+          ? { PACKAGE_DISABLE: process.env.PACKAGE_DISABLE }
+          : {})
       },
       cwd: serverDir,
       url: `${apiURL}/api/common/api/health`,
@@ -123,6 +128,12 @@ export default defineConfig({
     },
     {
       command: `pnpm dev --port ${frontPort} --strictPort`,
+      // 显式透传前端构建期裁剪名单（vite dev 的 modulePrunePlugin 按 VITE_PACKAGE_DISABLE
+      // 过滤虚拟加载表；未设置时不传递，保持默认全量模块）
+      env:
+        process.env.VITE_PACKAGE_DISABLE !== undefined
+          ? { VITE_PACKAGE_DISABLE: process.env.VITE_PACKAGE_DISABLE }
+          : undefined,
       url: baseURL,
       reuseExistingServer: !process.env.CI && !!process.env.E2E_REUSE_SERVER,
       timeout: 120_000

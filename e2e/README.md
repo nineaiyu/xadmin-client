@@ -13,6 +13,7 @@
 | `pnpm test:e2e:quarantine`                                   | 只跑隔离清单内用例（`--grep`；清单为空时静默跳过）；见「测试隔离（quarantine）与抖动榜单」                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `pnpm test:e2e:perf` / `:perf:update`                        | 体验基线采集（chromium，TTFB/FCP/LCP/CLS；`:update` 写基线）；见「体验基线与时长预算」                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `pnpm test:e2e:csp`                                          | 页面层 CSP 隔离验证（构建产物 + **强制** CSP 头 + **双浏览器**：默认 `E2E_CSP_TLS=1` HTTPS 形态——openssl 自签 + ignoreHTTPSErrors，webkit 可收 Secure Cookie；核心页零违规 + `/__csp_probe` 负对照）；脚本内先 `pnpm build`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `pnpm test:e2e:trim`                                         | 摘包态验证（ADR-110）：后端 `PACKAGE_DISABLE=open_platform` + 前端 `VITE_PACKAGE_DISABLE=open_platform` 同摘，只跑 `e2e/package-trim.e2e.ts`（chromium）；脚本先杀 18896/18897/8848 后重种子，断言健康检查/登录/内核页可用、被摘包菜单与路由快照不可见、被摘包 API 返回 404、模块管理页「所属包已摘除」锁定；默认整文件 skip，不进默认套件，见下「摘包态验证」                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `pnpm test:e2e:a11y`                                         | 无障碍门禁定向跑（axe-core，wcag2a/wcag2aa，只阻断 critical/serious；豁免表 `ALLOWED_VIOLATIONS` 只减不增，扩白名单须先登记本文件 / `ALLOWED_VIOLATIONS`）。spec 同时随全量档执行，本命令只做**定向快速反馈**（无需 `E2E_*` 开关，默认双浏览器）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `pnpm test:e2e:a11y:pages`                                   | 全页面 a11y 巡检（chromium，重置 E2E 库）：从 `system_menu` 取全部启用页面（当前 71 页），超管逐页直开 → 等内容区渲染 → axe 阻断级扫描，违规**一次性汇总断言**。默认不进 full / parallel / a11y 快速档，见下节「全页面 a11y 巡检」                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `pnpm test:e2e:a11y:pages:dark`                              | 全页面**暗色** a11y 巡检（chromium，重置 E2E 库）：同上逐页直开，扫描前切 `html.dark` 并等根画布变暗，违规一次性汇总断言；默认不入档，见下节「全页面 a11y 巡检」                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -73,6 +74,31 @@ E2E_SERVER_DIR=$XADMIN pnpm test:e2e
 
 > 变量名为 `E2E_SERVER_DIR`（见 `playwright.config.ts` 文件头注释的完整清单）。
 > 后端仓库需先装依赖：`uv sync --all-groups`（无 uv 时 `pip install -r requirements.txt -r requirements-dev.txt`）。
+
+## 摘包态验证（package trim，ADR-110）
+
+`e2e/package-trim.e2e.ts` 默认整文件 skip（顶部 `test.skip(!process.env.E2E_PACKAGE_TRIM, ...)`），
+不影响默认 E2E 套件与 smoke 跑批。专门入口：
+
+```shell
+pnpm test:e2e:trim
+# 等价手工命令（注意自行清理端口，且后端/前端两侧都要注入）
+E2E_PACKAGE_TRIM=1 PACKAGE_DISABLE=open_platform VITE_PACKAGE_DISABLE=open_platform \
+  E2E_API_PORT=18896 pnpm exec playwright test e2e/package-trim.e2e.ts --project=chromium
+```
+
+- `scripts/e2e-run.mjs trim` 注入 `E2E_PACKAGE_TRIM=1`、`PACKAGE_DISABLE=open_platform`、
+  `VITE_PACKAGE_DISABLE=open_platform`、`E2E_API_PORT=18896`，并先释放 18896/18897/8848；
+- `playwright.config.ts` 的 webServer 将 `PACKAGE_DISABLE` 显式传给后端命令链（种子脚本
+  `scripts/e2e_seed.py` 与 daphne 共用，因此种子也在摘包态下执行）、将 `VITE_PACKAGE_DISABLE`
+  显式传给 vite dev（dev 的 `modulePrunePlugin` 按环境变量裁剪虚拟加载表）；
+- `xadmin-server/tests/settings_e2e.py` 在 `PACKAGE_DISABLE` / `PACKAGE_PROFILE` 非空时关闭
+  demo / demo_seed 装配（`XADMIN_APPS=[]` + `XADMIN_AUTO_DEMO_SEED=0`）：demo_seed 的
+  `requires` 覆盖全部可摘包，与摘包互斥；摘包档因此不跑 demo Book 场景（默认套件不受影响）；
+- 断言点：健康检查与登录正常、侧栏/`/api/system/routes` 不含开放平台入口、被摘包 API
+  （`/api/identity/api-applications`、`/api/identity/open/token`、`/api/task/webhooks/subscriptions`）
+  返回 404 且命中模块网关、模块管理页（`/system/module/index`）把 `open_platform` / `webhook`
+  标记为「所属包已摘除」且开关锁定、用户管理列表等内核页面仍可用。
 
 ## 登录入口：会话复用快路径（跑批提速，默认开启）
 

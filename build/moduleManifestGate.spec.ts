@@ -95,7 +95,7 @@ describe("模块清单 i18n 语言包校验", () => {
     const result = checkModuleManifest();
     expect(result.errors).toEqual([]);
     expect(result.ok).toBe(true);
-    expect(result.summary.modules).toBe(24);
+    expect(result.summary.modules).toBe(25);
     expect(result.summary.i18nNamespaces).toBe(25);
     expect(result.summary.localeFiles).toBe(24);
   });
