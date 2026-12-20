@@ -1792,6 +1792,7 @@ systemPermission:
   menu_count: Scope
   user_count: Users
   dept_count: Departments
+  roles: Bound Roles
   modeOr: OR mode
   modeAnd: AND mode
   modeOrShort: OR
@@ -1905,6 +1906,7 @@ rolePermission:
   typeField: Field
   labelWithName: "{label} ({name})"
   fieldProgress: "{checked}/{total} selected"
+  readonly: Read-only
   linkedTip: Selecting a parent also selects all of its menus and permissions; deselecting recalculates parent state from the remaining children
   independentTip: Each node is selected independently; children do not affect parents
   foldedTip: A page-level check grants all permissions of that page; uncheck the page first to adjust individual permissions
@@ -1932,6 +1934,7 @@ permissionPreview:
   no: "No"
   personal: Personal Grants
   deptChain: Department-chain Grants
+  roleGrants: Role Grants
   relation_self: This department
   relation_ancestor: Ancestor department
   deptChainTitle: "{name} ({relation}, {count})"
@@ -1963,10 +1966,12 @@ permissionPreview:
   emptyApis: No API permissions
   fieldDisabled: Field permission disabled, cropping inactive
   fieldBlank: Models without a field whitelist have their fields trimmed to empty (invisible at runtime)
+  readonlyField: Read-only
   fieldEmpty: This role has no field whitelist configured
   codeTag: Code
   roleMenus: Menus Granted to Role
   roleFields: Field Grants
+  roleDataEmpty: This role has no data permission bound
   sql: SQL
   users: Users with this role
   emptyUsers: No users hold this role (or they are outside your data scope)
@@ -1981,6 +1986,8 @@ permissionPreview:
   noModels: Data permission registry is empty, run sync_model_field first
   menuScopedHint: Takes effect only on the bound menu pages, not in general list APIs
   inactiveDeptHint: This department is inactive, grants on it do not take effect
+  ineffective: Ineffective
+  inactiveRoleHint: The role or its department is disabled; grants from this role are inactive
   trialNoAuth: No permission to run the data-permission trial
   trialFailed: Trial failed
   deptTitle: Department grant preview

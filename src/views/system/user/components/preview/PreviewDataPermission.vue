@@ -2,15 +2,8 @@
 import ReEmpty from "@/components/ReEmpty";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
-import {
-  PreviewRuleGroupTable,
-  translateMenuTitle
-} from "@/components/RePermissionPreview";
-import type {
-  PreviewDataPermissions,
-  PreviewDataRuleGroup
-} from "@/api/types/permission-preview";
-import { formatList } from "@/utils/listFormat";
+import { PreviewDataRuleGroupItem } from "@/components/RePermissionPreview";
+import type { PreviewDataPermissions } from "@/api/types/permission-preview";
 
 defineOptions({ name: "PreviewDataPermission" });
 
@@ -18,26 +11,17 @@ const props = defineProps<{
   data: PreviewDataPermissions;
 }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 
-const MODE_LABELS: Record<number, string> = {
-  0: t("permissionPreview.modeOr"),
-  1: t("permissionPreview.modeAnd")
-};
+/** 角色维度授权分组（兼容未下发 role_grants 的旧载荷） */
+const roleGrants = computed(() => props.data.role_grants ?? []);
 
 const hasContent = computed(
-  () => props.data.personal.length > 0 || props.data.dept_chain.length > 0
+  () =>
+    props.data.personal.length > 0 ||
+    props.data.dept_chain.length > 0 ||
+    roleGrants.value.length > 0
 );
-
-function groupTitle(group: PreviewDataRuleGroup) {
-  const menus = group.menus.length
-    ? ` · ${t("permissionPreview.boundMenus")}: ${formatList(
-        group.menus.map(m => translateMenuTitle(m.title)),
-        locale.value
-      )}`
-    : ` · ${t("permissionPreview.generalGrant")}`;
-  return `${group.name} [${MODE_LABELS[group.mode_type] ?? group.mode_type}]${menus}`;
-}
 </script>
 
 <template>
@@ -73,20 +57,12 @@ function groupTitle(group: PreviewDataRuleGroup) {
         :title="`${t('permissionPreview.personal')}（${data.personal.length}）`"
         name="personal"
       >
-        <div v-for="group in data.personal" :key="group.pk" class="mb-3">
-          <div class="mb-1 flex items-center gap-1 text-sm font-medium">
-            <span>{{ groupTitle(group) }}</span>
-            <el-tooltip
-              v-if="group.menu_scoped"
-              :content="t('permissionPreview.menuScopedHint')"
-            >
-              <el-tag size="small" type="info">
-                {{ t("permissionPreview.boundMenus") }}
-              </el-tag>
-            </el-tooltip>
-          </div>
-          <PreviewRuleGroupTable :rules="group.rules" />
-        </div>
+        <PreviewDataRuleGroupItem
+          v-for="group in data.personal"
+          :key="group.pk"
+          :group="group"
+          class="mb-3"
+        />
       </el-collapse-item>
 
       <el-collapse-item
@@ -126,19 +102,42 @@ function groupTitle(group: PreviewDataRuleGroup) {
           :description="t('permissionPreview.noGrantAtLevel')"
           :image-size="60"
         />
-        <div v-for="group in chain.permissions" :key="group.pk" class="mb-3">
-          <div class="mb-1 flex items-center gap-1 text-sm font-medium">
-            <span>{{ groupTitle(group) }}</span>
-            <el-tooltip
-              v-if="group.menu_scoped"
-              :content="t('permissionPreview.menuScopedHint')"
-            >
-              <el-tag size="small" type="info">
-                {{ t("permissionPreview.boundMenus") }}
-              </el-tag>
-            </el-tooltip>
+        <PreviewDataRuleGroupItem
+          v-for="group in chain.permissions"
+          :key="group.pk"
+          :group="group"
+          class="mb-3"
+        />
+      </el-collapse-item>
+
+      <el-collapse-item
+        v-if="roleGrants.length"
+        :title="`${t('permissionPreview.roleGrants')}（${roleGrants.length}）`"
+        name="role_grants"
+      >
+        <div v-for="grant in roleGrants" :key="grant.role.pk" class="mb-3">
+          <div
+            class="mb-1 flex flex-wrap items-center gap-1 text-sm font-medium"
+          >
+            <span>{{ grant.role.name }}（{{ grant.role.code }}）</span>
+            <el-tag v-if="!grant.effective" size="small" type="warning">
+              {{ t("permissionPreview.ineffective") }}
+            </el-tag>
           </div>
-          <PreviewRuleGroupTable :rules="group.rules" />
+          <el-alert
+            v-if="!grant.effective"
+            :title="t('permissionPreview.inactiveRoleHint')"
+            type="warning"
+            :closable="false"
+            show-icon
+            class="mb-2"
+          />
+          <PreviewDataRuleGroupItem
+            v-for="group in grant.permissions"
+            :key="group.pk"
+            :group="group"
+            class="mb-2"
+          />
         </div>
       </el-collapse-item>
     </el-collapse>

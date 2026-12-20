@@ -22,11 +22,12 @@ import {
   invertSelection,
   matchPermissionNode,
   nodeKey,
+  pruneReadonlySelection,
   toggleMenuSelection,
   type PermissionSubmitPayload,
   type PermissionTreeNode
 } from "./utils/permissionTree";
-import { isSyntheticKey } from "./utils/treeKeys";
+import { isMenuFieldKey, isSyntheticKey } from "./utils/treeKeys";
 import { useTreeExpansion } from "./utils/useTreeExpansion";
 import { useTreeSync } from "./utils/useTreeSync";
 import { useTreeSelectionMeta } from "./utils/useTreeSelectionMeta";
@@ -70,6 +71,12 @@ let initialized = false;
 
 const treeData = computed<PermissionTreeNode[]>(() => unref(props.data) ?? []);
 const index = computed(() => buildPermissionTreeIndex(treeData.value));
+/** 字段只读标记（合成字段叶子键集合），随勾选裁剪 */
+const readonlyKeys = ref<Set<string>>(new Set());
+/** 回显时的只读基线（重置回退用） */
+const baselineReadonly = ref<string[]>([]);
+/** 待应用的只读回显（树数据异步就绪时缓冲） */
+const pendingReadonly = ref<string[] | null>(null);
 
 const {
   expandedAll,
@@ -95,13 +102,53 @@ const {
   treeData,
   index,
   onChange: payload => emit("change", payload),
-  expandAncestors
+  expandAncestors,
+  readonlyKeys
 });
 
 const { stats, hasFolded, fieldStats, statusOf } = useTreeSelectionMeta({
   index,
   selection
 });
+
+function isFieldChecked(node: PermissionTreeNode): boolean {
+  return selection.value.has(nodeKey(node));
+}
+
+function isFieldReadonly(node: PermissionTreeNode): boolean {
+  return readonlyKeys.value.has(nodeKey(node));
+}
+
+function pruneReadonlyToSelection() {
+  readonlyKeys.value = pruneReadonlySelection(
+    selection.value,
+    readonlyKeys.value
+  );
+}
+
+/** 树数据就绪后应用缓冲的只读回显（仅保留已勾选字段） */
+function applyPendingReadonly() {
+  if (!pendingReadonly.value || !treeData.value.length) return;
+  const keys = pendingReadonly.value;
+  pendingReadonly.value = null;
+  const next = pruneReadonlySelection(selection.value, keys);
+  readonlyKeys.value = next;
+  baselineReadonly.value = [...next];
+}
+
+function setReadonlyKeys(keys: Array<string | number>) {
+  pendingReadonly.value = keys.map(String);
+  applyPendingReadonly();
+}
+
+function toggleReadonly(key: string, value: boolean) {
+  if (!isMenuFieldKey(key) || !selection.value.has(key)) return;
+  const next = new Set(readonlyKeys.value);
+  if (value) next.add(key);
+  else next.delete(key);
+  readonlyKeys.value = next;
+  emitSelection();
+}
 
 /* ---------------- 勾选动作（联动勾选 / 全选 / 反选 / 行级子树 / 重置） ---------------- */
 
@@ -112,6 +159,7 @@ function onCheck(data: PermissionTreeNode) {
   // 字段合成节点独立勾选；独立模式下不做任何传播
   if (isSyntheticKey(key) || !linked.value) {
     selection.value = current;
+    pruneReadonlyToSelection();
     emitSelection();
     return;
   }
@@ -185,6 +233,7 @@ function reset() {
   keyword.value = "";
   expandedAll.value = false;
   expandAncestors(baseline.value);
+  readonlyKeys.value = new Set(baselineReadonly.value);
   resetSelection();
 }
 
@@ -200,6 +249,7 @@ watch(keyword, value => {
 
 watch(treeData, () => {
   applyPending();
+  applyPendingReadonly();
   if (!initialized && treeData.value.length) {
     initialized = true;
     // 等 el-tree 完成 setData（其内部 watch 与本次同批执行）后再展开
@@ -221,6 +271,7 @@ watch(treeData, () => {
 onMounted(() => {
   // 数据早于挂载到达（同步 props）时 watch 不会触发
   applyPending();
+  applyPendingReadonly();
   // 节点勾选框由 el-tree 内部渲染（无 props 入口）：节点增删（数据到达 / 展开折叠）
   // 后补可访问名，只加属性不改交互（幂等，见 utils/treeCheckboxA11y）
   const wrap = treeWrapRef.value;
@@ -235,7 +286,7 @@ onBeforeUnmount(() => {
   checkboxA11yObserver = null;
 });
 
-defineExpose({ setCheckedKeys });
+defineExpose({ setCheckedKeys, setReadonlyKeys });
 </script>
 
 <template>
@@ -279,8 +330,11 @@ defineExpose({ setCheckedKeys });
             :keyword="keyword.trim()"
             :linked="linked"
             :field-stats="fieldStats(data)"
+            :checked="isFieldChecked(data)"
+            :readonly="isFieldReadonly(data)"
             @select-subtree="onSubtreeAction(data, true)"
             @clear-subtree="onSubtreeAction(data, false)"
+            @toggle-readonly="toggleReadonly(nodeKey(data), $event)"
           />
         </template>
       </el-tree>

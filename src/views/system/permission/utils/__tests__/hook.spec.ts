@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { PageTableColumn } from "@/components/RePlusPage";
+import type { PageColumn, PageTableColumn } from "@/components/RePlusPage";
 
 vi.mock("vue-i18n", async importOriginal => {
   const actual = await importOriginal<typeof import("vue-i18n")>();
@@ -74,6 +74,7 @@ const keys = [
   "menu_count",
   "user_count",
   "dept_count",
+  "roles",
   "created_time"
 ];
 
@@ -105,6 +106,7 @@ describe("useDataPermission 返回面", () => {
       "addOrEditOptions",
       "listColumnsFormat",
       "operationButtonsProps",
+      "detailColumnsFormat",
       "lookupAlert"
     ]);
     expect(page.lookupAlert?.value).toBe("");
@@ -130,7 +132,41 @@ describe("useDataPermission 列装配", () => {
     expect(byKey.get("menu_count")?.minWidth).toBe(150);
     expect(byKey.get("user_count")?.width).toBe(100);
     expect(byKey.get("dept_count")?.width).toBe(100);
+    expect(byKey.get("roles")?.minWidth).toBe(160);
     expect(byKey.get("created_time")?.width).toBe(170);
+  });
+
+  it("绑定角色列：角色名标签平铺，无绑定显示占位", () => {
+    const { cell } = setup();
+    expect(textOf(cell("roles", { roles: [] }))).toBe("-");
+    expect(textOf(cell("roles", {}))).toBe("-");
+    expect(
+      textOf(
+        cell("roles", { roles: [{ pk: "r1", name: "管理员", code: "admin" }] })
+      )
+    ).toBe("管理员");
+    expect(
+      textOf(
+        cell("roles", {
+          roles: [
+            { pk: "r1", name: "管理员" },
+            { pk: "r2", name: "运营" }
+          ]
+        })
+      )
+    ).toBe("管理员运营");
+  });
+
+  it("详情列同步绑定角色渲染（避免对象数组 JSON 兜底）", () => {
+    const { page } = setup();
+    const column = { _column: { key: "roles" } } as PageColumn;
+    const result = page.detailColumnsFormat!([column]);
+    expect(result[0]).toBe(column);
+    const render = column["render"] as (value: unknown) => unknown;
+    expect(textOf(render([{ pk: "r1", name: "管理员", code: "admin" }]))).toBe(
+      "管理员"
+    );
+    expect(textOf(render([]))).toBe("-");
   });
 
   it("且或模式标签：单条规则固定标注，多条按模式取色与文案", () => {

@@ -49,6 +49,14 @@ export interface PreviewDataRuleGroup {
   rule_text: string;
 }
 
+/** 角色维度数据权限分组（用户预览 role_grants[]） */
+export interface PreviewDataRoleGrant {
+  role: { pk: string; name: string; code: string };
+  /** 角色启用且来源部门启用；false 仅列出便于定位，不计入 has_any_grant */
+  effective: boolean;
+  permissions: PreviewDataRuleGroup[];
+}
+
 /** 部门祖先链上的一层授权 */
 export interface PreviewDeptChainItem {
   dept: { pk: string; name: string };
@@ -66,17 +74,25 @@ export interface PreviewDataPermissions {
   has_any_grant: boolean;
   personal: PreviewDataRuleGroup[];
   dept_chain: PreviewDeptChainItem[];
+  /** 角色维度分组：每个绑定至少一条启用授权的角色一行，无授权时为 [] */
+  role_grants: PreviewDataRoleGrant[];
   semantic_note: string;
 }
 
-/** 字段权限矩阵行：菜单 × 角色 × 模型 → 字段白名单 */
-export interface PreviewFieldRow {
-  menu: { pk: string; title: string };
-  role: { pk: string; name: string };
+/** 字段权限模型分组（用户/角色/部门预览共用） */
+export interface PreviewFieldModelGroup {
   model: string;
   model_label: string;
   fields: string[];
   field_labels: string[];
+  /** 只读字段名（仅 readonly ∩ fields，顺序同 fields；无只读时为 []） */
+  readonly_fields: string[];
+}
+
+/** 字段权限矩阵行：菜单 × 角色 × 模型 → 字段白名单 */
+export interface PreviewFieldRow extends PreviewFieldModelGroup {
+  menu: { pk: string; title: string };
+  role: { pk: string; name: string };
 }
 
 /** 试算模型候选（数据权限注册表根节点） */
@@ -187,6 +203,8 @@ export interface FieldTrialModel {
   /** 生效可见字段（含草稿） */
   fields: string[];
   field_labels: string[];
+  /** 只读字段名（fields 的子集，顺序同 fields；draft 新增字段不产生只读） */
+  readonly_fields: string[];
   /** 草稿新增可见的字段 */
   draft_fields: string[];
   total_fields: number;
@@ -235,12 +253,7 @@ export interface DeptPreviewResult {
   field_permissions: Array<{
     menu: { pk: string; title: string };
     role: { pk: string; name: string };
-    models: Array<{
-      model: string;
-      model_label: string;
-      fields: string[];
-      field_labels: string[];
-    }>;
+    models: PreviewFieldModelGroup[];
   }>;
   field_permission_enabled: boolean;
   users: PreviewUsersSample;
@@ -267,14 +280,11 @@ export interface PreviewUsersSample {
 export interface RolePreviewResult {
   role: { pk: string; name: string; code: string; is_active: boolean };
   menu_tree: PreviewMenuItem[];
+  /** 角色自身绑定的启用数据权限（与用户预览 role_grants[].permissions 同形） */
+  data_permissions: PreviewDataRuleGroup[];
   field_permissions: Array<{
     menu: { pk: string; title: string };
-    models: Array<{
-      model: string;
-      model_label: string;
-      fields: string[];
-      field_labels: string[];
-    }>;
+    models: PreviewFieldModelGroup[];
   }>;
   users: PreviewUsersSample;
 }

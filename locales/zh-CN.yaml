@@ -1792,6 +1792,7 @@ systemPermission:
   menu_count: 生效接口
   user_count: 分配用户
   dept_count: 分配部门
+  roles: 绑定角色
   modeOr: 或模式
   modeAnd: 且模式
   modeOrShort: 或
@@ -1905,6 +1906,7 @@ rolePermission:
   typeField: 字段
   labelWithName: "{label} ({name})"
   fieldProgress: 已选 {checked}/{total}
+  readonly: 只读
   linkedTip: 勾选父级会同时勾选其下全部菜单与权限点；取消后按剩余子级回算父级状态
   independentTip: 各节点独立勾选，勾选子级不会自动勾选父级
   foldedTip: 页面级勾选表示该页面全部权限点均已授权；如需逐项调整，请先取消页面勾选再重新选择
@@ -1932,6 +1934,7 @@ permissionPreview:
   no: 否
   personal: 个人授权
   deptChain: 部门链授权
+  roleGrants: 角色授权
   relation_self: 本部门
   relation_ancestor: 上级部门
   deptChainTitle: "{name}（{relation}，{count}）"
@@ -1963,10 +1966,12 @@ permissionPreview:
   emptyApis: 无 API 权限码
   fieldDisabled: 字段权限未启用，裁剪不生效
   fieldBlank: 未配置字段白名单的模型，其字段会被裁剪为空（运行时不可见）
+  readonlyField: 只读
   fieldEmpty: 该角色尚未配置字段白名单
   codeTag: 权限码
   roleMenus: 该角色授权的菜单
   roleFields: 字段授权
+  roleDataEmpty: 该角色尚未绑定数据权限
   sql: SQL
   users: 持有该角色的用户
   emptyUsers: 暂无持有该角色的用户（或不在你的数据权限范围内）
@@ -1979,6 +1984,8 @@ permissionPreview:
   run: 试算
   menuScopedHint: 仅在绑定的菜单页面生效，通用列表接口下不生效
   inactiveDeptHint: 该部门已停用，其上的授权不生效
+  ineffective: 未生效
+  inactiveRoleHint: 角色或所属部门已停用，该角色的授权不生效
   trialNoAuth: 无数据权限试算权限
   trialFailed: 试算失败
   deptTitle: 部门授权预览

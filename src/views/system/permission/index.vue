@@ -10,6 +10,7 @@ const {
   auth,
   addOrEditOptions,
   listColumnsFormat,
+  detailColumnsFormat,
   operationButtonsProps,
   lookupAlert
 } = useDataPermission();
@@ -31,6 +32,7 @@ const {
       locale-name="systemPermission"
       :addOrEditOptions="addOrEditOptions"
       :listColumnsFormat="listColumnsFormat"
+      :detailColumnsFormat="detailColumnsFormat"
       :operationButtonsProps="operationButtonsProps"
       :selection="false"
       recycleBin

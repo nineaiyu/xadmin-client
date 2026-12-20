@@ -10758,9 +10758,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description 获取{cls}的详情 */
+        /** @description IM 组件被摘除时返回业务错误，避免设置页读取到不可用渠道的字段面。 */
         get: operations["api_settings_notify_im_retrieve"];
-        /** @description 整体更新{cls}信息 */
+        /** @description IM 组件被摘除时拒绝写入渠道配置。 */
         put: operations["api_settings_notify_im_update"];
         /** @description 测试{cls} */
         post: operations["api_settings_notify_im_create"];
@@ -11218,7 +11218,7 @@ export interface paths {
         };
         /** @description 获取{cls}的详情 */
         get: operations["api_settings_sms_retrieve"];
-        /** @description 整体更新{cls}信息 */
+        /** @description 短信组件被摘除时拒绝写入，返回可读业务错误（不让枚举校验炸成异常）。 */
         put: operations["api_settings_sms_update"];
         post?: never;
         delete?: never;
@@ -11252,9 +11252,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description 获取{cls}的详情 */
+        /** @description 服务商配置读取：组件被摘除时返回业务错误（无可用服务商可配置）。 */
         get: operations["api_settings_sms_config_retrieve"];
-        /** @description 整体更新{cls}信息 */
+        /** @description 服务商配置保存：组件被摘除时拒绝写入。 */
         put: operations["api_settings_sms_config_update"];
         /** @description 测试{cls} */
         post: operations["api_settings_sms_config_create"];
@@ -16268,7 +16268,7 @@ export interface components {
              * Format: uuid
              */
             readonly pk: string;
-            readonly status: components["schemas"]["ApprovalInstanceStatusEnum"];
+            readonly status: components["schemas"]["StatusC03Enum"];
             /** 标签 */
             readonly tags: unknown[];
             /** 标题 */
@@ -16279,14 +16279,6 @@ export interface components {
              */
             readonly updated_time: string | null;
         };
-        /**
-         * @description * `PENDING` - 待审批
-         *     * `APPROVED` - 已通过
-         *     * `REJECTED` - 已驳回
-         *     * `CANCELLED` - 已撤回
-         * @enum {string}
-         */
-        ApprovalInstanceStatusEnum: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
         ApprovalRequest: {
             /**
              * 审批时间
@@ -17321,8 +17313,15 @@ export interface components {
             /** 错误码 */
             error?: string;
         };
-        /** @enum {unknown} */
-        CategoryEnum: never;
+        /**
+         * @description * `image` - 图片
+         *     * `document` - 文档
+         *     * `video` - 视频
+         *     * `archive` - 压缩包
+         *     * `other` - 其他
+         * @enum {string}
+         */
+        CategoryEnum: "image" | "document" | "video" | "archive" | "other";
         /**
          * @description 改密载荷：字段少而语义特殊，改动前先读本说明。
          *
@@ -17703,6 +17702,12 @@ export interface components {
              * Format: uuid
              */
             pk?: string;
+            /** 角色 */
+            readonly roles: {
+                code?: string;
+                name?: string;
+                pk?: string;
+            }[];
             /** @description 规则数 */
             readonly rule_count: unknown;
             /** 规则 */
@@ -18259,13 +18264,22 @@ export interface components {
             readonly rows: number | null;
             /** 进度阶段 */
             readonly stage: string;
-            readonly status: components["schemas"]["Status8dcEnum"];
+            readonly status: components["schemas"]["ExportRecordStatusEnum"];
             /**
              * 更新时间
              * Format: date-time
              */
             readonly updated_time: string | null;
         };
+        /**
+         * @description * `PENDING` - 等待中
+         *     * `RUNNING` - 导出中
+         *     * `SUCCESS` - 成功
+         *     * `FAILURE` - 失败
+         *     * `REVOKED` - 已撤回
+         * @enum {string}
+         */
+        ExportRecordStatusEnum: "PENDING" | "RUNNING" | "SUCCESS" | "FAILURE" | "REVOKED";
         /** @description 表单数据（管理端）详情：列表口径 + schema 快照 / 审批轨迹 / 流程实例号。 */
         FormDataDetail: {
             /** 审批轨迹 */
@@ -18360,8 +18374,8 @@ export interface components {
         };
         /**
          * @description * `0` - 未知
-         *     * `1` - 男性
-         *     * `2` - 女性
+         *     * `1` - 男
+         *     * `2` - 女
          * @enum {integer}
          */
         GenderEnum: 0 | 1 | 2;
@@ -18455,7 +18469,7 @@ export interface components {
             readonly source_file: string | null;
             /** 进度阶段 */
             readonly stage: string;
-            readonly status: components["schemas"]["Status8dcEnum"];
+            readonly status: components["schemas"]["ImportRecordStatusEnum"];
             /** 成功行数 */
             readonly success_rows: number;
             /** 总行数 */
@@ -18466,6 +18480,15 @@ export interface components {
              */
             readonly updated_time: string | null;
         };
+        /**
+         * @description * `PENDING` - 等待中
+         *     * `RUNNING` - 导入中
+         *     * `SUCCESS` - 成功
+         *     * `FAILURE` - 失败
+         *     * `REVOKED` - 已撤回
+         * @enum {string}
+         */
+        ImportRecordStatusEnum: "PENDING" | "RUNNING" | "SUCCESS" | "FAILURE" | "REVOKED";
         /**
          * @description 导入列映射模板：mapping/options 形态清洗 + 共享模板仅超管可维护。
          *
@@ -18725,7 +18748,7 @@ export interface components {
         };
         /**
          * @description * `DRAFT` - 草稿
-         *     * `PENDING` - 待审批
+         *     * `PENDING` - 审批中
          *     * `APPROVED` - 已通过
          *     * `REJECTED` - 已驳回
          *     * `CANCELLED` - 已撤回
@@ -18773,6 +18796,8 @@ export interface components {
             readonly description: string | null;
             /** @default [] */
             readonly field: unknown[];
+            /** @default [] */
+            readonly field_readonly: unknown[];
             /** 字段 */
             fields?: {
                 [key: string]: unknown;
@@ -18787,6 +18812,19 @@ export interface components {
              * Format: uuid
              */
             pk?: string;
+            /** 只读字段集合 */
+            readonly_fields?: {
+                [key: string]: unknown;
+            };
+            /** 数据权限 */
+            rules?: {
+                /** @description get_mode_type_display field */
+                get_mode_type_display?: string;
+                /** @description name field */
+                name?: string;
+                /** @description pk field */
+                pk?: string;
+            }[];
             /**
              * 更新时间
              * Format: date-time
@@ -21237,6 +21275,12 @@ export interface components {
              * Format: uuid
              */
             pk?: string;
+            /** 角色 */
+            readonly roles?: {
+                code?: string;
+                name?: string;
+                pk?: string;
+            }[];
             /** @description 规则数 */
             readonly rule_count?: unknown;
             /** 规则 */
@@ -22564,6 +22608,13 @@ export interface components {
             readonly field?: {
                 [key: string]: unknown;
             };
+            /**
+             * 只读字段集合
+             * @description 只读字段回显：``{menuPk: [fieldPk]}``，仅输出非空项（只读与可见白名单取交集）。
+             */
+            readonly field_readonly?: {
+                [key: string]: unknown;
+            };
             /** 字段 */
             fields?: {
                 [key: string]: unknown;
@@ -22587,6 +22638,19 @@ export interface components {
              * Format: uuid
              */
             readonly pk?: string;
+            /** 只读字段集合 */
+            readonly_fields?: {
+                [key: string]: unknown;
+            };
+            /** 数据权限 */
+            rules?: {
+                /** @description get_mode_type_display field */
+                get_mode_type_display?: string;
+                /** @description name field */
+                name?: string;
+                /** @description pk field */
+                pk?: string;
+            }[];
             /**
              * 更新时间
              * Format: date-time
@@ -24387,6 +24451,13 @@ export interface components {
             readonly field: {
                 [key: string]: unknown;
             };
+            /**
+             * 只读字段集合
+             * @description 只读字段回显：``{menuPk: [fieldPk]}``，仅输出非空项（只读与可见白名单取交集）。
+             */
+            readonly field_readonly: {
+                [key: string]: unknown;
+            };
             /** 字段 */
             fields?: {
                 [key: string]: unknown;
@@ -24410,6 +24481,19 @@ export interface components {
              * Format: uuid
              */
             readonly pk: string;
+            /** 只读字段集合 */
+            readonly_fields?: {
+                [key: string]: unknown;
+            };
+            /** 数据权限 */
+            rules?: {
+                /** @description get_mode_type_display field */
+                get_mode_type_display?: string;
+                /** @description name field */
+                name?: string;
+                /** @description pk field */
+                pk?: string;
+            }[];
             /**
              * 更新时间
              * Format: date-time
@@ -25730,15 +25814,6 @@ export interface components {
             value?: string | null;
         };
         /**
-         * @description * `PENDING` - 等待中
-         *     * `RUNNING` - 运行中
-         *     * `SUCCESS` - 成功
-         *     * `FAILURE` - 失败
-         *     * `REVOKED` - 已撤回
-         * @enum {string}
-         */
-        Status8dcEnum: "PENDING" | "RUNNING" | "SUCCESS" | "FAILURE" | "REVOKED";
-        /**
          * @description * `PENDING` - 待审批
          *     * `APPROVED` - 已通过
          *     * `REJECTED` - 已驳回
@@ -25901,7 +25976,7 @@ export interface components {
         };
         /**
          * @description * `PENDING` - 等待中
-         *     * `RUNNING` - 运行中
+         *     * `RUNNING` - 执行中
          *     * `SUCCESS` - 成功
          *     * `FAILURE` - 失败
          *     * `REVOKED` - 已撤销
@@ -40534,6 +40609,191 @@ export interface operations {
                 content: {
                     "application/json": {
                         code?: number;
+                        /** @description 部门授权预览载荷 */
+                        data?: {
+                            /** @description 部门维度数据权限 */
+                            data_permissions?: {
+                                /** @description 数据权限总开关 */
+                                enabled?: boolean;
+                                /** @description 是否存在部门绑定的启用数据权限 */
+                                has_any_grant?: boolean;
+                                /** @description 部门绑定的启用数据权限（主语为部门成员） */
+                                rules?: {
+                                    /** @description 是否启用 */
+                                    is_active?: boolean;
+                                    /** @description 是否绑定菜单（仅对应菜单上下文生效） */
+                                    menu_scoped?: boolean;
+                                    /** @description 绑定菜单列表 */
+                                    menus?: {
+                                        /** @description 菜单主键 */
+                                        pk?: string;
+                                        /** @description 菜单标题 */
+                                        title?: string | null;
+                                    }[];
+                                    /** @description 规则组合模式：0 或模式 / 1 且模式 */
+                                    mode_type?: number;
+                                    /** @description 数据权限名称 */
+                                    name?: string;
+                                    /** @description 数据权限主键 */
+                                    pk?: string;
+                                    /** @description 模式与规则的总述文案 */
+                                    rule_text?: string;
+                                    /** @description 解码后的规则列表 */
+                                    rules?: {
+                                        /** @description 是否排除（取反） */
+                                        exclude?: boolean;
+                                        /** @description 规则字段名（* 表示全部字段） */
+                                        field?: string | null;
+                                        /** @description 字段中文名（未注册回退原值） */
+                                        field_label?: string;
+                                        /** @description 匹配符（缺省 exact） */
+                                        match?: string;
+                                        /** @description 匹配符中文文案 */
+                                        match_text?: string;
+                                        /** @description 规则表标识（模型 label_lower，* 表示全部表） */
+                                        table?: string | null;
+                                        /** @description 表中文名（未注册回退原值） */
+                                        table_label?: string;
+                                        /** @description 规则类型码（如 value.user.id） */
+                                        type?: string | null;
+                                        /** @description 规则类型中文文案 */
+                                        type_text?: string;
+                                        /** @description 规则原始值（任意 JSON：字符串/数组/对象/数字/布尔/null） */
+                                        value?: unknown;
+                                        /** @description 规则值解码后的可读文案 */
+                                        value_text?: string;
+                                    }[];
+                                }[];
+                            };
+                            /** @description 部门信息 */
+                            dept?: {
+                                /** @description 启用的直属子部门数量 */
+                                active_child_count?: number;
+                                /** @description 直属子部门数量 */
+                                child_count?: number;
+                                /** @description 部门编码 */
+                                code?: string;
+                                /** @description 是否启用 */
+                                is_active?: boolean;
+                                /** @description 部门主管，未指定时为 null */
+                                leader?: {
+                                    /** @description 昵称 */
+                                    nickname?: string;
+                                    /** @description 用户主键 */
+                                    pk?: string;
+                                    /** @description 用户名 */
+                                    username?: string;
+                                } | null;
+                                /** @description 部门名称 */
+                                name?: string;
+                                /** @description 上级部门，无上级时为 null */
+                                parent?: {
+                                    /** @description 名称 */
+                                    name?: string;
+                                    /** @description 主键 */
+                                    pk?: string;
+                                } | null;
+                                /** @description 部门主键 */
+                                pk?: string;
+                                /** @description 排序号 */
+                                rank?: number;
+                            };
+                            /** @description 字段权限总开关 */
+                            field_permission_enabled?: boolean;
+                            /** @description 部门挂载角色的字段权限分组 */
+                            field_permissions?: {
+                                /** @description 菜单引用 */
+                                menu?: {
+                                    /** @description 菜单主键 */
+                                    pk?: string;
+                                    /** @description 菜单标题 */
+                                    title?: string | null;
+                                };
+                                /** @description 按模型分组的字段权限 */
+                                models?: {
+                                    /** @description 与 fields 同序的字段中文名 */
+                                    field_labels?: string[];
+                                    /** @description 字段权限可见白名单（字段名） */
+                                    fields?: string[];
+                                    /** @description 模型标识（app_label.model_name） */
+                                    model?: string;
+                                    /** @description 模型中文名 */
+                                    model_label?: string;
+                                    /** @description 只读字段名列表（fields 的子集，顺序跟随 fields） */
+                                    readonly_fields?: string[];
+                                }[];
+                                /** @description 角色引用 */
+                                role?: {
+                                    /** @description 角色编码 */
+                                    code?: string;
+                                    /** @description 角色名 */
+                                    name?: string;
+                                    /** @description 角色主键 */
+                                    pk?: string;
+                                };
+                            }[];
+                            /** @description 部门挂载角色可见的页面菜单树 */
+                            menu_tree?: {
+                                /** @description 子节点列表（同节点结构，递归；仅存在子节点时出现） */
+                                children?: {
+                                    [key: string]: unknown;
+                                }[];
+                                /** @description 直接子节点数（仅存在子节点时出现） */
+                                count?: number;
+                                /** @description 菜单类型：0 目录 / 1 菜单 / 2 权限点 */
+                                menu_type?: number;
+                                /** @description 组件名或权限码 */
+                                name?: string;
+                                /** @description 父节点引用，根节点为 null */
+                                parent?: {
+                                    /** @description 名称 */
+                                    name?: string;
+                                    /** @description 主键 */
+                                    pk?: string;
+                                } | null;
+                                /** @description 路由路径或 API 路径 */
+                                path?: string;
+                                /** @description 菜单主键 */
+                                pk?: string;
+                                /** @description 排序号 */
+                                rank?: number;
+                                /** @description 菜单标题（无 meta 标题时回退 name） */
+                                title?: string | null;
+                            }[];
+                            /** @description 固定说明文案 */
+                            notes?: string[];
+                            /** @description 部门挂载角色列表 */
+                            roles?: {
+                                /** @description 角色编码 */
+                                code?: string;
+                                /** @description 是否启用 */
+                                is_active?: boolean;
+                                /** @description 角色名 */
+                                name?: string;
+                                /** @description 角色主键 */
+                                pk?: string;
+                            }[];
+                            /** @description 持有用户采样 */
+                            users?: {
+                                /** @description 成员样本列表 */
+                                list?: {
+                                    /** @description 是否启用 */
+                                    is_active?: boolean;
+                                    /** @description 昵称 */
+                                    nickname?: string;
+                                    /** @description 用户主键 */
+                                    pk?: string;
+                                    /** @description 用户名 */
+                                    username?: string;
+                                }[];
+                                /** @description 采样上限 */
+                                sample_limit?: number;
+                                /** @description 可见成员总数 */
+                                total?: number;
+                                /** @description 采样是否被截断 */
+                                truncated?: boolean;
+                            };
+                        };
                         detail?: string;
                         requestId?: string;
                         timestamp?: string;
@@ -42967,6 +43227,60 @@ export interface operations {
                 content: {
                     "application/json": {
                         code?: number;
+                        /** @description 岗位预览载荷 */
+                        data?: {
+                            /** @description 固定说明文案 */
+                            notes?: string[];
+                            /** @description 岗位信息 */
+                            post?: {
+                                /** @description 岗位编码 */
+                                code?: string;
+                                /** @description 所属部门，未绑定部门时为 null */
+                                dept?: {
+                                    /** @description 名称 */
+                                    name?: string;
+                                    /** @description 主键 */
+                                    pk?: string;
+                                } | null;
+                                /** @description 岗位描述，缺省为空字符串 */
+                                description?: string;
+                                /** @description 是否启用 */
+                                is_active?: boolean;
+                                /** @description 岗位名称 */
+                                name?: string;
+                                /** @description 岗位主键 */
+                                pk?: string;
+                                /** @description 排序号 */
+                                rank?: number;
+                            };
+                            /** @description 持有用户采样 */
+                            users?: {
+                                /** @description 成员样本列表 */
+                                list?: {
+                                    /** @description 所属部门，未绑定部门时为 null */
+                                    dept?: {
+                                        /** @description 名称 */
+                                        name?: string;
+                                        /** @description 主键 */
+                                        pk?: string;
+                                    } | null;
+                                    /** @description 是否启用 */
+                                    is_active?: boolean;
+                                    /** @description 昵称 */
+                                    nickname?: string;
+                                    /** @description 用户主键 */
+                                    pk?: string;
+                                    /** @description 用户名 */
+                                    username?: string;
+                                }[];
+                                /** @description 采样上限 */
+                                sample_limit?: number;
+                                /** @description 可见成员总数 */
+                                total?: number;
+                                /** @description 采样是否被截断 */
+                                truncated?: boolean;
+                            };
+                        };
                         detail?: string;
                         requestId?: string;
                         timestamp?: string;
@@ -43744,6 +44058,145 @@ export interface operations {
                 content: {
                     "application/json": {
                         code?: number;
+                        /** @description 角色授权预览载荷 */
+                        data?: {
+                            /** @description 角色绑定的启用数据权限（主语为角色成员） */
+                            data_permissions?: {
+                                /** @description 是否启用 */
+                                is_active?: boolean;
+                                /** @description 是否绑定菜单（仅对应菜单上下文生效） */
+                                menu_scoped?: boolean;
+                                /** @description 绑定菜单列表 */
+                                menus?: {
+                                    /** @description 菜单主键 */
+                                    pk?: string;
+                                    /** @description 菜单标题 */
+                                    title?: string | null;
+                                }[];
+                                /** @description 规则组合模式：0 或模式 / 1 且模式 */
+                                mode_type?: number;
+                                /** @description 数据权限名称 */
+                                name?: string;
+                                /** @description 数据权限主键 */
+                                pk?: string;
+                                /** @description 模式与规则的总述文案 */
+                                rule_text?: string;
+                                /** @description 解码后的规则列表 */
+                                rules?: {
+                                    /** @description 是否排除（取反） */
+                                    exclude?: boolean;
+                                    /** @description 规则字段名（* 表示全部字段） */
+                                    field?: string | null;
+                                    /** @description 字段中文名（未注册回退原值） */
+                                    field_label?: string;
+                                    /** @description 匹配符（缺省 exact） */
+                                    match?: string;
+                                    /** @description 匹配符中文文案 */
+                                    match_text?: string;
+                                    /** @description 规则表标识（模型 label_lower，* 表示全部表） */
+                                    table?: string | null;
+                                    /** @description 表中文名（未注册回退原值） */
+                                    table_label?: string;
+                                    /** @description 规则类型码（如 value.user.id） */
+                                    type?: string | null;
+                                    /** @description 规则类型中文文案 */
+                                    type_text?: string;
+                                    /** @description 规则原始值（任意 JSON：字符串/数组/对象/数字/布尔/null） */
+                                    value?: unknown;
+                                    /** @description 规则值解码后的可读文案 */
+                                    value_text?: string;
+                                }[];
+                            }[];
+                            /** @description 角色的字段权限分组 */
+                            field_permissions?: {
+                                /** @description 菜单引用 */
+                                menu?: {
+                                    /** @description 菜单主键 */
+                                    pk?: string;
+                                    /** @description 菜单标题 */
+                                    title?: string | null;
+                                };
+                                /** @description 按模型分组的字段权限 */
+                                models?: {
+                                    /** @description 与 fields 同序的字段中文名 */
+                                    field_labels?: string[];
+                                    /** @description 字段权限可见白名单（字段名） */
+                                    fields?: string[];
+                                    /** @description 模型标识（app_label.model_name） */
+                                    model?: string;
+                                    /** @description 模型中文名 */
+                                    model_label?: string;
+                                    /** @description 只读字段名列表（fields 的子集，顺序跟随 fields） */
+                                    readonly_fields?: string[];
+                                }[];
+                            }[];
+                            /** @description 角色授权菜单树 */
+                            menu_tree?: {
+                                /** @description 子节点列表（同节点结构，递归；仅存在子节点时出现） */
+                                children?: {
+                                    [key: string]: unknown;
+                                }[];
+                                /** @description 直接子节点数（仅存在子节点时出现） */
+                                count?: number;
+                                /** @description 菜单类型：0 目录 / 1 菜单 / 2 权限点 */
+                                menu_type?: number;
+                                /** @description 组件名或权限码 */
+                                name?: string;
+                                /** @description 父节点引用，根节点为 null */
+                                parent?: {
+                                    /** @description 名称 */
+                                    name?: string;
+                                    /** @description 主键 */
+                                    pk?: string;
+                                } | null;
+                                /** @description 路由路径或 API 路径 */
+                                path?: string;
+                                /** @description 菜单主键 */
+                                pk?: string;
+                                /** @description 排序号 */
+                                rank?: number;
+                                /** @description 菜单标题（无 meta 标题时回退 name） */
+                                title?: string | null;
+                            }[];
+                            /** @description 角色引用 */
+                            role?: {
+                                /** @description 角色编码 */
+                                code?: string;
+                                /** @description 是否启用 */
+                                is_active?: boolean;
+                                /** @description 角色名 */
+                                name?: string;
+                                /** @description 角色主键 */
+                                pk?: string;
+                            };
+                            /** @description 持有用户采样 */
+                            users?: {
+                                /** @description 成员样本列表 */
+                                list?: {
+                                    /** @description 所属部门，未绑定部门时为 null */
+                                    dept?: {
+                                        /** @description 名称 */
+                                        name?: string;
+                                        /** @description 主键 */
+                                        pk?: string;
+                                    } | null;
+                                    /** @description 是否启用 */
+                                    is_active?: boolean;
+                                    /** @description 昵称 */
+                                    nickname?: string;
+                                    /** @description 用户主键 */
+                                    pk?: string;
+                                    /** @description 用户名 */
+                                    username?: string;
+                                }[];
+                                /** @description 采样上限 */
+                                sample_limit?: number;
+                                /** @description 可见成员总数 */
+                                total?: number;
+                                /** @description 采样是否被截断 */
+                                truncated?: boolean;
+                            };
+                        };
                         detail?: string;
                         requestId?: string;
                         timestamp?: string;
@@ -45248,6 +45701,314 @@ export interface operations {
                 content: {
                     "application/json": {
                         code?: number;
+                        /** @description 用户权限预览载荷 */
+                        data?: {
+                            /** @description 可见 API 权限码列表 */
+                            api_permissions?: {
+                                /** @description 权限码（动作:组件名） */
+                                code?: string;
+                                /** @description 权限点菜单主键 */
+                                menu_pk?: string;
+                                /** @description HTTP 方法（权限点可为 null） */
+                                method?: string | null;
+                                /** @description 接口路径（匹配用正则） */
+                                path?: string;
+                                /** @description 权限点标题 */
+                                title?: string | null;
+                            }[];
+                            /** @description 用户数据权限明细 */
+                            data_permissions?: {
+                                /** @description 部门祖先链逐层分组（自身→上级） */
+                                dept_chain?: {
+                                    /** @description {pk, name} 对象引用 */
+                                    dept?: {
+                                        /** @description 名称 */
+                                        name?: string;
+                                        /** @description 主键 */
+                                        pk?: string;
+                                    };
+                                    /** @description 该层部门授权是否生效 */
+                                    effective?: boolean;
+                                    /** @description 部门是否启用 */
+                                    is_active?: boolean;
+                                    /** @description 该层部门绑定的启用数据权限 */
+                                    permissions?: {
+                                        /** @description 是否启用 */
+                                        is_active?: boolean;
+                                        /** @description 是否绑定菜单（仅对应菜单上下文生效） */
+                                        menu_scoped?: boolean;
+                                        /** @description 绑定菜单列表 */
+                                        menus?: {
+                                            /** @description 菜单主键 */
+                                            pk?: string;
+                                            /** @description 菜单标题 */
+                                            title?: string | null;
+                                        }[];
+                                        /** @description 规则组合模式：0 或模式 / 1 且模式 */
+                                        mode_type?: number;
+                                        /** @description 数据权限名称 */
+                                        name?: string;
+                                        /** @description 数据权限主键 */
+                                        pk?: string;
+                                        /** @description 模式与规则的总述文案 */
+                                        rule_text?: string;
+                                        /** @description 解码后的规则列表 */
+                                        rules?: {
+                                            /** @description 是否排除（取反） */
+                                            exclude?: boolean;
+                                            /** @description 规则字段名（* 表示全部字段） */
+                                            field?: string | null;
+                                            /** @description 字段中文名（未注册回退原值） */
+                                            field_label?: string;
+                                            /** @description 匹配符（缺省 exact） */
+                                            match?: string;
+                                            /** @description 匹配符中文文案 */
+                                            match_text?: string;
+                                            /** @description 规则表标识（模型 label_lower，* 表示全部表） */
+                                            table?: string | null;
+                                            /** @description 表中文名（未注册回退原值） */
+                                            table_label?: string;
+                                            /** @description 规则类型码（如 value.user.id） */
+                                            type?: string | null;
+                                            /** @description 规则类型中文文案 */
+                                            type_text?: string;
+                                            /** @description 规则原始值（任意 JSON：字符串/数组/对象/数字/布尔/null） */
+                                            value?: unknown;
+                                            /** @description 规则值解码后的可读文案 */
+                                            value_text?: string;
+                                        }[];
+                                    }[];
+                                    /** @description 与用户关系：self 本部门 / ancestor 上级部门 */
+                                    relation?: string;
+                                }[];
+                                /** @description 数据权限总开关 */
+                                enabled?: boolean;
+                                /** @description 是否存在通用生效的数据授权 */
+                                has_any_grant?: boolean;
+                                /** @description 个人绑定的启用数据权限 */
+                                personal?: {
+                                    /** @description 是否启用 */
+                                    is_active?: boolean;
+                                    /** @description 是否绑定菜单（仅对应菜单上下文生效） */
+                                    menu_scoped?: boolean;
+                                    /** @description 绑定菜单列表 */
+                                    menus?: {
+                                        /** @description 菜单主键 */
+                                        pk?: string;
+                                        /** @description 菜单标题 */
+                                        title?: string | null;
+                                    }[];
+                                    /** @description 规则组合模式：0 或模式 / 1 且模式 */
+                                    mode_type?: number;
+                                    /** @description 数据权限名称 */
+                                    name?: string;
+                                    /** @description 数据权限主键 */
+                                    pk?: string;
+                                    /** @description 模式与规则的总述文案 */
+                                    rule_text?: string;
+                                    /** @description 解码后的规则列表 */
+                                    rules?: {
+                                        /** @description 是否排除（取反） */
+                                        exclude?: boolean;
+                                        /** @description 规则字段名（* 表示全部字段） */
+                                        field?: string | null;
+                                        /** @description 字段中文名（未注册回退原值） */
+                                        field_label?: string;
+                                        /** @description 匹配符（缺省 exact） */
+                                        match?: string;
+                                        /** @description 匹配符中文文案 */
+                                        match_text?: string;
+                                        /** @description 规则表标识（模型 label_lower，* 表示全部表） */
+                                        table?: string | null;
+                                        /** @description 表中文名（未注册回退原值） */
+                                        table_label?: string;
+                                        /** @description 规则类型码（如 value.user.id） */
+                                        type?: string | null;
+                                        /** @description 规则类型中文文案 */
+                                        type_text?: string;
+                                        /** @description 规则原始值（任意 JSON：字符串/数组/对象/数字/布尔/null） */
+                                        value?: unknown;
+                                        /** @description 规则值解码后的可读文案 */
+                                        value_text?: string;
+                                    }[];
+                                }[];
+                                /** @description 角色维度数据权限分组列表（仅含存在绑定授权的角色） */
+                                role_grants?: {
+                                    /** @description 角色及来源部门是否启用生效 */
+                                    effective?: boolean;
+                                    /** @description 角色绑定的启用数据权限 */
+                                    permissions?: {
+                                        /** @description 是否启用 */
+                                        is_active?: boolean;
+                                        /** @description 是否绑定菜单（仅对应菜单上下文生效） */
+                                        menu_scoped?: boolean;
+                                        /** @description 绑定菜单列表 */
+                                        menus?: {
+                                            /** @description 菜单主键 */
+                                            pk?: string;
+                                            /** @description 菜单标题 */
+                                            title?: string | null;
+                                        }[];
+                                        /** @description 规则组合模式：0 或模式 / 1 且模式 */
+                                        mode_type?: number;
+                                        /** @description 数据权限名称 */
+                                        name?: string;
+                                        /** @description 数据权限主键 */
+                                        pk?: string;
+                                        /** @description 模式与规则的总述文案 */
+                                        rule_text?: string;
+                                        /** @description 解码后的规则列表 */
+                                        rules?: {
+                                            /** @description 是否排除（取反） */
+                                            exclude?: boolean;
+                                            /** @description 规则字段名（* 表示全部字段） */
+                                            field?: string | null;
+                                            /** @description 字段中文名（未注册回退原值） */
+                                            field_label?: string;
+                                            /** @description 匹配符（缺省 exact） */
+                                            match?: string;
+                                            /** @description 匹配符中文文案 */
+                                            match_text?: string;
+                                            /** @description 规则表标识（模型 label_lower，* 表示全部表） */
+                                            table?: string | null;
+                                            /** @description 表中文名（未注册回退原值） */
+                                            table_label?: string;
+                                            /** @description 规则类型码（如 value.user.id） */
+                                            type?: string | null;
+                                            /** @description 规则类型中文文案 */
+                                            type_text?: string;
+                                            /** @description 规则原始值（任意 JSON：字符串/数组/对象/数字/布尔/null） */
+                                            value?: unknown;
+                                            /** @description 规则值解码后的可读文案 */
+                                            value_text?: string;
+                                        }[];
+                                    }[];
+                                    /** @description 角色引用 */
+                                    role?: {
+                                        /** @description 角色编码 */
+                                        code?: string;
+                                        /** @description 角色名 */
+                                        name?: string;
+                                        /** @description 角色主键 */
+                                        pk?: string;
+                                    };
+                                }[];
+                                /** @description 数据权限语义说明 */
+                                semantic_note?: string;
+                                /** @description 目标用户是否超管旁路 */
+                                superuser_bypass?: boolean;
+                            };
+                            /** @description 字段权限总开关 */
+                            field_permission_enabled?: boolean;
+                            /** @description 字段权限矩阵 */
+                            field_permissions?: {
+                                /** @description 与 fields 同序的字段中文名 */
+                                field_labels?: string[];
+                                /** @description 字段权限可见白名单（字段名） */
+                                fields?: string[];
+                                /** @description 菜单引用 */
+                                menu?: {
+                                    /** @description 菜单主键 */
+                                    pk?: string;
+                                    /** @description 菜单标题 */
+                                    title?: string | null;
+                                };
+                                /** @description 模型标识（app_label.model_name） */
+                                model?: string;
+                                /** @description 模型中文名 */
+                                model_label?: string;
+                                /** @description 只读字段名列表（fields 的子集，顺序跟随 fields） */
+                                readonly_fields?: string[];
+                                /** @description 角色引用 */
+                                role?: {
+                                    /** @description 角色编码 */
+                                    code?: string;
+                                    /** @description 角色名 */
+                                    name?: string;
+                                    /** @description 角色主键 */
+                                    pk?: string;
+                                };
+                            }[];
+                            /** @description 可见页面菜单树（目录/菜单） */
+                            menu_tree?: {
+                                /** @description 子节点列表（同节点结构，递归；仅存在子节点时出现） */
+                                children?: {
+                                    [key: string]: unknown;
+                                }[];
+                                /** @description 直接子节点数（仅存在子节点时出现） */
+                                count?: number;
+                                /** @description 菜单类型：0 目录 / 1 菜单 / 2 权限点 */
+                                menu_type?: number;
+                                /** @description 组件名或权限码 */
+                                name?: string;
+                                /** @description 父节点引用，根节点为 null */
+                                parent?: {
+                                    /** @description 名称 */
+                                    name?: string;
+                                    /** @description 主键 */
+                                    pk?: string;
+                                } | null;
+                                /** @description 路由路径或 API 路径 */
+                                path?: string;
+                                /** @description 菜单主键 */
+                                pk?: string;
+                                /** @description 排序号 */
+                                rank?: number;
+                                /** @description 菜单标题（无 meta 标题时回退 name） */
+                                title?: string | null;
+                            }[];
+                            /** @description 预览摘要计数 */
+                            summary?: {
+                                /** @description API 权限码数量 */
+                                api_code_count?: number;
+                                /** @description 生效数据权限组数量（个人 + 部门链 + 角色） */
+                                data_permission_count?: number;
+                                /** @description 字段权限矩阵行数 */
+                                field_permission_count?: number;
+                                /** @description 菜单树节点总数（含各层子节点） */
+                                menu_count?: number;
+                            };
+                            /** @description 数据权限试算候选模型 */
+                            trial_candidates?: {
+                                /** @description 展示文案：中文名 (模型标识) */
+                                display?: string;
+                                /** @description 是否存在启用授权规则命中该表 */
+                                has_rules?: boolean;
+                                /** @description 候选模型名称 */
+                                label?: string;
+                            }[];
+                            /** @description 目标用户信息 */
+                            user?: {
+                                /** @description 所属部门，未绑定部门时为 null */
+                                dept?: {
+                                    /** @description 名称 */
+                                    name?: string;
+                                    /** @description 主键 */
+                                    pk?: string;
+                                } | null;
+                                /** @description 是否启用 */
+                                is_active?: boolean;
+                                /** @description 是否超级管理员 */
+                                is_superuser?: boolean;
+                                /** @description 昵称 */
+                                nickname?: string;
+                                /** @description 用户主键 */
+                                pk?: string;
+                                /** @description 直挂角色列表 */
+                                roles?: {
+                                    /** @description 角色编码 */
+                                    code?: string;
+                                    /** @description 是否启用 */
+                                    is_active?: boolean;
+                                    /** @description 角色名 */
+                                    name?: string;
+                                    /** @description 角色主键 */
+                                    pk?: string;
+                                }[];
+                                /** @description 用户名 */
+                                username?: string;
+                            };
+                        };
                         detail?: string;
                         requestId?: string;
                         timestamp?: string;
@@ -45318,6 +46079,85 @@ export interface operations {
                 content: {
                     "application/json": {
                         code?: number;
+                        /** @description 试算结果：scope=data 返回 model/scope_mode/count/sql/sample/sample_limit/grants/elapsed_ms/is_superuser/data_enabled；scope=field 返回 enabled/superuser_bypass/models；scope/menu/draft_applied/note 两作用域共有；所有属性均可缺省 */
+                        data?: {
+                            /** @description 命中行数（scope=data） */
+                            count?: number;
+                            /** @description 数据权限总开关（scope=data） */
+                            data_enabled?: boolean;
+                            /** @description 本次试算是否应用了草稿（两作用域通用） */
+                            draft_applied?: boolean;
+                            /** @description 试算耗时毫秒（scope=data） */
+                            elapsed_ms?: number;
+                            /** @description 字段权限总开关（scope=field） */
+                            enabled?: boolean;
+                            /** @description 授权诊断列表（scope=data） */
+                            grants?: {
+                                /** @description 规则是否编译成功并参与诊断 */
+                                applied?: boolean;
+                                /** @description 来源部门名（仅 source=dept） */
+                                dept_name?: string | null;
+                                /** @description 判定结果：all / condition / deny / none */
+                                kind?: string;
+                                /** @description 授权组名称 */
+                                name?: string;
+                                /** @description 是否进入本次合并集合 */
+                                selected?: boolean;
+                                /** @description 授权来源：dept / personal / draft */
+                                source?: string;
+                            }[];
+                            /** @description 目标用户是否超级管理员（scope=data） */
+                            is_superuser?: boolean;
+                            /** @description 菜单上下文：scope=data 时为可见页面菜单主键（可为 null）；scope=field 时为 {pk, title} 对象 */
+                            menu?: (string | null) | {
+                                /** @description 菜单主键 */
+                                pk?: string;
+                                /** @description 菜单标题 */
+                                title?: string | null;
+                            };
+                            /** @description 试算模型标识（app_label.model_name，scope=data） */
+                            model?: string;
+                            /** @description 字段矩阵（scope=field） */
+                            models?: {
+                                /** @description 该菜单下是否已配置白名单 */
+                                configured?: boolean;
+                                /** @description 草稿带来的字段列表 */
+                                draft_fields?: string[];
+                                /** @description 与 fields 同序的字段中文名 */
+                                field_labels?: string[];
+                                /** @description 生效可见字段名列表（注册表顺序 + 注册表外历史字段） */
+                                fields?: string[];
+                                /** @description 模型标识 */
+                                model?: string;
+                                /** @description 模型中文名 */
+                                model_label?: string;
+                                /** @description 只读字段名列表（fields 的子集，顺序跟随 fields；draft 新增字段不产生只读） */
+                                readonly_fields?: string[];
+                                /** @description 注册表字段中文名列表 */
+                                total_field_labels?: string[];
+                                /** @description 注册表字段总数 */
+                                total_fields?: number;
+                            }[];
+                            /** @description 补充说明（超管/总开关关闭/草稿/未配置裁空等提示），无则为 null */
+                            note?: string | null;
+                            /** @description 样本行列表（scope=data） */
+                            sample?: {
+                                /** @description 样本行标识 str(obj) */
+                                label?: string;
+                                /** @description 样本行主键 */
+                                pk?: string;
+                            }[];
+                            /** @description 样本行展示上限（scope=data） */
+                            sample_limit?: number;
+                            /** @description 试算作用域：data（数据权限，默认）或 field（字段权限） */
+                            scope?: string;
+                            /** @description 实际走的菜单范围：generic / list / exact（scope=data） */
+                            scope_mode?: string;
+                            /** @description 最终过滤 SQL 文本（scope=data，SQL 不执行） */
+                            sql?: string;
+                            /** @description 目标用户是否超管旁路（scope=field） */
+                            superuser_bypass?: boolean;
+                        };
                         detail?: string;
                         requestId?: string;
                         timestamp?: string;

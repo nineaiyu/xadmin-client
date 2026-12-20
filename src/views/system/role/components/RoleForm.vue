@@ -7,18 +7,24 @@ import { useI18n } from "vue-i18n";
 import { message } from "@/utils/message";
 import { normalizeError } from "@/utils/apiError";
 import MenuPermissionTree from "@/components/ReMenuPermissionTree";
-import { menuFieldKey } from "@/components/ReMenuPermissionTree";
+import { pruneReadonlySelection } from "@/components/ReMenuPermissionTree";
 import type {
   PermissionSubmitPayload,
   PermissionTreeNode
 } from "@/components/ReMenuPermissionTree";
 import type { BaseApi } from "@/api/base";
 import type { Auths } from "@/router/utils";
+import {
+  roleFieldFormValue,
+  roleFieldReadonlyFormValue
+} from "../utils/roleFormValues";
 
 interface FormProps {
   pk?: string;
   /** 字段权限合成键（`{menuPk}+{fieldPk}`，列表行归一化结果） */
   field?: Array<string | number>;
+  /** 字段只读字典（详情口径 `{menuPk: [fieldPk]}`；列表行 []） */
+  fieldReadonly?: Array<string | number> | object;
   /** 字段权限字典（详情口径 `{menuPk: [fieldPk]}`） */
   fields?: object;
   api?: Partial<BaseApi>;
@@ -30,11 +36,13 @@ interface FormProps {
 /** 授权树暴露的命令式接口 */
 type PermissionTreeExpose = {
   setCheckedKeys: (_keys: Array<string | number>) => void;
+  setReadonlyKeys: (_keys: Array<string | number>) => void;
 };
 
 const props = withDefaults(defineProps<FormProps>(), {
   pk: undefined,
   field: () => [],
+  fieldReadonly: () => [],
   fields: () => ({}),
   api: () => ({}),
   auth: () => ({}),
@@ -54,36 +62,55 @@ const formData = ref<{
     [key: string]: Array<string | number>;
   };
   field: Array<string | number>;
+  fieldReadonly: Array<string | number>;
 }>({
   menu: menu.value,
   fields: (props.fields ?? {}) as {
     [key: string]: Array<string | number>;
   },
-  field: props.field
+  field: props.field,
+  fieldReadonly: roleFieldReadonlyFormValue(props.fieldReadonly)
 });
 
 const emit = defineEmits<{
   change: [
-    values: { fields: FormProps["fields"]; menu: Array<string | number> }
+    values: {
+      fields: Record<string, string[]>;
+      menu: Array<string | number>;
+      readonly_fields: Record<string, string[]>;
+    }
   ];
 }>();
 
 const { t } = useI18n();
 
-/** 把「菜单 pk + 字段合成键」回显到授权树（树数据未就绪时由组件缓冲） */
+/** 把「菜单 pk + 字段合成键」与只读标记回显到授权树（树数据未就绪时由组件缓冲） */
 function applyInitialChecked() {
+  const fieldKeys = formData.value.field.map(String);
+  const readonlyKeys = pruneReadonlySelection(
+    fieldKeys,
+    formData.value.fieldReadonly.map(String)
+  );
   permissionTreeRef.value?.setCheckedKeys([
     ...formData.value.menu,
     ...formData.value.field
   ]);
+  permissionTreeRef.value?.setReadonlyKeys([...readonlyKeys]);
 }
 
-/** 授权树勾选变化：同步菜单授权与字段权限 */
+/** 授权树勾选/只读变化：同步菜单授权、字段权限与只读标记 */
 function onTreeChange(payload: PermissionSubmitPayload) {
   formData.value.menu = payload.menu;
   formData.value.fields = payload.fields;
+  formData.value.fieldReadonly = roleFieldReadonlyFormValue(
+    payload.readonly_fields
+  );
   menu.value = payload.menu;
-  emit("change", { menu: payload.menu, fields: payload.fields });
+  emit("change", {
+    menu: payload.menu,
+    fields: payload.fields,
+    readonly_fields: payload.readonly_fields ?? {}
+  });
 }
 
 /**
@@ -111,15 +138,10 @@ function getCheckedMenu(pk?: string) {
         const data = res.data;
         if (isSuccess(res)) {
           formData.value.menu = getKeyList(data?.menu ?? [], "pk");
-          const field: Array<string | number> = [];
-          Object.keys(data?.field ?? {}).forEach(menuPk => {
-            (data?.field?.[menuPk] ?? []).forEach(
-              (fieldPk: string | number) => {
-                field.push(menuFieldKey(menuPk, String(fieldPk)));
-              }
-            );
-          });
-          formData.value.field = field;
+          formData.value.field = roleFieldFormValue(data?.field);
+          formData.value.fieldReadonly = roleFieldReadonlyFormValue(
+            data?.field_readonly
+          );
           loadFailed.value = false;
           applyInitialChecked();
         } else {

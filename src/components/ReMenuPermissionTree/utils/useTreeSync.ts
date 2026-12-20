@@ -1,8 +1,10 @@
 import { nextTick, ref, watch, type Ref } from "vue";
 import type { TreeInstance } from "element-plus";
 import {
+  collectReadonlyPayload,
   collectSelectionPayload,
   expandMenuSelection,
+  pruneReadonlySelection,
   type PermissionSubmitPayload,
   type PermissionTreeIndex,
   type PermissionTreeNode
@@ -27,6 +29,8 @@ export function useTreeSync(deps: {
   onChange: (payload: PermissionSubmitPayload) => void;
   /** 勾选回显后展开祖先链 */
   expandAncestors: (keys: Iterable<string>) => void;
+  /** 字段只读标记（随勾选裁剪并随载荷上抛 readonly_fields） */
+  readonlyKeys?: Ref<Set<string>>;
 }) {
   const { treeRef, treeData, index } = deps;
   /** 当前勾选（含字段合成键） */
@@ -44,12 +48,25 @@ export function useTreeSync(deps: {
   }
 
   function emitSelection() {
-    deps.onChange(collectSelectionPayload(selection.value));
+    const readonly = pruneReadonlySelection(
+      selection.value,
+      deps.readonlyKeys?.value ?? []
+    );
+    deps.onChange({
+      ...collectSelectionPayload(selection.value),
+      readonly_fields: collectReadonlyPayload(readonly)
+    });
   }
 
   /** 统一回写：内部状态 → el-tree 勾选 → 上抛表单 */
   function applySelection(next: Set<string>) {
     selection.value = next;
+    if (deps.readonlyKeys) {
+      deps.readonlyKeys.value = pruneReadonlySelection(
+        next,
+        deps.readonlyKeys.value
+      );
+    }
     syncing = true;
     treeRef.value?.setCheckedKeys([...next], false);
     syncing = false;

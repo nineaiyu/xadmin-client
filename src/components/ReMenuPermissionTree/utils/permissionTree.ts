@@ -272,6 +272,34 @@ export function collectSelectionPayload(
   return { menu, fields };
 }
 
+/** 只读字段集合拆分为提交载荷（`{menuPk: [fieldPk]}`，非字段叶子键忽略） */
+export function collectReadonlyPayload(
+  readonlyKeys: Iterable<string>
+): Record<string, string[]> {
+  const readonly: Record<string, string[]> = {};
+  for (const key of readonlyKeys) {
+    const parsed = parseMenuFieldKey(key);
+    if (!parsed) continue;
+    const [menuPk, fieldPk] = parsed;
+    if (readonly[menuPk]) readonly[menuPk].push(fieldPk);
+    else readonly[menuPk] = [fieldPk];
+  }
+  return readonly;
+}
+
+/** 只读集合与可见勾选取交集：仅保留仍勾选的字段叶子键（取消勾选即清只读） */
+export function pruneReadonlySelection(
+  selection: Iterable<string>,
+  readonlyKeys: Iterable<string>
+): Set<string> {
+  const selected = new Set(selection);
+  const next = new Set<string>();
+  for (const key of readonlyKeys) {
+    if (selected.has(key) && parseMenuFieldKey(key)) next.add(key);
+  }
+  return next;
+}
+
 /**
  * 搜索匹配：标题（调用方可传入 i18n 转换后的文本，缺省回落到 meta.title）/
  * 权限码（name）/ 路由或接口路径 / 字段标签。关键词两端空白忽略，大小写不敏感。

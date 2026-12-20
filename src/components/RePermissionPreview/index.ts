@@ -7,9 +7,12 @@ export { PREVIEW_FETCHERS } from "./src/fetchers";
 export { translateMenuTitle } from "./src/title";
 export {
   toFieldMatrixEntries,
+  toFieldMatrixFields,
   type FieldMatrixEntry,
+  type FieldMatrixField,
   type FieldMatrixModel
 } from "./src/fieldMatrix";
+export { default as PreviewDataRuleGroupItem } from "./src/PreviewDataRuleGroupItem.vue";
 export { default as PreviewDescriptions } from "./src/PreviewDescriptions.vue";
 export { default as PreviewFieldMatrix } from "./src/PreviewFieldMatrix.vue";
 export { default as PreviewMenuTree } from "./src/PreviewMenuTree.vue";

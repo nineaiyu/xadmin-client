@@ -5,7 +5,10 @@ import { usePermissionLookups } from "./usePermissionLookups";
 import { usePermissionLookupGuard } from "./usePermissionLookupGuard";
 import { usePermissionFormOptions } from "./usePermissionFormOptions";
 import { usePermissionTrialAction } from "./usePermissionTrialAction";
-import { formatPermissionListColumns } from "./permissionListColumns";
+import {
+  formatPermissionDetailColumns,
+  formatPermissionListColumns
+} from "./permissionListColumns";
 
 export function useDataPermission() {
   // 注册表数据源：规则字段/值选项/匹配符文案/菜单行
@@ -34,5 +37,9 @@ export function useDataPermission() {
     }
   });
 
-  return { ...page, lookupAlert };
+  return {
+    ...page,
+    detailColumnsFormat: formatPermissionDetailColumns,
+    lookupAlert
+  };
 }

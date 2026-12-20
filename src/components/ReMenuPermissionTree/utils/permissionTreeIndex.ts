@@ -79,6 +79,8 @@ export interface PermissionSubmitPayload {
   menu: string[];
   /** 字段权限：`{菜单pk: [字段pk]}` */
   fields: Record<string, string[]>;
+  /** 字段只读标记：`{菜单pk: [字段pk]}`（仅含已勾选字段；缺省兼容旧载荷） */
+  readonly_fields?: Record<string, string[]>;
 }
 
 /** 节点稳定键（el-tree 的 node-key） */

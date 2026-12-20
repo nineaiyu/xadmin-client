@@ -3,6 +3,7 @@ import { ElTag } from "element-plus";
 import { ModeChoices } from "@/views/system/constants";
 import {
   formatPageColumns,
+  type PageColumn,
   type PageTableColumn
 } from "@/components/RePlusPage";
 import { parseFormMode } from "../components/utils/trial";
@@ -10,9 +11,33 @@ import type { useI18n } from "vue-i18n";
 
 type TFunction = ReturnType<typeof useI18n>["t"];
 
+type BoundRole = { pk?: unknown; name?: unknown; code?: unknown };
+
+/** 绑定角色单元格：角色名为中性 tag 平铺；无绑定显示占位 `-` */
+function renderRoleTags(value: unknown, size?: "default" | "small" | "large") {
+  const roles = Array.isArray(value) ? (value as BoundRole[]) : [];
+  if (!roles.length) return h("span", "-");
+  return h(
+    "div",
+    { class: "flex flex-wrap items-center gap-1" },
+    roles.map((item, index) =>
+      h(
+        ElTag,
+        {
+          key: String(item?.pk ?? index),
+          size,
+          effect: "plain",
+          type: "info"
+        },
+        () => String(item?.name ?? item?.code ?? "")
+      )
+    )
+  );
+}
+
 /**
  * 数据权限列表列格式化（自 useDataPermission 拆出）：模式标签 / 生效范围标签 /
- * 统计列统一口径。只做显示层改写，返回入参数组（与 formatPageColumns 契约一致）。
+ * 统计列与绑定角色统一口径。只做显示层改写，返回入参数组（与 formatPageColumns 契约一致）。
  */
 export function formatPermissionListColumns(
   t: TFunction,
@@ -82,8 +107,24 @@ export function formatPermissionListColumns(
     },
     user_count: formatCountColumn,
     dept_count: formatCountColumn,
+    roles: column => {
+      column["minWidth"] = 160;
+      column["cellRenderer"] = ({ row, props }) =>
+        renderRoleTags(row.roles, props?.size);
+    },
     created_time: column => {
       column["width"] = 170;
     }
   });
+}
+
+/** 数据权限详情列：绑定角色与列表同口径渲染（避免对象数组 JSON 兜底） */
+export function formatPermissionDetailColumns(
+  columns: PageColumn[]
+): PageColumn[] {
+  columns.forEach(column => {
+    if (column._column?.key !== "roles") return;
+    column["render"] = (value: unknown) => renderRoleTags(value);
+  });
+  return columns;
 }

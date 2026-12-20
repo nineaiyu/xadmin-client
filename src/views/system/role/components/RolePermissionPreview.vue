@@ -4,6 +4,7 @@ import type { RolePreviewResult } from "@/api/types/permission-preview";
 import ReEmpty from "@/components/ReEmpty";
 import {
   PREVIEW_FETCHERS,
+  PreviewDataRuleGroupItem,
   PreviewDescriptions,
   PreviewFieldMatrix,
   PreviewMenuTree,
@@ -50,9 +51,28 @@ const { loading, data: preview } = usePermissionPreview<RolePreviewResult>(
       </el-descriptions-item>
     </PreviewDescriptions>
 
-    <el-collapse class="mt-3" :model-value="['menu', 'field', 'users']">
+    <el-collapse class="mt-3" :model-value="['menu', 'data', 'field', 'users']">
       <el-collapse-item :title="t('permissionPreview.roleMenus')" name="menu">
         <PreviewMenuTree :data="data.menu_tree" show-code-tag />
+      </el-collapse-item>
+
+      <el-collapse-item
+        :title="`${t('permissionPreview.dataPermission')}（${data.data_permissions.length}）`"
+        name="data"
+      >
+        <ReEmpty
+          v-if="!data.data_permissions.length"
+          :description="t('permissionPreview.roleDataEmpty')"
+          :image-size="70"
+        />
+        <template v-else>
+          <PreviewDataRuleGroupItem
+            v-for="group in data.data_permissions"
+            :key="group.pk"
+            :group="group"
+            class="mb-2"
+          />
+        </template>
       </el-collapse-item>
 
       <el-collapse-item :title="t('permissionPreview.roleFields')" name="field">

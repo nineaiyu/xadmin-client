@@ -335,19 +335,29 @@ const {
                 </el-tag>
               </div>
               <div class="mt-1">
-                <el-tag
+                <span
                   v-for="(label, index) in item.field_labels"
                   :key="item.fields[index]"
-                  class="mr-1 mb-1"
-                  size="small"
-                  :type="
-                    item.draft_fields.includes(item.fields[index])
-                      ? 'warning'
-                      : undefined
-                  "
+                  class="mr-1 mb-1 inline-flex items-center gap-1"
                 >
-                  {{ label }}
-                </el-tag>
+                  <el-tag
+                    size="small"
+                    :type="
+                      item.draft_fields.includes(item.fields[index])
+                        ? 'warning'
+                        : undefined
+                    "
+                  >
+                    {{ label }}
+                  </el-tag>
+                  <el-tag
+                    v-if="item.readonly_fields.includes(item.fields[index])"
+                    size="small"
+                    type="warning"
+                  >
+                    {{ t("permissionPreview.readonlyField") }}
+                  </el-tag>
+                </span>
                 <el-text v-if="!item.fields.length" size="small" type="info">
                   {{ t("permissionPreview.fieldNone") }}
                 </el-text>

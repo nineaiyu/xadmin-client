@@ -23,13 +23,19 @@ interface Props {
   linked?: boolean;
   /** 字段分组节点的勾选进度 */
   fieldStats?: { checked: number; total: number };
+  /** 节点是否已勾选（字段节点据此展示只读开关） */
+  checked?: boolean;
+  /** 字段节点是否标记只读 */
+  readonly?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   status: undefined,
   keyword: "",
   linked: true,
-  fieldStats: undefined
+  fieldStats: undefined,
+  checked: false,
+  readonly: false
 });
 
 const emit = defineEmits<{
@@ -37,6 +43,8 @@ const emit = defineEmits<{
   selectSubtree: [];
   /** 字段分组：清空该分组字段 */
   clearSubtree: [];
+  /** 字段节点：切换只读标记 */
+  toggleReadonly: [value: boolean];
 }>();
 
 const { t } = useI18n();
@@ -142,6 +150,20 @@ const showRootActions = computed(
       }}
     </span>
     <span
+      v-if="kind === 'field' && checked"
+      class="permission-node__readonly"
+      @click.stop
+    >
+      <el-checkbox
+        size="small"
+        :model-value="readonly"
+        data-testid="permission-field-readonly"
+        @update:model-value="emit('toggleReadonly', Boolean($event))"
+      >
+        {{ t("rolePermission.readonly") }}
+      </el-checkbox>
+    </span>
+    <span
       v-if="kind === 'fieldGroup' || showRootActions"
       class="permission-node__actions"
     >
@@ -209,6 +231,15 @@ const showRootActions = computed(
     flex-shrink: 0;
     font-size: var(--el-font-size-extra-small);
     color: var(--el-text-color-secondary);
+  }
+
+  &__readonly {
+    flex-shrink: 0;
+    margin-left: auto;
+
+    :deep(.el-checkbox__label) {
+      font-size: var(--el-font-size-extra-small);
+    }
   }
 
   &__actions {

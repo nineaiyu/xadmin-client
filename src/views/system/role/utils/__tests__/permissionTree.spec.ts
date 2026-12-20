@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildPermissionTreeIndex,
   cascadeSelection,
+  collectReadonlyPayload,
   collectSelectionPayload,
   computeNodeStatusMap,
   computeSelectionStats,
@@ -15,10 +16,12 @@ import {
   menuDescendants,
   nodeKind,
   normalizeSelection,
+  pruneReadonlySelection,
   splitHighlight,
   toggleMenuSelection,
   type PermissionTreeNode
 } from "@/components/ReMenuPermissionTree/utils/permissionTree";
+import { menuFieldKey } from "@/components/ReMenuPermissionTree/utils/treeKeys";
 
 /**
  * 授权树样本：目录 A（菜单 a1 带两个权限点 + 字段分组，菜单 a2）、目录 B（菜单 b1）。
@@ -358,6 +361,36 @@ describe("collectSelectionPayload", () => {
 
   it("忽略字段分组键（仅展示，不计入授权）", () => {
     expect(collectSelectionPayload(["+f1"])).toEqual({ menu: [], fields: {} });
+  });
+});
+
+describe("字段只读标记（readonly_fields）", () => {
+  it("只读合成键按菜单分组为 {menuPk: [fieldPk]}，忽略菜单键与字段分组键", () => {
+    expect(
+      collectReadonlyPayload(["a1+f1", "a1+f2", "+f1", "a1", "b1+f3"])
+    ).toEqual({
+      a1: ["f1", "f2"],
+      b1: ["f3"]
+    });
+  });
+
+  it("取消勾选字段后只读标记一并清除，仅保留仍勾选的字段", () => {
+    const selection = new Set(["a", "a1", "a1-1", "a1+f1"]);
+    const readonly = new Set(["a1+f1", menuFieldKey("a1", "f2")]);
+    expect([...pruneReadonlySelection(selection, readonly)]).toEqual(["a1+f1"]);
+  });
+
+  it("回显：field_readonly 归一化后按可见字段裁剪，非字段键不计入", () => {
+    const fieldKeys = [menuFieldKey("a1", "f1")];
+    const readonlyKeys = [
+      menuFieldKey("a1", "f1"),
+      menuFieldKey("a1", "f2"),
+      "a1",
+      "+f1"
+    ];
+    expect([...pruneReadonlySelection(fieldKeys, readonlyKeys)]).toEqual([
+      menuFieldKey("a1", "f1")
+    ]);
   });
 });
 
