@@ -7,6 +7,26 @@ on:
   # 手动重跑入口：tag 事件偶发不触发（删建同名 tag 会被事件系统合并）时，
   # 用 gh workflow run "Build and Push Image" --ref <tag> 补跑
   workflow_dispatch:
+    inputs:
+      vite_module_preset:
+        description: "Frontend module preset (VITE_MODULE_PRESET; default full keeps all pages)"
+        required: false
+        default: "full"
+        type: choice
+        options:
+          - full
+          - standard
+          - core
+      vite_module_enable:
+        description: "Extra frontend modules to enable (VITE_MODULE_ENABLE, comma separated)"
+        required: false
+        default: ""
+        type: string
+      vite_module_disable:
+        description: "Frontend modules to disable (VITE_MODULE_DISABLE, comma separated)"
+        required: false
+        default: ""
+        type: string
 
 jobs:
   test:
@@ -120,7 +140,11 @@ jobs:
           context: .
           file: Dockerfile
           load: true
-          build-args: VERSION=${{ github.ref_name }}
+          build-args: |
+            VERSION=${{ github.ref_name }}
+            VITE_MODULE_PRESET=${{ inputs.vite_module_preset || 'full' }}
+            VITE_MODULE_ENABLE=${{ inputs.vite_module_enable || '' }}
+            VITE_MODULE_DISABLE=${{ inputs.vite_module_disable || '' }}
           tags: xadmin-client:scan
 
       # 高危/严重漏洞阻断发布
@@ -174,7 +198,11 @@ jobs:
         id: push
         uses: docker/build-push-action@v7
         with:
-          build-args: VERSION=${{ steps.meta.outputs.version }}
+          build-args: |
+            VERSION=${{ steps.meta.outputs.version }}
+            VITE_MODULE_PRESET=${{ inputs.vite_module_preset || 'full' }}
+            VITE_MODULE_ENABLE=${{ inputs.vite_module_enable || '' }}
+            VITE_MODULE_DISABLE=${{ inputs.vite_module_disable || '' }}
           platforms: linux/amd64,linux/arm64
           push: true
           file: Dockerfile

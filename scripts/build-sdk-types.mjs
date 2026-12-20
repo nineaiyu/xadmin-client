@@ -173,6 +173,15 @@ export interface ExtensionPointDefinition {
   adapter?: ExtensionPointAdapter;
 }
 
+/** 注册扩展点时可声明的归属 */
+export interface ExtensionPointRegisterOptions {
+  /**
+   * 拥有该扩展点的扩展 id。声明后，runtime 扩展卸载 / 重载时由加载器清理它注册的
+   * 扩展点定义；缺省表示宿主 / 静态注册，不随任何扩展清理。
+   */
+  owner?: string;
+}
+
 export interface ExtensionPointInvokeError {
   pointId: string;
   contributionId: string;
@@ -197,8 +206,11 @@ export interface ExtensionPointInvokeResult<R = unknown> {
 export declare function defineExtensionPoint(
   def: ExtensionPointDefinition
 ): ExtensionPointDefinition;
-/** 注册扩展点（同 id 重复注册 fail-fast） */
-export declare function registerExtensionPoint(def: ExtensionPointDefinition): void;
+/** 注册扩展点（同 id 重复注册 fail-fast）；\`options.owner\` 记录归属，供扩展卸载 / 重载时清理 */
+export declare function registerExtensionPoint(
+  def: ExtensionPointDefinition,
+  options?: ExtensionPointRegisterOptions
+): void;
 /** 注销扩展点（不存在则无操作，幂等） */
 export declare function unregisterExtensionPoint(id: string): void;
 /** 某扩展点的全部生效贡献（按 priority 降序、同优先级保持注册顺序） */

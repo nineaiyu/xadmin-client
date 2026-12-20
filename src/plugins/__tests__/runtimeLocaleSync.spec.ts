@@ -20,8 +20,12 @@ import {
   parseRuntimeExtensionManifest
 } from "@/sdk/plugin/runtimeManifest";
 import type { RuntimeExtensionManifest } from "@/sdk/plugin/runtimeManifest";
+import { sha256Hex } from "@/sdk/plugin/runtimeChecksum";
 import { DEFAULT_RUNTIME_EXTENSION_HOST_VERSION } from "@/sdk/plugin/runtimeVersion";
-import { createDeferredFetch } from "../../sdk/plugin/__tests__/runtimeTestUtils";
+import {
+  createDeferredFetch,
+  mockResponse
+} from "../../sdk/plugin/__tests__/runtimeTestUtils";
 
 const CODES = RUNTIME_EXTENSION_ERROR_CODES;
 const INDEX_URL = "/api/xadmin/extensions/index.json";
@@ -79,6 +83,40 @@ describe("runtime 扩展词条同步：取消与超时", () => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it("词条地址按清单 files 中该语言的 SHA-256 追加 ?v=<前16位>", async () => {
+    const id = "locale-hash";
+    cleanupIds.push(id);
+    const content = JSON.stringify({
+      runtimeLocaleHashPack: { title: "哈希词条" }
+    });
+    const digest = sha256Hex(content).slice(0, 16);
+    const manifest = parseRuntimeExtensionManifest({
+      schemaVersion: 1,
+      id,
+      name: "Locale Hash Extension",
+      version: "1.0.0",
+      host: `^${DEFAULT_RUNTIME_EXTENSION_HOST_VERSION}`,
+      sdk: "^1",
+      entry: "entry.js",
+      locales: { "zh-CN": "locales/zh-CN.json" },
+      files: {
+        "entry.js": sha256Hex("entry-bytes"),
+        "locales/zh-CN.json": sha256Hex(content)
+      }
+    });
+    const calls: string[] = [];
+    const fetchImpl: typeof fetch = async input => {
+      calls.push(String(input));
+      return mockResponse(content);
+    };
+
+    const ok = await syncRuntimeExtensionLocales(manifest, { fetchImpl });
+
+    expect(ok).toBe(true);
+    expect(calls).toEqual([`${localeUrl(id)}?v=${digest}`]);
+    expect(transformI18n("runtimeLocaleHashPack.title")).toBe("哈希词条");
   });
 
   it("词条拉取超时中止请求、返回 false 并保留旧词条（XADM-EXT-008）", async () => {

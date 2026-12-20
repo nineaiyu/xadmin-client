@@ -64,6 +64,11 @@ interface PolicyModule {
   validateProvenanceEnv: (
     env?: Record<string, string | undefined>
   ) => string | null;
+  NPM_PUBLIC_REGISTRY_HOST: string;
+  validateRegistryHost: (target: {
+    protocol: string;
+    hostname: string;
+  }) => string | null;
 }
 
 interface PublishSummary {
@@ -71,6 +76,7 @@ interface PublishSummary {
   action: string;
   dryRun: boolean;
   version: string | null;
+  registry: string;
   problems: string[];
 }
 
@@ -253,6 +259,46 @@ describe("npm 发布安全策略（publish-policy）", () => {
       expect(policy.validateDistTag(tag) ?? "").toContain("白名单");
     }
     expect(policy.validateDistTag("") ?? "").toContain("无效的 dist-tag");
+  });
+
+  it("registry 主机只允许 npm 公共仓或本机回环（回环仅供 dry-run / 本地桩测试）", () => {
+    expect(policy.NPM_PUBLIC_REGISTRY_HOST).toBe("registry.npmjs.org");
+    const allowed = [
+      { protocol: "https:", hostname: "registry.npmjs.org" },
+      { protocol: "http:", hostname: "127.0.0.1" },
+      { protocol: "http:", hostname: "127.0.0.2" },
+      { protocol: "http:", hostname: "localhost" },
+      { protocol: "http:", hostname: "[::1]" }
+    ];
+    for (const target of allowed) {
+      expect(
+        policy.validateRegistryHost(target),
+        `${target.protocol}//${target.hostname}`
+      ).toBeNull();
+    }
+    const rejected = [
+      // 任意外部主机：令牌会随 .npmrc 认证行发往该主机
+      { protocol: "https:", hostname: "registry.example.test" },
+      { protocol: "https:", hostname: "npm.pkg.github.com" },
+      // 主机名前后缀伪装不算 npmjs
+      { protocol: "https:", hostname: "registry.npmjs.org.evil.test" },
+      { protocol: "https:", hostname: "evil-registry.npmjs.org" },
+      { protocol: "https:", hostname: "127.0.0.1.evil.test" },
+      { protocol: "https:", hostname: "localhost.evil.test" }
+    ];
+    for (const target of rejected) {
+      expect(
+        policy.validateRegistryHost(target),
+        `${target.protocol}//${target.hostname}`
+      ).toContain("白名单");
+    }
+    // npmjs 只走 https：主机在白名单内但协议是明文，同样拒绝
+    expect(
+      policy.validateRegistryHost({
+        protocol: "http:",
+        hostname: "registry.npmjs.org"
+      })
+    ).toContain("仅允许 https");
   });
 
   it("发布 tag 必须使用包专属前缀并与版本一致；通用 normalize 不放行发布", () => {
@@ -468,6 +514,16 @@ describe("npm 发布 workflow 安全守卫", () => {
       expect(text).toContain("dry_run");
       expect(text).toMatch(/if: \$\{\{ inputs\.dry_run \}\}/);
       expect(text).toContain("--dry-run --json");
+    }
+  });
+
+  it("两个 workflow 不暴露 registry 自由输入：发布目标固定为 npm 公共仓", () => {
+    for (const workflow of workflows) {
+      const text = readFileSync(workflow.path, "utf-8");
+      // 不提供可自由填写的 registry 输入（避免 NPM_TOKEN 被发往任意外部主机）。
+      expect(text).not.toMatch(/^[ \t]*registry:[ \t]*$/m);
+      expect(text).not.toContain("inputs.registry");
+      expect(text).toContain('--registry "https://registry.npmjs.org/"');
     }
   });
 
@@ -879,6 +935,68 @@ describe("publishSdk 发布纪律（OTP / provenance / tag / dist-tag）", () =>
     expect(looseTag.ok).toBe(false);
     expect(looseTag.problems.join("\n")).toContain("缺少包专属前缀 npm-sdk-v");
   });
+
+  it("registry 主机不在白名单时拒绝发布：参数解析与直接调用两处都拦，且不调用 npm", () => {
+    const dir = createSdkFixture();
+    for (const [registry, expected] of [
+      ["https://registry.example.test/", "白名单"],
+      ["https://npm.pkg.github.com/", "白名单"],
+      ["http://registry.npmjs.org/", "仅允许 https"]
+    ] as const) {
+      expect(() =>
+        sdkModule.parsePublishArgs([
+          "--publish",
+          "--registry",
+          registry,
+          "--release-tag",
+          "npm-sdk-v1.0.0",
+          "--otp",
+          "123456"
+        ])
+      ).toThrow(expected);
+
+      const runCalls: CommandCall[] = [];
+      let verifyCalls = 0;
+      const summary = sdkModule.publishSdk(
+        {
+          packageDir: dir,
+          skipBuild: true,
+          publish: true,
+          registry,
+          releaseTag: "npm-sdk-v1.0.0",
+          otp: "123456"
+        },
+        {
+          ...deps(runCalls, { NPM_TOKEN: "t" }),
+          verifySdkPackage: () => {
+            verifyCalls += 1;
+            return SDK_VERIFY_OK;
+          }
+        }
+      );
+      expect(summary.ok, registry).toBe(false);
+      expect(summary.problems.join("\n"), registry).toContain(expected);
+      expect(runCalls).toEqual([]);
+      expect(verifyCalls).toBe(0);
+    }
+
+    // 回环桩 registry 仍可用于本地离线测试
+    const loopbackCalls: CommandCall[] = [];
+    const loopback = sdkModule.publishSdk(
+      {
+        packageDir: dir,
+        skipBuild: true,
+        publish: true,
+        registry: "http://127.0.0.1:4321/npm",
+        releaseTag: "npm-sdk-v1.0.0",
+        otp: "123456"
+      },
+      deps(loopbackCalls, { NPM_TOKEN: "t" })
+    );
+    expect(loopback.ok, loopback.problems.join("\n")).toBe(true);
+    expect(loopback.registry).toBe("http://127.0.0.1:4321/npm/");
+    expect(loopbackCalls).toHaveLength(1);
+  });
 });
 
 describe("publishCli 发布纪律与 SDK 一致", () => {
@@ -983,5 +1101,47 @@ describe("publishCli 发布纪律与 SDK 一致", () => {
     );
     expect(summary.ok, summary.problems.join("\n")).toBe(true);
     expect(runCalls[0]!.args).toContain("--provenance");
+  });
+
+  it("registry 主机不在白名单时拒绝发布且不调用 npm（与 SDK 一致）", () => {
+    for (const [registry, expected] of [
+      ["https://registry.example.test/", "白名单"],
+      ["https://npm.pkg.github.com/", "白名单"],
+      ["http://registry.npmjs.org/", "仅允许 https"]
+    ] as const) {
+      expect(() =>
+        cliModule.parsePublishArgs([
+          "--publish",
+          "--registry",
+          registry,
+          "--release-tag",
+          CLI_RELEASE_TAG,
+          "--otp",
+          "123456"
+        ])
+      ).toThrow(expected);
+
+      const runCalls: CommandCall[] = [];
+      let verifyCalls = 0;
+      const summary = cliModule.publishCli(
+        {
+          publish: true,
+          registry,
+          releaseTag: CLI_RELEASE_TAG,
+          otp: "123456"
+        },
+        {
+          ...cliDeps(runCalls, { NPM_TOKEN: "t" }),
+          verifyCliPackage: () => {
+            verifyCalls += 1;
+            return CLI_VERIFY_OK;
+          }
+        }
+      );
+      expect(summary.ok, registry).toBe(false);
+      expect(summary.problems.join("\n"), registry).toContain(expected);
+      expect(runCalls).toEqual([]);
+      expect(verifyCalls).toBe(0);
+    }
   });
 });

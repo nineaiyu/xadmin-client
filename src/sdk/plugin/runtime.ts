@@ -1,5 +1,7 @@
 import { unregisterExtension } from "./extension";
-import { unregisterRuntimeExtensionLocales } from "@/plugins/i18n";
+import { unregisterExtensionPointsByOwner } from "./extensionPoints";
+import { unregisterRuntimeExtensionLocales } from "./hostBridge";
+import { resetEntryExecutionState } from "./runtimeEntryExecution";
 import {
   cancelAllRuntimeExtensionOperations,
   cancelRuntimeExtensionOperations,
@@ -107,11 +109,12 @@ export async function loadRuntimeExtension(
 
 /**
  * 卸载 runtime 扩展：使该 id 此前入队 / 在途的加载与重载失效（代次递增），
- * 并移除注册、runtime 词条、样式与已加载表条目（幂等）。
+ * 并移除注册、该扩展入口注册的扩展点定义、runtime 词条、样式与已加载表条目（幂等）。
  */
 export function unloadRuntimeExtension(id: string): void {
   cancelRuntimeExtensionOperations(id);
   unregisterRuntimeExtensionLocales(id);
+  unregisterExtensionPointsByOwner(id);
   const entry = getLoadedRuntimeExtensionEntry(id);
   unregisterExtension(id);
   if (!entry) return;
@@ -167,4 +170,5 @@ export function resetRuntimeExtensions(): void {
     unloadRuntimeExtension(entry.id);
   }
   clearLoadedRuntimeExtensions();
+  resetEntryExecutionState();
 }

@@ -4321,7 +4321,8 @@ export interface paths {
          *
          *     与其它 choices 消费方同口径（``choices_dict`` 在响应顶层）；路径命中
          *     ``^/api/.*choices$`` 结构元数据白名单，无需独立权限点。``im_notify_channels``
-         *     显式下发 IM 子集，前端不再按「非 email」隐式推导。
+         *     显式下发 IM 子集，前端不再按「非 email」隐式推导；``notify_channel_labels``
+         *     下发各渠道展示名（插件 / 运行期自定义渠道取后端 label）。
          */
         get: operations["api_dataset_reports_choices_retrieve"];
         put?: never;
@@ -15357,6 +15358,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/xadmin/plugins/routes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description 运行时插件路由表
+         *
+         *     只读返回进程内 runtime 路由表快照（pattern / methods / package / 鉴权与权限点），
+         *     不加载插件、不改状态。
+         */
+        get: operations["api_xadmin_plugins_routes_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/xadmin/plugins/upgrade": {
         parameters: {
             query?: never;
@@ -15459,6 +15482,28 @@ export interface paths {
          *     热重载保留启用状态；未注册时先按磁盘清单同步注册，失败由管理器回滚旧版本。
          */
         post: operations["api_xadmin_plugins_reload_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/xadmin/plugins/{id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description 卸载运行时插件
+         *
+         *     需请求体或查询参数 ``confirm`` 与 package id 精确一致（否则 409 / ``XADM-PKG-407``）；
+         *     调用 ``RuntimePluginHost.remove_archive`` 删除目录 / 历史 / 启用意图 / 安装记录 / 制品。
+         */
+        post: operations["api_xadmin_plugins_remove_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -16223,7 +16268,7 @@ export interface components {
              * Format: uuid
              */
             readonly pk: string;
-            readonly status: components["schemas"]["StatusC03Enum"];
+            readonly status: components["schemas"]["ApprovalInstanceStatusEnum"];
             /** 标签 */
             readonly tags: unknown[];
             /** 标题 */
@@ -16234,6 +16279,14 @@ export interface components {
              */
             readonly updated_time: string | null;
         };
+        /**
+         * @description * `PENDING` - 待审批
+         *     * `APPROVED` - 已通过
+         *     * `REJECTED` - 已驳回
+         *     * `CANCELLED` - 已撤回
+         * @enum {string}
+         */
+        ApprovalInstanceStatusEnum: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
         ApprovalRequest: {
             /**
              * 审批时间
@@ -17268,15 +17321,8 @@ export interface components {
             /** 错误码 */
             error?: string;
         };
-        /**
-         * @description * `image` - 图片
-         *     * `document` - 文档
-         *     * `video` - 视频
-         *     * `archive` - 压缩包
-         *     * `other` - 其他
-         * @enum {string}
-         */
-        CategoryEnum: "image" | "document" | "video" | "archive" | "other";
+        /** @enum {unknown} */
+        CategoryEnum: never;
         /**
          * @description 改密载荷：字段少而语义特殊，改动前先读本说明。
          *
@@ -18213,22 +18259,13 @@ export interface components {
             readonly rows: number | null;
             /** 进度阶段 */
             readonly stage: string;
-            readonly status: components["schemas"]["ExportRecordStatusEnum"];
+            readonly status: components["schemas"]["Status8dcEnum"];
             /**
              * 更新时间
              * Format: date-time
              */
             readonly updated_time: string | null;
         };
-        /**
-         * @description * `PENDING` - 等待中
-         *     * `RUNNING` - 导出中
-         *     * `SUCCESS` - 成功
-         *     * `FAILURE` - 失败
-         *     * `REVOKED` - 已撤回
-         * @enum {string}
-         */
-        ExportRecordStatusEnum: "PENDING" | "RUNNING" | "SUCCESS" | "FAILURE" | "REVOKED";
         /** @description 表单数据（管理端）详情：列表口径 + schema 快照 / 审批轨迹 / 流程实例号。 */
         FormDataDetail: {
             /** 审批轨迹 */
@@ -18323,8 +18360,8 @@ export interface components {
         };
         /**
          * @description * `0` - 未知
-         *     * `1` - 男
-         *     * `2` - 女
+         *     * `1` - 男性
+         *     * `2` - 女性
          * @enum {integer}
          */
         GenderEnum: 0 | 1 | 2;
@@ -18418,7 +18455,7 @@ export interface components {
             readonly source_file: string | null;
             /** 进度阶段 */
             readonly stage: string;
-            readonly status: components["schemas"]["ImportRecordStatusEnum"];
+            readonly status: components["schemas"]["Status8dcEnum"];
             /** 成功行数 */
             readonly success_rows: number;
             /** 总行数 */
@@ -18429,15 +18466,6 @@ export interface components {
              */
             readonly updated_time: string | null;
         };
-        /**
-         * @description * `PENDING` - 等待中
-         *     * `RUNNING` - 导入中
-         *     * `SUCCESS` - 成功
-         *     * `FAILURE` - 失败
-         *     * `REVOKED` - 已撤回
-         * @enum {string}
-         */
-        ImportRecordStatusEnum: "PENDING" | "RUNNING" | "SUCCESS" | "FAILURE" | "REVOKED";
         /**
          * @description 导入列映射模板：mapping/options 形态清洗 + 共享模板仅超管可维护。
          *
@@ -18697,7 +18725,7 @@ export interface components {
         };
         /**
          * @description * `DRAFT` - 草稿
-         *     * `PENDING` - 审批中
+         *     * `PENDING` - 待审批
          *     * `APPROVED` - 已通过
          *     * `REJECTED` - 已驳回
          *     * `CANCELLED` - 已撤回
@@ -25702,6 +25730,15 @@ export interface components {
             value?: string | null;
         };
         /**
+         * @description * `PENDING` - 等待中
+         *     * `RUNNING` - 运行中
+         *     * `SUCCESS` - 成功
+         *     * `FAILURE` - 失败
+         *     * `REVOKED` - 已撤回
+         * @enum {string}
+         */
+        Status8dcEnum: "PENDING" | "RUNNING" | "SUCCESS" | "FAILURE" | "REVOKED";
+        /**
          * @description * `PENDING` - 待审批
          *     * `APPROVED` - 已通过
          *     * `REJECTED` - 已驳回
@@ -25864,7 +25901,7 @@ export interface components {
         };
         /**
          * @description * `PENDING` - 等待中
-         *     * `RUNNING` - 执行中
+         *     * `RUNNING` - 运行中
          *     * `SUCCESS` - 成功
          *     * `FAILURE` - 失败
          *     * `REVOKED` - 已撤销
@@ -55283,6 +55320,7 @@ export interface operations {
                                 detail?: string;
                                 docs?: string;
                                 enabled_count?: number;
+                                module_signature?: string;
                                 modules?: Record<string, never>;
                                 preset?: string;
                                 presets?: Record<string, never>;
@@ -55326,6 +55364,7 @@ export interface operations {
                         detail?: string;
                         docs?: string;
                         enabled_count?: number;
+                        module_signature?: string;
                         modules?: Record<string, never>;
                         preset?: string;
                         presets?: Record<string, never>;
@@ -55357,6 +55396,7 @@ export interface operations {
                         detail?: string;
                         docs?: string;
                         enabled_count?: number;
+                        module_signature?: string;
                         modules?: Record<string, never>;
                         preset?: string;
                         presets?: Record<string, never>;
@@ -60064,6 +60104,30 @@ export interface operations {
             };
         };
     };
+    api_xadmin_plugins_routes_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
     api_xadmin_plugins_upgrade_create: {
         parameters: {
             query?: never;
@@ -60174,6 +60238,32 @@ export interface operations {
         };
     };
     api_xadmin_plugins_reload_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_xadmin_plugins_remove_create: {
         parameters: {
             query?: never;
             header?: never;

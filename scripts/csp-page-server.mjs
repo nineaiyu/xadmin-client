@@ -47,7 +47,7 @@ const TLS_CERT = path.join(TLS_DIR, "cert.pem");
 /** 强制版 CSP 串（去掉了 "Report-Only"；与 nginx 强制头、_CSP_DIRECTIVES 逐指令一致） */
 const CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  "script-src 'self' blob: 'sha256-9ojvDOAMTW3b620KiDCkBJwW12eWG2W0FXKE98R71ik='",
   "worker-src 'self' blob:",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
@@ -61,7 +61,7 @@ const CSP = [
   "report-uri /api/common/api/csp-report"
 ].join("; ");
 
-/** 负对照页：内联脚本在 script-src 'self' 下必被拦截，used 于验证采集链路有效 */
+/** 负对照页：内联脚本在 script-src 'self' blob: 下必被拦截，used 于验证采集链路有效 */
 const PROBE_HTML =
   '<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>CSP probe</title></head>' +
   "<body><script>window.__cspProbeRan = true;<\/script>PROBE</body></html>";

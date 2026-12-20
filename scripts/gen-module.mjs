@@ -17,7 +17,7 @@
 // - 扩展模式页面只从 @/sdk/plugin 稳定面导入，locale 落 src/extensions/<module>/locales/
 //   （扩展词条命名空间，由宿主自动合并，不并入宿主 locales）；
 // - 已存在即失败（防误覆盖），--force 才覆盖。
-import { randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
@@ -26,6 +26,29 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const NAME_RE = /^[a-z][a-z0-9_-]*$/;
+
+// 种子主键：与后端 system/services/module_scaffold.py 同算法 / 同命名空间
+// uuid5(NAMESPACE_DNS, "xadmin.module_scaffold") + uuid5(ns, `${model}:${app}:${name}`)。
+const DNS_NAMESPACE = "6ba7b810-9dad-11d1-80b4-00c04fd430c8";
+
+function uuid5(namespace, name) {
+  const nsBytes = Buffer.from(namespace.replace(/-/g, ""), "hex");
+  const hash = createHash("sha1")
+    .update(nsBytes)
+    .update(Buffer.from(name, "utf8"))
+    .digest();
+  const bytes = Buffer.from(hash.subarray(0, 16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x50;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = bytes.toString("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+const SEED_NAMESPACE = uuid5(DNS_NAMESPACE, "xadmin.module_scaffold");
+
+function seedPk(model, app, name) {
+  return uuid5(SEED_NAMESPACE, `${model}:${app}:${name}`);
+}
 
 const HELP = `客户端模块脚手架
 
@@ -197,8 +220,8 @@ ${names.localeName}:
 }
 
 function menuFragment(names, extension = false) {
-  const menuPk = randomUUID();
-  const metaPk = randomUUID();
+  const menuPk = seedPk("system.menu", names.module, names.component);
+  const metaPk = seedPk("system.menumeta", names.module, names.component);
   const segment = names.apiPath.replace(/^\/api\//, "");
   const component = extension
     ? `extensions/${names.module}/${names.pageName}/index`
@@ -378,6 +401,13 @@ async function assertPlainSelfTest(tmpRoot) {
   const menu = JSON.parse(await readFile(files[4].file, "utf-8"));
   if (menu.menus?.[0]?.fields?.component !== "crm/customer/index") {
     throw new Error("自检失败：menu.json 片段结构不正确");
+  }
+  if (
+    menu.menus[0].pk !== "ef08df14-8aed-59f0-899b-8c20c34e907b" ||
+    menu.menus[0].fields.meta !== "bb406507-cd93-5153-9593-17415e53586e" ||
+    menu.permission_points[0].menu !== menu.menus[0].pk
+  ) {
+    throw new Error("自检失败：种子主键与后端 uuid5 向量不一致");
   }
   let rejected = false;
   try {

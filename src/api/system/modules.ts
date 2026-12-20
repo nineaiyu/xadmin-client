@@ -44,6 +44,8 @@ export type SystemModulesData = {
   preset: string;
   enabled_count: number;
   total: number;
+  /** 当前生效模块集合的稳定签名（前后端对账用：sha256 前 16 位） */
+  module_signature: string;
   disabled: string[];
   presets: SystemModulePreset[];
   modules: SystemModuleItem[];

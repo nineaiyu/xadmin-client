@@ -2306,6 +2306,7 @@ configSystem:
   pluginSettingsEmpty: 暂无可配置的插件（未声明配置 Schema）
   pluginSettingsSave: 保存
   pluginSettingsSaved: 保存成功
+  pluginSettingsRestartRequired: 保存成功，需重启生效
   pluginSettingsSaveFailed: 保存失败
   pluginSettingsConfigured: 已配置，留空表示不修改
   pluginSettingsNotConfigured: 未配置
@@ -3449,6 +3450,10 @@ systemModule:
   resetConfirm: 确认清除后台覆盖，恢复为部署基线（config.yml / 环境变量）？
   resetDone: 已恢复为部署配置，重启后生效
   discardConfirm: 有未保存的改动，切换预设将丢弃这些改动，是否继续？
+  signatureMismatch: 前后端模块组合不一致
+  signatureMismatchDetail: "后端生效签名：{backend}；前端构建签名：{build}。请用匹配的 VITE_MODULE_PRESET / ENABLE / DISABLE 重新构建前端产物。"
+  signatureMissingInBuild: "前端构建缺少：{modules}"
+  signatureExtraInBuild: "前端构建多出：{modules}"
 
 about:
   intro: xAdmin 是一款开源免费且开箱即用的中后台管理系统模版。完全采用 ECMAScript 模块（ESM）规范来编写和组织代码，使用了最新的 Vue3、Vite、Element-Plus、TypeScript、Pinia、Tailwindcss 等主流技术开发。

@@ -23,8 +23,10 @@ import {
   toRuntimeError,
   withTimeout
 } from "./runtimeLoader";
-import { prepareRuntimeExtensionLocales } from "@/plugins/runtimeExtensionLocales";
-import { replaceRuntimeExtensionLocales } from "@/plugins/i18n";
+import {
+  prepareRuntimeExtensionLocales,
+  replaceRuntimeExtensionLocales
+} from "./hostBridge";
 
 /** 热重载选项：缺省从 `${baseUrl}/index.json` 重新拉取目标扩展最新清单 */
 export interface RuntimeExtensionReloadOptions extends RuntimeExtensionLoadOptions {

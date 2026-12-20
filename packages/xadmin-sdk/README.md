@@ -25,6 +25,30 @@ pnpm verify:sdk:package   # 发布包内容校验（npm pack --dry-run，不落�
 产物落在 `packages/xadmin-sdk/dist/` 与 `packages/xadmin-sdk/dist-bundle/`（均已被仓库
 `.gitignore` 忽略，不入库）。
 
+### 两个入口的定位（先读）
+
+两个入口不是「轻量版 / 完整版」的关系，而是适用场景不同，并且**扩展注册表互不相通**：
+
+|                                                                                                  | 默认入口 `.`（`dist/`）                                                                                                                                                                                              | 自包含入口 `./bundle`（`dist-bundle/`）                                                                     |
+| ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| 宿主耦合模块（`@/components/RePlusPage`、`@/router/utils`、`@/plugins/i18n`、`@/utils/dict` 等） | 经 `src/sdk/plugin/hostBridge.ts` 单点桥接后原样外部导入                                                                                                                                                             | 自带一份宿主实现（打包进单文件）                                                                            |
+| 共享运行时（`vue` 等 6 个包）                                                                    | 外置                                                                                                                                                                                                                 | 外置                                                                                                        |
+| 能用在哪                                                                                         | **只在宿主仓内可用**：宿主的 Vite / Vitest / TypeScript 经 `build/utils.ts` 的 `alias` 与 `tsconfig.json` 的 `paths` 把 `@xadmin-io/sdk` 指向 `src/sdk/plugin/index.ts`（同一模块实例）；仓外项目解析不了 `@/…` 导入 | 任何能解析 `vue` 等 6 个共享包的独立项目                                                                    |
+| 扩展注册表                                                                                       | 与宿主是**同一份**                                                                                                                                                                                                   | **私有的一份**：`registerExtension` / `registerExtensionPoint` 写进的是 bundle 内部的注册表，宿主永远看不到 |
+
+因此：
+
+- **runtime 扩展不要用 `./bundle`。** 扩展产物在浏览器里由宿主加载，必须与宿主共用同一个注册表和
+  同一份 Vue；`xadmin-ext` 的构建守卫会直接拒绝 `@xadmin-io/sdk/bundle`。runtime 扩展在源码里写
+  `import … from "@xadmin-io/sdk"` 即可（构建时外置，运行时由宿主 import map 提供）。
+- 对 runtime 扩展作者，安装本包的实际用途是**类型**：在扩展项目的 `tsconfig.json` 里用 `paths` 把
+  `@xadmin-io/sdk` 指向 `./bundle` 的自包含声明（或宿主仓的 `src/sdk/plugin/index.ts`）。
+- `./bundle` 适用于「独立页面 / 独立应用想复用宿主组件与 SDK 协议、但不运行在宿主页面里」的场景。
+
+已知取舍：宿主耦合已收敛到 `src/sdk/plugin/hostBridge.ts` 单一内部桥接模块（`src/sdk/plugin/**`
+除桥接外不再直接导入 `@/…`），默认入口仍是宿主绑定（`@/…` 外置，只在宿主仓内可用），
+`./bundle` 自包含；真正让默认入口自包含的打包器重构以该单点为切面，属后续待办。
+
 ### 默认入口（`dist/`）
 
 - `dist/index.js`：ESM，纯 SDK 协议 / 扩展运行时逻辑打包；宿主耦合模块与共享运行时
@@ -122,7 +146,8 @@ dist-bundle/index.js, dist-bundle/style.css, dist/index.d.ts, dist/index.js, pac
   或他包前缀（如 `npm-cli-v...`）会在构建与上传前被拒绝，不会调用 `npm publish`。
 - 真实发布的 CI 入口只有 `.github/workflows/publish-sdk.yml`（`workflow_dispatch`，
   `dry_run` 默认 `true`）：必须从 tag ref 触发，tag 名取自 `github.ref_name`（不提供自由填写的
-  tag 输入），且 `npm-sdk-vX.Y.Z` 必须指向 HEAD。`Verify release tag` 步骤先执行
+  tag 输入，也不提供 registry 输入——发布目标固定为 `https://registry.npmjs.org/`），
+  且 `npm-sdk-vX.Y.Z` 必须指向 HEAD。`Verify release tag` 步骤先执行
   `git fetch --force --tags origin`，再运行
   `node scripts/verify-release-tag.mjs --manifest packages/xadmin-sdk/package.json --tag-prefix npm-sdk-v --ref-type "$RELEASE_REF_TYPE" --ref-name "$RELEASE_REF_NAME"`；
   `--tag-prefix` 必须与 manifest 包名匹配，脚本同时校验 ref 类型为 tag、ref 名等于
@@ -153,9 +178,11 @@ pnpm publish:sdk --publish --registry https://registry.npmjs.org/ --tag latest -
 
 - `--dry-run`：预演（默认行为，可显式传）；
 - `--publish`：真正执行 `npm publish`（与 `--dry-run` 互斥）；
-- `--registry <url>`：目标 registry，默认 `https://registry.npmjs.org/`；需为 `http://` 或
-  `https://` 完整 URL，路径尾部斜杠会自动补齐；缺少协议 / 不支持的协议 / 空值在参数解析阶段
-  直接报错（`--json` 仍输出单个 JSON 摘要，退出码 2）；
+- `--registry <url>`：目标 registry，默认 `https://registry.npmjs.org/`。只接受 npm 公共仓主机
+  （`registry.npmjs.org`，仅 https）或本机回环地址（`localhost` / `127.0.0.0/8` / `[::1]`，仅供
+  dry-run 与本地桩 registry 测试）：发布令牌会写进临时 `.npmrc` 并随 `npm publish` 发往该主机，
+  任意外部主机在参数解析阶段直接报错（`--json` 仍输出单个 JSON 摘要，退出码 2），不会调用 npm。
+  路径尾部斜杠会自动补齐；缺少协议 / 不支持的协议 / 空值同样在参数解析阶段报错；
 - `--tag <dist-tag>`：dist-tag，默认 `latest`；
 - `--access public|restricted`：访问级别，默认 `public`（与 `publishConfig.access` 一致）；
 - `--release-tag <npm-sdk-vX.Y.Z>`：npm 发布 tag，必须等于 `npm-sdk-` + `package.json` 的 `version`；
@@ -201,8 +228,8 @@ pnpm publish:sdk --publish --registry https://registry.npmjs.org/ --tag latest -
 - token 通过权限 `0600` 的临时 `.npmrc`（`NPM_CONFIG_USERCONFIG`）传给 npm，发布结束后立即
   删除；日志、错误信息与 JSON 摘要均不输出 token（错误输出会脱敏为 `***`）。
 - 包名 `@xadmin-io/sdk` 的归属属外部条件：需先在目标 registry 创建 `@xadmin` 作用域并有发布权限
-  （npm 公共仓需 `--access public`；私有 registry 可传 `--access restricted` 或自定义
-  `--registry`）。本包不硬编码私有 registry，`publishConfig` 仅声明 `access: public`。
+  （npm 公共仓需 `--access public`）。发布目标只能是 npm 公共仓或本机回环桩（见上 `--registry`），
+  本包不硬编码私有 registry，`publishConfig` 仅声明 `access: public`。
 - 发布前脚本会先跑 `verify-sdk-package.mjs`；包内 `prepublishOnly` 亦挂了同一校验，手动在
   `packages/xadmin-sdk` 下执行 `npm publish` 时同样受保护（本脚本使用 `--ignore-scripts` 避免
   重复执行，校验由脚本前置完成）。

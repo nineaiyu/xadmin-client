@@ -89,7 +89,7 @@ describe("模块清单 i18n 语言包校验", () => {
     const result = checkModuleManifest();
     expect(result.errors).toEqual([]);
     expect(result.ok).toBe(true);
-    expect(result.summary.modules).toBe(23);
+    expect(result.summary.modules).toBe(24);
     expect(result.summary.i18nNamespaces).toBe(25);
     expect(result.summary.localeFiles).toBe(24);
   });
@@ -221,6 +221,31 @@ describe("跨仓官方清单核对", () => {
     expect(
       validateOfficialModulesAt(fixtureManifest(), badMode).errors.join("\n")
     ).toMatch(/frontend\.mode 非法/);
+
+    const frontendWithoutPackage = { ...OFFICIAL_MANIFEST.frontend };
+    delete (frontendWithoutPackage as { package?: string }).package;
+    const omittedPackage = {
+      ...OFFICIAL_MANIFEST,
+      frontend: frontendWithoutPackage
+    };
+    const optionalRoot = makeTempRoot({
+      "demo/xadmin.json": JSON.stringify(omittedPackage)
+    });
+    expect(
+      validateOfficialModulesAt(fixtureManifest(), optionalRoot).errors
+    ).toEqual([]);
+
+    const badPackageName = makeTempRoot({
+      "demo/xadmin.json": JSON.stringify({
+        ...OFFICIAL_MANIFEST,
+        frontend: { ...OFFICIAL_MANIFEST.frontend, package: "@Bad/Name" }
+      })
+    });
+    expect(
+      validateOfficialModulesAt(fixtureManifest(), badPackageName).errors.join(
+        "\n"
+      )
+    ).toMatch(/frontend\.package 不合法/);
 
     const duplicated = makeTempRoot({
       "demo/xadmin.json": JSON.stringify(OFFICIAL_MANIFEST),

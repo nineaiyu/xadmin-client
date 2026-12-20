@@ -5,6 +5,18 @@ import Icons from "unplugin-icons/vite";
 import { parse } from "yaml";
 import { alias } from "./build/utils";
 import { modulePrunePlugin } from "./build/modulePrune.ts";
+import { buildModuleIdentity } from "./build/moduleSignature.ts";
+import {
+  loadManifest,
+  resolveEnabledModules
+} from "./scripts/module-manifest-lib.mjs";
+
+// 测试环境模块身份默认值（full 口径，与 modulePrunePlugin({ env: {} }) 一致）
+const testModuleManifest = loadManifest();
+const testModuleIdentity = buildModuleIdentity(
+  testModuleManifest,
+  resolveEnabledModules({}, testModuleManifest)
+);
 
 // 主构建链路原生支持 yaml 语言包，vitest 侧补同等转换
 const yamlLoader = {
@@ -21,6 +33,12 @@ const yamlLoader = {
 
 export default defineConfig({
   resolve: { alias },
+  define: {
+    __XADMIN_BUILD_MODULE_SIGNATURE__: JSON.stringify(
+      testModuleIdentity.signature
+    ),
+    __XADMIN_BUILD_MODULE_IDS__: JSON.stringify(testModuleIdentity.moduleIds)
+  },
   // 与主构建 getPluginsList 对齐测试所需子集：modulePrune（视图/路由虚拟模块，
   // 单测固定 full 口径）、vueJsx（.tsx 渲染器）、Icons（~icons 虚拟模块）、
   // i18n（locales 语言包编译）

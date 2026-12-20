@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h, nextTick } from "vue";
 import type { Component } from "vue";
@@ -10,7 +10,30 @@ import {
 } from "@/sdk/plugin/extension";
 import { addAsyncRoutes } from "../async-routes";
 
+/**
+ * 「组件未匹配」的判定要等 runtime 扩展初始化结束；这里用桩控制结束时机，
+ * 缺省视为已结束（不影响只关心「页面已注册」的既有用例）。
+ */
+const runtimeHost = vi.hoisted(() => ({
+  settled: vi.fn<() => Promise<unknown>>()
+}));
+vi.mock("@/plugins/runtimeExtensions", () => ({
+  whenRuntimeExtensionsSettled: runtimeHost.settled
+}));
+
 const MISSING_TEXT = "页面组件未找到，请联系管理员检查菜单配置。";
+
+/** 让下一次「等待初始化结束」挂起，直到调用返回的 finish */
+function holdNextSettle(): (state: unknown) => void {
+  let finish: (state: unknown) => void = () => undefined;
+  runtimeHost.settled.mockImplementationOnce(
+    () =>
+      new Promise(resolve => {
+        finish = resolve;
+      })
+  );
+  return state => finish(state);
+}
 
 const pageComponent = (name: string) =>
   defineComponent({
@@ -34,6 +57,11 @@ function componentName(component: unknown): string | undefined {
 function mountRouteComponent(component: unknown) {
   return mount(component as Component);
 }
+
+beforeEach(() => {
+  runtimeHost.settled.mockReset();
+  runtimeHost.settled.mockResolvedValue({ status: "ready" });
+});
 
 afterEach(() => {
   resetExtensions();
@@ -105,20 +133,103 @@ describe("addAsyncRoutes runtime 扩展页面回退", () => {
     wrapper.unmount();
   });
 
-  it("未注册的 runtime 页面仍输出错误日志并渲染兜底提示", async () => {
+  it("runtime 扩展初始化结束前未命中不打误报；结束后仍未命中才输出错误日志并渲染兜底提示", async () => {
     const errorSpy = vi
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
+    const finishInit = holdNextSettle();
 
     const routes = addAsyncRoutes([
       leaf("/rt-missing", "RtMissing", "extensions/rt-missing/page")
     ]);
 
-    expect(errorSpy).toHaveBeenCalledTimes(1);
+    // 路由构建时扩展尚未加载：此时未命中不是「缺页面文件」
+    expect(errorSpy).not.toHaveBeenCalled();
+    await flushPromises();
+    // 已排队等待「初始化结束」，且尚未报错
+    expect(runtimeHost.settled).toHaveBeenCalledTimes(1);
+    expect(errorSpy).not.toHaveBeenCalled();
     const wrapper = mountRouteComponent(routes?.[0].component);
     await nextTick();
     expect(wrapper.text()).toBe(MISSING_TEXT);
+    expect(errorSpy).not.toHaveBeenCalled();
+
+    finishInit({ status: "ready" });
+    await flushPromises();
+
+    // 初始化结束后页面仍不存在：保留真正缺页面文件时的诊断线索
+    expect(errorSpy).toHaveBeenCalledTimes(1);
+    const message = String(errorSpy.mock.calls[0]?.[0]);
+    expect(message).toContain("动态路由组件未匹配");
+    expect(message).toContain("extensions/rt-missing/page");
     wrapper.unmount();
+  });
+
+  it("初始化结束时页面已被 runtime 扩展注册则不报错", async () => {
+    const errorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const finishInit = holdNextSettle();
+    addAsyncRoutes([
+      leaf("/rt-late-ready", "RtLateReady", "extensions/rt-late-ready/page")
+    ]);
+    expect(errorSpy).not.toHaveBeenCalled();
+
+    registerExtension({
+      id: "rt-late-ready",
+      pages: { "extensions/rt-late-ready/page": pageComponent("LateReadyPage") }
+    });
+    finishInit({ status: "ready" });
+    await flushPromises();
+
+    expect(errorSpy).not.toHaveBeenCalled();
+    resetExtensions();
+  });
+
+  it("运行时扩展功能关闭时没有等待窗口：未命中立即报错", async () => {
+    const errorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    runtimeHost.settled.mockResolvedValueOnce({ status: "idle" });
+
+    addAsyncRoutes([
+      leaf("/rt-disabled", "RtDisabled", "extensions/rt-disabled/page")
+    ]);
+    await flushPromises();
+
+    expect(errorSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("等待初始化结束的过程本身失败时仍保留原有提示，不吞掉诊断", async () => {
+    const errorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    runtimeHost.settled.mockRejectedValueOnce(new Error("chunk load failed"));
+
+    addAsyncRoutes([
+      leaf("/rt-settle-fail", "RtSettleFail", "extensions/rt-settle-fail/page")
+    ]);
+    await flushPromises();
+
+    expect(errorSpy).toHaveBeenCalledTimes(1);
+    expect(String(errorSpy.mock.calls[0]?.[0])).toContain("动态路由组件未匹配");
+  });
+
+  it("同一路由片段在一轮初始化窗口内只排队一次延迟判定", async () => {
+    const errorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const finishInit = holdNextSettle();
+
+    // 路由重建时每次都是后端响应新建的记录（component 仍为路径片段）
+    addAsyncRoutes([leaf("/rt-once", "RtOnce", "extensions/rt-once/page")]);
+    addAsyncRoutes([leaf("/rt-once", "RtOnce", "extensions/rt-once/page")]);
+
+    await flushPromises();
+    expect(runtimeHost.settled).toHaveBeenCalledTimes(1);
+    finishInit({ status: "ready" });
+    await flushPromises();
+    expect(errorSpy).toHaveBeenCalledTimes(1);
   });
 
   it("路由构建后才注册的 runtime 页面自动渲染，卸载后回退兜底提示", async () => {
@@ -126,6 +237,7 @@ describe("addAsyncRoutes runtime 扩展页面回退", () => {
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
     const page = pageComponent("LateRegisteredPage");
+    const finishInit = holdNextSettle();
     const routes = addAsyncRoutes([
       leaf(
         "/rt-late-register",
@@ -133,7 +245,8 @@ describe("addAsyncRoutes runtime 扩展页面回退", () => {
         "extensions/rt-late-register/page"
       )
     ]);
-    expect(errorSpy).toHaveBeenCalledTimes(1);
+    // 构建时不报错：页面可能由稍后加载的 runtime 扩展提供
+    expect(errorSpy).not.toHaveBeenCalled();
 
     const wrapper = mountRouteComponent(routes?.[0].component);
     await nextTick();
@@ -145,6 +258,9 @@ describe("addAsyncRoutes runtime 扩展页面回退", () => {
     });
     await nextTick();
     expect(wrapper.text()).toBe("LateRegisteredPage");
+    finishInit({ status: "ready" });
+    await flushPromises();
+    expect(errorSpy).not.toHaveBeenCalled();
 
     unregisterExtension("rt-late-register");
     await nextTick();

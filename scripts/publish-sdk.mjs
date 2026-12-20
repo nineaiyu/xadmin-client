@@ -14,7 +14,10 @@
 // 6. 发布纪律：`--release-tag` 必须是本包专属 `<prefix><version>`（@xadmin-io/sdk 只接受
 //    npm-sdk-vX.Y.Z，vX.Y.Z / X.Y.Z / 其他包前缀一律拒绝且不调用 npm）；dist-tag 只允许白名单；
 //    鉴权至少提供 `--otp <6 位数字>` 或 GitHub Actions OIDC `--provenance`
-//    （需 workflow `id-token: write` 与 package.json 的 repository 字段）。
+//    （需 workflow `id-token: write` 与 package.json 的 repository 字段）；
+// 7. registry 主机白名单：只允许 npm 公共仓（`https://registry.npmjs.org/`，仅 https）或
+//    本机回环地址（仅供 dry-run / 本地桩 registry 测试）；任意外部主机在参数解析阶段即报错，
+//    避免发布令牌被导向非预期主机。
 //
 // 用法：
 //   node scripts/publish-sdk.mjs --dry-run [--json] [--skip-build]
@@ -41,6 +44,7 @@ import {
   validateOtp,
   validateProvenanceEnv,
   validatePublishAuth,
+  validateRegistryHost,
   validateReleaseTag
 } from "./lib/publish-policy.mjs";
 
@@ -166,8 +170,10 @@ export function resolvePublishToken(env = process.env) {
 }
 
 /**
- * 校验并规范化 registry 地址：必须为带 http/https 协议的完整 URL，路径统一补尾斜杠。
- * 返回 `{ registry, problem }`；合法时 problem 为 null，非法时 registry 保留去空白原值。
+ * 校验并规范化 registry 地址：必须为带 http/https 协议的完整 URL，且主机在白名单内
+ * （npm 公共仓 `registry.npmjs.org` 仅 https；或本机回环，仅供 dry-run / 本地桩测试），
+ * 路径统一补尾斜杠。返回 `{ registry, problem }`；合法时 problem 为 null，
+ * 非法时 registry 保留去空白原值。
  */
 export function validateRegistry(registry) {
   const value = String(registry ?? "").trim();
@@ -187,6 +193,8 @@ export function validateRegistry(registry) {
       problem: `无效的 registry 地址：${value}（仅支持 http:// 或 https:// 协议）`
     };
   }
+  const hostProblem = validateRegistryHost(url);
+  if (hostProblem) return { registry: value, problem: hostProblem };
   if (!url.pathname.endsWith("/")) url.pathname = `${url.pathname}/`;
   return { registry: url.toString(), problem: null };
 }

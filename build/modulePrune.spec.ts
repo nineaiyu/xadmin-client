@@ -76,10 +76,10 @@ describe("模块清单 resolveEnabledModules", () => {
     const validation = validateManifest(manifest);
     expect(validation.errors).toEqual([]);
     expect(validation.ok).toBe(true);
-    expect(manifest.modules).toHaveLength(23);
+    expect(manifest.modules).toHaveLength(24);
     const resolution = resolveEnabledModules({}, manifest);
     expect(resolution.preset).toBe("full");
-    expect(resolution.enabled).toHaveLength(23);
+    expect(resolution.enabled).toHaveLength(24);
     expect(resolution.disabled).toEqual([]);
   });
 
@@ -117,7 +117,9 @@ describe("模块清单 resolveEnabledModules", () => {
       manifest
     );
     expect(core.enabled.every(id => standard.enabled.includes(id))).toBe(true);
-    expect(standard.enabled).toHaveLength(12);
+    expect(standard.enabled).toHaveLength(13);
+    expect(standard.enabled).toContain("plugin_runtime");
+    expect(core.disabled).toContain("plugin_runtime");
     expect(standard.disabled).toEqual(
       expect.arrayContaining(["chat", "ai", "analysis", "dform"])
     );

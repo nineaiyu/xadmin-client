@@ -5,7 +5,17 @@ FROM --platform=$BUILDPLATFORM nineaiyu/xadmin-client-base:20261216_024259 AS st
 
 ARG VERSION
 
+# 前端构建期模块裁剪参数（默认 full，不改变默认产物；需裁剪产物时用 --build-arg 透传）
+ARG VITE_MODULE_PRESET=full
+ARG VITE_MODULE_ENABLE=
+ARG VITE_MODULE_DISABLE=
+
 COPY . .
+
+# 透传到 Vite 构建进程（process.env），由 build/modulePrune.ts 读取
+ENV VITE_MODULE_PRESET=${VITE_MODULE_PRESET} \
+    VITE_MODULE_ENABLE=${VITE_MODULE_ENABLE} \
+    VITE_MODULE_DISABLE=${VITE_MODULE_DISABLE}
 
 # VERSION 参与 sed 改写两个 JSON：先去掉可能的 `v` 前缀并校验为 semver（可带预发布
 # 后缀），避免空值/特殊字符把构建命令改坏或写出非法 JSON。发布 tag 是 `vX.Y.Z`，

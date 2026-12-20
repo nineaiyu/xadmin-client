@@ -7,7 +7,8 @@ import {
   isSafeRuntimeExtensionPath,
   normalizeRuntimeExtensionBaseUrl,
   parseRuntimeExtensionManifest,
-  resolveRuntimeExtensionAssetUrl
+  resolveRuntimeExtensionAssetUrl,
+  withRuntimeExtensionContentHash
 } from "../runtimeManifest";
 
 const DIGEST = "a".repeat(64);
@@ -371,6 +372,41 @@ describe("runtime 扩展资源 URL 解析", () => {
         () => normalizeRuntimeExtensionBaseUrl(badBase),
         RUNTIME_EXTENSION_ERROR_CODES.invalidPath
       );
+    }
+  });
+});
+
+describe("withRuntimeExtensionContentHash", () => {
+  const ENTRY = "/api/xadmin/extensions/acme-crm/1.0.0/entry.js";
+  const digest = "0123456789abcdefFEDCBA9876543210".repeat(2);
+
+  it("清单提供文件哈希时追加 ?v=<sha256 前 16 位>（小写）", () => {
+    expect(withRuntimeExtensionContentHash(ENTRY, digest)).toBe(
+      `${ENTRY}?v=0123456789abcdef`
+    );
+  });
+
+  it("内容哈希不同则 URL 不同；哈希不变则 URL 不变", () => {
+    const first = withRuntimeExtensionContentHash(ENTRY, digest);
+    const same = withRuntimeExtensionContentHash(ENTRY, digest);
+    const changed = withRuntimeExtensionContentHash(
+      ENTRY,
+      `f${digest.slice(1)}`
+    );
+    expect(same).toBe(first);
+    expect(changed).not.toBe(first);
+    expect(changed).toBe(`${ENTRY}?v=f123456789abcdef`);
+  });
+
+  it("未提供哈希或哈希形态非法时不追加查询串（URL 保持原样）", () => {
+    for (const missing of [
+      undefined,
+      "",
+      "   ",
+      "not-a-sha256",
+      "g".repeat(64)
+    ]) {
+      expect(withRuntimeExtensionContentHash(ENTRY, missing)).toBe(ENTRY);
     }
   });
 });

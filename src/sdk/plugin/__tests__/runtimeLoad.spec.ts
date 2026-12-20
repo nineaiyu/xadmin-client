@@ -11,6 +11,7 @@ import { RUNTIME_EXTENSION_ERROR_CODES } from "../runtimeManifest";
 import {
   ENTRY_CONTENT,
   ENTRY_URL,
+  STYLE_CONTENT,
   STYLE_URL,
   buildDefinition,
   buildManifest,
@@ -74,15 +75,119 @@ describe("loadRuntimeExtension 成功路径与样式", () => {
     });
 
     expect(result.ok).toBe(true);
+    // 入口 / 样式的校验地址均带清单里对应文件的哈希查询串；样式 link 同源带哈希
+    const entryDigest = sha256(ENTRY_CONTENT).slice(0, 16);
+    const styleDigest = sha256(STYLE_CONTENT).slice(0, 16);
     expect(fetchMock.calls).toEqual([
-      ENTRY_URL,
-      "/api/xadmin/extensions/acme-crm/1.0.0/style.css"
+      `${ENTRY_URL}?v=${entryDigest}`,
+      `${STYLE_URL}?v=${styleDigest}`
     ]);
     const links = styleLinks("acme-crm");
     expect(links).toHaveLength(1);
     expect(links[0].rel).toBe("stylesheet");
-    expect(links[0].getAttribute("href")).toBe(STYLE_URL);
+    expect(links[0].getAttribute("href")).toBe(`${STYLE_URL}?v=${styleDigest}`);
     expect(STYLE_URL.endsWith("style.css")).toBe(true);
+  });
+
+  it("styles / locales / files 资产均按各自 SHA-256 加 ?v=<前16位>", async () => {
+    const localeContent = JSON.stringify({ styleHashPack: { title: "示例" } });
+    const assetContent = "asset-bytes";
+    const styleDigest = sha256(STYLE_CONTENT);
+    const localeDigest = sha256(localeContent);
+    const assetDigest = sha256(assetContent);
+    const manifest = buildManifest({
+      styles: ["style.css"],
+      locales: { "zh-CN": "locales/zh-CN.json" },
+      files: {
+        "entry.js": sha256(ENTRY_CONTENT),
+        "style.css": styleDigest,
+        "locales/zh-CN.json": localeDigest,
+        "assets/logo.txt": assetDigest
+      }
+    });
+    const fetchMock = createFetchMock({
+      [ENTRY_URL]: ENTRY_CONTENT,
+      [STYLE_URL]: STYLE_CONTENT,
+      "/api/xadmin/extensions/acme-crm/1.0.0/locales/zh-CN.json": localeContent,
+      "/api/xadmin/extensions/acme-crm/1.0.0/assets/logo.txt": assetContent
+    });
+    const { loadModule } = createLoadModule({
+      [ENTRY_URL]: {
+        default: buildDefinition("acme-crm", { version: "1.0.0" })
+      }
+    });
+
+    const result = await loadRuntimeExtension(manifest, {
+      fetchImpl: fetchMock.fetchImpl,
+      loadModule
+    });
+
+    expect(result.ok, result.error).toBe(true);
+    const entryDigest = sha256(ENTRY_CONTENT).slice(0, 16);
+    expect(fetchMock.calls).toEqual([
+      `/api/xadmin/extensions/acme-crm/1.0.0/assets/logo.txt?v=${assetDigest.slice(0, 16)}`,
+      `${ENTRY_URL}?v=${entryDigest}`,
+      `/api/xadmin/extensions/acme-crm/1.0.0/locales/zh-CN.json?v=${localeDigest.slice(0, 16)}`,
+      `${STYLE_URL}?v=${styleDigest.slice(0, 16)}`
+    ]);
+    expect(
+      styleLinks("acme-crm").map(link => link.getAttribute("href"))
+    ).toEqual([`${STYLE_URL}?v=${styleDigest.slice(0, 16)}`]);
+  });
+
+  it("样式内容哈希变化时同版本重载的 <link href> 随之变化", async () => {
+    const entryDigest = sha256(ENTRY_CONTENT);
+    const firstStyleDigest = sha256(STYLE_CONTENT);
+    const secondStyleDigest = sha256(`${STYLE_CONTENT}/* v2 */`);
+    const firstManifest = buildManifest({
+      styles: ["style.css"],
+      files: { "entry.js": entryDigest, "style.css": firstStyleDigest }
+    });
+    const secondManifest = buildManifest({
+      styles: ["style.css"],
+      files: { "entry.js": entryDigest, "style.css": secondStyleDigest }
+    });
+    const { loadModule } = createLoadModule({
+      [ENTRY_URL]: {
+        default: buildDefinition("acme-crm", { version: "1.0.0" })
+      }
+    });
+    const options = { verifyChecksums: false, loadModule };
+
+    expect((await loadRuntimeExtension(firstManifest, options)).ok).toBe(true);
+    expect(
+      styleLinks("acme-crm").map(link => link.getAttribute("href"))
+    ).toEqual([`${STYLE_URL}?v=${firstStyleDigest.slice(0, 16)}`]);
+
+    expect((await loadRuntimeExtension(secondManifest, options)).ok).toBe(true);
+    expect(
+      styleLinks("acme-crm").map(link => link.getAttribute("href"))
+    ).toEqual([`${STYLE_URL}?v=${secondStyleDigest.slice(0, 16)}`]);
+  });
+
+  it("清单缺 files 对应项时样式地址保持无查询串", async () => {
+    const manifest = buildManifest({
+      styles: ["style.css", "missing.css"],
+      files: { "style.css": sha256(STYLE_CONTENT) }
+    });
+    const { loadModule } = createLoadModule({
+      [ENTRY_URL]: {
+        default: buildDefinition("acme-crm", { version: "1.0.0" })
+      }
+    });
+
+    const result = await loadRuntimeExtension(manifest, {
+      verifyChecksums: false,
+      loadModule
+    });
+
+    expect(result.ok, result.error).toBe(true);
+    expect(
+      styleLinks("acme-crm").map(link => link.getAttribute("href"))
+    ).toEqual([
+      `${STYLE_URL}?v=${sha256(STYLE_CONTENT).slice(0, 16)}`,
+      "/api/xadmin/extensions/acme-crm/1.0.0/missing.css"
+    ]);
   });
 
   it("缺少 files 时拒绝加载，不拉取资产也不执行入口模块", async () => {

@@ -12,6 +12,7 @@ import {
   unregisterExtension,
   unregisterExtensionPoint
 } from "../extension";
+import { unregisterExtensionPointsByOwner } from "../extensionPoints";
 import type {
   ExtensionDefinition,
   ExtensionPointDefinition
@@ -24,6 +25,18 @@ const definePointRaw = (def: unknown) =>
   defineExtensionPoint(def as ExtensionPointDefinition);
 const registerRaw = (def: unknown) =>
   registerExtension(def as ExtensionDefinition);
+
+/** 扩展点定义是否仍注册：已注册时重复注册会 fail-fast；探针注册的点随即注销，不留副作用 */
+function assertPointExists(id: string, exists: boolean): void {
+  let present = false;
+  try {
+    registerExtensionPoint({ id });
+  } catch {
+    present = true;
+  }
+  if (!present) unregisterExtensionPoint(id);
+  expect(present, id).toBe(exists);
+}
 
 const component = (name: string) =>
   defineComponent({ name, render: () => h("div") });
@@ -99,6 +112,36 @@ describe("defineExtensionPoint / registerExtensionPoint", () => {
     expect(() => unregisterExtensionPoint("toolbar")).not.toThrow();
     expect(() => unregisterExtensionPoint("missing")).not.toThrow();
     expect(() => registerExtensionPoint({ id: "toolbar" })).not.toThrow();
+  });
+
+  it("注册可记录归属：按归属注销只移除该扩展的扩展点，返回可恢复的定义快照且幂等", () => {
+    registerExtensionPoint({ id: "owned.a", version: "1" }, { owner: "ext-a" });
+    registerExtensionPoint({ id: "owned.b" }, { owner: "ext-a" });
+    registerExtensionPoint({ id: "host.point" });
+    registerExtensionPoint({ id: "owned.c" }, { owner: "ext-c" });
+
+    const removed = unregisterExtensionPointsByOwner("ext-a");
+    expect(removed.map(def => def.id).sort()).toEqual(["owned.a", "owned.b"]);
+    expect(removed.every(def => Object.isFrozen(def))).toBe(true);
+    expect(removed.find(def => def.id === "owned.a")?.version).toBe("1");
+
+    assertPointExists("owned.a", false);
+    assertPointExists("owned.b", false);
+    // 其它归属与未声明归属的扩展点不受影响
+    assertPointExists("host.point", true);
+    assertPointExists("owned.c", true);
+
+    expect(unregisterExtensionPointsByOwner("ext-a")).toEqual([]);
+    expect(unregisterExtensionPointsByOwner("missing")).toEqual([]);
+    assertPointExists("host.point", true);
+  });
+
+  it("显式 unregisterExtensionPoint 同样清除归属记录，之后按归属注销不误删重新注册的点", () => {
+    registerExtensionPoint({ id: "owned.recycle" }, { owner: "ext-a" });
+    unregisterExtensionPoint("owned.recycle");
+    registerExtensionPoint({ id: "owned.recycle" });
+    expect(unregisterExtensionPointsByOwner("ext-a")).toEqual([]);
+    assertPointExists("owned.recycle", true);
   });
 });
 

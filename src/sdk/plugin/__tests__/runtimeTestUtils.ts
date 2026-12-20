@@ -92,6 +92,19 @@ function requestUrl(input: RequestInfo | URL): string {
       : input.url;
 }
 
+/**
+ * 去掉入口地址的内容哈希查询串（`?v=<16 位十六进制>`）。
+ * 入口 URL 现在带清单里的文件哈希；桩路由表仍按裸地址书写，查表时先精确后回退。
+ */
+function withoutContentHash(url: string): string {
+  return url.replace(/\?v=[0-9a-f]{16}$/, "");
+}
+
+function routeOf<T>(routes: Record<string, T>, url: string): T | undefined {
+  const exact = routes[url];
+  return exact === undefined ? routes[withoutContentHash(url)] : exact;
+}
+
 /** 按 URL 路由返回字节 / JSON，记录请求地址与 AbortSignal（尊重已中止信号） */
 export function createFetchMock(
   routes: Record<string, string | { body: string; status?: number }>
@@ -108,7 +121,7 @@ export function createFetchMock(
     calls.push(url);
     signals.push(signal);
     if (signal?.aborted) throw createAbortError();
-    const entry = routes[url];
+    const entry = routeOf(routes, url);
     if (entry === undefined) return mockResponse("missing", 404);
     if (typeof entry === "string") return mockResponse(entry);
     return mockResponse(entry.body, entry.status ?? 200);
@@ -162,7 +175,7 @@ export function createDeferredFetch(): {
   return { fetchImpl, calls, signals, pending };
 }
 
-/** 按入口 URL 返回模块默认导出，记录加载地址 */
+/** 按入口 URL 返回模块默认导出，记录加载地址（记录的是含内容哈希查询串的真实地址） */
 export function createLoadModule(
   entries: Record<string, { default?: unknown } | Error>
 ): {
@@ -172,7 +185,7 @@ export function createLoadModule(
   const urls: string[] = [];
   const loadModule = async (url: string) => {
     urls.push(url);
-    const entry = entries[url];
+    const entry = routeOf(entries, url);
     if (entry === undefined) throw new Error(`未预期的模块地址：${url}`);
     if (entry instanceof Error) throw entry;
     return entry;

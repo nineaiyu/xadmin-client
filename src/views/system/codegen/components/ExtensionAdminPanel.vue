@@ -20,11 +20,14 @@ import {
   isExtensionArchive,
   mergeExtensionProblems
 } from "../utils/extensionAdmin";
+import type { RuntimeExtensionLoadState } from "@/plugins/runtimeExtensions";
 
 /**
  * 运行时扩展管理面板：已安装扩展列表 + zip 上传安装 + 移除。
  * 以抽屉形式挂载在代码生成页，不新增菜单与路由；后端端点统一挂在
  * /api/xadmin/extensions-admin，权限点挂在 SystemCodeGen 页面下。
+ * 安装 / 移除 / 刷新后联动运行时：重新扫描扩展索引，让变更在当前页面生效，
+ * 并展示每个扩展在本页的实际加载状态。
  */
 defineOptions({ name: "CodegenExtensionAdminPanel" });
 
@@ -47,8 +50,13 @@ const failure = ref<FailureState | null>(null);
 const uploading = ref(false);
 const rowBusyKey = ref("");
 const installForce = ref(false);
+const runtimeSyncing = ref(false);
+const loadStates = ref<RuntimeExtensionLoadState[]>([]);
 const fileInput = ref<HTMLInputElement>();
 let disposed = false;
+let runtimeModule: Promise<
+  typeof import("@/plugins/runtimeExtensions")
+> | null = null;
 
 // 权限点显式消费：无权用户不渲染对应入口（避免点击后才 403）
 const canList = hasAuth("list:ExtensionAdmin");
@@ -59,7 +67,53 @@ const extensions = computed(() => list.value?.extensions ?? []);
 const listProblems = computed<ExtensionAdminProblem[]>(() =>
   mergeExtensionProblems(list.value?.problems)
 );
-const busy = computed(() => Boolean(rowBusyKey.value) || uploading.value);
+const busy = computed(
+  () => Boolean(rowBusyKey.value) || uploading.value || runtimeSyncing.value
+);
+
+/** 运行时扩展宿主接入按需加载（不进入本面板所在包）；加载失败后允许下次重试 */
+function loadRuntimeModule() {
+  if (!runtimeModule) {
+    runtimeModule = import("@/plugins/runtimeExtensions");
+    void runtimeModule.catch(() => {
+      runtimeModule = null;
+    });
+  }
+  return runtimeModule;
+}
+
+/** 读取每个扩展在本页的加载结果；宿主接入不可用时保持空状态，不阻塞管理面板 */
+async function refreshLoadStates(): Promise<void> {
+  try {
+    const module = await loadRuntimeModule();
+    const states = module.getRuntimeExtensionLoadStates();
+    if (!disposed) loadStates.value = states;
+  } catch {
+    // 运行时扩展宿主接入不可用：状态列按「未加载」展示
+  }
+}
+
+/**
+ * 联动运行时：重新扫描扩展索引，让新装 / 已移除的扩展在当前页面生效。
+ * 同步失败（索引不可用或宿主接入异常）只提示刷新页面，不影响服务端目录列表。
+ */
+async function syncRuntime(): Promise<void> {
+  runtimeSyncing.value = true;
+  try {
+    const module = await loadRuntimeModule();
+    const state = await module.rescanRuntimeExtensions();
+    if (disposed) return;
+    loadStates.value = module.getRuntimeExtensionLoadStates();
+    if (state.status === "failed") {
+      message(t("codegen.extensionRuntimeSyncFailed"), { type: "warning" });
+    }
+  } catch {
+    if (disposed) return;
+    message(t("codegen.extensionRuntimeSyncFailed"), { type: "warning" });
+  } finally {
+    if (!disposed) runtimeSyncing.value = false;
+  }
+}
 
 function isProblem(value: unknown): value is ExtensionAdminProblem {
   if (!value || typeof value !== "object") return false;
@@ -136,6 +190,7 @@ async function loadList() {
 function onRefresh() {
   failure.value = null;
   void loadList();
+  void syncRuntime();
 }
 
 function pickFile() {
@@ -173,6 +228,7 @@ async function onFileChange(event: Event) {
     }
     message(installedMessage(outcome.data), { type: "success" });
     await loadList();
+    await syncRuntime();
   } finally {
     if (!disposed) uploading.value = false;
   }
@@ -198,6 +254,7 @@ async function onRemove(id: string, version: string) {
     }
     message(removedMessage(outcome.data), { type: "success" });
     await loadList();
+    await syncRuntime();
   } finally {
     if (!disposed) rowBusyKey.value = "";
   }
@@ -207,7 +264,9 @@ function open() {
   failure.value = null;
   listError.value = null;
   visible.value = true;
-  if (canList) void loadList();
+  if (!canList) return;
+  void loadList();
+  void refreshLoadStates();
 }
 
 onBeforeUnmount(() => {
@@ -266,6 +325,13 @@ defineExpose({ open });
             @change="onFileChange"
           />
         </template>
+        <span
+          v-if="runtimeSyncing"
+          class="text-xs text-(--el-text-color-secondary)"
+          data-testid="extension-runtime-syncing"
+        >
+          {{ t("codegen.extensionRuntimeSyncing") }}
+        </span>
       </div>
 
       <el-alert
@@ -371,6 +437,7 @@ defineExpose({ open });
           :extensions="extensions"
           :can-remove="canRemove"
           :busy-key="rowBusyKey"
+          :load-states="loadStates"
           @remove="onRemove"
         />
       </template>

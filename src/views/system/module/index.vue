@@ -22,6 +22,7 @@ const {
   draftEnabled,
   moduleLevelKey,
   moduleLevelTagType,
+  signatureComparison,
   canApply,
   canReset,
   presets,
@@ -103,6 +104,46 @@ const moduleColumns = computed<ReadonlyColumn[]>(() => [
       </el-result>
     </el-card>
     <template v-else>
+      <el-alert
+        v-if="signatureComparison.mismatch"
+        class="mb-4"
+        type="warning"
+        :closable="false"
+        show-icon
+        :title="t('systemModule.signatureMismatch')"
+        data-testid="module-signature-alert"
+      >
+        <div class="text-sm">
+          {{
+            t("systemModule.signatureMismatchDetail", {
+              backend: signatureComparison.backendSignature,
+              build: signatureComparison.buildSignature
+            })
+          }}
+        </div>
+        <div
+          v-if="signatureComparison.missingInBuild.length"
+          class="text-sm"
+          data-testid="module-signature-missing"
+        >
+          {{
+            t("systemModule.signatureMissingInBuild", {
+              modules: signatureComparison.missingInBuild.join(", ")
+            })
+          }}
+        </div>
+        <div
+          v-if="signatureComparison.extraInBuild.length"
+          class="text-sm"
+          data-testid="module-signature-extra"
+        >
+          {{
+            t("systemModule.signatureExtraInBuild", {
+              modules: signatureComparison.extraInBuild.join(", ")
+            })
+          }}
+        </div>
+      </el-alert>
       <el-card v-loading="loading" shadow="never" class="mb-6">
         <div class="flex flex-wrap items-center gap-4">
           <div class="text-base font-semibold">

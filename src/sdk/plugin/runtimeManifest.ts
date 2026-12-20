@@ -365,6 +365,24 @@ export function runtimeExtensionChecksumCoverageError(
 }
 
 /**
+ * 给资产 URL 追加内容哈希查询串（`?v=<sha256 前 16 位>`），仅当清单为该文件提供了 SHA-256。
+ *
+ * 浏览器模块映射按完整 URL 缓存模块实例，宿主资产又是一年 immutable 缓存：URL 不变时
+ * 同版本重发的内容既不会被重新求值也拿不到新文件。入口 / 样式 / 词条 / 资产 URL 均按
+ * 清单对应文件哈希追加后，内容变化即哈希变化即 URL 变化；清单未提供哈希时原样返回
+ * （该路径下同版本内容更新不会被感知，需升版本）。
+ */
+export function withRuntimeExtensionContentHash(
+  url: string,
+  digest: string | undefined
+): string {
+  if (typeof digest !== "string") return url;
+  const hash = digest.trim().toLowerCase();
+  if (!/^[0-9a-f]{16,}$/.test(hash)) return url;
+  return `${url}?v=${hash.slice(0, 16)}`;
+}
+
+/**
  * 构造并校验资源 URL：`${baseUrl}/${id}/${version}/${relativePath}`，
  * 规范化解析后必须仍位于该前缀下（防百分号编码穿越与跨域）。
  */

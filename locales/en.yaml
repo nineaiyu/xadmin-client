@@ -2306,6 +2306,7 @@ configSystem:
   pluginSettingsEmpty: No configurable plugins declared
   pluginSettingsSave: Save
   pluginSettingsSaved: Saved
+  pluginSettingsRestartRequired: Saved; restart required to take effect
   pluginSettingsSaveFailed: Save failed
   pluginSettingsConfigured: Configured; leave blank to keep unchanged
   pluginSettingsNotConfigured: Not configured
@@ -3449,6 +3450,10 @@ systemModule:
   resetConfirm: Clear the backend override and fall back to the deployment baseline (config.yml / environment variables)?
   resetDone: Reset to deployment config; takes effect after restart
   discardConfirm: You have unsaved changes; switching preset will discard them. Continue?
+  signatureMismatch: Frontend/backend module combination mismatch
+  signatureMismatchDetail: "Backend effective signature: {backend}; frontend build signature: {build}. Rebuild the frontend with matching VITE_MODULE_PRESET / ENABLE / DISABLE."
+  signatureMissingInBuild: "Missing in frontend build: {modules}"
+  signatureExtraInBuild: "Extra in frontend build: {modules}"
 
 about:
   intro: xAdmin is an open-source, free and ready-to-use admin management template. It is written and organized entirely with ECMAScript Modules (ESM) and built with the latest Vue3, Vite, Element-Plus, TypeScript, Pinia, Tailwindcss and other mainstream technologies.

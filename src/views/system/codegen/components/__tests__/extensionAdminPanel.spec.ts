@@ -1,120 +1,20 @@
 import { flushPromises, mount } from "@vue/test-utils";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
-  ElAlert,
-  ElButton,
-  ElCheckbox,
-  ElDrawer,
-  ElTable,
-  ElTableColumn,
-  ElTag
-} from "element-plus";
-
-const auth = vi.hoisted(() => ({ codes: [] as string[] }));
-const api = vi.hoisted(() => ({
-  list: vi.fn(),
-  install: vi.fn(),
-  remove: vi.fn()
-}));
-
-vi.mock("vue-i18n", () => ({
-  useI18n: () => ({
-    t: (key: string, args?: Record<string, unknown>) =>
-      args ? `${key}:${JSON.stringify(args)}` : key
-  })
-}));
-vi.mock("@/router/utils", () => ({
-  hasAuth: (code: string) => auth.codes.includes(code)
-}));
-vi.mock("@/api/system/extensionAdmin", () => ({
-  extensionAdminApi: api
-}));
-vi.mock("@/utils/message", () => ({ message: vi.fn() }));
-
+  api,
+  auth,
+  globalComponents,
+  mountPanel,
+  ok,
+  resetExtensionAdminPanel,
+  runtime,
+  selectFile
+} from "./extensionAdminPanelMocks";
 import { message } from "@/utils/message";
 import ExtensionAdminPanel from "../ExtensionAdminPanel.vue";
 
-const ALL_CODES = [
-  "list:ExtensionAdmin",
-  "install:ExtensionAdmin",
-  "remove:ExtensionAdmin"
-];
-
-const globalComponents = {
-  ElAlert,
-  ElButton,
-  ElCheckbox,
-  ElDrawer,
-  ElTable,
-  ElTableColumn,
-  ElTag
-};
-
-const listPayload = {
-  ok: true,
-  dir: "/tmp/extensions",
-  count: 2,
-  extensions: [
-    {
-      id: "acme_ext",
-      version: "1.0.0",
-      path: "/tmp/extensions/acme_ext/1.0.0",
-      manifest_path: "/tmp/extensions/acme_ext/1.0.0/xadmin-extension.json",
-      layout: "versioned",
-      trust: "trusted",
-      trusted: true,
-      signed: true
-    },
-    {
-      id: "beta_ext",
-      version: "0.2.0",
-      path: "/tmp/extensions/beta_ext",
-      manifest_path: "/tmp/extensions/beta_ext/xadmin-extension.json",
-      layout: "flat",
-      trust: "unsigned",
-      trusted: true,
-      signed: false
-    }
-  ],
-  problems: [
-    { code: "XADM-PKG-101", message: "stale manifest", path: "/tmp/broken" }
-  ]
-};
-
-const ok = (data: unknown) => ({ code: 1000, data });
-
-const mountPanel = async () => {
-  const wrapper = mount(ExtensionAdminPanel, {
-    global: { components: globalComponents }
-  });
-  wrapper.vm.open?.();
-  await flushPromises();
-  return wrapper;
-};
-
-const selectFile = async (
-  wrapper: Awaited<ReturnType<typeof mountPanel>>,
-  file: File,
-  triggerTestId?: string
-) => {
-  if (triggerTestId) {
-    await wrapper.find(`[data-testid="${triggerTestId}"]`).trigger("click");
-  }
-  const input = wrapper.find('[data-testid="extension-file-input"]');
-  Object.defineProperty(input.element, "files", {
-    value: [file],
-    configurable: true
-  });
-  await input.trigger("change");
-  await flushPromises();
-};
-
 beforeEach(() => {
-  auth.codes = [...ALL_CODES];
-  api.list.mockReset().mockResolvedValue(ok(listPayload));
-  api.install.mockReset();
-  api.remove.mockReset();
-  vi.mocked(message).mockClear();
+  resetExtensionAdminPanel();
 });
 
 describe("ExtensionAdminPanel 列表展示", () => {
@@ -366,5 +266,6 @@ describe("ExtensionAdminPanel 移除扩展", () => {
     expect(failure.text()).toContain("XADM-PKG-301");
     expect(failure.text()).toContain("not found");
     expect(api.list).not.toHaveBeenCalled();
+    expect(runtime.rescan).not.toHaveBeenCalled();
   });
 });

@@ -281,6 +281,37 @@ function createRuntimePageHost(target: string): Component {
   return host;
 }
 
+/** 一轮初始化窗口内已排队等待判定的路由片段（同一片段只排队一次） */
+const pendingMissingRouteReports = new Set<string>();
+
+/**
+ * 「组件未匹配」的判定推迟到 runtime 扩展初始化结束之后。
+ *
+ * 运行时扩展页面在路由构建时尚未加载（初始化在 `app.mount()` 之后），此时未命中不是
+ * 「缺页面文件」；立即报错会让每个运行时扩展页在整页加载时都留下一条必现的误报，
+ * 排查「后端装了、前端没进索引」时被带偏。初始化结束后仍未命中才报错，
+ * 保留真正缺页面文件时的诊断线索；等待过程本身失败也同样报错，不吞掉提示。
+ */
+function reportUnmatchedRouteLater(
+  target: string,
+  rawComponent: unknown,
+  routePath: unknown
+): void {
+  if (pendingMissingRouteReports.has(target)) return;
+  pendingMissingRouteReports.add(target);
+  import("@/plugins/runtimeExtensions")
+    .then(module => module.whenRuntimeExtensionsSettled())
+    .catch(() => undefined)
+    .then(() => {
+      pendingMissingRouteReports.delete(target);
+      if (getRegisteredPage(target)) return;
+      console.error(
+        `[xadmin] 动态路由组件未匹配：component=${String(rawComponent ?? "")} path=${String(routePath ?? "")}——` +
+          "请确认 src/views 或 src/extensions 下存在对应页面文件（后端下发的 component 需为文件路径片段）。"
+      );
+    });
+}
+
 /** 过滤后端传来的动态路由 重新生成规范路由 */
 function addAsyncRoutes(
   arrRoutes: Array<RouteRecordRaw>
@@ -332,11 +363,9 @@ function addAsyncRoutes(
         // 路由构建后再注册 / 重载 / 卸载 runtime 扩展页面也能自动切换与回退
         runtimeTarget = target;
         if (!getRegisteredPage(target)) {
-          // 叶子菜单组件未匹配：生产态也要留痕（否则用户只看到空白页，无任何诊断线索）
-          console.error(
-            `[xadmin] 动态路由组件未匹配：component=${String(rawComponent ?? "")} path=${String(v.path ?? "")}——` +
-              "请确认 src/views 或 src/extensions 下存在对应页面文件（后端下发的 component 需为文件路径片段）。"
-          );
+          // 叶子菜单组件未匹配：等 runtime 扩展初始化结束后仍未命中才留痕
+          // （生产态同样要留痕，否则用户只看到空白页，无任何诊断线索）
+          reportUnmatchedRouteLater(target, rawComponent, v.path);
         }
       }
       v.component =

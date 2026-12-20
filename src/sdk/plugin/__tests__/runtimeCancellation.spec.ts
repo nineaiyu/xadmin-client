@@ -13,12 +13,14 @@ import {
 import { RUNTIME_EXTENSION_ERROR_CODES } from "../runtimeManifest";
 import type { RuntimeExtensionManifest } from "../runtimeManifest";
 import {
+  ENTRY_CONTENT,
   buildDefinition,
   buildManifest,
   clearDomStyles,
   createDeferredFetch,
   createLoadModule,
   manifestWithChecksums,
+  sha256,
   styleLinks
 } from "./runtimeTestUtils";
 
@@ -107,8 +109,9 @@ describe("runtime 扩展取消：AbortSignal 与队列释放", () => {
       }
     });
     await flushTasks();
+    // 入口的校验地址带清单里的文件哈希查询串
     expect(deferred.calls).toEqual([
-      "/api/xadmin/extensions/acme-crm/1.0.0/entry.js"
+      `${entryUrl("acme-crm", "1.0.0")}?v=${sha256(ENTRY_CONTENT).slice(0, 16)}`
     ]);
     expect(deferred.pending).toHaveLength(1);
     expect(deferred.signals[0]?.aborted).toBe(false);

@@ -17,6 +17,11 @@ npm link
 需要 Node ≥ 26 与 Vite 8（作为本包依赖安装）。
 入口为 `.vue` 时还需安装可选 peer 依赖 `@vitejs/plugin-vue`；仅使用 JS / TS / JSX / TSX 时无需安装。
 
+Node 与 Vite 的门槛是**与宿主前端仓对齐的硬要求**，不按需降级：本包不做自己的打包实现，
+构建完全委托 Vite（本包唯一的运行时依赖 `vite ^8.3.5`），而 Vite 8 的运行时要求 Node ≥ 26。
+好处是扩展产物与宿主前端使用同一代打包器（转换、CommonJS 互操作、产物形态一致）；
+代价是构建机必须装 Node 26+。只在构建机需要这个门槛，扩展运行在浏览器里，与 Node 版本无关。
+
 ## 用法
 
 ```bash
@@ -34,10 +39,14 @@ xadmin-ext --help
 | `--minify`          | 压缩入口 bundle                                                                               |
 | `--sign-key <pem>`  | Ed25519 PKCS8 私钥 PEM 路径，签名写入清单 `signature`                                         |
 | `--key-id <id>`     | 签名键标识，缺省取私钥文件名去扩展名；必须与 `--sign-key` 同用                                |
-| `--json`            | 仅向 stdout 输出 JSON 摘要                                                                    |
+| `--json`            | 仅向 stdout 输出 JSON 摘要（告警走 stderr）                                                   |
 | `-h`, `--help`      | 显示帮助                                                                                      |
 
 退出码：成功 `0`，任意校验或构建失败 `1`（失败信息写 stderr，`--json` 时摘要写入 stdout）。
+
+**keyId 的来源**：不传 `--key-id` 时取私钥文件名去掉扩展名——私钥叫 `signing.pem`，keyId 就是
+`signing`，宿主可信目录里必须有 `trusted_keys/signing.pub`。私钥文件名与 keyId 不一致时请显式传
+`--key-id`（例如私钥 `acme-signing.pem`、`--key-id acme-demo` → 宿主放 `trusted_keys/acme-demo.pub`）。
 
 ## 源码目录示例
 
@@ -65,6 +74,14 @@ my-extension/
 }
 ```
 
+清单里的 `host` / `sdk` 是版本区间（如 `">=6.0,<7"`、`"^1"`），前端按 npm 语义化版本规则解析
+（支持 `^ ~ >= < ||`）。清单 `version` 必须是 `x.y.z`（可带预发布后缀）。
+`locales` 的键请只用 `zh-CN`（可写 `zh`）与 `en`：构建工具不限制键名，但宿主 runtime 词条只支持
+这两种语言，其它语言的词条在加载时会被跳过并告警（不影响扩展其余部分加载）。
+
+带 `pages`、`extensionPoints` 与扩展点定义的完整源码样例见
+`xadmin-server/examples/extensions/acme-demo/`（与仓内已签名产物 `extensions/acme-demo/1.0.0/` 对应）。
+
 ## 输出布局
 
 与宿主 `extensions_store` 规范布局一致：
@@ -82,7 +99,18 @@ my-extension/
 - 清单 `entry` 统一重写为 `entry.js`，不继承源码清单里的旧 `files` / `signature`；
 - 输出目录内除清单自身外的所有文件按实际内容重算 SHA-256，写入 `files`；
 - `--json` 摘要结构为
-  `{ ok, id, version, outDir, manifestPath, files, entry, styles, locales, signed, problems }`。
+  `{ ok, id, version, outDir, manifestPath, files, entry, styles, locales, signed, problems, warnings }`，
+  `warnings` 是不阻断构建的提醒（始终为数组），非 `--json` 模式与 `--json` 模式都会把告警写到 stderr；
+- 产物里每个被内联的模块前会有一行路径注释（打包器的固定输出，`--minify` 也会保留），
+  引入 npm 依赖后注释里会出现 `node_modules/<包名>/...` 的相对路径。
+
+### 同版本重发请升版本
+
+宿主按 `<id>/<version>` 地址缓存扩展资产（一年 `immutable`）。同一版本目录被覆盖且产物内容已变化时，
+本工具会覆盖输出并给出告警（`同版本 <id>@<version> 的输出目录已存在且产物内容已变化…`）。
+入口地址会带清单里的文件哈希，所以已打开的页面能拿到新入口模块；但样式与词条仍按原地址缓存，
+已签名的清单也必须**重新签名并在服务端覆盖安装**才能生效。发布新内容请升版本
+（改清单 `version` 或传 `--version x.y.z`），不要依赖同版本覆盖。
 
 ## 共享运行时外置
 
@@ -95,9 +123,20 @@ my-extension/
 `import { MagicStick } from "@element-plus/icons-vue"` 可用；宿主侧该 shim 是按需 chunk
 `static/runtime/element-plus-icons-vue.js`，不是全量内联进主包。
 
-除上述清单外的**任何裸模块**（包括宿主的 `@/`、`@build/` 前缀）都不再外置，构建期直接报错；
-扩展请只用清单内模块，或改用相对导入（如 `./helper` 会打包进 `entry.js`）。编程调用可读取
-导出的 `SHARED_RUNTIME_EXTERNALS`。
+清单之外的导入分两类：
+
+- **普通 npm 依赖会被打包**：日期库、校验库、组件库等只要能在扩展目录（或其上层，例如 monorepo 根）
+  的 `node_modules` 里解析到，就交给 Vite 打进单文件 `entry.js`（ESM 与 CommonJS 都支持，嵌套依赖一并内联）。
+  请在扩展目录里正常 `npm install` 并提交 lockfile，不要把依赖源码拷进项目。
+  依赖不会复制进产物目录，也不会出现在清单 `files` 里；
+- **宿主内部不可用**：宿主别名 `@/…`、`@build/…` 与 `@xadmin-io/sdk` 的子路径（如
+  `@xadmin-io/sdk/bundle`）在构建期直接报错——扩展运行在宿主之外，拿不到宿主内部模块；
+  `@xadmin-io/sdk/bundle` 自带的是另一份宿主实现，注册表与宿主不互通。请从 `@xadmin-io/sdk`
+  根入口导入公开能力，或使用相对路径（如 `./helper` 会打包进 `entry.js`）。
+
+解析不到的裸说明符（没安装、拼写错误）与 Node 内置模块（`node:fs` 等）同样在构建期报错，
+而不是产出宿主运行时 404 的 import。构建完成后还会再核对一次：产物里只允许相对导入与上述
+清单内的裸说明符。编程调用可读取导出的 `SHARED_RUNTIME_EXTERNALS`。
 
 参考：`@xadmin-io/sdk` 自包含 bundle 自身只外置 6 个共享运行时包（不含 `@xadmin-io/sdk` 自身），
 见 `packages/xadmin-sdk/README.md`；扩展产物与 SDK bundle 的清单不同，勿混用。
@@ -119,19 +158,22 @@ my-extension/
 产物目录可直接交给后端统一归档（打包进扩展包并入库）：
 
 ```bash
+# 内层 xadmin.extension.json 必须 --sign-key 签名（公钥放 <extensions_dir>/trusted_keys/）
 xadmin-ext ./my-extension --out ./dist/extensions --version 1.0.0 --sign-key ./signing.pem
+# 外层归档同样要 --sign-key（signed-only 下外层保证完整性与内层信任缺一不可）
 python manage.py xadmin package build <package_dir> \
   --frontend-dir ./dist/extensions/acme-demo/1.0.0 \
-  --output ./acme-demo-1.0.0.xadminpkg --force
-python manage.py xadmin package verify ./acme-demo-1.0.0.xadminpkg --json
+  --output ./acme-demo-1.0.0.xadminpkg --force --sign-key ./archive-signing.pem
+python manage.py xadmin package verify ./acme-demo-1.0.0.xadminpkg --trusted-keys ./trusted_keys --json
 python manage.py xadmin runtime install ./acme-demo-1.0.0.xadminpkg --enable --json
 ```
 
 `--frontend-dir` 指向 `<out>/<id>/<version>`（含重写后的 `xadmin.extension.json` 与
 `entry.js` 等产物）；产物以 `frontend/<相对路径>` 条目写入归档并纳入 `checksums.txt` 与
-`sbom.json`。后端会再次校验清单、`files` SHA-256 与签名策略（`verify` 输出 `frontend_files`）；
+`sbom.json`。后端会再次校验清单、`files` SHA-256 与签名策略（`verify` 输出 `frontend_files`）；生产 `signed-only` 下外层归档与内层清单
+都必须签名且公钥在 `<extensions_dir>/trusted_keys/`，否则 `XADM-PKG-403` 且不落位一半；
 `runtime install/upgrade` 联动把前端扩展装到 `<extensions_dir>/<id>/<version>/`（默认
-`settings.BASE_DIR/extensions`），前端安装失败会回滚后端插件目录。
+`settings.BASE_DIR/extensions`），前端安装失败会回滚后端插件目录；受统一包托管的前端目录不能单独覆盖 / 移除（`XADM-PKG-428`）。
 
 ## 编程调用
 
@@ -172,8 +214,13 @@ npm 发布 tag 与平台发布 tag（`vX.Y.Z`）及其他 npm 包分离：`@xadm
   `--publish` 时 `--release-tag` 必填且必须为 `npm-cli-v<version>`，宽松 tag 会在打包与上传前被拒绝；
   还需目标 registry 凭据（`NPM_TOKEN` 或 `NODE_AUTH_TOKEN`）及 OTP 或 GitHub Actions OIDC
   provenance 至少一项。
+- `--registry` 默认 `https://registry.npmjs.org/`，且**只接受 npm 公共仓主机（仅 https）或本机回环地址**
+  （`localhost` / `127.0.0.0/8` / `[::1]`，仅供 dry-run 与本地桩 registry 测试）。发布令牌会写进临时
+  `.npmrc` 的认证行并随 `npm publish` 发往该主机，所以任意外部主机在参数解析阶段即报错
+  （`--json` 时仍输出单个 JSON 摘要，退出码 2），不会调用 npm。
 - CI 发布只走 `.github/workflows/publish-cli.yml`（`workflow_dispatch`，`dry_run` 默认 `true`）：
-  真实发布必须由 tag ref 触发，tag 名取自 `github.ref_name`（不提供自由填写的 tag 输入），
+  真实发布必须由 tag ref 触发，tag 名取自 `github.ref_name`（不提供自由填写的 tag 输入，
+  也不提供 registry 输入——发布目标固定为 `https://registry.npmjs.org/`），
   该 `npm-cli-vX.Y.Z` 必须指向 HEAD。`Verify release tag` 步骤先 `git fetch --force --tags origin`，
   再以 `--manifest packages/xadmin-cli/package.json --tag-prefix npm-cli-v --ref-type "$RELEASE_REF_TYPE" --ref-name "$RELEASE_REF_NAME"`
   调用 `scripts/verify-release-tag.mjs`；`--tag-prefix` 必须与 manifest 包名匹配，脚本同时校验

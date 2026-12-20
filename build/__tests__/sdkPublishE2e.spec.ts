@@ -443,7 +443,7 @@ describe("@xadmin-io/sdk 发布脚本端到端（桩 npm 子进程）", () => {
         "--publish",
         "--skip-build",
         "--registry",
-        "https://registry.example.test/npm",
+        "http://127.0.0.1:4321/npm",
         "--tag",
         "next",
         "--access",
@@ -466,7 +466,7 @@ describe("@xadmin-io/sdk 发布脚本端到端（桩 npm 子进程）", () => {
     expect(result.summary?.action).toBe("publish");
     expect(result.summary?.dryRun).toBe(false);
     // 尾部无斜杠的 registry 被规范化为带斜杠
-    expect(result.summary?.registry).toBe("https://registry.example.test/npm/");
+    expect(result.summary?.registry).toBe("http://127.0.0.1:4321/npm/");
     expect(result.summary?.tag).toBe("next");
     expect(result.summary?.problems).toEqual([]);
     expect(result.stdout.includes(npmToken)).toBe(false);
@@ -479,7 +479,7 @@ describe("@xadmin-io/sdk 发布脚本端到端（桩 npm 子进程）", () => {
       "publish",
       "--ignore-scripts",
       "--registry",
-      "https://registry.example.test/npm/",
+      "http://127.0.0.1:4321/npm/",
       "--tag",
       "next",
       "--access",
@@ -490,7 +490,7 @@ describe("@xadmin-io/sdk 发布脚本端到端（桩 npm 子进程）", () => {
     expect(record.cwd).toBe(client.packageDir);
     expect(record.npmrcExists).toBe(true);
     expect(record.npmrcHasRegistry).toBe(true);
-    expect(record.registryLine).toBe("https://registry.example.test/npm/");
+    expect(record.registryLine).toBe("http://127.0.0.1:4321/npm/");
     expect(record.npmrcMode).toBe(0o600);
     // NPM_TOKEN 优先于 NODE_AUTH_TOKEN（只比对哈希，不落明文）
     expect(record.authTokenHash).toBe(sha256(npmToken));
@@ -511,7 +511,7 @@ describe("@xadmin-io/sdk 发布脚本端到端（桩 npm 子进程）", () => {
         "--publish",
         "--skip-build",
         "--registry",
-        "https://registry.example.test/npm/",
+        "http://127.0.0.1:4321/npm/",
         "--release-tag",
         "npm-sdk-v1.0.0",
         "--otp",
@@ -638,7 +638,7 @@ describe("@xadmin-io/sdk 发布脚本端到端（桩 npm 子进程）", () => {
 });
 
 describe("@xadmin-io/sdk 发布脚本异常 registry 输入", () => {
-  it("缺少协议 / 不支持的协议 / 空值均给出清晰问题且不崩溃", async () => {
+  it("缺少协议 / 不支持的协议 / 空值 / 非白名单主机均给出清晰问题且不崩溃", async () => {
     const client = createIsolatedClient();
     const home = makeTempDir("xadmin-sdk-home-");
     const tmpBase = makeTempDir("xadmin-sdk-tmp-");
@@ -667,6 +667,17 @@ describe("@xadmin-io/sdk 发布脚本异常 registry 输入", () => {
       {
         args: ["--publish", "--skip-build", "--registry=", "--json"],
         expected: "registry 不能为空"
+      },
+      {
+        // 协议合法但主机不在白名单：令牌不得写进指向任意外部主机的临时 npmrc
+        args: [
+          "--publish",
+          "--skip-build",
+          "--registry",
+          "https://registry.example.test/",
+          "--json"
+        ],
+        expected: "白名单"
       }
     ];
     for (const item of cases) {

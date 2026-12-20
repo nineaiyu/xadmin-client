@@ -193,7 +193,7 @@ test("页面层 CSP：核心页面零违规 + 探针负对照命中", async ({ p
   await page.keyboard.press("Escape");
 
   // 图标选择器（菜单管理 → 图标字段）：按需加载**同源**图标集 chunk 后渲染网格，
-  // 严格 CSP（script-src 'self'）下能渲染即证明选择器也走离线本地图标集。
+  // 严格 CSP（script-src 'self' blob: + importmap 哈希）下能渲染即证明选择器也走离线本地图标集。
   // 菜单新增/编辑统一走右侧抽屉（ReDrawer），选择器渲染在抽屉内。
   await page.keyboard.press("Escape");
   await openMenuPath(page, ["系统管理", "组织与权限"], "/system/menu/index");

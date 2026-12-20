@@ -127,7 +127,14 @@ const saveEntry = async (
     });
     return;
   }
-  message(t("configSystem.pluginSettingsSaved"), { type: "success" });
+  const saved = res?.data as { restart_required?: boolean } | null | undefined;
+  if (saved?.restart_required) {
+    message(t("configSystem.pluginSettingsRestartRequired"), {
+      type: "warning"
+    });
+  } else {
+    message(t("configSystem.pluginSettingsSaved"), { type: "success" });
+  }
   await refreshPackage(pkg.package_id, entry.key);
 };
 

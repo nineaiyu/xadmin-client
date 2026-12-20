@@ -4,8 +4,8 @@ import {
   registerFormRenderer,
   registerSearchRenderer,
   unregisterRenderersByOwner
-} from "@/components/RePlusPage";
-import type { PlusColumnHandler } from "@/components/RePlusPage";
+} from "./hostBridge";
+import type { PlusColumnHandler } from "./hostBridge";
 import {
   clearRegisteredExtensions,
   deleteRegisteredExtension,

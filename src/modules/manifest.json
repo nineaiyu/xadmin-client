@@ -88,6 +88,7 @@
       "level": "standard",
       "depends": ["core_config", "core_log", "task_center"]
     },
+    { "id": "plugin_runtime", "level": "standard", "depends": ["core_rbac"] },
     {
       "id": "scim",
       "level": "optional",

@@ -30,14 +30,15 @@ const yamlLoader: Plugin = {
 
 export async function getPluginsList(
   VITE_CDN: boolean,
-  VITE_COMPRESSION: ViteCompression
+  VITE_COMPRESSION: ViteCompression,
+  moduleEnv: Record<string, string | undefined> = process.env
 ): Promise<PluginOption[]> {
   const lifecycle = process.env.npm_lifecycle_event;
   return [
     // runtime 扩展共享运行时：默认开启，仅 VITE_RUNTIME_EXTENSIONS 显式为 0 / false 时关闭注入与 shim chunk
     runtimeExtensionSharedPlugin(),
     // 构建期模块裁剪：按 VITE_MODULE_PRESET / ENABLE / DISABLE 生成视图与路由声明虚拟模块
-    modulePrunePlugin(),
+    modulePrunePlugin({ env: moduleEnv }),
     yamlLoader,
     // 把 Element Plus 的 CSS 包进 `@layer el`（层顺序见 src/style/tailwind.css 首行），
     // 使 Tailwind 工具类可覆盖其组件样式；自身样式无层，覆写行为不受影响。

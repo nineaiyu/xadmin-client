@@ -9,6 +9,8 @@ name: Publish @xadmin-io/sdk
 #   scripts/verify-release-tag.mjs 在发布前强制校验，不提供可自由填写的 release_tag 输入；
 # - 发布 job 绑定 npm-release 环境：需在仓库 Settings → Environments → npm-release 配置
 #   required reviewers / 限分支，未审批通过 job 不会启动（属于仓库侧配置，workflow 无法代劳）；
+# - 发布目标 registry 固定为 npm 公共仓，不提供可自由填写的 registry 输入：NPM_TOKEN 只会
+#   发往 registry.npmjs.org（脚本侧同样校验主机白名单，任意外部主机在参数解析阶段报错）；
 # - dry_run 默认 true，只有显式取消勾选且通过上述校验才会真正发布。
 on:
   workflow_dispatch:
@@ -22,11 +24,6 @@ on:
         description: "npm dist-tag（白名单：latest / next / beta / rc）"
         required: false
         default: "latest"
-        type: string
-      registry:
-        description: "目标 npm registry"
-        required: false
-        default: "https://registry.npmjs.org/"
         type: string
 
 permissions:
@@ -81,11 +78,19 @@ jobs:
             --ref-type "$RELEASE_REF_TYPE" \
             --ref-name "$RELEASE_REF_NAME"
 
+      - name: Validate publish credentials
+        if: ${{ !inputs.dry_run }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          test -n "$NODE_AUTH_TOKEN" || { echo "::error::缺少 NPM_TOKEN secret（npm 发布凭据）"; exit 1; }
+
       - name: Publish to npm
         if: ${{ !inputs.dry_run && github.ref_type == 'tag' }}
-        # 凭据只来自仓库 secret（NPM_TOKEN）；缺失时脚本输出指引并以非零退出，不回显 token。
+        # 凭据只来自仓库 secret（NPM_TOKEN）；缺失时上一步 fail-fast，脚本不回显 token。
         # --release-tag 由触发 tag（github.ref_name）推导，且必须等于 npm-sdk-v<version>（脚本校验），
         # --provenance 走 OIDC 签名：需要本 job 的 id-token: write 与 package.json 的 repository 字段。
+        # 发布目标固定为 npm 公共仓（不来自 workflow 输入），避免 NPM_TOKEN 被导向其它主机。
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           RELEASE_TAG: ${{ github.ref_name }}
@@ -93,7 +98,7 @@ jobs:
           node scripts/publish-sdk.mjs
           --publish
           --tag "${{ inputs.dist_tag }}"
-          --registry "${{ inputs.registry }}"
+          --registry "https://registry.npmjs.org/"
           --release-tag "$RELEASE_TAG"
           --provenance
           --json

@@ -1,0 +1,12 @@
+# 可选：用 compose 构建前端镜像并透传模块裁剪参数（默认 full，不改变默认产物）
+services:
+  xadmin-client:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VERSION: ${VERSION:-dev}
+        VITE_MODULE_PRESET: ${VITE_MODULE_PRESET:-full}
+        VITE_MODULE_ENABLE: ${VITE_MODULE_ENABLE:-}
+        VITE_MODULE_DISABLE: ${VITE_MODULE_DISABLE:-}
+    image: nineaiyu/xadmin-client:${VERSION:-dev}

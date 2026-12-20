@@ -7,6 +7,8 @@
 //   - 仅允许从 git tag 触发发布（github.ref_type == 'tag'），且
 //     `git tag --points-at HEAD` 必须包含该包专属发布 tag（防止任意分支 dispatch 误发）；
 //   - npm dist-tag 只允许白名单取值，避免任意 ref 发布到意外标签；
+//   - registry 主机只允许 npm 公共仓或本机回环（validateRegistryHost），避免发布令牌
+//     被导向任意外部主机；
 //   - 发布鉴权至少满足一项：一次性 OTP（--otp，6 位数字）或 GitHub Actions OIDC
 //     provenance（--provenance）。provenance 需要 workflow 的 `id-token: write`
 //     与能匹配仓库的 package.json `repository` 字段；
@@ -41,6 +43,37 @@ export function releaseTagPrefixFor(packageName) {
   )
     ? RELEASE_TAG_PREFIX_BY_PACKAGE[name]
     : null;
+}
+
+/** 唯一允许真实发布的目标 registry 主机（npm 公共仓） */
+export const NPM_PUBLIC_REGISTRY_HOST = "registry.npmjs.org";
+
+/** 本机回环主机：只用于 dry-run / 本地桩 registry 测试，不可能把令牌发往外部 */
+const LOOPBACK_HOST_PATTERNS = [
+  /^localhost$/i,
+  /^127(?:\.\d{1,3}){3}$/,
+  /^\[::1\]$/
+];
+
+/**
+ * 校验 registry 目标是否在主机白名单内：npm 公共仓（仅 https）或本机回环。
+ * 入参取 URL 的 `protocol` / `hostname`；合法返回 null，否则返回可直接展示的问题描述。
+ * 目的：发布令牌会写进临时 `.npmrc` 的认证行并随 `npm publish` 发往该主机，
+ * 不能允许任意主机（否则凭据可被导向外部）。
+ */
+export function validateRegistryHost(target) {
+  const protocol = String(target?.protocol ?? "");
+  const hostname = String(target?.hostname ?? "");
+  if (hostname === NPM_PUBLIC_REGISTRY_HOST) {
+    if (protocol !== "https:") {
+      return `registry 主机 ${hostname} 仅允许 https（当前 ${protocol || "<空>"}），拒绝明文降级`;
+    }
+    return null;
+  }
+  if (LOOPBACK_HOST_PATTERNS.some(pattern => pattern.test(hostname))) {
+    return null;
+  }
+  return `registry 主机不在白名单内：${hostname || "<空>"}（仅允许 ${NPM_PUBLIC_REGISTRY_HOST}；本机回环地址只用于 dry-run / 本地桩测试）`;
 }
 
 function registeredReleaseTagHint() {

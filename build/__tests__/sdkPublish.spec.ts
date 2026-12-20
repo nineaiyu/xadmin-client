@@ -324,7 +324,7 @@ describe("@xadmin-io/sdk 发布脚本（publish-sdk.mjs）", () => {
 
     const publish = publishModule.parsePublishArgs([
       "--publish",
-      "--registry=https://registry.example.test/npm/",
+      "--registry=http://127.0.0.1:4321/npm/",
       "--tag",
       "next",
       "--access",
@@ -339,7 +339,7 @@ describe("@xadmin-io/sdk 发布脚本（publish-sdk.mjs）", () => {
     ]);
     expect(publish.dryRun).toBe(false);
     expect(publish.publish).toBe(true);
-    expect(publish.registry).toBe("https://registry.example.test/npm/");
+    expect(publish.registry).toBe("http://127.0.0.1:4321/npm/");
     expect(publish.tag).toBe("next");
     expect(publish.access).toBe("restricted");
     expect(publish.skipBuild).toBe(true);
@@ -534,7 +534,7 @@ describe("@xadmin-io/sdk 发布脚本（publish-sdk.mjs）", () => {
         packageDir: dir,
         skipBuild: true,
         publish: true,
-        registry: "https://registry.example.test/npm/",
+        registry: "http://127.0.0.1:4321/npm/",
         tag: "next",
         access: "restricted",
         releaseTag: "npm-sdk-v1.0.0",
@@ -559,7 +559,7 @@ describe("@xadmin-io/sdk 发布脚本（publish-sdk.mjs）", () => {
     expect(summary.ok).toBe(true);
     expect(summary.action).toBe("publish");
     expect(summary.dryRun).toBe(false);
-    expect(summary.registry).toBe("https://registry.example.test/npm/");
+    expect(summary.registry).toBe("http://127.0.0.1:4321/npm/");
     expect(summary.tag).toBe("next");
     expect(summary.files).toEqual(MOCK_VERIFY_OK.files);
     expect(summary.totalSize).toBe(MOCK_VERIFY_OK.size);
@@ -570,7 +570,7 @@ describe("@xadmin-io/sdk 发布脚本（publish-sdk.mjs）", () => {
       "publish",
       "--ignore-scripts",
       "--registry",
-      "https://registry.example.test/npm/",
+      "http://127.0.0.1:4321/npm/",
       "--tag",
       "next",
       "--access",
@@ -578,10 +578,8 @@ describe("@xadmin-io/sdk 发布脚本（publish-sdk.mjs）", () => {
       "--otp",
       "123456"
     ]);
-    expect(shot.npmrc).toContain("registry=https://registry.example.test/npm/");
-    expect(shot.npmrc).toContain(
-      `//registry.example.test/npm/:_authToken=${token}`
-    );
+    expect(shot.npmrc).toContain("registry=http://127.0.0.1:4321/npm/");
+    expect(shot.npmrc).toContain(`//127.0.0.1:4321/npm/:_authToken=${token}`);
     expect(existsSync(shot.npmrcPath)).toBe(false);
     expect(existsSync(path.dirname(shot.npmrcPath))).toBe(false);
     expect(JSON.stringify(summary)).not.toContain(token);

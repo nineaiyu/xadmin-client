@@ -17,6 +17,7 @@ function payload(): SystemModulesData {
     preset: "full",
     enabled_count: 2,
     total: 2,
+    module_signature: "0123456789abcdef",
     disabled: [],
     presets: PRESETS.map(item => ({
       ...item,

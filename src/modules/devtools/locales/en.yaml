@@ -221,3 +221,9 @@ codegen:
   extensionRemove: Remove
   extensionRemovedOk: "Removed extension {id}"
   extensionOperationFailed: Operation failed
+  extensionColRuntimeState: Loaded here
+  extensionRuntimeLoaded: Loaded
+  extensionRuntimeFailed: Failed
+  extensionRuntimeNotLoaded: Not loaded
+  extensionRuntimeSyncing: Syncing runtime extensions…
+  extensionRuntimeSyncFailed: Failed to sync runtime extensions, please refresh the page

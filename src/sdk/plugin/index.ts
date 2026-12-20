@@ -19,31 +19,32 @@
  * 的常用读取能力已收敛到本门面，优先从这里导入）。
  */
 
+// 宿主耦合能力统一经 `hostBridge` 单一桥接模块再导出（同源引用，不复制实现）
 // 列表页（元数据驱动）：组件 + 页面装配函数
-export { RePlusPage, defineListPage } from "@/components/RePlusPage";
+export { RePlusPage, defineListPage } from "./hostBridge";
 export type {
   DefineListPageOptions,
   DefineListPageResult,
   PageColumn,
   RePlusPageProps
-} from "@/components/RePlusPage";
+} from "./hostBridge";
 
-// 只读表格（DataTable 为默认导出，此处统一成命名导出）
-export { default as DataTable } from "@/components/DataTable";
+// 只读表格（DataTable 为默认导出，桥接层统一成命名导出）
+export { DataTable } from "./hostBridge";
 
 // 通用四态容器（loading / empty / denied / error / ready）
-export { ReStateContainer } from "@/components/ReStateContainer";
+export { ReStateContainer } from "./hostBridge";
 
 // 宿主扩展槽位：渲染某槽位已注册扩展的 shellSlots 贡献（空贡献无 DOM）
-export { ExtensionSlot } from "@/components/ExtensionSlot";
-export type { ExtensionSlotProps } from "@/components/ExtensionSlot";
+export { ExtensionSlot } from "./hostBridge";
+export type { ExtensionSlotProps } from "./hostBridge";
 
 // 页面权限位：按当前组件实例推导 `<动作>:<组件名>` 权限码
-export { usePageAuth } from "@/router/utils";
-export type { Auths } from "@/router/utils";
+export { usePageAuth } from "./hostBridge";
+export type { Auths } from "./hostBridge";
 
 // 宿主国际化翻译（runtime 扩展组件读取扩展词条，与宿主共用同一 i18n 实例）
-export { transformI18n } from "@/plugins/i18n";
+export { transformI18n } from "./hostBridge";
 
 // 数据字典读取：进程内 TTL 缓存 + 失败降级
 export {
@@ -51,20 +52,20 @@ export {
   getDictItem,
   getDictItems,
   useDict
-} from "@/utils/dict";
-export type { DictItem, DictTypeItem } from "@/utils/dict";
+} from "./hostBridge";
+export type { DictItem, DictTypeItem } from "./hostBridge";
 
 // 弹层：命令式 API（ReDialog / ReDrawer 同一内核）
-export { addDialog } from "@/components/ReDialog";
-export type { DialogOptions } from "@/components/ReDialog";
-export { addDrawer } from "@/components/ReDrawer";
-export type { DrawerOptions } from "@/components/ReDrawer";
+export { addDialog } from "./hostBridge";
+export type { DialogOptions } from "./hostBridge";
+export { addDrawer } from "./hostBridge";
+export type { DrawerOptions } from "./hostBridge";
 
 // 接口层基座：插件自有资源继承 BaseApi 即拿到 CRUD 与元数据方法
-export { BaseApi, listRows } from "@/api/base";
+export { BaseApi, listRows } from "./hostBridge";
 
 // 统一响应信封与列表契约类型（后端 docs/schema 的镜像）
-export { SUCCESS_CODE, isSuccess } from "@/api/types";
+export { SUCCESS_CODE, isSuccess } from "./hostBridge";
 export type {
   BaseResult,
   DetailResult,
@@ -74,7 +75,7 @@ export type {
   SearchColumnsResult,
   SearchFieldsItem,
   SearchFieldsResult
-} from "@/api/types";
+} from "./hostBridge";
 
 // 扩展贡献运行时：define / register / unregister 扩展定义、查询贡献与测试重置
 export {

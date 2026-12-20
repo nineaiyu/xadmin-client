@@ -73,6 +73,7 @@ registerExtension(ext);
 > 宿主接入默认开启 runtime 扩展加载：仅当 `VITE_RUNTIME_EXTENSIONS` 显式为 `0` / `false` 时关闭（见下文「宿主接入」）。
 > **信任策略**由宿主侧决定：生产语义默认 `signed-only`（仅信任通过 Ed25519 验签且公钥在可信目录中的扩展，未签名扩展不进入公开索引）；
 > 开发 / 测试 / Django `DEBUG` 环境默认 `allow-unsigned`（显式配置 `XADMIN_PACKAGE_SIGNATURE_POLICY=allow-unsigned` 亦可放行未签名产物）。
+> 统一归档（`frontend/` 随包）还要求内层清单单独签名 + 外层归档签名（`signed-only` 下缺一不可，外层签名不替代内层信任根）；受统一包托管的前端目录不可独立覆盖 / 移除（`XADM-PKG-428`）。
 > 扩展页面可通过 `pages` 贡献由动态宿主组件响应式渲染（重载自动切新页面、卸载回退兜底，见文末与后端限制页 §1.6）。
 
 `@xadmin-io/sdk`（兼容别名 `@/sdk/plugin`）额外导出 runtime 扩展包加载 API：`parseRuntimeExtensionManifest` /
@@ -87,6 +88,16 @@ registerExtension(ext);
 `ExtensionDefinition`（id 与清单一致）→ 注册并注入带 `data-xadmin-runtime-ext`
 标记的样式 `<link>`；同 id 新版本完整成功后才切换，失败保留旧版本并返回
 `{ ok: false, code, error }`（不向顶层抛错）。
+
+**资产地址带内容哈希**：清单为某文件提供了 SHA-256 时，其地址追加 `?v=<sha256 前 16 位>`
+（入口、`styles`、`locales`、`files` 声明的资产一致）；清单缺该项哈希时保持原地址。
+校验和拉取、样式 `<link href>`、词条拉取与资产加载共用同一带哈希地址：内容变化即哈希变化
+即地址变化，同版本重发不会命中浏览器模块映射里的旧实例，也不会被 immutable 缓存挡住。
+
+**入口校验字节即执行字节**：入口校验通过后用响应字节构造 `Blob`（`text/javascript`）的
+blob URL 执行并在结束后 revoke（校验 fetch 只拉取一次，不二次请求）；同入口 URL 重复加载
+复用已校验模块不重复求值。环境无 `URL.createObjectURL`、CSP 禁止 `blob:` 或入口非自包含
+（含相对导入）时回退入口 URL 动态导入，并 `console.warn` 一次。
 
 ### 热更新（热加载 / 热卸载 / 热更新）
 
@@ -127,6 +138,9 @@ cancelled: true }` 且不注册、不写样式、不写表、不写词条，不�
   入队的新操作按新代次正常执行。
 - `resetRuntimeExtensions()`（管理 / 测试辅助）：清空全部已加载扩展并递增全局代次，
   使所有 id 的在途 / 排队操作失效并中止其请求；不改变宿主其它注册表。
+- **同版本重发**：入口、样式、词条与资产地址均带内容哈希，同版本覆盖后的新内容可被 reload 取到；
+  签名仍必须重做并在服务端覆盖安装。`xadmin-ext` 检测到「同版本覆盖且内容已变」会告警。
+  **发布新内容仍建议升版本**。
 
 ### 取消、AbortSignal 与超时
 
@@ -154,10 +168,23 @@ cancelled: true }` 且不注册、不写样式、不写表、不写词条，不�
 失败不永久缓存 Promise，`getRuntimeExtensionsInitState()` 返回 `{status, attempts, error?}`，
 `retryRuntimeExtensionsInit()` 可手动重试，`resetRuntimeExtensionsHost()` 中止在途初始化、
 清理未决重试计时器并复位状态；外部 `signal` 中止或重置后旧任务不会回写状态或注册扩展。
-共享运行时注入（`build/runtimeExtensionShared.ts`，import map 与 shim chunk）使用同一
-开关语义，默认注入；设为 `0` / `false` 时既不注入标签也不产出额外 chunk，首屏闭包与
-体积不变。生产启用扩展保持默认开启即可（也可显式 `VITE_RUNTIME_EXTENSIONS=1`），
-扩展入口经 import map 消费宿主共享依赖。
+
+初始化成功后 `initRuntimeExtensions()` 保持幂等，**不会感知索引变化**（新装的扩展不会出现在已打开的
+页面里）。安装 / 移除后的联动入口：
+
+- `rescanRuntimeExtensions(options?)`：中止在途初始化并重新拉取 `index.json`、逐个加载；已加载的扩展
+  按新索引重新校验加载，索引中已不存在的已加载扩展被卸载。返回结束后的状态快照。
+  「代码生成 → 扩展管理」抽屉在安装 / 移除 / 刷新后调用它；
+- `getRuntimeExtensionLoadStates()`：最近一轮初始化中每个扩展的加载结果
+  `{id, version, status: "loaded" | "failed", code?, error?}`（按索引顺序，返回副本）；
+  单条失败只告警、不拖垮其余扩展，失败原因在这里可读。管理面板的「本页加载状态」列即取自这里；
+- `whenRuntimeExtensionsSettled()` / `isRuntimeExtensionsSettled()`：等待（或判断）初始化是否结束，
+  只等待、不发起初始化。动态路由构建时若菜单 `component` 未命中，会等到初始化结束后仍未命中才报
+  「动态路由组件未匹配」，避免把「扩展尚未加载」误报成「缺页面文件」。
+  共享运行时注入（`build/runtimeExtensionShared.ts`，import map 与 shim chunk）使用同一
+  开关语义，默认注入；设为 `0` / `false` 时既不注入标签也不产出额外 chunk，首屏闭包与
+  体积不变。生产启用扩展保持默认开启即可（也可显式 `VITE_RUNTIME_EXTENSIONS=1`），
+  扩展入口经 import map 消费宿主共享依赖。
 
 扩展资产同源托管地址：`/api/xadmin/extensions/<id>/<version>/<relative_path>`
 （示例扩展包见 `xadmin-server/extensions/acme-demo/1.0.0/`，目录布局与清单
@@ -166,6 +193,8 @@ cancelled: true }` 且不注册、不写样式、不写表、不写词条，不�
 `src/plugins/i18n.ts` 的 `registerRuntimeExtensionLocale` / `replaceRuntimeExtensionLocales`，
 把顶层命名空间注册进 `zh-CN` / `en`（`zh` 归一为 `zh-CN`）；顶层键与宿主 / 静态扩展 /
 模块 / 其它 runtime 扩展冲突时 fail-fast，词条拉取或注册失败仅告警，不撤销已加载扩展。
+runtime 词条**只支持 `zh-CN` 与 `en` 两种语言**（与宿主当前语言集一致）：`locales` 里声明其它语言时，
+该语言的词条在加载时被跳过并告警，扩展其余部分照常加载。
 `unregisterRuntimeExtensionLocales(extensionId)` 按扩展注销其注入的词条（`extensionId`
 可传扩展 id 或 `runtime:<id>`），只移除该扩展且归属未变的顶层键并恢复响应式刷新；
 宿主既有同名 key 与其它扩展词条不受影响。
@@ -215,6 +244,13 @@ registerExtensionPoint({
   })
 });
 
+// runtime 扩展对外提供扩展点时带上归属：扩展被卸载 / 重载时加载器会清理这个定义，
+// 入口模块重新求值再次注册才不会抛「扩展点已注册」
+registerExtensionPoint(
+  { id: "my-plugin.tools", version: "1.0.0" },
+  { owner: "my-plugin" }
+);
+
 registerExtension(
   defineExtension({
     id: "my-plugin",
@@ -242,6 +278,11 @@ const summary = await invokeExtensionPoint("editor.toolbar", payload);
 - **注销即清理**：`unregisterExtension` / `resetExtensions` 移除扩展定义时，其全部
   `extensionPoints`（以及 shellSlots / 注册表查询）贡献一并消失；`unregisterExtensionPoint`
   仅移除扩展点定义（适配器与版本元数据），重复调用幂等。
+- **扩展点定义的归属**：`registerExtensionPoint(def, { owner: <扩展 id> })` 会记录定义归谁所有。
+  runtime 扩展**卸载**时它注册的扩展点定义一并清理；不卸载直接**重载**且入口地址变化（内容变了）时，
+  加载器先摘除旧定义再求值新入口，新入口未成功提交（失败 / 取消 / 冲突）则恢复旧定义；
+  入口地址未变（同版本同内容）时入口命中浏览器模块映射、不会重新求值，旧定义保持不动。
+  不带 `owner` 注册的扩展点（宿主 / 静态注册）不随任何扩展清理。
 - **向下兼容**：贡献版本取 `apiVersion ?? version`；与扩展点主版本（缺省 `1`）一致时直接生效，
   主版本不同或版本无法解析时——扩展点声明了 `adapter` 则先适配（返回部分贡献字段或 `null`），
   否则告警并跳过该贡献，**不会抛错阻断其它贡献**（`console.warn` 带 `[extensions]` 前缀）。
@@ -257,7 +298,8 @@ const summary = await invokeExtensionPoint("editor.toolbar", payload);
 - 同一扩展根目录内的相对路径（`./` / `../` 不得越出 `src/extensions/<ext>/`）；
 - SDK 门面 `@xadmin-io/sdk` 或兼容别名 `@/sdk/plugin`（精确匹配，禁止 `@/components/*`、
   `@/views/*` 等内部路径）；
-- 白名单共享依赖：`vue`、`vue-router`、`pinia`、`element-plus`、`@element-plus/icons-vue`。
+- 白名单共享依赖：`vue`、`vue-router`、`pinia`、`element-plus`、`@element-plus/icons-vue`、
+  `echarts`（与 `runtime-shared.json` 的 7 项清单一致，第 7 项即 SDK 门面自身）。
 
 本地复跑：`pnpm check:extension-boundary`（加 `--report` 仅报告不失败）。
 
@@ -306,16 +348,30 @@ node packages/xadmin-cli/bin/xadmin-ext.mjs --help
 - 共享运行时（**7 项**：`vue` / `vue-router` / `pinia` / `element-plus` / `@element-plus/icons-vue` / `echarts` / `@xadmin-io/sdk`）
   外置；唯一清单源是 `packages/xadmin-cli/src/runtime-shared.json`，宿主 import map、shim、CLI 白名单与边界门禁同源派生。
   `import { MagicStick } from "@element-plus/icons-vue"` 合法；宿主侧为按需 chunk `static/runtime/element-plus-icons-vue.js`。
-- 清单外的**其它裸模块**（包括 `@/`、`@build/` 宿主内部前缀）不再外置，**构建期直接报错**；
-  请只用清单内模块或相对导入（`./helper` 参与打包）。扩展自身相对导入打包；
-  支持 `.ts/.tsx/.js/.jsx/.vue`（`.vue` 需已安装可选 peer `@vitejs/plugin-vue`；`@xadmin-io/cli` 依赖 `vite ^8.3.5`）；
+- **普通 npm 依赖会被打包**：清单之外、能在扩展目录（或其上层）`node_modules` 里解析到的依赖
+  （日期库、校验库、组件库等，ESM / CommonJS 均可）由 Vite 打进单文件 `entry.js`，不复制进产物目录；
+- **宿主内部不可用**：宿主别名 `@/`、`@build/` 与 `@xadmin-io/sdk` 子路径（如 `@xadmin-io/sdk/bundle`）
+  构建期直接报错；解析不到的裸说明符（未安装 / 拼写错误）与 Node 内置模块同样报错；
+  构建后再次核对产物只残留相对导入与共享清单内的裸说明符。
+  扩展自身相对导入（如 `./helper`）参与打包；
+  支持 `.ts/.tsx/.js/.jsx/.vue`（`.vue` 需已安装可选 peer `@vitejs/plugin-vue`；`@xadmin-io/cli` 依赖 `vite ^8.3.5`，
+  构建机需 Node ≥ 26——与宿主前端仓对齐的硬要求，原因见 `packages/xadmin-cli/README.md`）；
+- 清单 `locales` 只支持 `zh-CN`（可写 `zh`）与 `en`；`host` / `sdk` 是版本区间，前端按 npm 语义化版本规则解析
+  （支持 `^ ~ >= < ||`，实现在 `src/sdk/plugin/runtimeVersion.ts`）。它与后端 `host` / `sdk.backend` 的
+  版本区间写法不是同一套规则，算符差异以后端插件作者文档为准。
+- **同版本重发建议升版本**：宿主按 `<id>/<version>` 缓存资产；入口 / 样式 / 词条地址带清单文件哈希，
+  同版本重发内容变化可被感知，`xadmin-ext` 对同版本覆盖且内容已变告警；签名必须重做并在服务端覆盖安装；
 - 可编程 API：`import { buildRuntimeExtension, SHARED_RUNTIME_EXTERNALS } from "@xadmin-io/cli/extension"`，
   清单规范化 / 签名负载工具从 `@xadmin-io/cli/manifest` 导出；
 - `--sign-key` 为 Ed25519 PKCS8 PEM，签名输入与宿主 `extensions_trust.canonical_signature_payload` 一致，
-  输出 `signature: {algorithm: "ed25519", keyId, value}`；`--json` 输出 `{ok, id, version, outDir, manifestPath, files, entry, styles, locales, signed, problems}`。
+  输出 `signature: {algorithm: "ed25519", keyId, value}`；`--key-id` 缺省取私钥文件名去扩展名
+  （私钥 `signing.pem` → keyId `signing` → 宿主需放 `trusted_keys/signing.pub`），不一致时请显式传 `--key-id`；
+  `--json` 输出 `{ok, id, version, outDir, manifestPath, files, entry, styles, locales, signed, problems, warnings}`。
 - 产物目录布局与宿主扩展资产地址 `/api/xadmin/extensions/<id>/<version>/<relative_path>` 对应。
 - 产物校验与托管：`xadmin extension verify <built-dir>` 校验清单 / `files` SHA-256 / 签名策略，
   `xadmin extension install <built-dir> --dir <BASE_DIR>/extensions` 原子落位（`list` / `remove` 管理已装扩展）；
   也可交给后端统一归档：`python manage.py xadmin package build <包目录> --frontend-dir <built-dir> --output <file>` 将产物写入归档 `frontend/` 条目，随 `xadmin runtime install/upgrade` 联动安装到 `<extensions_dir>/<ext_id>/<version>/`（失败回滚后端目录）；
 - runtime 扩展 `pages` 页面贡献由动态宿主组件响应式渲染：重载自动切换到新页面、卸载回退兜底提示；未登录 / 无权限时按宿主鉴权链处理。
 - 扩展产物校验与托管遵循宿主签名策略：生产默认 `signed-only`，未签名产物仅在显式 `allow-unsigned`（开发 / 测试）时进入索引。
+- 源码样例：`xadmin-server/examples/extensions/acme-demo/`（与仓内已签名产物 `extensions/acme-demo/1.0.0/` 对应，
+  并补齐 `pages` 页面贡献、`extensionPoints` 贡献与带归属的扩展点定义；README 说明如何用自己的密钥构建与签名）。

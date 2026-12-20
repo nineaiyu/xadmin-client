@@ -10,6 +10,19 @@ export type RegisteredConfigKey = {
 /** 插件配置 Schema 条目的值类型（与后端 settings.schema.json 同口径） */
 export type PackageSettingType = RegisteredConfigKey["type"];
 
+/** 插件配置 Schema 值约束节点（array items / object properties） */
+export type PackageSettingValueSchema = {
+  type: PackageSettingType;
+  description?: string;
+  items?: PackageSettingValueSchema;
+  properties?: Record<string, PackageSettingValueSchema>;
+  minimum?: number;
+  maximum?: number;
+  minLength?: number;
+  maxLength?: number;
+  pattern?: string;
+};
+
 /** 插件配置 Schema 条目元数据 + 当前生效值（密钥条目 value 为出口掩码） */
 export type PackageSettingEntry = {
   key: string;
@@ -24,6 +37,14 @@ export type PackageSettingEntry = {
   default: unknown;
   enum: unknown[];
   value: unknown;
+  dotted_key?: string;
+  items?: PackageSettingValueSchema;
+  properties?: Record<string, PackageSettingValueSchema>;
+  minimum?: number;
+  maximum?: number;
+  min_length?: number;
+  max_length?: number;
+  pattern?: string;
 };
 
 /** 声明了配置 Schema 的包摘要（含条目清单） */

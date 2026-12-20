@@ -75,6 +75,8 @@ const onInput = (value: unknown) => emit("update:modelValue", value);
   <el-input-number
     v-else-if="kind === 'number'"
     :model-value="numberValue"
+    :min="entry.minimum"
+    :max="entry.maximum"
     controls-position="right"
     class="w-full"
     @update:model-value="onInput"
@@ -111,6 +113,7 @@ const onInput = (value: unknown) => emit("update:modelValue", value);
     v-else
     :model-value="textValue"
     clearable
+    :maxlength="entry.max_length"
     @update:model-value="onInput"
   />
 </template>

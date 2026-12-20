@@ -1,5 +1,10 @@
 import { getPluginsList } from "./build/plugins.ts";
 import { include, exclude } from "./build/optimize.ts";
+import { buildModuleIdentity } from "./build/moduleSignature.ts";
+import {
+  loadManifest,
+  resolveEnabledModules
+} from "./scripts/module-manifest-lib.mjs";
 import {
   type UserConfigExport,
   type ConfigEnv,
@@ -22,8 +27,14 @@ import {
 } from "./build/runtimeExtensionShared.ts";
 
 export default async ({ mode }: ConfigEnv): Promise<UserConfigExport> => {
+  const rawEnv = loadEnv(mode, root);
   const { VITE_CDN, VITE_PORT, VITE_COMPRESSION, VITE_PUBLIC_PATH } =
-    wrapperEnv(loadEnv(mode, root));
+    wrapperEnv(rawEnv);
+  // 模块裁剪与签名：合并 .env 与进程环境（Docker ARG/ENV、CLI 前缀赋值同口径）
+  const moduleEnv = { ...process.env, ...rawEnv };
+  const moduleManifest = loadManifest(root);
+  const moduleResolution = resolveEnabledModules(moduleEnv, moduleManifest);
+  const moduleIdentity = buildModuleIdentity(moduleManifest, moduleResolution);
   // runtime 扩展共享运行时仅在开关开启的 dev 预构建根包（默认零变化）
   const runtimeSharedOptimizeDeps = isRuntimeExtensionSharedEnabled()
     ? RUNTIME_SHARED_OPTIMIZE_DEPS
@@ -72,7 +83,7 @@ export default async ({ mode }: ConfigEnv): Promise<UserConfigExport> => {
         clientFiles: ["./index.html", "./src/{views,components}/*"]
       }
     },
-    plugins: await getPluginsList(VITE_CDN, VITE_COMPRESSION),
+    plugins: await getPluginsList(VITE_CDN, VITE_COMPRESSION, moduleEnv),
     // https://cn.vitejs.cn/config/dep-optimization-options.html#dep-optimization-options
     optimizeDeps: {
       include: [...include, ...runtimeSharedOptimizeDeps],
@@ -164,7 +175,12 @@ export default async ({ mode }: ConfigEnv): Promise<UserConfigExport> => {
       // 其次 package.json 的 version，避免宿主升级后默认兼容判断随硬编码漂移
       __XADMIN_HOST_VERSION__: JSON.stringify(
         process.env.XADMIN_HOST_VERSION || __APP_INFO__.pkg.version
-      )
+      ),
+      // 模块组合对账：构建期启用集合签名 + 模块 id 列表（与后端 module_signature 同算法）
+      __XADMIN_BUILD_MODULE_SIGNATURE__: JSON.stringify(
+        moduleIdentity.signature
+      ),
+      __XADMIN_BUILD_MODULE_IDS__: JSON.stringify(moduleIdentity.moduleIds)
     }
   };
 };

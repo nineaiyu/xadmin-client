@@ -50,9 +50,20 @@ test.describe("runtime 扩展加载", () => {
     const indexRequest = page.waitForResponse(response =>
       response.url().endsWith("/api/xadmin/extensions/index.json")
     );
-    const entryRequest = page.waitForResponse(response =>
-      response.url().endsWith("/api/xadmin/extensions/acme-demo/1.0.0/entry.js")
-    );
+    // 入口 URL 带清单文件哈希查询串（校验 fetch 与 import() 共用同一 URL，绕开模块映射与 immutable 缓存）
+    let entryUrl = "";
+    const entryRequest = page.waitForResponse(response => {
+      const url = response.url();
+      if (
+        !/\/api\/xadmin\/extensions\/acme-demo\/1\.0\.0\/entry\.js(\?v=[0-9a-f]+)?$/.test(
+          url
+        )
+      ) {
+        return false;
+      }
+      entryUrl = url;
+      return true;
+    });
     await login(page);
 
     const indexResponse = await indexRequest;
@@ -64,6 +75,7 @@ test.describe("runtime 扩展加载", () => {
       (payload.extensions ?? []).some(item => item.id === "acme-demo")
     ).toBe(true);
     expect((await entryRequest).ok()).toBeTruthy();
+    expect(entryUrl).toMatch(/\/entry\.js\?v=[0-9a-f]{16}$/);
 
     // 共享运行时：宿主注入的同源 import map 指向 shim 模块
     const importMap = await page.evaluate(() => {
@@ -105,7 +117,7 @@ test.describe("runtime 扩展加载", () => {
     await expect(styleLink).toHaveCount(1, { timeout: 30_000 });
     await expect(styleLink).toHaveAttribute(
       "href",
-      "/api/xadmin/extensions/acme-demo/1.0.0/style.css"
+      /^\/api\/xadmin\/extensions\/acme-demo\/1\.0\.0\/style\.css\?v=[0-9a-f]{16}$/
     );
 
     // 真实组件：登录后挂载到宿主 navbar-actions 槽位（依赖 vue / element-plus / @xadmin-io/sdk）

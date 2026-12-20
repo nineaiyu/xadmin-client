@@ -35,6 +35,7 @@ interface BuildSummary {
   locales: Record<string, string>;
   signed: boolean;
   problems: string[];
+  warnings: string[];
 }
 
 interface ExtensionManifest {
@@ -224,6 +225,61 @@ beforeAll(() => {
 afterAll(() => {
   if (workRoot) rmSync(workRoot, { recursive: true, force: true });
 });
+
+/** 写一份最小扩展清单（entry.ts） */
+function writeMinimalExtension(
+  dir: string,
+  id: string,
+  entryLines: string[]
+): void {
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(
+    path.join(dir, MANIFEST_NAME),
+    JSON.stringify({
+      schemaVersion: 1,
+      id,
+      name: id,
+      version: "1.0.0",
+      entry: "entry.ts"
+    }),
+    "utf8"
+  );
+  writeFileSync(path.join(dir, "entry.ts"), entryLines.join("\n"), "utf8");
+}
+
+/**
+ * 在扩展目录内自建一个本地 npm 包（不依赖任何真实 npm 依赖，也不联网）：
+ * `<dir>/node_modules/<name>/{package.json,<files>}`。
+ */
+function writeLocalPackage(
+  dir: string,
+  name: string,
+  files: Record<string, string>
+): void {
+  const packageDir = path.join(dir, "node_modules", name);
+  mkdirSync(packageDir, { recursive: true });
+  for (const [relPath, content] of Object.entries(files)) {
+    const target = path.join(packageDir, relPath);
+    mkdirSync(path.dirname(target), { recursive: true });
+    writeFileSync(target, content, "utf8");
+  }
+}
+
+function packageJson(name: string, extra: Record<string, unknown> = {}) {
+  return `${JSON.stringify({ name, version: "1.0.0", ...extra }, null, 2)}\n`;
+}
+
+/** 产物 entry.js 中残留的全部裸说明符（不含相对 / data / blob） */
+function bareSpecifiersOf(code: string): string[] {
+  return [...code.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*)["']([^"']+)["']/g)]
+    .map(match => match[1])
+    .filter(
+      specifier =>
+        !specifier.startsWith(".") &&
+        !specifier.startsWith("data:") &&
+        !specifier.startsWith("blob:")
+    );
+}
 
 describe("runtime 扩展构建脚本", () => {
   it("产出规范版本化布局并重写清单与 files 哈希", () => {
@@ -477,7 +533,7 @@ describe("runtime 扩展构建脚本", () => {
     expect(failureSummary.problems.join("\n")).toContain("未找到扩展清单");
   }, 60000);
 
-  it("共享清单外的裸模块构建期失败，图标等共享运行时正常外置", () => {
+  it("共享运行时（图标等）正常外置，产物只残留共享清单内的裸说明符", () => {
     const iconsSource = path.join(workRoot, "icons-source");
     const iconsOut = path.join(workRoot, "out-icons");
     mkdirSync(iconsSource, { recursive: true });
@@ -526,59 +582,208 @@ describe("runtime 扩展构建脚本", () => {
     for (const specifier of bareSpecifiers) {
       expect(SHARED_RUNTIME_EXTERNALS).toContain(specifier);
     }
+  }, 120000);
 
-    const unmappedSource = path.join(workRoot, "unmapped-source");
-    mkdirSync(unmappedSource, { recursive: true });
-    writeFileSync(
-      path.join(unmappedSource, MANIFEST_NAME),
-      JSON.stringify({
-        schemaVersion: 1,
-        id: "acme-unmapped",
-        name: "Acme Unmapped",
-        version: "1.0.0",
-        entry: "entry.ts"
+  it("可解析的 npm 依赖（含嵌套依赖与 CommonJS）被打包进单文件 entry.js，不残留裸说明符", () => {
+    const depSource = path.join(workRoot, "dep-source");
+    // 扩展自己的 node_modules：lib 依赖 core，验证解析沿依赖树向下延伸
+    writeLocalPackage(depSource, "acme-fixture-core", {
+      "package.json": packageJson("acme-fixture-core", {
+        type: "module",
+        exports: { ".": "./src/index.js" }
       }),
-      "utf8"
-    );
-    writeFileSync(
-      path.join(unmappedSource, "entry.ts"),
-      [
-        'import { debounce } from "lodash-es";',
-        "export default { debounce };",
+      "src/index.js": 'export const CORE_MARKER = "acme-core";\n'
+    });
+    writeLocalPackage(depSource, "acme-fixture-lib", {
+      "package.json": packageJson("acme-fixture-lib", {
+        type: "module",
+        main: "index.js",
+        dependencies: { "acme-fixture-core": "1.0.0" }
+      }),
+      "index.js": [
+        'import { CORE_MARKER } from "acme-fixture-core";',
+        "export const greet = name => `${CORE_MARKER}:${name}`;",
+        'export const LIB_MARKER = "acme-lib";',
         ""
-      ].join("\n"),
-      "utf8"
-    );
-    expectFailure(
-      [unmappedSource, "--out", path.join(workRoot, "out-unmapped")],
-      "不支持的裸模块导入"
-    );
+      ].join("\n")
+    });
+    // CommonJS 依赖同样参与打包（经打包器的 CJS 互操作转换）
+    writeLocalPackage(depSource, "acme-fixture-cjs", {
+      "package.json": packageJson("acme-fixture-cjs", { main: "index.cjs" }),
+      "index.cjs": [
+        'const CJS_MARKER = "acme-cjs";',
+        "module.exports = { CJS_MARKER };",
+        ""
+      ].join("\n")
+    });
+    writeMinimalExtension(depSource, "acme-deps", [
+      'import { defineExtension } from "@xadmin-io/sdk";',
+      'import { greet, LIB_MARKER } from "acme-fixture-lib";',
+      'import pkg from "acme-fixture-cjs";',
+      "",
+      "export default defineExtension({",
+      '  id: "acme-deps",',
+      "  name: pkg.CJS_MARKER,",
+      "  setup() {",
+      "    return { text: greet(LIB_MARKER) };",
+      "  }",
+      "});",
+      ""
+    ]);
+    const depOut = path.join(workRoot, "out-deps");
+    const depResult = runCli([depSource, "--out", depOut, "--json"]);
+    expect(depResult.status, depResult.stderr).toBe(0);
+    const depSummary = JSON.parse(depResult.stdout) as BuildSummary;
+    expect(depSummary.problems).toEqual([]);
+    const depVersionDir = path.join(depOut, "acme-deps", "1.0.0");
+    const code = readFileSync(path.join(depVersionDir, "entry.js"), "utf8");
+    // 依赖代码确实被打进单文件产物（标记字符串来自三个本地包，含一个 CommonJS 包）
+    expect(code).toContain("acme-core");
+    expect(code).toContain("acme-lib");
+    expect(code).toContain("acme-cjs");
+    // 依赖不再以裸说明符导入残留：产物只剩共享清单内的裸导入（此处即外置的 SDK 根入口）。
+    // 说明：打包器会为每个内联模块输出路径注释，故这里只核对 import / from 语句。
+    expect(bareSpecifiersOf(code)).toEqual(["@xadmin-io/sdk"]);
+    for (const specifier of bareSpecifiersOf(code)) {
+      expect(SHARED_RUNTIME_EXTERNALS).toContain(specifier);
+    }
+    // 依赖只打包进 entry.js：不复制进产物目录，清单 files 只列产物文件
+    expect(existsSync(path.join(depVersionDir, "node_modules"))).toBe(false);
+    expect(Object.keys(depSummary.files)).toEqual(["entry.js"]);
+  }, 120000);
 
-    const hostPrefixSource = path.join(workRoot, "host-prefix-source");
-    mkdirSync(hostPrefixSource, { recursive: true });
-    writeFileSync(
-      path.join(hostPrefixSource, MANIFEST_NAME),
-      JSON.stringify({
-        schemaVersion: 1,
-        id: "acme-host-prefix",
-        name: "Acme Host Prefix",
-        version: "1.0.0",
-        entry: "entry.ts"
-      }),
-      "utf8"
-    );
-    writeFileSync(
-      path.join(hostPrefixSource, "entry.ts"),
-      [
-        'import { api } from "@/api/system/user";',
-        "export default { api };",
+  it("解析不到的裸模块在构建期明确报错并给出安装指引", () => {
+    const missingSource = path.join(workRoot, "missing-dep-source");
+    writeMinimalExtension(missingSource, "acme-missing-dep", [
+      'import { debounce } from "lodash-es";',
+      "export default { debounce };",
+      ""
+    ]);
+    const missingOut = path.join(workRoot, "out-missing-dep");
+    expectFailure([missingSource, "--out", missingOut], "无法解析的裸模块导入");
+    const detail = runCli([missingSource, "--out", missingOut]);
+    expect(detail.stderr).toContain("lodash-es");
+    expect(detail.stderr).toContain("npm i lodash-es");
+    expect(existsSync(path.join(missingOut, "acme-missing-dep"))).toBe(false);
+  }, 120000);
+
+  it("宿主别名与 SDK 子路径仍被拒绝：扩展不能依赖宿主内部实现", () => {
+    // 导入必须被真正使用：未使用的命名导入会被打包器摇掉，不触发模块解析
+    const cases: Array<{ id: string; line: string; ident: string }> = [
+      {
+        id: "acme-host-alias",
+        line: 'import { api } from "@/api/system/user";',
+        ident: "api"
+      },
+      {
+        id: "acme-build-alias",
+        line: 'import { helper } from "@build/utils";',
+        ident: "helper"
+      },
+      {
+        id: "acme-sdk-bundle",
+        line: 'import { defineExtension } from "@xadmin-io/sdk/bundle";',
+        ident: "defineExtension"
+      }
+    ];
+    for (const item of cases) {
+      const dir = path.join(workRoot, `${item.id}-source`);
+      writeMinimalExtension(dir, item.id, [
+        item.line,
+        `export default { value: ${item.ident} };`,
         ""
-      ].join("\n"),
-      "utf8"
-    );
+      ]);
+      const result = runCli([
+        dir,
+        "--out",
+        path.join(workRoot, `${item.id}-out`)
+      ]);
+      expect(result.status, item.line).not.toBe(0);
+      expect(result.stderr, item.line).toContain("宿主内部");
+      expect(result.stderr, item.line).toContain("@xadmin-io/sdk");
+      expect(existsSync(path.join(workRoot, `${item.id}-out`, item.id))).toBe(
+        false
+      );
+    }
+  }, 120000);
+
+  it("Node 内置模块导入被拒绝：扩展入口在浏览器中执行", () => {
+    const nodeSource = path.join(workRoot, "node-builtin-source");
+    writeMinimalExtension(nodeSource, "acme-node-builtin", [
+      'import { readFile } from "node:fs";',
+      "export default { value: readFile };",
+      ""
+    ]);
     expectFailure(
-      [hostPrefixSource, "--out", path.join(workRoot, "out-host-prefix")],
-      "不支持的裸模块导入"
+      [nodeSource, "--out", path.join(workRoot, "out-node-builtin")],
+      "不支持的 Node 内置模块导入"
     );
+  }, 120000);
+
+  it("同版本覆盖输出目录且内容已变时明确告警；首次构建 / 内容未变 / 升版本不告警", () => {
+    const source = path.join(workRoot, "same-version-source");
+    const out = path.join(workRoot, "out-same-version");
+    const writeSource = (label: string) =>
+      writeMinimalExtension(source, "acme-same-version", [
+        'import { defineExtension } from "@xadmin-io/sdk";',
+        "export default defineExtension({",
+        '  id: "acme-same-version",',
+        `  name: ${JSON.stringify(label)}`,
+        "});",
+        ""
+      ]);
+    const summaryOf = (result: ReturnType<typeof runCli>) =>
+      JSON.parse(result.stdout) as BuildSummary;
+
+    // 首次构建：输出目录不存在，无告警
+    writeSource("first");
+    const first = runCli([source, "--out", out, "--json"]);
+    expect(first.status, first.stderr).toBe(0);
+    expect(summaryOf(first).warnings).toEqual([]);
+    expect(first.stderr).toBe("");
+
+    // 同版本、内容未变：不告警
+    const unchanged = runCli([source, "--out", out, "--json"]);
+    expect(unchanged.status, unchanged.stderr).toBe(0);
+    expect(summaryOf(unchanged).warnings).toEqual([]);
+
+    // 同版本、内容已变：覆盖并告警（宿主按 <id>/<version> 缓存资产，旧页面可能继续用旧文件）
+    writeSource("second");
+    const changed = runCli([source, "--out", out, "--json"]);
+    expect(changed.status, changed.stderr).toBe(0);
+    const changedSummary = summaryOf(changed);
+    expect(changedSummary.ok).toBe(true);
+    expect(changedSummary.version).toBe("1.0.0");
+    expect(changedSummary.warnings).toHaveLength(1);
+    expect(changedSummary.warnings[0]).toContain("同版本");
+    expect(changedSummary.warnings[0]).toContain("acme-same-version@1.0.0");
+    expect(changedSummary.warnings[0]).toContain("重新签名");
+    expect(changedSummary.warnings[0]).toContain("升版本");
+    // --json 模式下告警走 stderr，stdout 仍只有单个合法 JSON
+    expect(changed.stderr).toContain("同版本");
+    expect(
+      readFileSync(
+        path.join(out, "acme-same-version", "1.0.0", "entry.js"),
+        "utf8"
+      )
+    ).toContain("second");
+
+    // 非 --json 模式同样在输出中给出告警
+    writeSource("third");
+    const plain = runCli([source, "--out", out]);
+    expect(plain.status, plain.stderr).toBe(0);
+    expect(`${plain.stdout}${plain.stderr}`).toContain("同版本");
+
+    // 升版本：写入新的版本目录，不告警
+    const bumped = runCli([
+      source,
+      "--out",
+      out,
+      "--version",
+      "1.0.1",
+      "--json"
+    ]);
+    expect(bumped.status, bumped.stderr).toBe(0);
+    expect(summaryOf(bumped).warnings).toEqual([]);
   }, 120000);
 });

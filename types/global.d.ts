@@ -28,6 +28,12 @@ declare global {
    */
   const __XADMIN_HOST_VERSION__: string;
 
+  /** 构建期注入的前端模块组合签名（与后端 module_signature 同算法） */
+  const __XADMIN_BUILD_MODULE_SIGNATURE__: string;
+
+  /** 构建期注入的前端启用模块 id 列表（模块管理页对账展示差异用） */
+  const __XADMIN_BUILD_MODULE_IDS__: string[];
+
   /**
    * Window 的类型提示
    */

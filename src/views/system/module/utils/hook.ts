@@ -1,4 +1,4 @@
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { systemModuleApi } from "@/api/system/modules";
@@ -8,6 +8,7 @@ import { message } from "@/utils/message";
 import { normalizeError } from "@/utils/apiError";
 import { copyText as copyTextWithFeedback } from "@/utils/clipboard";
 import { moduleLevelKey, moduleLevelTagType } from "./moduleDraft";
+import { compareModuleSignature } from "./moduleSignature";
 import { useModuleSave } from "./useModuleSave";
 import { useSystemModuleDraft } from "./useSystemModuleDraft";
 
@@ -26,6 +27,10 @@ export function useSystemModule() {
 
   const canApply = hasAuth("apply:SystemModule");
   const canReset = hasAuth("reset:SystemModule");
+  /** 前端构建期模块组合与后端生效组合不一致时的告警信息（一致 / 缺失身份时 mismatch=false） */
+  const signatureComparison = computed(() =>
+    compareModuleSignature(draft.data.value)
+  );
 
   const load = async () => {
     loading.value = true;
@@ -61,6 +66,7 @@ export function useSystemModule() {
     draftEnabled: draft.draftEnabled,
     moduleLevelKey,
     moduleLevelTagType,
+    signatureComparison,
     canApply,
     canReset,
     presets: draft.presets,

@@ -27,6 +27,7 @@ const FRONTEND_KEYS = new Set([
   "contributions",
   "extensions"
 ]);
+const FRONTEND_PACKAGE_RE = /^(@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/;
 const MODULE_FRONTEND_KEYS = new Set(["views", "api", "i18n"]);
 const GLOB_RE = /^[A-Za-z0-9_./*?-]+$/;
 const NAMESPACE_RE = /^[A-Za-z][A-Za-z0-9_]*$/;
@@ -117,8 +118,16 @@ function normalizePackageFrontend(raw, rel, packageId, errors) {
     }
   }
   const pkg = raw.package;
-  if (typeof pkg !== "string" || !pkg.trim()) {
-    errors.push(`${rel}: 包 ${packageId} 的 frontend.package 必须是非空字符串`);
+  if (pkg !== undefined && pkg !== null) {
+    if (typeof pkg !== "string" || !pkg.trim()) {
+      errors.push(
+        `${rel}: 包 ${packageId} 的 frontend.package 若声明必须是非空字符串`
+      );
+    } else if (!FRONTEND_PACKAGE_RE.test(pkg.trim())) {
+      errors.push(
+        `${rel}: 包 ${packageId} 的 frontend.package 不合法：须为小写 npm 包名`
+      );
+    }
   }
   const mode = raw.mode;
   if (typeof mode !== "string" || !FRONTEND_MODES.has(mode)) {

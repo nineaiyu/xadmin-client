@@ -3,13 +3,14 @@ import {
   createLinkedAbortScope,
   raceWithCancellation
 } from "@/sdk/plugin/runtimeAbort";
-import { withTimeout } from "@/sdk/plugin/runtimeLoader";
+import { withTimeout } from "@/sdk/plugin/runtimeTimeout";
 import {
   DEFAULT_RUNTIME_EXTENSION_BASE_URL,
   RUNTIME_EXTENSION_ERROR_CODES,
   RuntimeExtensionError,
   normalizeRuntimeExtensionBaseUrl,
-  resolveRuntimeExtensionAssetUrl
+  resolveRuntimeExtensionAssetUrl,
+  withRuntimeExtensionContentHash
 } from "@/sdk/plugin/runtimeManifest";
 import type {
   RuntimeExtensionLoadOptions,
@@ -132,11 +133,14 @@ export async function prepareRuntimeExtensionLocales(
         );
         continue;
       }
-      const url = resolveRuntimeExtensionAssetUrl(
-        baseUrl,
-        manifest.id,
-        manifest.version,
-        relPath
+      const url = withRuntimeExtensionContentHash(
+        resolveRuntimeExtensionAssetUrl(
+          baseUrl,
+          manifest.id,
+          manifest.version,
+          relPath
+        ),
+        manifest.files?.[relPath]
       );
       entries.push({
         lang,

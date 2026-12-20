@@ -42,6 +42,16 @@ export interface ExtensionPointDefinition {
   adapter?: ExtensionPointAdapter;
 }
 
+/** 注册扩展点时可声明的归属 */
+export interface ExtensionPointRegisterOptions {
+  /**
+   * 拥有该扩展点的扩展 id。声明后，runtime 扩展卸载 / 重载时由加载器清理它注册的
+   * 扩展点定义，入口模块重新求值再次注册才不会抛「扩展点已注册」；
+   * 缺省表示宿主 / 静态注册，不随任何扩展清理。
+   */
+  owner?: string;
+}
+
 export interface ExtensionPointInvokeError {
   pointId: string;
   contributionId: string;
@@ -205,6 +215,8 @@ function normalizePointDefinition(raw: unknown): ExtensionPointDefinition {
 }
 
 const extensionPoints = shallowRef(new Map<string, ExtensionPointDefinition>());
+/** 扩展点 id → 归属扩展 id（仅带 owner 注册的扩展点有记录） */
+const extensionPointOwners = new Map<string, string>();
 
 /** 校验并冻结扩展点定义（纯函数，不写入注册表） */
 export function defineExtensionPoint(
@@ -213,24 +225,72 @@ export function defineExtensionPoint(
   return normalizePointDefinition(def);
 }
 
-/** 注册扩展点（同 id 重复注册 fail-fast） */
-export function registerExtensionPoint(def: ExtensionPointDefinition): void {
+/** 注册扩展点（同 id 重复注册 fail-fast）；`options.owner` 记录归属，供扩展卸载 / 重载时清理 */
+export function registerExtensionPoint(
+  def: ExtensionPointDefinition,
+  options: ExtensionPointRegisterOptions = {}
+): void {
   const normalized = normalizePointDefinition(def);
   if (extensionPoints.value.has(normalized.id)) {
     throw new Error(`扩展点已注册：${normalized.id}`);
   }
   extensionPoints.value.set(normalized.id, normalized);
+  if (options.owner) extensionPointOwners.set(normalized.id, options.owner);
   triggerRef(extensionPoints);
 }
 
-/** 注销扩展点（不存在则无操作，幂等） */
+/** 注销扩展点（不存在则无操作，幂等）；归属记录一并清除 */
 export function unregisterExtensionPoint(id: string): void {
+  extensionPointOwners.delete(id);
   if (!extensionPoints.value.delete(id)) return;
   triggerRef(extensionPoints);
 }
 
-/** 清空扩展点定义（测试辅助） */
+/**
+ * 摘除某扩展拥有的全部扩展点定义，返回被摘除的定义快照（供重载失败时恢复）。
+ * 幂等；未声明归属或属于其它扩展的扩展点不受影响。
+ *
+ * 供 runtime 加载器在卸载 / 重载入口前调用：入口模块在求值期会再次
+ * `registerExtensionPoint`，不先摘除旧定义就会抛「扩展点已注册」。
+ */
+export function unregisterExtensionPointsByOwner(
+  owner: string
+): ExtensionPointDefinition[] {
+  const removed: ExtensionPointDefinition[] = [];
+  for (const [pointId, ownerId] of extensionPointOwners) {
+    if (ownerId !== owner) continue;
+    extensionPointOwners.delete(pointId);
+    const def = extensionPoints.value.get(pointId);
+    if (def) removed.push(def);
+    extensionPoints.value.delete(pointId);
+  }
+  if (removed.length > 0) triggerRef(extensionPoints);
+  return removed;
+}
+
+/**
+ * 恢复被摘除的扩展点定义：先清掉该归属当前名下的定义（重载半途注册的残留），
+ * 再按原归属逐个注册；单个恢复失败只告警，不向顶层抛错。
+ */
+export function restoreExtensionPointsByOwner(
+  owner: string,
+  defs: readonly ExtensionPointDefinition[]
+): void {
+  unregisterExtensionPointsByOwner(owner);
+  for (const def of defs) {
+    try {
+      registerExtensionPoint(def, { owner });
+    } catch (error) {
+      console.warn(
+        `[extensions] 扩展点 ${def.id} 恢复失败（归属 ${owner}）：${messageOf(error)}`
+      );
+    }
+  }
+}
+
+/** 清空扩展点定义与归属记录（测试辅助） */
 export function clearExtensionPoints(): void {
+  extensionPointOwners.clear();
   if (extensionPoints.value.size === 0) return;
   extensionPoints.value.clear();
   triggerRef(extensionPoints);
