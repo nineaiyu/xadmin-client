@@ -1,8 +1,10 @@
 #!/usr/bin/env node
-// `@xadmin-io/sdk` 自包含（bundle）构建脚本（可选增量模式，不改变默认 `build-sdk-package.mjs` 行为）。
+// `@xadmin-io/sdk` 自包含（bundle）构建脚本，产出发布包默认入口 `"."` 与兼容别名
+// `"./bundle"` 共用的自包含产物 `dist-bundle/`。
 //
-// 与默认 `pnpm build:sdk` 的差异：
-// - 默认模式把宿主耦合模块（`@/`、`@build/`）与裸模块一律外置，依赖宿主 import map；
+// 与 `pnpm build:sdk`（`build-sdk-package.mjs`，宿主内旧产物）的差异：
+// - `build:sdk` 把宿主耦合模块（`@/`、`@build/`）与裸模块一律外置，输出 `dist/`，
+//   依赖宿主 import map，仅保留为宿主内构建 / 测试使用的旧产物（非发布包默认入口）；
 // - 本脚本把宿主源码（`@/`、`@build/`、`@xadmin-io/sdk` 别名）与除共享运行时外的
 //   第三方依赖一并打包进单文件 `index.js`；外置清单与宿主 import map / CLI 白名单同源
 //   （`packages/xadmin-cli/src/runtime-shared.json`，SDK 自身不在外置清单内），产物不再

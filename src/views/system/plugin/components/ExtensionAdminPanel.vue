@@ -24,12 +24,12 @@ import type { RuntimeExtensionLoadState } from "@/plugins/runtimeExtensions";
 
 /**
  * 运行时扩展管理面板：已安装扩展列表 + zip 上传安装 + 移除。
- * 以抽屉形式挂载在代码生成页，不新增菜单与路由；后端端点统一挂在
- * /api/xadmin/extensions-admin，权限点挂在 SystemCodeGen 页面下。
+ * 以抽屉形式挂载在插件管理页（SystemPlugin）；后端端点统一挂在
+ * /api/xadmin/extensions-admin，权限点使用 ExtensionAdmin 资源下的动作码。
  * 安装 / 移除 / 刷新后联动运行时：重新扫描扩展索引，让变更在当前页面生效，
  * 并展示每个扩展在本页的实际加载状态。
  */
-defineOptions({ name: "CodegenExtensionAdminPanel" });
+defineOptions({ name: "ExtensionAdminPanel" });
 
 type FailureState = {
   detail: string;

@@ -135,7 +135,7 @@
       "chat": ["chat/**"],
       "datamask": ["system/mask/**"],
       "demo": ["demo/**"],
-      "devtools": ["system/codegen/**"],
+      "devtools": ["system/codegen/**", "system/plugin/**"],
       "dform": ["form/**"],
       "ldap": ["settings/ldap/**"],
       "open_platform": ["integration/api-app/**"],
@@ -154,7 +154,11 @@
       "approval_flow": ["approval/approvalDelegation.ts", "approval/leave.ts"],
       "chat": ["chat/index.ts"],
       "datamask": ["system/mask.ts"],
-      "devtools": ["system/codegen.ts"],
+      "devtools": [
+        "system/codegen.ts",
+        "system/pluginRuntime.ts",
+        "system/extensionAdmin.ts"
+      ],
       "dform": ["dataset/dform.ts"],
       "ops": ["system/monitor.ts"],
       "webhook": ["task/webhook.ts"]

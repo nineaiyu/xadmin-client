@@ -174,7 +174,7 @@ const WHITELIST_A = new Set([
   "enable:SystemTask", // 前端启停走 batch-enable / partialUpdate，单任务端点无前端交互
   "syncRepoStatus:AiKnowledge", // 前端只调 sync-repo 触发同步，状态经列表刷新获得
   "all:SystemApprovalDelegation", // 服务端取值域授权（get_queryset 判「查看全部委托」），无独立路由与前端调用位
-  "routes:SystemCodeGen" // 运行时插件只读路由表（GET /api/xadmin/plugins/routes）：供 CLI / 运维诊断，前端暂无独立调用位
+  "routes:SystemPlugin" // 运行时插件只读路由表（GET /api/xadmin/plugins/routes）：供 CLI / 运维诊断，前端暂无独立调用位
 ]);
 
 /** 方向 B 白名单：前端有权限检查、种子无对应码，属预期（menu-maintenance.md §5） */

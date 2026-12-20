@@ -14,6 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { SHARED_RUNTIME_EXTERNALS } from "../../scripts/build-sdk-bundle.mjs";
 
 const CLIENT_ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -22,6 +23,7 @@ const CLIENT_ROOT = path.resolve(
 );
 const PACKAGE_DIR = path.join(CLIENT_ROOT, "packages/xadmin-sdk");
 const BUILD_SCRIPT = path.join(CLIENT_ROOT, "scripts/build-sdk-package.mjs");
+const BUNDLE_SCRIPT = path.join(CLIENT_ROOT, "scripts/build-sdk-bundle.mjs");
 const FACADE_PATH = path.join(CLIENT_ROOT, "src/sdk/plugin/index.ts");
 
 let workDir = "";
@@ -53,6 +55,36 @@ function collectNamedExports(filePath: string, scriptKind: ts.ScriptKind) {
   return names.sort();
 }
 
+/** 解析 ESM 产物中的静态 / 导出 / 动态导入说明符 */
+function collectModuleSpecifiers(code: string, filePath: string) {
+  const source = ts.createSourceFile(
+    filePath,
+    code,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.JS
+  );
+  const specifiers: string[] = [];
+  for (const statement of source.statements) {
+    if (ts.isImportDeclaration(statement)) {
+      specifiers.push(statement.moduleSpecifier.text);
+    }
+    if (ts.isExportDeclaration(statement) && statement.moduleSpecifier) {
+      specifiers.push(statement.moduleSpecifier.text);
+    }
+  }
+  for (const match of code.matchAll(/import\(\s*["']([^"']+)["']\s*\)/g)) {
+    specifiers.push(match[1]);
+  }
+  return specifiers;
+}
+
+/** 裸说明符所属的 npm 包根（`@scope/pkg/sub` → `@scope/pkg`，`pkg/sub` → `pkg`） */
+function packageRoot(specifier: string) {
+  const parts = specifier.split("/");
+  return specifier.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0];
+}
+
 describe("@xadmin-io/sdk 独立分发包", () => {
   beforeAll(() => {
     workDir = mkdtempSync(path.join(tmpdir(), "xadmin-sdk-"));
@@ -78,12 +110,15 @@ describe("@xadmin-io/sdk 独立分发包", () => {
     );
     expect(manifest.type).toBe("module");
     expect(manifest.sideEffects).toBe(false);
-    expect(manifest.types).toBe("./dist/index.d.ts");
+    expect(manifest.main).toBe("./dist-bundle/index.js");
+    expect(manifest.module).toBe("./dist-bundle/index.js");
+    expect(manifest.types).toBe("./dist-bundle/index.d.ts");
     expect(manifest.exports["."]).toEqual({
-      types: "./dist/index.d.ts",
-      import: "./dist/index.js"
+      types: "./dist-bundle/index.d.ts",
+      import: "./dist-bundle/index.js"
     });
     expect(manifest.files).toContain("dist");
+    expect(manifest.files).toContain("dist-bundle");
     expect(manifest.peerDependencies.vue).toBeTruthy();
     expect(manifest.peerDependenciesMeta.vue.optional).toBe(true);
   });
@@ -154,5 +189,123 @@ describe("@xadmin-io/sdk 独立分发包", () => {
     );
     expect(vueRuntimeSpecifiers.length).toBeGreaterThan(0);
     expect(specifiers).toContain("@/components/RePlusPage");
+  });
+});
+
+describe("@xadmin-io/sdk 发布包默认入口（自包含产物）", () => {
+  let bundleWorkDir = "";
+  let bundleOutDir = "";
+  let bundleSummary: {
+    ok: boolean;
+    files: string[];
+    size: number;
+    exports: string[];
+    outDir: string;
+  };
+
+  beforeAll(() => {
+    bundleWorkDir = mkdtempSync(path.join(tmpdir(), "xadmin-sdk-bundle-"));
+    bundleOutDir = path.join(bundleWorkDir, "dist-bundle");
+    const stdout = execFileSync(
+      process.execPath,
+      [BUNDLE_SCRIPT, "--out-dir", bundleOutDir, "--json"],
+      { cwd: CLIENT_ROOT, encoding: "utf-8" }
+    );
+    bundleSummary = JSON.parse(stdout);
+  }, 240000);
+
+  afterAll(() => {
+    if (bundleWorkDir) rmSync(bundleWorkDir, { recursive: true, force: true });
+  });
+
+  it("包清单默认入口与 ./bundle 别名都指向 dist-bundle 自包含产物", () => {
+    const manifest = JSON.parse(
+      readFileSync(path.join(PACKAGE_DIR, "package.json"), "utf-8")
+    );
+    const expectedEntry = {
+      types: "./dist-bundle/index.d.ts",
+      import: "./dist-bundle/index.js"
+    };
+    expect(manifest.main).toBe("./dist-bundle/index.js");
+    expect(manifest.module).toBe("./dist-bundle/index.js");
+    expect(manifest.types).toBe("./dist-bundle/index.d.ts");
+    expect(manifest.exports["."]).toEqual(expectedEntry);
+    expect(manifest.exports["./bundle"]).toEqual(expectedEntry);
+    expect(manifest.exports["./bundle/style.css"]).toBe(
+      "./dist-bundle/style.css"
+    );
+    expect(manifest.exports["./style.css"]).toBe("./dist-bundle/style.css");
+    for (const rel of [
+      "index.js",
+      "index.d.ts",
+      "style.css",
+      "THIRD_PARTY_NOTICES.md"
+    ]) {
+      expect(bundleSummary.files).toContain(rel);
+      expect(existsSync(path.join(bundleOutDir, rel))).toBe(true);
+    }
+  });
+
+  it("dist-bundle/index.js 不含宿主别名 @/ 与自身说明符，外部只含共享运行时", () => {
+    const jsPath = path.join(bundleOutDir, "index.js");
+    const code = readFileSync(jsPath, "utf-8");
+    expect(statSync(jsPath).size).toBe(bundleSummary.size);
+    expect(statSync(jsPath).size).toBeLessThan(12 * 1024 * 1024);
+    const specifiers = collectModuleSpecifiers(code, jsPath);
+    expect(specifiers.length).toBeGreaterThan(0);
+    for (const specifier of specifiers) {
+      expect(specifier.startsWith(".")).toBe(false);
+      expect(specifier.startsWith("/")).toBe(false);
+      expect(specifier.startsWith("@/")).toBe(false);
+      expect(specifier.startsWith("@build/")).toBe(false);
+      expect(specifier).not.toBe("@xadmin-io/sdk");
+      expect(SHARED_RUNTIME_EXTERNALS).toContain(packageRoot(specifier));
+    }
+    const roots = [...new Set(specifiers.map(packageRoot))].sort();
+    expect(roots).toEqual([...SHARED_RUNTIME_EXTERNALS].sort());
+    expect(code).not.toMatch(/(?:from|import\()\s*["']@(?:build)?\//);
+    const codeWithoutLineComments = code
+      .split("\n")
+      .filter(line => !line.trimStart().startsWith("//"))
+      .join("\n");
+    expect(codeWithoutLineComments).not.toContain("node_modules/");
+  });
+
+  it("dist-bundle/index.js 导出面与宿主门面运行时导出一致", () => {
+    const jsPath = path.join(bundleOutDir, "index.js");
+    const facadeNames = collectNamedExports(FACADE_PATH, ts.ScriptKind.TS);
+    const builtNames = collectNamedExports(jsPath, ts.ScriptKind.JS);
+    expect(builtNames).toEqual(facadeNames);
+    for (const symbol of [
+      "defineExtension",
+      "loadRuntimeExtension",
+      "invokeExtensionPoint"
+    ]) {
+      expect(builtNames).toContain(symbol);
+    }
+  });
+
+  it("dist-bundle/index.d.ts 为自包含声明且关键符号齐全", () => {
+    const dts = readFileSync(path.join(bundleOutDir, "index.d.ts"), "utf-8");
+    for (const forbidden of [
+      "@/",
+      "@build/",
+      "../../../src",
+      "node_modules/"
+    ]) {
+      expect(dts).not.toContain(forbidden);
+    }
+    expect(dts).not.toMatch(/from\s+["']\.\.?\//);
+    for (const symbol of [
+      "reloadRuntimeExtension",
+      "defineExtension",
+      "invokeExtensionPoint",
+      "loadRuntimeExtension",
+      "parseRuntimeExtensionManifest",
+      "defineListPage",
+      "ExtensionPointDefinition"
+    ]) {
+      expect(dts).toContain(symbol);
+    }
   });
 });

@@ -40,13 +40,13 @@ import { message } from "@/utils/message";
 import PluginRuntimePanel from "../PluginRuntimePanel.vue";
 
 const ALL_CODES = [
-  "list:SystemCodeGen",
-  "health:SystemCodeGen",
-  "enable:SystemCodeGen",
-  "disable:SystemCodeGen",
-  "reload:SystemCodeGen",
-  "install:SystemCodeGen",
-  "upgrade:SystemCodeGen"
+  "list:SystemPlugin",
+  "health:SystemPlugin",
+  "enable:SystemPlugin",
+  "disable:SystemPlugin",
+  "reload:SystemPlugin",
+  "install:SystemPlugin",
+  "upgrade:SystemPlugin"
 ];
 
 const listPayload = {
@@ -248,7 +248,7 @@ describe("PluginRuntimePanel 权限门控", () => {
   });
 
   it("仅有健康权限时展示健康区但仍无操作按钮", async () => {
-    auth.codes = ["list:SystemCodeGen", "health:SystemCodeGen"];
+    auth.codes = ["list:SystemPlugin", "health:SystemPlugin"];
     const wrapper = await mountPanel();
     expect(api.health).toHaveBeenCalledTimes(1);
     expect(wrapper.find('[data-testid="plugin-health-summary"]').exists()).toBe(

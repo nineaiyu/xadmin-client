@@ -142,7 +142,11 @@ codegen:
   planDeleteFailed: 删除失败
   planImported: 方案已导入
   planImportFailed: 导入失败
+  pluginPageDescription: 管理运行时插件的安装、启停、重载与健康状态，以及已安装的运行时扩展
   pluginTitle: 插件管理
+  pluginCardDesc: 查看运行时插件列表与健康摘要，执行启用、禁用、重载与上传安装 / 升级。
+  pluginOpen: 打开插件管理
+  pluginListDenied: 缺少 list:SystemPlugin 权限，无法管理运行时插件
   pluginRefresh: 刷新
   pluginLoading: 正在加载插件…
   pluginLoadFailed: 插件列表加载失败
@@ -155,7 +159,7 @@ codegen:
   pluginHealthOk: 健康
   pluginHealthBad: 存在异常
   pluginHealthLoadFailed: 健康检查失败
-  pluginHealthDenied: 缺少 health:SystemCodeGen 权限，无法查看健康摘要
+  pluginHealthDenied: 缺少 health:SystemPlugin 权限，无法查看健康摘要
   pluginHealthTotal: 总数
   pluginHealthAvailable: 可用
   pluginHealthEnabled: 已启用
@@ -193,6 +197,8 @@ codegen:
   pluginInstalledOk: "已安装插件 {id} {version}"
   pluginUpgradedOk: "已升级插件 {id} {version}"
   extensionTitle: 扩展管理
+  extensionCardDesc: 查看已安装的运行时扩展，上传 zip 安装或移除扩展，并联动当前页面生效。
+  extensionOpen: 打开扩展管理
   extensionRefresh: 刷新
   extensionLoading: 正在加载扩展…
   extensionLoadFailed: 扩展列表加载失败

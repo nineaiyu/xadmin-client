@@ -10,21 +10,26 @@
   },
   "type": "module",
   "sideEffects": false,
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "main": "./dist-bundle/index.js",
+  "module": "./dist-bundle/index.js",
+  "types": "./dist-bundle/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "types": "./dist-bundle/index.d.ts",
+      "import": "./dist-bundle/index.js"
     },
     "./bundle": {
       "types": "./dist-bundle/index.d.ts",
       "import": "./dist-bundle/index.js"
     },
-    "./bundle/style.css": "./dist-bundle/style.css"
+    "./bundle/style.css": "./dist-bundle/style.css",
+    "./style.css": "./dist-bundle/style.css"
   },
-  "files": ["dist", "dist-bundle", "README.md"],
+  "files": [
+    "dist",
+    "dist-bundle",
+    "README.md"
+  ],
   "scripts": {
     "build": "node ../../scripts/build-sdk-package.mjs",
     "build:bundle": "node ../../scripts/build-sdk-bundle.mjs",

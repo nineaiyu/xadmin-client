@@ -1,22 +1,24 @@
 # `@xadmin-io/sdk`（独立分发包）
 
 xadmin 插件前端 SDK 稳定门面的独立包形态：`package.json`（`name: "@xadmin-io/sdk"`、
-`type: module`、`exports` / `types` / `files`）与两套入口产物：
+`type: module`、`exports` / `types` / `files`）与两套产物：
 
-- 默认入口 `dist/index.js` + `dist/index.d.ts`（纯 SDK 协议 / 扩展运行时逻辑，宿主耦合模块与
-  共享运行时全部外置，依赖宿主 import map 解析）；
-- 自包含 bundle 入口 `./bundle`：`dist-bundle/index.js` + `dist-bundle/index.d.ts` +
-  `dist-bundle/style.css` + `dist-bundle/THIRD_PARTY_NOTICES.md`（宿主源码 / 组件打包进单文件，
-  只外置 6 个共享运行时包，契约见下「分发契约」）。
+- 发布包默认入口 `.`（`main` / `module` / `types` 同源）：自包含产物 `dist-bundle/index.js` +
+  `dist-bundle/index.d.ts` + `dist-bundle/style.css` + `dist-bundle/THIRD_PARTY_NOTICES.md`
+  （宿主源码 / 组件打包进单文件，只外置 6 个共享运行时包，契约见下「分发契约」）；
+- 兼容别名 `./bundle`（与 `./bundle/style.css`）：指向同一份自包含产物，保留给既有消费者；
+  `./style.css` 为同份样式表的别名；
+- 宿主内旧产物 `dist/index.js` + `dist/index.d.ts`（宿主耦合模块与共享运行时全部外置，仅在
+  宿主仓内可用；保留给宿主内构建 / 测试，仍随包发布并被 `verify:sdk:package` 要求存在）。
 
 ## 构建
 
 ```bash
 cd xadmin-client
-pnpm build:sdk            # 等价于在 packages/xadmin-sdk 下执行 node ../../scripts/build-sdk-package.mjs
-pnpm check:sdk            # 仅校验包清单与生成入口是否与宿主门面同步（不写文件）
-pnpm build:sdk:bundle     # 自包含 JS bundle 构建，输出 packages/xadmin-sdk/dist-bundle/
-pnpm verify:sdk:package   # 发布包内容校验（npm pack --dry-run，不落盘 tarball）
+pnpm build:sdk            # 宿主内旧产物 dist/ 构建（等价于在 packages/xadmin-sdk 下执行 node ../../scripts/build-sdk-package.mjs）
+pnpm check:sdk            # 仅校验包清单（默认入口 / ./bundle 别名 / types / files）与生成入口是否与宿主门面同步（不写文件）
+pnpm build:sdk:bundle     # 自包含默认入口产物构建，输出 packages/xadmin-sdk/dist-bundle/
+pnpm verify:sdk:package   # 发布包内容校验（npm pack --dry-run，不落盘 tarball；含清单入口一致性）
 ```
 
 也可在 `packages/xadmin-sdk` 下执行 `pnpm build` / `pnpm build:bundle` / `pnpm check` / `pnpm verify`
@@ -25,52 +27,52 @@ pnpm verify:sdk:package   # 发布包内容校验（npm pack --dry-run，不落�
 产物落在 `packages/xadmin-sdk/dist/` 与 `packages/xadmin-sdk/dist-bundle/`（均已被仓库
 `.gitignore` 忽略，不入库）。
 
-### 两个入口的定位（先读）
+### 入口定位（先读）
 
-两个入口不是「轻量版 / 完整版」的关系，而是适用场景不同，并且**扩展注册表互不相通**：
+发布包默认入口 `.` 与兼容别名 `./bundle` 指向**同一份**自包含产物（`dist-bundle/`）；`dist/`
+是宿主内旧构建产物，不再是默认入口。三者关系与边界：
 
-|                                                                                                  | 默认入口 `.`（`dist/`）                                                                                                                                                                                              | 自包含入口 `./bundle`（`dist-bundle/`）                                                                     |
-| ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| 宿主耦合模块（`@/components/RePlusPage`、`@/router/utils`、`@/plugins/i18n`、`@/utils/dict` 等） | 经 `src/sdk/plugin/hostBridge.ts` 单点桥接后原样外部导入                                                                                                                                                             | 自带一份宿主实现（打包进单文件）                                                                            |
-| 共享运行时（`vue` 等 6 个包）                                                                    | 外置                                                                                                                                                                                                                 | 外置                                                                                                        |
-| 能用在哪                                                                                         | **只在宿主仓内可用**：宿主的 Vite / Vitest / TypeScript 经 `build/utils.ts` 的 `alias` 与 `tsconfig.json` 的 `paths` 把 `@xadmin-io/sdk` 指向 `src/sdk/plugin/index.ts`（同一模块实例）；仓外项目解析不了 `@/…` 导入 | 任何能解析 `vue` 等 6 个共享包的独立项目                                                                    |
-| 扩展注册表                                                                                       | 与宿主是**同一份**                                                                                                                                                                                                   | **私有的一份**：`registerExtension` / `registerExtensionPoint` 写进的是 bundle 内部的注册表，宿主永远看不到 |
+|                                                                                                  | 默认入口 `.` / 兼容别名 `./bundle`（`dist-bundle/`）                                                      | 宿主内旧产物 `dist/`                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 宿主耦合模块（`@/components/RePlusPage`、`@/router/utils`、`@/plugins/i18n`、`@/utils/dict` 等） | 自带一份宿主实现（打包进单文件）                                                                          | 经 `src/sdk/plugin/hostBridge.ts` 单点桥接后原样外部导入                                                                                                                                                                                                      |
+| 共享运行时（`vue` 等 6 个包）                                                                    | 外置（含其子路径）                                                                                        | 外置（连同 `@/…` 一并外置）                                                                                                                                                                                                                                   |
+| 能用在哪                                                                                         | 任何能解析 `vue` 等 6 个共享包的独立项目（也可在宿主内使用）                                              | **只在宿主仓内可用**：宿主的 Vite / Vitest / TypeScript 经 `build/utils.ts` 的 `alias` 与 `tsconfig.json` 的 `paths` 把 `@xadmin-io/sdk` 指向 `src/sdk/plugin/index.ts`（同一模块实例）；仓外项目解析不了 `@/…` 导入；`dist/` 仅为宿主内构建 / 测试与兼容保留 |
+| 扩展注册表                                                                                       | **私有的一份**：`registerExtension` / `registerExtensionPoint` 写进自包含产物内部的注册表，宿主永远看不到 | 与宿主是**同一份**                                                                                                                                                                                                                                            |
 
 因此：
 
-- **runtime 扩展不要用 `./bundle`。** 扩展产物在浏览器里由宿主加载，必须与宿主共用同一个注册表和
-  同一份 Vue；`xadmin-ext` 的构建守卫会直接拒绝 `@xadmin-io/sdk/bundle`。runtime 扩展在源码里写
-  `import … from "@xadmin-io/sdk"` 即可（构建时外置，运行时由宿主 import map 提供）。
-- 对 runtime 扩展作者，安装本包的实际用途是**类型**：在扩展项目的 `tsconfig.json` 里用 `paths` 把
-  `@xadmin-io/sdk` 指向 `./bundle` 的自包含声明（或宿主仓的 `src/sdk/plugin/index.ts`）。
-- `./bundle` 适用于「独立页面 / 独立应用想复用宿主组件与 SDK 协议、但不运行在宿主页面里」的场景。
+- **runtime 扩展不要用 `./bundle` 或本包的自包含产物。** 扩展产物在浏览器里由宿主加载，必须与宿主
+  共用同一个注册表和同一份 Vue；`xadmin-ext` 的构建守卫会直接拒绝 `@xadmin-io/sdk/bundle` 等子路径。
+  runtime 扩展在源码里写 `import … from "@xadmin-io/sdk"` 即可（扩展构建期外置，运行时由宿主
+  import map 提供宿主 shim）。
+- 对 runtime 扩展作者，安装本包的实际用途是**类型**：在扩展项目的 `tsconfig.json` 里用 `paths`
+  把 `@xadmin-io/sdk` 指向本包默认类型声明（`types` 已自包含，根映射即可；也可指向 `./bundle`
+  别名或宿主仓的 `src/sdk/plugin/index.ts`）；不要混用自包含产物的私有注册表。
+- 自包含默认入口适用于「独立页面 / 独立应用想复用宿主组件与 SDK 协议、但不运行在宿主页面里」的场景；
+  `./bundle` 是同一产物的兼容别名，行为与默认入口完全一致。
 
-已知取舍：宿主耦合已收敛到 `src/sdk/plugin/hostBridge.ts` 单一内部桥接模块（`src/sdk/plugin/**`
-除桥接外不再直接导入 `@/…`），默认入口仍是宿主绑定（`@/…` 外置，只在宿主仓内可用），
-`./bundle` 自包含；真正让默认入口自包含的打包器重构以该单点为切面，属后续待办。
-
-### 默认入口（`dist/`）
+### 宿主内旧产物（`dist/`，非默认入口）
 
 - `dist/index.js`：ESM，纯 SDK 协议 / 扩展运行时逻辑打包；宿主耦合模块与共享运行时
   （`vue`、`@/components/...`、`@/plugins/...` 等）一律**外置**，不把 Vue / Element Plus /
-  宿主业务代码打入包体；
+  宿主业务代码打入包体；仅供宿主仓内构建 / 测试与兼容保留；
 - `dist/index.d.ts`：与宿主门面同源的显式导出声明（由构建脚本按 `src/sdk/plugin/index.ts`
   的导出面生成，含 `defineExtension` / `invokeExtensionPoint` / `reloadRuntimeExtension` 等），
-  仍为宿主桥接声明，需宿主源码树可达时才能完成类型解析。
+  为宿主桥接声明，需宿主源码树可达时才能完成类型解析；不是发布包默认类型入口。
 
-### 自包含 bundle（`dist-bundle/`，导出 `./bundle`）
+### 自包含产物（`dist-bundle/`，默认入口 `.` 与兼容别名 `./bundle`）
 
 `scripts/build-sdk-bundle.mjs` 产出：
 
-- `dist-bundle/index.js`（8,686,285 B，gzip 2,495,271 B，构建约 3.5 s）：宿主源码 / 组件打包进单文件；
+- `dist-bundle/index.js`（8,708,255 B，gzip 2,500,879 B，构建约 4.5 s）：宿主源码 / 组件打包进单文件；
   只外置 6 个共享运行时包的根及其子路径（`vue` / `vue-router` / `pinia` / `element-plus` /
   `@element-plus/icons-vue` / `echarts`；`element-plus/es/...`、`echarts/core` 等子路径原样保留）；
   `@xadmin-io/sdk` 自身不出现在任何 import 说明符里；其余 66 个第三方包（含 axios、lodash-es、
   dayjs、vue-i18n、@vueuse/core 等）已内联；产物无宿主内部别名、相对导入、自身说明符与
   `node_modules/` 残留；支持 `--out-dir` / `--json`；
-- `dist-bundle/style.css`（222,995 B，约 223 KB）：打包内联样式，经 `@xadmin-io/sdk/bundle/style.css` 引用；
-- `dist-bundle/THIRD_PARTY_NOTICES.md`（约 88 KB）：随包发布的第三方许可证清单，已被 `verify:sdk:package` 必需文件清单守护；
-- `dist-bundle/index.d.ts`（约 24 KB）：**自包含类型声明**，不引用任何宿主源码路径或宿主内部
+- `dist-bundle/style.css`（222,995 B，约 223 KB）：打包内联样式，经 `@xadmin-io/sdk/style.css`（兼容旧名 `@xadmin-io/sdk/bundle/style.css`）引用；
+- `dist-bundle/THIRD_PARTY_NOTICES.md`（88,532 B，约 88 KB）：随包发布的第三方许可证清单，已被 `verify:sdk:package` 必需文件清单守护；
+- `dist-bundle/index.d.ts`（24,315 B，约 24 KB）：**自包含类型声明**，不引用任何宿主源码路径或宿主内部
   别名，仅依赖共享运行时 `vue` 的类型；可被独立消费者 TS 项目直接解析（`paths` 映射
   `@xadmin-io/sdk` 即可，无需宿主 `paths` 别名）。声明头部与生成脚本均标注精度边界：
 
@@ -95,9 +97,9 @@ pnpm verify:sdk:package   # 发布包内容校验（npm pack --dry-run，不落�
     `File` 等类型）；`RuntimeExtensionError` 类型声明随包提供（宿主门面当前未直接导出该
     运行时类，运行时错误码以 `loadRuntimeExtension` 返回的 `code` / `error` 为准）。
 
-### 分发契约（自包含 bundle 的外部依赖）
+### 分发契约（自包含默认入口的外部依赖）
 
-自包含 bundle 只把 **6 个共享运行时包**视为外部依赖，`peerDependencies` 全部标记 optional：
+自包含默认入口（`dist-bundle/`，即 `.` 与 `./bundle`）只把 **6 个共享运行时包**视为外部依赖，`peerDependencies` 全部标记 optional：
 
 | 包                        | 版本范围  |
 | ------------------------- | --------- |
@@ -109,26 +111,28 @@ pnpm verify:sdk:package   # 发布包内容校验（npm pack --dry-run，不落�
 | `echarts`                 | `^6.0.0`  |
 
 消费方构建需能解析这 6 个共享包（宿主 import map 提供，或自行按需安装）；其余 66 个第三方包
-已内联进 `dist-bundle/index.js`，无需安装。`@xadmin-io/sdk` 自身已打进 bundle，不再出现在任何
+已内联进 `dist-bundle/index.js`，无需安装。`@xadmin-io/sdk` 自身已打进自包含产物，不再出现在任何
 import 说明符里 —— 这与浏览器 runtime 扩展把 `@xadmin-io/sdk` 作为第 7 个外置共享项不同，勿混用。
 `dist-bundle/THIRD_PARTY_NOTICES.md` 随包发布。
 
-bundle 用法（消费者）：
+默认入口用法（消费者）：
 
 ```ts
-// 消费方构建需能解析 6 个共享运行时包（宿主 import map 或自行安装）；@xadmin-io/sdk 自身已打进 bundle
-import { defineExtension, loadRuntimeExtension } from "@xadmin-io/sdk/bundle";
-import "@xadmin-io/sdk/bundle/style.css";
+// 消费方构建需能解析 6 个共享运行时包（宿主 import map 或自行安装）；@xadmin-io/sdk 自身已打进自包含产物
+import { defineExtension, loadRuntimeExtension } from "@xadmin-io/sdk";
+import "@xadmin-io/sdk/style.css";
+// 兼容旧引用（同一产物）："@xadmin-io/sdk/bundle" 与 "@xadmin-io/sdk/bundle/style.css"
 ```
 
-**体积与发布评估（2026-12-18 实测）**：自包含 bundle `index.js` 8,686,285 B（gzip 2,495,271 B）+ `style.css`
-222,995 B，构建约 3.5 s；较旧外置版 `index.js` 4.38 MB 约翻倍（换取消费方无需安装 66 个第三方依赖），
-显著大于默认入口的 ~35 KB；2026-12-18 已用本地 tarball 做干净消费者实测（Vite build + 裸说明符解析，仅剩 6 个共享包根及 element-plus / echarts 子路径）；2026-12-19 已用 npm 发布的 `@xadmin-io/sdk@1.0.1` 在全新项目复验（105 packages、Vite 构建通过且产物无 `@xadmin-io/sdk` 外部说明符、TS 7.1.2 `tsc --noEmit` 通过；TS 消费方需为 CSS 副作用导入补充 `declare module "@xadmin-io/sdk/bundle/style.css" {}`）。`pnpm verify:sdk:package` 会校验发布包必须包含
-`dist/index.js`、`dist/index.d.ts`、`dist-bundle/index.js`、`dist-bundle/index.d.ts`、
-`dist-bundle/style.css`、`dist-bundle/THIRD_PARTY_NOTICES.md`、`README.md`、`package.json`，
-且不含 `src/`、`node_modules/` 与测试文件。2026-12-18 实测 `node scripts/verify-sdk-package.mjs`
+**体积与发布评估（2026-12-20 实测）**：自包含默认入口 `dist-bundle/index.js` 8,708,255 B（gzip 2,500,879 B）+
+`style.css` 222,995 B，构建约 4.5 s；宿主内旧产物 `dist/index.js` 40,774 B（仅宿主内使用，不再是
+默认入口）。自包含入口较旧外置版 4.38 MB 约翻倍（换取消费方无需安装 66 个第三方依赖）；2026-12-18 已用本地 tarball 做干净消费者实测（Vite build + 裸说明符解析，仅剩 6 个共享包根及 element-plus / echarts 子路径）；2026-12-19 已用 npm 发布的 `@xadmin-io/sdk@1.0.1` 在全新项目复验（105 packages、Vite 构建通过且产物无 `@xadmin-io/sdk` 外部说明符、TS 7.1.2 `tsc --noEmit` 通过；TS 消费方需为 CSS 副作用导入补充 `declare module "@xadmin-io/sdk/style.css" {}`，兼容旧名 `@xadmin-io/sdk/bundle/style.css`）。`pnpm verify:sdk:package` 会校验发布包必须包含
+`dist-bundle/index.js`、`dist-bundle/index.d.ts`、`dist-bundle/style.css`、
+`dist-bundle/THIRD_PARTY_NOTICES.md`、`dist/index.js`、`dist/index.d.ts`、`README.md`、`package.json`，
+且不含 `src/`、`node_modules/` 与测试文件，并校验 `package.json` 声明的主入口 / 类型 / 导出目标都在包内。2026-12-20 实测 `node scripts/verify-sdk-package.mjs`
 → `{ok:true, files:[README.md, dist-bundle/THIRD_PARTY_NOTICES.md, dist-bundle/index.d.ts,
-dist-bundle/index.js, dist-bundle/style.css, dist/index.d.ts, dist/index.js, package.json], size:2542940}`。
+dist-bundle/index.js, dist-bundle/style.css, dist/index.d.ts, dist/index.js, package.json], problems:[]}`
+（`size` 为 npm pack 计算的压缩包字节数，随包内容变化）。
 
 ## 发布
 
@@ -158,7 +162,7 @@ dist-bundle/index.js, dist-bundle/style.css, dist/index.d.ts, dist/index.js, pac
 
 ```bash
 cd xadmin-client
-pnpm build:sdk && pnpm build:sdk:bundle   # 生成 dist/ 与 dist-bundle/（发布包校验要求两套同时存在）
+pnpm build:sdk && pnpm build:sdk:bundle   # 生成 dist/（宿主内旧产物）与 dist-bundle/（默认入口自包含产物；发布包校验要求两套同时存在）
 pnpm verify:sdk:package                   # npm pack --dry-run --ignore-scripts 内容校验
 pnpm publish:sdk:dry                      # 预演：完整构建 + 校验 + 打包清单摘要（不发布、不联网）
 pnpm publish:sdk:dry --json               # 同上，stdout 仅输出单个 JSON 摘要
@@ -193,8 +197,8 @@ pnpm publish:sdk --publish --registry https://registry.npmjs.org/ --tag latest -
 - `--skip-build`：跳过 `build:sdk` / `build:sdk:bundle`（要求两套产物已存在）；
 - `--json`：stdout 仅输出单个合法 JSON 摘要（npm 子进程输出被捕获，不混入 stdout）。
 
-流程：校验包目录与清单 → 依次构建 `build:sdk`（`dist/`）与 `build:sdk:bundle`
-（`dist-bundle/`）→ 运行 `verify-sdk-package.mjs` 校验发布包内容 → `--dry-run` 输出将发布的
+流程：校验包目录与清单 → 依次构建 `build:sdk`（`dist/`，宿主内旧产物）与 `build:sdk:bundle`
+（`dist-bundle/`，默认入口自包含产物）→ 运行 `verify-sdk-package.mjs` 校验发布包内容 → `--dry-run` 输出将发布的
 文件清单 / 大小 / 版本 / 包名摘要（退出 0）或 `--publish` 执行发布。摘要结构：
 
 ```json
@@ -239,13 +243,17 @@ pnpm publish:sdk --publish --registry https://registry.npmjs.org/ --tag latest -
 
 ## 入口与兼容
 
-- 包入口 `src/index.ts` 由 `scripts/build-sdk-package.mjs` 从宿主门面
+- 发布包默认入口 `.`（`main` / `module` / `types`）与兼容别名 `./bundle` 都指向自包含产物
+  `dist-bundle/index.js` + `dist-bundle/index.d.ts`；`./style.css` 与 `./bundle/style.css` 都指向
+  `dist-bundle/style.css`；`dist/` 为宿主内旧产物（仍随包发布并被校验要求存在，但不是默认入口）；
+- 宿主内旧产物入口源码 `packages/xadmin-sdk/src/index.ts` 由 `scripts/build-sdk-package.mjs` 从宿主门面
   `xadmin-client/src/sdk/plugin/index.ts` 的导出面生成（只再导出、不复制实现），导出名与
-  宿主内 `@xadmin-io/sdk` / `@/sdk/plugin` 保持一致；
+  宿主内 `@xadmin-io/sdk` / `@/sdk/plugin` 保持一致；自包含产物直接以宿主门面为打包入口，
+  运行时导出面与门面一致（由 `sdkPackage.spec.ts` 守护）；
 - 宿主仓库内 Vite / Vitest / TypeScript 仍经 `build/utils.ts` 的 `alias` 与
   `tsconfig.json` 的 `paths` 把 `@xadmin-io/sdk` 指向 `src/sdk/plugin/index.ts`（同一模块实例），
   本包不改变既有构建与运行链路；
 - 浏览器运行时（runtime 扩展包）经宿主注入的 import map 把裸说明符 `@xadmin-io/sdk` 映射到宿主
   shim（`src/sdk/runtimeShims/xadmin-sdk.ts`），扩展产物的 `@xadmin-io/sdk` 保持 external（扩展构建
-  外置 7 项，见 `packages/xadmin-cli/README.md`）。**自包含 bundle 自身不 import `@xadmin-io/sdk`**，
+  外置 7 项，见 `packages/xadmin-cli/README.md`）。**自包含产物自身不 import `@xadmin-io/sdk`**，
   只外置 6 个共享运行时包；这 6 项均为 optional peerDependencies（宿主提供，消费方按需安装）。

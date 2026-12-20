@@ -3,8 +3,10 @@
 //
 // 通过 `npm pack --dry-run --json --ignore-scripts` 读取实际会进入 tarball 的文件清单
 // （不落盘 tarball、不执行生命周期脚本），校验：
-// - 必需产物齐全：默认入口 dist/index.js + dist/index.d.ts、自包含 bundle
-//   dist-bundle/index.js + dist-bundle/index.d.ts + dist-bundle/style.css、README.md；
+// - 必需产物齐全：默认入口自包含产物 dist-bundle/index.js + dist-bundle/index.d.ts +
+//   dist-bundle/style.css + dist-bundle/THIRD_PARTY_NOTICES.md（`./bundle` 为同一产物的
+//   兼容别名）、宿主内旧产物 dist/index.js + dist/index.d.ts、README.md；
+// - package.json 声明的主入口 / 类型 / 导出目标都随发布包存在；
 // - 不含源码 / 依赖目录 / 测试文件（src/、node_modules/、tests/、__tests__/、*.spec.*）。
 //
 // 输出 JSON 摘要：{ ok, files, size, problems }；失败退出码非 0。
@@ -13,6 +15,7 @@
 //   node scripts/verify-sdk-package.mjs                     # 校验 packages/xadmin-sdk
 //   node scripts/verify-sdk-package.mjs --package-dir <dir> # 校验指定包目录（测试用）
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -25,7 +28,7 @@ export const DEFAULT_PACKAGE_DIR = path.join(
   "packages/xadmin-sdk"
 );
 
-/** 发布包必须包含的产物（默认入口 + 自包含 bundle + 说明） */
+/** 发布包必须包含的产物（自包含默认入口 + 宿主内旧产物 + 说明） */
 export const REQUIRED_PACK_FILES = Object.freeze([
   "package.json",
   "README.md",
@@ -83,6 +86,42 @@ export function validatePackedFiles(filePaths) {
   return problems;
 }
 
+/** 校验 package.json 声明的主入口 / 类型 / 导出目标都进入了发布包 */
+export function validateManifestEntries(manifest, filePaths) {
+  const problems = [];
+  const present = new Set(Array.isArray(filePaths) ? filePaths : []);
+  const normalize = target => String(target).replace(/^\.\//, "");
+  const declared = [];
+  for (const field of ["main", "module", "types"]) {
+    if (typeof manifest?.[field] === "string") {
+      declared.push({ label: field, target: manifest[field] });
+    }
+  }
+  const exportsField = manifest?.exports;
+  if (exportsField && typeof exportsField === "object") {
+    for (const [key, value] of Object.entries(exportsField)) {
+      const targets =
+        typeof value === "string"
+          ? [value]
+          : value && typeof value === "object"
+            ? Object.values(value)
+            : [];
+      for (const target of targets) {
+        if (typeof target === "string") {
+          declared.push({ label: `exports[${JSON.stringify(key)}]`, target });
+        }
+      }
+    }
+  }
+  for (const { label, target } of declared) {
+    const rel = normalize(target);
+    if (!present.has(rel)) {
+      problems.push(`包清单 ${label} 指向的文件不在发布包内：${rel}`);
+    }
+  }
+  return problems;
+}
+
 /** 执行 npm pack --dry-run 并校验包内容，返回 JSON 摘要 */
 export function verifySdkPackage(options = {}) {
   const packageDir = path.resolve(options.packageDir ?? DEFAULT_PACKAGE_DIR);
@@ -120,6 +159,15 @@ export function verifySdkPackage(options = {}) {
     .filter(filePath => typeof filePath === "string")
     .sort();
   const problems = validatePackedFiles(files);
+  try {
+    const manifest = JSON.parse(
+      readFileSync(path.join(packageDir, "package.json"), "utf-8")
+    );
+    problems.push(...validateManifestEntries(manifest, files));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    problems.push(`无法读取包清单 package.json：${message}`);
+  }
   const size =
     typeof entry.size === "number"
       ? entry.size

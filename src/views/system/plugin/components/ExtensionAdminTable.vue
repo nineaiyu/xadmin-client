@@ -9,7 +9,7 @@ import { extensionRowKey } from "../utils/extensionAdmin";
  * 运行时扩展列表（只读字段 + 移除行操作，权限由父级按权限码传入）。
  * 服务端目录决定有哪些行；`loadStates` 是这些扩展在当前页面的实际加载结果。
  */
-defineOptions({ name: "CodegenExtensionAdminTable" });
+defineOptions({ name: "ExtensionAdminTable" });
 
 const props = withDefaults(
   defineProps<{

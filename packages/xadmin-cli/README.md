@@ -138,8 +138,9 @@ my-extension/
 而不是产出宿主运行时 404 的 import。构建完成后还会再核对一次：产物里只允许相对导入与上述
 清单内的裸说明符。编程调用可读取导出的 `SHARED_RUNTIME_EXTERNALS`。
 
-参考：`@xadmin-io/sdk` 自包含 bundle 自身只外置 6 个共享运行时包（不含 `@xadmin-io/sdk` 自身），
-见 `packages/xadmin-sdk/README.md`；扩展产物与 SDK bundle 的清单不同，勿混用。
+参考：`@xadmin-io/sdk` 的自包含产物（发布包默认入口 `.`，`./bundle` 为同一产物的兼容别名）
+自身只外置 6 个共享运行时包（不含 `@xadmin-io/sdk` 自身），见 `packages/xadmin-sdk/README.md`；
+扩展产物与 SDK 自包含产物的清单不同，勿混用。
 
 ## 签名与安全
 

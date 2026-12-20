@@ -187,19 +187,19 @@ afterAll(() => {
 });
 
 describe("@xadmin-io/sdk 发布就绪打包", () => {
-  it("包清单声明 bundle 入口、files 与校验脚本，且不破坏默认入口", () => {
+  it("包清单默认入口指向自包含 bundle，./bundle 为同一产物的兼容别名", () => {
     const manifest = JSON.parse(
       readFileSync(path.join(PACKAGE_DIR, "package.json"), "utf-8")
     );
     expect(manifest.name).toBe("@xadmin-io/sdk");
     expect(manifest.type).toBe("module");
     expect(manifest.sideEffects).toBe(false);
-    expect(manifest.main).toBe("./dist/index.js");
-    expect(manifest.module).toBe("./dist/index.js");
-    expect(manifest.types).toBe("./dist/index.d.ts");
+    expect(manifest.main).toBe("./dist-bundle/index.js");
+    expect(manifest.module).toBe("./dist-bundle/index.js");
+    expect(manifest.types).toBe("./dist-bundle/index.d.ts");
     expect(manifest.exports["."]).toEqual({
-      types: "./dist/index.d.ts",
-      import: "./dist/index.js"
+      types: "./dist-bundle/index.d.ts",
+      import: "./dist-bundle/index.js"
     });
     expect(manifest.exports["./bundle"]).toEqual({
       types: "./dist-bundle/index.d.ts",
@@ -208,6 +208,7 @@ describe("@xadmin-io/sdk 发布就绪打包", () => {
     expect(manifest.exports["./bundle/style.css"]).toBe(
       "./dist-bundle/style.css"
     );
+    expect(manifest.exports["./style.css"]).toBe("./dist-bundle/style.css");
     expect(manifest.files).toEqual(
       expect.arrayContaining(["dist", "dist-bundle", "README.md"])
     );
@@ -252,6 +253,24 @@ describe("@xadmin-io/sdk 发布就绪打包", () => {
     expect(status, stdout).not.toBe(0);
     expect(summary?.ok).toBe(false);
     expect(summary?.problems.join("\n")).toContain("dist-bundle/style.css");
+  });
+
+  it("包清单入口指向未打包文件时校验失败且退出码非 0", () => {
+    const dir = createPackageFixture();
+    const manifestPath = path.join(dir, "package.json");
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf-8"));
+    manifest.main = "./dist-bundle/missing.js";
+    manifest.exports["."] = {
+      types: "./dist-bundle/index.d.ts",
+      import: "./dist-bundle/missing.js"
+    };
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), "utf-8");
+    const { status, summary, stdout } = runVerify(dir);
+    expect(status, stdout).not.toBe(0);
+    expect(summary?.ok).toBe(false);
+    const problems = summary?.problems.join("\n") ?? "";
+    expect(problems).toContain("main");
+    expect(problems).toContain("dist-bundle/missing.js");
   });
 
   it("包内混入源码 / 测试文件时校验失败", () => {

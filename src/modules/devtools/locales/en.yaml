@@ -142,7 +142,11 @@ codegen:
   planDeleteFailed: Delete failed
   planImported: Plans imported
   planImportFailed: Import failed
+  pluginPageDescription: Manage runtime plugin installation, lifecycle, health and installed runtime extensions
   pluginTitle: Plugin Manager
+  pluginCardDesc: View runtime plugins and health summary; enable, disable, reload, or upload packages to install or upgrade.
+  pluginOpen: Open Plugin Manager
+  pluginListDenied: "Missing list:SystemPlugin; runtime plugins cannot be managed"
   pluginRefresh: Refresh
   pluginLoading: Loading plugins…
   pluginLoadFailed: Failed to load plugins
@@ -155,7 +159,7 @@ codegen:
   pluginHealthOk: Healthy
   pluginHealthBad: Unhealthy
   pluginHealthLoadFailed: Health check failed
-  pluginHealthDenied: "Missing health:SystemCodeGen; the health summary is unavailable"
+  pluginHealthDenied: "Missing health:SystemPlugin; the health summary is unavailable"
   pluginHealthTotal: Total
   pluginHealthAvailable: Available
   pluginHealthEnabled: Enabled
@@ -193,6 +197,8 @@ codegen:
   pluginInstalledOk: "Installed plugin {id} {version}"
   pluginUpgradedOk: "Upgraded plugin {id} {version}"
   extensionTitle: Extension Manager
+  extensionCardDesc: View installed runtime extensions; upload zip archives to install or remove extensions, with runtime sync.
+  extensionOpen: Open Extension Manager
   extensionRefresh: Refresh
   extensionLoading: Loading extensions…
   extensionLoadFailed: Failed to load extensions

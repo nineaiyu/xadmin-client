@@ -19,10 +19,10 @@ import {
 
 /**
  * 运行时插件管理面板：只读列表 + 健康摘要 + 启停 / 重载 / 上传安装升级。
- * 以抽屉形式挂载在代码生成页，不新增菜单与路由；后端端点统一挂在
- * /api/xadmin/plugins，权限点复用 SystemCodeGen 页面下的动作码。
+ * 以抽屉形式挂载在插件管理页（SystemPlugin）；后端端点统一挂在
+ * /api/xadmin/plugins，权限点使用 SystemPlugin 下的动作码。
  */
-defineOptions({ name: "CodegenPluginRuntimePanel" });
+defineOptions({ name: "PluginRuntimePanel" });
 
 type PluginAction = "enable" | "disable" | "reload";
 type UploadKind = "install" | "upgrade";
@@ -55,12 +55,12 @@ const fileInput = ref<HTMLInputElement>();
 let disposed = false;
 
 // 权限点显式消费：无权用户不渲染对应入口（避免点击后才 403）
-const canHealth = hasAuth("health:SystemCodeGen");
-const canEnable = hasAuth("enable:SystemCodeGen");
-const canDisable = hasAuth("disable:SystemCodeGen");
-const canReload = hasAuth("reload:SystemCodeGen");
-const canInstall = hasAuth("install:SystemCodeGen");
-const canUpgrade = hasAuth("upgrade:SystemCodeGen");
+const canHealth = hasAuth("health:SystemPlugin");
+const canEnable = hasAuth("enable:SystemPlugin");
+const canDisable = hasAuth("disable:SystemPlugin");
+const canReload = hasAuth("reload:SystemPlugin");
+const canInstall = hasAuth("install:SystemPlugin");
+const canUpgrade = hasAuth("upgrade:SystemPlugin");
 
 const plugins = computed(() => list.value?.plugins ?? []);
 const order = computed(() => health.value?.order ?? list.value?.order ?? []);

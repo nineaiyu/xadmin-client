@@ -3,7 +3,7 @@ import { useI18n } from "vue-i18n";
 import type { RuntimePluginHealthData } from "@/api/system/pluginRuntime";
 
 /** 运行时插件健康摘要（计数 / 轮询状态 / 宿主根路径）。 */
-defineOptions({ name: "CodegenPluginRuntimeHealth" });
+defineOptions({ name: "PluginRuntimeHealth" });
 
 defineProps<{
   health: RuntimePluginHealthData | null;

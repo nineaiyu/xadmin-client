@@ -2,12 +2,16 @@
 // `@xadmin-io/sdk` 独立分发包构建 / 校验脚本。
 //
 // 目标：从宿主稳定门面 `src/sdk/plugin/index.ts` 的公开导出面生成独立包入口
-// `packages/xadmin-sdk/src/index.ts`，并构建 `dist/index.js`（ESM）+ `dist/index.d.ts`：
+// `packages/xadmin-sdk/src/index.ts`，并构建宿主内旧产物 `dist/index.js`（ESM）+
+// `dist/index.d.ts`：
 // - 导出名与宿主门面 `@xadmin-io/sdk` / `@/sdk/plugin` 完全一致（只再导出、不复制实现）；
 // - 宿主耦合模块（`@/...`）与共享运行时（`vue` 等裸模块）一律外置，不把 Vue / Element /
 //   宿主业务代码打进包体；
-// - `--check` 只校验包清单与生成入口是否同步（不写文件）；默认构建到包内 `dist/`，
-//   可用 `--out-dir <目录>` 输出到临时目录。
+// - 发布包默认入口 `"."` 与兼容别名 `"./bundle"` 均指向自包含产物 `dist-bundle/`
+//   （由 `build-sdk-bundle.mjs` 产出）；`dist/` 仅保留为宿主内构建 / 测试使用的旧产物，
+//   仍随包发布并被 verify-sdk-package 要求存在；
+// - `--check` 校验包清单（默认入口 / `./bundle` 别名 / types / files）与生成入口是否同步
+//   （不写文件）；默认构建到包内 `dist/`，可用 `--out-dir <目录>` 输出到临时目录。
 //
 // 用法：
 //   node scripts/build-sdk-package.mjs            # 生成入口并构建到 packages/xadmin-sdk/dist
@@ -34,8 +38,10 @@ const EXPECTED_MANIFEST = {
   name: "@xadmin-io/sdk",
   type: "module",
   sideEffects: false,
-  types: "./dist/index.d.ts",
-  import: "./dist/index.js"
+  main: "./dist-bundle/index.js",
+  module: "./dist-bundle/index.js",
+  types: "./dist-bundle/index.d.ts",
+  import: "./dist-bundle/index.js"
 };
 
 /** 包版本必须是合法 semver（随发版 bump，不在脚本里写死） */
@@ -142,23 +148,38 @@ export function validateManifest(packageJsonPath = PACKAGE_JSON_PATH) {
   if (manifest.sideEffects !== false) {
     problems.push("sideEffects 必须为 false（纯再导出，无副作用）");
   }
+  if (manifest.main !== EXPECTED_MANIFEST.main) {
+    problems.push(`main 应为 ${EXPECTED_MANIFEST.main}`);
+  }
+  if (manifest.module !== EXPECTED_MANIFEST.module) {
+    problems.push(`module 应为 ${EXPECTED_MANIFEST.module}`);
+  }
   if (manifest.types !== EXPECTED_MANIFEST.types) {
     problems.push(`types 应为 ${EXPECTED_MANIFEST.types}`);
   }
-  const rootExport = manifest.exports?.["."];
-  if (!rootExport || typeof rootExport !== "object") {
-    problems.push('exports["."] 缺失或不是条件导出对象');
-  } else if (
-    rootExport.types !== EXPECTED_MANIFEST.types ||
-    rootExport.import !== EXPECTED_MANIFEST.import
-  ) {
-    problems.push(
-      `exports["."] 应为 {types: "${EXPECTED_MANIFEST.types}", import: "${EXPECTED_MANIFEST.import}"}`
-    );
+  const expectedRoot = {
+    types: EXPECTED_MANIFEST.types,
+    import: EXPECTED_MANIFEST.import
+  };
+  for (const key of [".", "./bundle"]) {
+    const conditionExport = manifest.exports?.[key];
+    if (!conditionExport || typeof conditionExport !== "object") {
+      problems.push(`exports["${key}"] 缺失或不是条件导出对象`);
+    } else if (
+      conditionExport.types !== expectedRoot.types ||
+      conditionExport.import !== expectedRoot.import
+    ) {
+      problems.push(
+        `exports["${key}"] 应为 {types: "${expectedRoot.types}", import: "${expectedRoot.import}"}`
+      );
+    }
   }
   const files = manifest.files ?? [];
   if (!files.includes("dist")) {
-    problems.push('files 必须包含 "dist"');
+    problems.push('files 必须包含 "dist"（宿主内旧产物）');
+  }
+  if (!files.includes("dist-bundle")) {
+    problems.push('files 必须包含 "dist-bundle"（默认入口自包含产物）');
   }
   if (!manifest.peerDependencies?.vue) {
     problems.push("peerDependencies 必须声明共享运行时 vue（可选 peer）");

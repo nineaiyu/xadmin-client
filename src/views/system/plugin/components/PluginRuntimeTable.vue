@@ -4,7 +4,7 @@ import DataTable from "@/components/DataTable";
 import type { RuntimePluginItem } from "@/api/system/pluginRuntime";
 
 /** 运行时插件列表（只读字段 + 启停 / 重载行操作，权限由父级按权限码传入）。 */
-defineOptions({ name: "CodegenPluginRuntimeTable" });
+defineOptions({ name: "PluginRuntimeTable" });
 
 type PluginAction = "enable" | "disable" | "reload";
 

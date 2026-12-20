@@ -35,8 +35,6 @@ import CodegenActionBar from "./components/CodegenActionBar.vue";
 import CodegenPreviewPanel from "./components/CodegenPreviewPanel.vue";
 import SavedPlans from "./components/SavedPlans.vue";
 import CodegenLoadError from "./components/CodegenLoadError.vue";
-import PluginRuntimePanel from "./components/PluginRuntimePanel.vue";
-import ExtensionAdminPanel from "./components/ExtensionAdminPanel.vue";
 
 defineOptions({ name: "SystemCodeGen" });
 
@@ -68,10 +66,6 @@ const pendingPlanState = ref<CodegenFormState | null>(null);
 
 const fieldTableRef = ref<InstanceType<typeof FieldConfigTable>>();
 const aiDraftRef = ref<InstanceType<typeof AiDraftDialog>>();
-const pluginRuntimeRef = ref<InstanceType<typeof PluginRuntimePanel>>();
-const extensionAdminRef = ref<InstanceType<typeof ExtensionAdminPanel>>();
-const canListPlugins = hasAuth("list:SystemCodeGen");
-const canListExtensions = hasAuth("list:ExtensionAdmin");
 const canAiDraft = computed(
   () => Boolean(state.model) && hasAuth("aiDraft:SystemCodeGen")
 );
@@ -236,22 +230,6 @@ onMounted(() => {
                 {{ t("codegen.modeBatch") }}
               </el-radio-button>
             </el-radio-group>
-            <el-button
-              v-if="canListPlugins"
-              size="small"
-              data-testid="codegen-plugin-open"
-              @click="pluginRuntimeRef?.open()"
-            >
-              {{ t("codegen.pluginTitle") }}
-            </el-button>
-            <el-button
-              v-if="canListExtensions"
-              size="small"
-              data-testid="codegen-extension-open"
-              @click="extensionAdminRef?.open()"
-            >
-              {{ t("codegen.extensionTitle") }}
-            </el-button>
             <SavedPlans
               v-if="canListPlans"
               :plans="savedPlans"
@@ -380,8 +358,6 @@ onMounted(() => {
         :model="state.model"
         @apply="applyAiDraft"
       />
-      <PluginRuntimePanel ref="pluginRuntimeRef" />
-      <ExtensionAdminPanel ref="extensionAdminRef" />
     </el-card>
   </RePage>
 </template>

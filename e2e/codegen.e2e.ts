@@ -130,14 +130,23 @@ test("生成方案：保存 → 列表出现 → 载入回显 → 删除 → 列
   await page.keyboard.press("Escape");
 });
 
-test("插件管理抽屉：打开加载列表与健康，非法归档只提示一次", async ({
+test("插件管理页：打开抽屉加载列表与健康，非法归档只提示一次", async ({
   page
 }) => {
   await login(page);
-  await openMenuPath(page, ["系统管理", "开发工具"], "/system/codegen/index");
+  await openMenuPath(page, ["系统管理", "开发工具"], "/system/plugin/index");
+  await expect(page.locator('[data-testid="system-plugin-page"]')).toBeVisible({
+    timeout: 15_000
+  });
 
-  const openButton = page.locator('[data-testid="codegen-plugin-open"]');
+  const openButton = page.locator('[data-testid="plugin-runtime-open"]');
   await expect(openButton).toBeVisible({ timeout: 15_000 });
+  await expect(
+    page.locator('[data-testid="extension-admin-card"]')
+  ).toBeVisible();
+  await expect(
+    page.locator('[data-testid="extension-admin-open"]')
+  ).toBeVisible();
 
   // 打开抽屉前就登记响应等待，避免错过首屏的列表 / 健康请求
   const isPluginRequest = (responseUrl: string, suffix: string) =>
