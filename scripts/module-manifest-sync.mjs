@@ -20,6 +20,13 @@ export const DEFAULT_ROOT = path.resolve(
 );
 
 const FRONTEND_MODES = new Set(["bundled", "runtime"]);
+const ASSEMBLIES = new Set([
+  "core",
+  "optional",
+  "xadmin-apps",
+  "demo-seed",
+  "manual"
+]);
 const FRONTEND_KEYS = new Set([
   "package",
   "mode",
@@ -245,6 +252,13 @@ export function loadOfficialPackages(serverDir, errors) {
     if (doc?.schemaVersion !== 2) continue;
     sources.push(rel);
     const packageId = typeof doc.id === "string" ? doc.id : rel;
+    const backend = isPlainObject(doc.backend) ? doc.backend : {};
+    const assembly = backend.assembly;
+    if (typeof assembly !== "string" || !ASSEMBLIES.has(assembly)) {
+      errors.push(
+        `${rel}: 包 ${packageId} 的 backend.assembly 非法：${String(assembly)}（可选值：${[...ASSEMBLIES].join(" / ")}）`
+      );
+    }
     const frontend = normalizePackageFrontend(
       doc.frontend,
       rel,
@@ -266,21 +280,37 @@ export function loadOfficialPackages(serverDir, errors) {
       const parsed = parseOfficialModule(item, rel, index, moduleIds, errors);
       if (parsed) modules.push(parsed);
     });
-    packages.push({ id: packageId, rel, frontend, modules });
+    packages.push({
+      id: packageId,
+      rel,
+      assembly: typeof assembly === "string" ? assembly : "",
+      frontend,
+      modules
+    });
   }
   return { packages, sources };
 }
 
-/** 由官方清单派生前端模块清单 DTO（模块按 id 排序，依赖排序，归属数组保持声明顺序） */
+/** 由官方清单派生前端模块清单 DTO（模块与包按 id 排序，依赖排序，归属数组保持声明顺序） */
 export function manifestFromOfficialPackages(packages) {
   const rows = packages
     .flatMap(pkg => pkg.modules)
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const packageRows = [...packages].sort((a, b) =>
+    a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+  );
   const manifest = {
     schemaVersion: 1,
+    packages: {},
     modules: [],
     ownership: { views: {}, api: {}, i18n: {} }
   };
+  for (const pkg of packageRows) {
+    manifest.packages[pkg.id] = {
+      assembly: pkg.assembly,
+      modules: pkg.modules.map(module => module.id).sort()
+    };
+  }
   for (const module of rows) {
     manifest.modules.push({
       id: module.id,

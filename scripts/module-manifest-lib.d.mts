@@ -15,8 +15,17 @@ export interface ModuleOwnership {
   i18n: Record<string, string[]>;
 }
 
+export interface ModulePackageEntry {
+  /** 官方包装配等级（core / optional / xadmin-apps / demo-seed / manual） */
+  assembly: string;
+  /** 该包拥有的模块 id 数组（无前端模块为空数组） */
+  modules: string[];
+}
+
 export interface ModuleManifest {
   schemaVersion: number;
+  /** 官方包归属映射（兼容旧清单可缺省；生成物恒带 packages） */
+  packages?: Record<string, ModulePackageEntry>;
   modules: ModuleManifestEntry[];
   ownership: ModuleOwnership;
 }
@@ -88,6 +97,8 @@ export interface ModuleResolution {
   preset: string;
   enabled: string[];
   disabled: string[];
+  /** 非致命告警（如无前端模块归属的官方包被 VITE_PACKAGE_DISABLE 停用）；resolveEnabledModules 恒返回 */
+  warnings?: string[];
 }
 
 export interface OwnedFile {

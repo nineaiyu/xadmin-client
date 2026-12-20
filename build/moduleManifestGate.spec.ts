@@ -33,9 +33,14 @@ afterEach(() => {
   }
 });
 
-function fixtureManifest(): ModuleManifest {
+function fixtureManifest(): ModuleManifest & {
+  packages: Record<string, { assembly: string; modules: string[] }>;
+} {
   return {
     schemaVersion: 1,
+    packages: {
+      demo: { assembly: "optional", modules: ["chat", "core_base", "other"] }
+    },
     modules: [
       { id: "core_base", level: "core", depends: [] },
       { id: "chat", level: "optional", depends: ["core_base"] },
@@ -65,6 +70,7 @@ const OFFICIAL_MANIFEST = {
   schemaVersion: 2,
   id: "demo",
   kind: "official",
+  backend: { assembly: "optional" },
   frontend: {
     package: "@xadmin-io/demo-ui",
     mode: "bundled",
@@ -311,6 +317,72 @@ describe("跨仓官方清单核对", () => {
     ).toMatch(/ownership\.api\.chat: 官方清单未声明该模块前端归属/);
   });
 
+  it("packages 包归属映射结构校验与跨仓对账", () => {
+    const serverRoot = makeTempRoot({
+      "demo/xadmin.json": JSON.stringify(OFFICIAL_MANIFEST)
+    });
+    const wrongAssembly = fixtureManifest();
+    wrongAssembly.packages.demo.assembly = "core";
+    expect(
+      validateOfficialModulesAt(wrongAssembly, serverRoot).errors.join("\n")
+    ).toMatch(/packages\.demo: assembly 不一致/);
+
+    const wrongModules = fixtureManifest();
+    wrongModules.packages.demo.modules = ["chat"];
+    expect(
+      validateOfficialModulesAt(wrongModules, serverRoot).errors.join("\n")
+    ).toMatch(/packages\.demo: modules 不一致/);
+
+    const extraPackage = fixtureManifest();
+    extraPackage.packages.ghost = { assembly: "core", modules: [] };
+    expect(
+      validateOfficialModulesAt(extraPackage, serverRoot).errors.join("\n")
+    ).toMatch(/packages\.ghost: 官方清单中没有对应包/);
+
+    const { packages: _removed, ...missingPackages } = fixtureManifest();
+    expect(
+      validateOfficialModulesAt(missingPackages, serverRoot).errors.join("\n")
+    ).toMatch(/packages: 前端清单缺少官方包归属映射/);
+
+    const badPackages = fixtureManifest();
+    // 故意构造非法结构（packages 不是对象）以验证运行时校验；Reflect 写入绕过静态类型而不做双重断言
+    Reflect.set(badPackages, "packages", []);
+    expect(
+      validateManifest(badPackages, { checkFiles: false }).errors.join("\n")
+    ).toMatch(/packages 必须是对象/);
+
+    const badAssembly = fixtureManifest();
+    badAssembly.packages.demo.assembly = "bogus";
+    expect(
+      validateManifest(badAssembly, { checkFiles: false }).errors.join("\n")
+    ).toMatch(/packages\.demo\.assembly 非法/);
+
+    const unknownModule = fixtureManifest();
+    unknownModule.packages.demo.modules = ["ghost"];
+    expect(
+      validateManifest(unknownModule, { checkFiles: false }).errors.join("\n")
+    ).toMatch(/packages\.demo\.modules 引用了未声明模块：ghost/);
+
+    const duplicateModule = fixtureManifest();
+    duplicateModule.packages.other = { assembly: "core", modules: ["chat"] };
+    expect(
+      validateManifest(duplicateModule, { checkFiles: false }).errors.join("\n")
+    ).toMatch(/模块 chat 同时归属多个官方包/);
+
+    const unassigned = fixtureManifest();
+    unassigned.packages.demo.modules = ["core_base", "other"];
+    expect(
+      validateManifest(unassigned, { checkFiles: false }).errors.join("\n")
+    ).toMatch(/模块 chat 未归属任何官方包/);
+
+    const badBackend = makeTempRoot({
+      "demo/xadmin.json": JSON.stringify({ ...OFFICIAL_MANIFEST, backend: {} })
+    });
+    expect(
+      buildModuleManifestFromOfficialAt(badBackend).errors.join("\n")
+    ).toMatch(/backend\.assembly 非法/);
+  });
+
   it("从官方清单生成前端模块清单并写盘，缺少服务端目录时明确失败", async () => {
     const serverRoot = makeTempRoot({
       "demo/xadmin.json": JSON.stringify(OFFICIAL_MANIFEST)
@@ -328,6 +400,17 @@ describe("跨仓官方清单核对", () => {
       views: { chat: ["chat/**"] },
       api: {},
       i18n: { chat: ["chat"] }
+    });
+    expect(
+      (
+        built.manifest as
+          | (ModuleManifest & {
+              packages: Record<string, { assembly: string; modules: string[] }>;
+            })
+          | null
+      )?.packages
+    ).toEqual({
+      demo: { assembly: "optional", modules: ["chat", "core_base", "other"] }
     });
 
     const root = makeTempRoot(LOCALE_FILES);

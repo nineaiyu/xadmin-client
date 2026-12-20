@@ -14,6 +14,8 @@ export type SystemModuleItem = {
   routes: number;
   /** 当前进程生效的启停状态 */
   enabled: boolean;
+  /** 所属官方包被 PACKAGE_DISABLE 摘除：恒停用，不可显式启用 */
+  package_disabled: boolean;
   note: string;
 };
 

@@ -9,4 +9,5 @@ services:
         VITE_MODULE_PRESET: ${VITE_MODULE_PRESET:-full}
         VITE_MODULE_ENABLE: ${VITE_MODULE_ENABLE:-}
         VITE_MODULE_DISABLE: ${VITE_MODULE_DISABLE:-}
+        VITE_PACKAGE_DISABLE: ${VITE_PACKAGE_DISABLE:-}
     image: nineaiyu/xadmin-client:${VERSION:-dev}

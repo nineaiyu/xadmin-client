@@ -6,6 +6,7 @@ import {
   buildModulePayload,
   initModuleDraft,
   isModuleDraftDirty,
+  packageDisabledIds,
   presetModuleIds
 } from "./moduleDraft";
 import { moduleBaselineText, moduleSummaryText } from "./moduleTexts";
@@ -25,6 +26,7 @@ export function useSystemModuleDraft() {
 
   const rows = computed(() => data.value?.modules ?? []);
   const allIds = computed(() => rows.value.map(row => row.id));
+  const packageDisabled = computed(() => packageDisabledIds(rows.value));
   const presets = computed(() => data.value?.presets ?? []);
   const summary = computed(() => moduleSummaryText(t, data.value));
   const baselineText = computed(() => moduleBaselineText(t, data.value));
@@ -34,7 +36,8 @@ export function useSystemModuleDraft() {
       preset,
       enabled,
       allIds: allIds.value,
-      presets: presets.value
+      presets: presets.value,
+      packageDisabled: packageDisabled.value
     });
 
   const dirty = computed(() =>
@@ -64,10 +67,17 @@ export function useSystemModuleDraft() {
       if (!(await confirm(t("systemModule.discardConfirm")))) return;
     }
     draftPreset.value = next;
-    draftEnabled.value = presetModuleIds(presets.value, next);
+    // 以接口下发的预设 module_ids 为准（后端已排除被摘包模块），再兜底剔除一次
+    draftEnabled.value = presetModuleIds(
+      presets.value,
+      next,
+      packageDisabled.value
+    );
   };
 
   const onToggle = (id: string, value: string | number | boolean) => {
+    // 被摘包模块恒停用，永不进入启用集合
+    if (packageDisabled.value.has(id)) return;
     const next = new Set(draftEnabled.value);
     if (value) next.add(id);
     else next.delete(id);

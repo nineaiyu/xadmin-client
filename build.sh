@@ -21,6 +21,7 @@ docker run --rm -it -v ./:/app -e TZ=Asia/Shanghai \
     -e VITE_MODULE_PRESET="${VITE_MODULE_PRESET:-full}" \
     -e VITE_MODULE_ENABLE="${VITE_MODULE_ENABLE:-}" \
     -e VITE_MODULE_DISABLE="${VITE_MODULE_DISABLE:-}" \
+    -e VITE_PACKAGE_DISABLE="${VITE_PACKAGE_DISABLE:-}" \
     ${node_images} sh -c "${cmd}"
 
 # 产物在 dist/；托管与反代栈已迁至 xadmin-installer/deploy/web/（DIST_DIR 指向本 dist）

@@ -30,6 +30,7 @@ export {
  * 构建期模块裁剪插件：
  * - 用虚拟模块替换视图 / 全屏路由声明加载表，按 `VITE_MODULE_PRESET` 等环境变量
  *   与清单归属规则过滤文件；未归属任何模块的共享页面与 `src/extensions/**` 始终保留；
+ * - 支持 `VITE_PACKAGE_DISABLE` 按官方包停用其归属模块，无模块包只告警不失败；
  * - 构建结束时断言产物模块图不含禁用模块归属文件，违反即构建失败；
  * - 设置 `XADMIN_MODULE_BUILD_REPORT` 时写出 JSON 报告。
  */
@@ -483,13 +484,21 @@ export function modulePrunePlugin(
       `模块清单校验失败：\n${validation.errors.map(item => `  - ${item}`).join("\n")}`
     );
   }
-  const resolution = resolveEnabledModules(env, manifest);
+  const resolution = resolveEnabledModules(
+    env,
+    manifest
+  ) as ModuleResolution & {
+    warnings?: string[];
+  };
   const enabled = new Set(resolution.enabled);
   const sourceReader = createSourceReader(rootDir, manifest, enabled);
 
   return {
     name: "xadmin:module-prune",
     enforce: "pre",
+    buildStart() {
+      for (const warning of resolution.warnings ?? []) this.warn(warning);
+    },
     configureServer(server) {
       registerModulePruneDevWatcher(server.watcher, {
         rootDir,

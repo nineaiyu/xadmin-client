@@ -3436,6 +3436,8 @@ systemModule:
   selectPreset: Preset
   enableSwitch: Enable
   coreLocked: Core modules cannot be disabled
+  packageDisabled: Package removed
+  packageDisabledLocked: Owned package is removed by PACKAGE_DISABLE; this module stays disabled and cannot be enabled
   editTip: Adjust module switches against a preset and save; saving only persists to DB and takes effect after a restart
   save: Save
   saved: Saved; takes effect after restart

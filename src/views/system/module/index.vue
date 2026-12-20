@@ -22,6 +22,8 @@ const {
   draftEnabled,
   moduleLevelKey,
   moduleLevelTagType,
+  isModuleLocked,
+  moduleLockedTipKey,
   signatureComparison,
   canApply,
   canReset,
@@ -57,7 +59,7 @@ const moduleColumns = computed<ReadonlyColumn[]>(() => [
   },
   {
     label: t("systemModule.status"),
-    width: 100,
+    width: 120,
     align: "center",
     slot: "status"
   },
@@ -328,7 +330,20 @@ const moduleColumns = computed<ReadonlyColumn[]>(() => [
             </el-tag>
           </template>
           <template #status="{ row }">
-            <el-tag size="small" :type="row.enabled ? 'success' : 'danger'">
+            <el-tag
+              v-if="row.package_disabled"
+              size="small"
+              type="warning"
+              effect="plain"
+              data-testid="module-package-disabled-tag"
+            >
+              {{ t("systemModule.packageDisabled") }}
+            </el-tag>
+            <el-tag
+              v-else
+              size="small"
+              :type="row.enabled ? 'success' : 'danger'"
+            >
               {{
                 row.enabled
                   ? t("systemModule.enabled")
@@ -338,12 +353,16 @@ const moduleColumns = computed<ReadonlyColumn[]>(() => [
           </template>
           <template #enableSwitch="{ row }">
             <el-tooltip
-              :disabled="row.level !== 'core'"
-              :content="t('systemModule.coreLocked')"
+              :disabled="!isModuleLocked(row)"
+              :content="
+                moduleLockedTipKey(row)
+                  ? t(`systemModule.${moduleLockedTipKey(row)}`)
+                  : ''
+              "
             >
               <el-switch
                 :model-value="draftEnabled.has(row.id)"
-                :disabled="row.level === 'core' || !canApply"
+                :disabled="isModuleLocked(row) || !canApply"
                 :aria-label="`${row.label} ${t('systemModule.enableSwitch')}`"
                 @change="value => onToggle(row.id, value)"
               />

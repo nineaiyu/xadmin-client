@@ -222,7 +222,7 @@
         },
         "assembly": {
           "type": "string",
-          "enum": ["core", "xadmin-apps", "demo-seed", "manual"]
+          "enum": ["core", "optional", "xadmin-apps", "demo-seed", "manual"]
         },
         "order": {
           "type": "integer",

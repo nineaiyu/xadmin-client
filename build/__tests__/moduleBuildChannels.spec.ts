@@ -21,28 +21,35 @@ describe("前端构建期模块裁剪参数透传", () => {
     for (const arg of [
       "ARG VITE_MODULE_PRESET=full",
       "ARG VITE_MODULE_ENABLE=",
-      "ARG VITE_MODULE_DISABLE="
+      "ARG VITE_MODULE_DISABLE=",
+      "ARG VITE_PACKAGE_DISABLE="
     ]) {
       expect(source).toContain(arg);
     }
     expect(source).toContain("ENV VITE_MODULE_PRESET=${VITE_MODULE_PRESET}");
     expect(source).toContain("VITE_MODULE_ENABLE=${VITE_MODULE_ENABLE}");
     expect(source).toContain("VITE_MODULE_DISABLE=${VITE_MODULE_DISABLE}");
+    expect(source).toContain("VITE_PACKAGE_DISABLE=${VITE_PACKAGE_DISABLE}");
     expect(
       source.indexOf("VITE_MODULE_PRESET=${VITE_MODULE_PRESET}")
     ).toBeLessThan(source.indexOf("RUN pnpm build"));
+    expect(
+      source.indexOf("VITE_PACKAGE_DISABLE=${VITE_PACKAGE_DISABLE}")
+    ).toBeLessThan(source.indexOf("RUN pnpm build"));
   });
 
-  it("compose 构建入口透传 VITE_MODULE_* build-args（默认 full）", () => {
+  it("compose 构建入口透传 VITE_MODULE_* / VITE_PACKAGE_DISABLE build-args（默认 full）", () => {
     const source = readRequired("docker-compose.yml");
     expect(source).toContain("VITE_MODULE_PRESET: ${VITE_MODULE_PRESET:-full}");
     expect(source).toContain("VITE_MODULE_ENABLE: ${VITE_MODULE_ENABLE:-}");
     expect(source).toContain("VITE_MODULE_DISABLE: ${VITE_MODULE_DISABLE:-}");
+    expect(source).toContain("VITE_PACKAGE_DISABLE: ${VITE_PACKAGE_DISABLE:-}");
   });
 
-  it("发布构建 workflow 与本地 build.sh 透传 VITE_MODULE_*", () => {
+  it("发布构建 workflow 与本地 build.sh 透传 VITE_MODULE_* / VITE_PACKAGE_DISABLE", () => {
     const workflow = readRequired(".github/workflows/build-image.yml");
     expect(workflow).toContain("vite_module_preset");
+    expect(workflow).toContain("vite_package_disable");
     expect(workflow).toContain(
       "VITE_MODULE_PRESET=${{ inputs.vite_module_preset || 'full' }}"
     );
@@ -52,12 +59,23 @@ describe("前端构建期模块裁剪参数透传", () => {
     expect(workflow).toContain(
       "VITE_MODULE_DISABLE=${{ inputs.vite_module_disable || '' }}"
     );
+    expect(workflow).toContain(
+      "VITE_PACKAGE_DISABLE=${{ inputs.vite_package_disable || '' }}"
+    );
     const buildSh = readRequired("build.sh");
     expect(buildSh).toContain(
       'VITE_MODULE_PRESET="${VITE_MODULE_PRESET:-full}"'
     );
     expect(buildSh).toContain('VITE_MODULE_ENABLE="${VITE_MODULE_ENABLE:-}"');
     expect(buildSh).toContain('VITE_MODULE_DISABLE="${VITE_MODULE_DISABLE:-}"');
+    expect(buildSh).toContain(
+      'VITE_PACKAGE_DISABLE="${VITE_PACKAGE_DISABLE:-}"'
+    );
+  });
+
+  it("lint-code workflow 包含官方包级前端裁剪真实构建步骤", () => {
+    const workflow = readRequired(".github/workflows/lint-code.yml");
+    expect(workflow).toContain("VITE_PACKAGE_DISABLE=open_platform pnpm build");
   });
 
   it("安装器 config profile 提示 preset 后果与前端重建命令（兄弟仓缺失时跳过）", () => {

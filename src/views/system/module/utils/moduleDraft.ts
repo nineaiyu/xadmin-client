@@ -1,6 +1,7 @@
 import type {
   ModuleLevel,
   SystemModuleApplyPayload,
+  SystemModuleItem,
   SystemModulesData
 } from "@/api/system/modules";
 
@@ -8,6 +9,11 @@ import type {
  * 功能模块页的草稿纯函数（自 hook.ts 抽出，控制单文件行数）：
  * 预设/启用集合与 config.yml 语义的互转、脏检查与草稿初始化。
  */
+
+type ModuleLockRow = {
+  level?: string;
+  package_disabled?: boolean;
+};
 
 export const MODULE_LEVEL_KEY: Record<ModuleLevel, string> = {
   core: "levelCore",
@@ -32,12 +38,41 @@ export function moduleLevelTagType(_level?: string): "info" {
   return "info";
 }
 
-/** 预设对应的模块 id 集合 */
+/** 开关是否锁定：被摘包模块恒停用不可启用，内核模块不可关闭 */
+export function isModuleLocked(row?: ModuleLockRow): boolean {
+  return Boolean(row?.package_disabled) || row?.level === "core";
+}
+
+/**
+ * 开关锁定原因对应的词条后缀：
+ * - `packageDisabledLocked`：所属官方包被 PACKAGE_DISABLE 摘除；
+ * - `coreLocked`：内核模块不可关闭。
+ * 未锁定时返回空串（占位空行 `{}` 同样返回空串，避免拼出缺失词条）。
+ */
+export function moduleLockedTipKey(row?: ModuleLockRow): string {
+  if (row?.package_disabled) return "packageDisabledLocked";
+  if (row?.level === "core") return "coreLocked";
+  return "";
+}
+
+/** 被摘包（PACKAGE_DISABLE）模块 id 集合：恒停用，不可经页面/草稿启用 */
+export function packageDisabledIds(
+  modules: Array<Pick<SystemModuleItem, "id" | "package_disabled">>
+): Set<string> {
+  return new Set(
+    modules.filter(row => row.package_disabled).map(row => row.id)
+  );
+}
+
+/** 预设对应的模块 id 集合（以后端下发的 module_ids 为准，并剔除被摘包模块） */
 export function presetModuleIds(
   presets: Array<{ value: string; module_ids: string[] }>,
-  preset: string
+  preset: string,
+  packageDisabled: Iterable<string> = []
 ): Set<string> {
-  return new Set(presets.find(item => item.value === preset)?.module_ids ?? []);
+  const blocked = new Set(packageDisabled);
+  const ids = presets.find(item => item.value === preset)?.module_ids ?? [];
+  return new Set(ids.filter(id => !blocked.has(id)));
 }
 
 /** 把「预设 + 启用集合」反推为 config.yml 同语义的增删项 */
@@ -45,28 +80,38 @@ export function buildModulePayload({
   preset,
   enabled,
   allIds,
-  presets
+  presets,
+  packageDisabled = []
 }: {
   preset: string;
   enabled: Set<string>;
   allIds: string[];
   presets: Array<{ value: string; module_ids: string[] }>;
+  /** 被摘包模块 id：恒停用，不进入 enable/disable */
+  packageDisabled?: Iterable<string>;
 }): SystemModuleApplyPayload {
-  const defaults = presetModuleIds(presets, preset);
+  const blocked = new Set(packageDisabled);
+  const defaults = presetModuleIds(presets, preset, blocked);
+  const mutableIds = allIds.filter(id => !blocked.has(id));
   return {
     preset,
-    enable: allIds.filter(id => enabled.has(id) && !defaults.has(id)).sort(),
-    disable: allIds.filter(id => defaults.has(id) && !enabled.has(id)).sort()
+    enable: mutableIds
+      .filter(id => enabled.has(id) && !defaults.has(id))
+      .sort(),
+    disable: mutableIds
+      .filter(id => defaults.has(id) && !enabled.has(id))
+      .sort()
   };
 }
 
-/** 「期望启用集合」= 全量 - desired.disabled */
+/** 「期望启用集合」= 全量 - desired.disabled - 被摘包模块 */
 export function desiredEnabledSet(
   payload: SystemModulesData | null,
   allIds: string[]
 ): Set<string> {
   const disabled = new Set(payload?.desired.disabled ?? []);
-  return new Set(allIds.filter(id => !disabled.has(id)));
+  const blocked = packageDisabledIds(payload?.modules ?? []);
+  return new Set(allIds.filter(id => !disabled.has(id) && !blocked.has(id)));
 }
 
 /** 草稿 vs 当前生效配置的变更摘要（保存确认框用；纯函数便于单测） */
@@ -90,15 +135,17 @@ export function diffModuleDraft({
       disable: [] as string[]
     };
   }
+  const blocked = packageDisabledIds(data.modules ?? []);
   const currentEnabled = desiredEnabledSet(data, allIds);
+  const mutableIds = allIds.filter(id => !blocked.has(id));
   return {
     presetChanged: data.desired.preset !== draftPreset,
     from: data.desired.preset,
     to: draftPreset,
-    enable: allIds.filter(
+    enable: mutableIds.filter(
       id => draftEnabled.has(id) && !currentEnabled.has(id)
     ),
-    disable: allIds.filter(
+    disable: mutableIds.filter(
       id => !draftEnabled.has(id) && currentEnabled.has(id)
     )
   };
@@ -119,17 +166,20 @@ export function isModuleDraftDirty({
   presets: Array<{ value: string; module_ids: string[] }>;
 }): boolean {
   if (!data) return false;
+  const packageDisabled = packageDisabledIds(data.modules ?? []);
   const current = buildModulePayload({
     preset: data.desired.preset,
     enabled: desiredEnabledSet(data, allIds),
     allIds,
-    presets
+    presets,
+    packageDisabled
   });
   const draft = buildModulePayload({
     preset: draftPreset,
     enabled: draftEnabled,
     allIds,
-    presets
+    presets,
+    packageDisabled
   });
   return JSON.stringify(current) !== JSON.stringify(draft);
 }
@@ -140,7 +190,9 @@ export function initModuleDraft(payload: SystemModulesData) {
   return {
     preset: payload.desired.preset,
     enabled: new Set(
-      payload.modules.map(row => row.id).filter(id => !disabled.has(id))
+      payload.modules
+        .filter(row => !row.package_disabled && !disabled.has(row.id))
+        .map(row => row.id)
     )
   };
 }

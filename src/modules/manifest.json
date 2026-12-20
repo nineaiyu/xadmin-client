@@ -1,5 +1,46 @@
 {
   "schemaVersion": 1,
+  "packages": {
+    "ai": { "assembly": "optional", "modules": ["ai"] },
+    "approval": {
+      "assembly": "optional",
+      "modules": ["approval", "approval_flow"]
+    },
+    "audit": { "assembly": "core", "modules": ["core_log", "datamask"] },
+    "captcha": { "assembly": "core", "modules": [] },
+    "dataset": { "assembly": "optional", "modules": ["analysis", "dform"] },
+    "demo": { "assembly": "xadmin-apps", "modules": ["demo"] },
+    "demo_seed": { "assembly": "demo-seed", "modules": [] },
+    "devtools": {
+      "assembly": "core",
+      "modules": ["devtools", "plugin_runtime"]
+    },
+    "file": { "assembly": "core", "modules": ["core_file"] },
+    "identity": {
+      "assembly": "core",
+      "modules": [
+        "core_auth",
+        "core_open_credential",
+        "core_rbac",
+        "ldap",
+        "scim"
+      ]
+    },
+    "integrations": { "assembly": "optional", "modules": [] },
+    "message": { "assembly": "optional", "modules": ["chat"] },
+    "mfa": { "assembly": "core", "modules": [] },
+    "notifications": { "assembly": "core", "modules": ["core_notify"] },
+    "open_platform": {
+      "assembly": "optional",
+      "modules": ["open_platform", "webhook"]
+    },
+    "settings": { "assembly": "core", "modules": [] },
+    "system": {
+      "assembly": "core",
+      "modules": ["core_config", "ops", "search"]
+    },
+    "task": { "assembly": "core", "modules": ["task_center"] }
+  },
   "modules": [
     {
       "id": "ai",
@@ -97,13 +138,7 @@
     {
       "id": "search",
       "level": "optional",
-      "depends": [
-        "approval",
-        "approval_flow",
-        "core_file",
-        "core_log",
-        "core_rbac"
-      ]
+      "depends": ["core_file", "core_log", "core_rbac"]
     },
     {
       "id": "task_center",

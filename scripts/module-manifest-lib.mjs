@@ -16,11 +16,12 @@ import {
   findModuleLocaleFiles,
   listModuleLocaleFiles,
   validateI18nLocaleFiles,
-  validateOfficialModules,
-  validateOfficialModulesAt
+  validateOfficialModules as validateOfficialModulesBase,
+  validateOfficialModulesAt as validateOfficialModulesAtBase
 } from "./module-manifest-checks.mjs";
 import {
   buildModuleManifestFromOfficialAt,
+  loadOfficialPackages,
   resolveOfficialServerDir,
   writeModuleManifestFromOfficial
 } from "./module-manifest-sync.mjs";
@@ -30,8 +31,6 @@ export {
   findModuleLocaleFiles,
   listModuleLocaleFiles,
   resolveOfficialServerDir,
-  validateOfficialModules,
-  validateOfficialModulesAt,
   writeModuleManifestFromOfficial
 };
 
@@ -49,6 +48,13 @@ const PRESET_LEVELS = {
   full: ["core", "standard", "optional"]
 };
 const VALID_LEVELS = new Set(["core", "standard", "optional"]);
+const VALID_ASSEMBLIES = new Set([
+  "core",
+  "optional",
+  "xadmin-apps",
+  "demo-seed",
+  "manual"
+]);
 const MODULE_ID_RE = /^[a-z][a-z0-9_-]*$/;
 const GLOB_RE = /^[A-Za-z0-9_./*?-]+$/;
 const OWNERSHIP_KINDS = ["views", "api"];
@@ -67,6 +73,10 @@ function parseModuleList(value) {
     .map(item => item.trim())
     .filter(Boolean);
   return [...new Set(items)];
+}
+
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
 /** 文件是否属于测试 / 类型声明等不参与裁剪判定的产物 */
@@ -328,9 +338,76 @@ function validateOwnershipFiles(rootDir, kind, entries, errors) {
   }
 }
 
+/** 校验 packages 包归属映射：包 id / assembly / modules 与模块清单一一对应 */
+function validatePackageEntries(packages, modulesById, errors) {
+  if (packages === undefined) return;
+  if (!isPlainObject(packages)) {
+    errors.push("packages 必须是对象");
+    return;
+  }
+  const ownerByModule = new Map();
+  for (const [packageId, entry] of Object.entries(packages)) {
+    if (!MODULE_ID_RE.test(packageId)) {
+      errors.push(`packages 的包 id 非法：${String(packageId)}`);
+    }
+    if (!isPlainObject(entry)) {
+      errors.push(`packages.${packageId} 必须是对象`);
+      continue;
+    }
+    for (const key of Object.keys(entry)) {
+      if (key !== "assembly" && key !== "modules") {
+        errors.push(`packages.${packageId} 包含未知字段：${key}`);
+      }
+    }
+    if (
+      typeof entry.assembly !== "string" ||
+      !VALID_ASSEMBLIES.has(entry.assembly)
+    ) {
+      errors.push(
+        `packages.${packageId}.assembly 非法：${String(entry.assembly)}`
+      );
+    }
+    if (
+      !Array.isArray(entry.modules) ||
+      entry.modules.some(item => typeof item !== "string" || !item.trim())
+    ) {
+      errors.push(`packages.${packageId}.modules 必须是字符串数组`);
+      continue;
+    }
+    const seen = new Set();
+    for (const moduleId of entry.modules) {
+      if (!modulesById.has(moduleId)) {
+        errors.push(
+          `packages.${packageId}.modules 引用了未声明模块：${moduleId}`
+        );
+        continue;
+      }
+      if (seen.has(moduleId)) {
+        errors.push(`packages.${packageId}.modules 重复声明模块：${moduleId}`);
+        continue;
+      }
+      seen.add(moduleId);
+      const previous = ownerByModule.get(moduleId);
+      if (previous && previous !== packageId) {
+        errors.push(
+          `模块 ${moduleId} 同时归属多个官方包：${previous} 与 ${packageId}`
+        );
+      } else {
+        ownerByModule.set(moduleId, packageId);
+      }
+    }
+  }
+  for (const moduleId of modulesById.keys()) {
+    if (!ownerByModule.has(moduleId)) {
+      errors.push(`模块 ${moduleId} 未归属任何官方包`);
+    }
+  }
+}
+
 /**
  * 校验模块清单：结构、id 唯一、level 合法、depends 闭合无环、
- * ownership glob 合法且无重叠（默认同时按仓库文件核对命中与重叠）。
+ * packages 包归属映射（若存在）、ownership glob 合法且无重叠
+ * （默认同时按仓库文件核对命中与重叠）。
  */
 export function validateManifest(manifest, options = {}) {
   const errors = [];
@@ -345,6 +422,7 @@ export function validateManifest(manifest, options = {}) {
     );
   }
   const modulesById = validateModuleEntries(manifest, errors);
+  validatePackageEntries(manifest.packages, modulesById, errors);
   const ownership = manifest.ownership;
   if (!ownership || typeof ownership !== "object" || Array.isArray(ownership)) {
     errors.push("ownership 必须是对象");
@@ -366,9 +444,140 @@ export function validateManifest(manifest, options = {}) {
   return { ok: errors.length === 0, errors };
 }
 
+/** 官方包归属映射期望值：{包 id: {assembly, modules(按 id 排序)}} */
+function expectedOfficialPackages(packages) {
+  const expected = {};
+  for (const pkg of [...packages].sort((a, b) =>
+    a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+  )) {
+    expected[pkg.id] = {
+      assembly: pkg.assembly,
+      modules: pkg.modules.map(item => item.id).sort()
+    };
+  }
+  return expected;
+}
+
+/** 核对前端清单 packages 与官方清单的包 id / assembly / 模块归属 */
+function validateOfficialPackages(manifest, packages, errors) {
+  const actual = manifest?.packages;
+  if (!isPlainObject(actual)) {
+    errors.push(
+      "packages: 前端清单缺少官方包归属映射（请运行 pnpm sync:module-manifest）"
+    );
+    return;
+  }
+  const expected = expectedOfficialPackages(packages);
+  const ids = new Set([...Object.keys(expected), ...Object.keys(actual)]);
+  for (const id of [...ids].sort()) {
+    const wanted = expected[id];
+    const got = actual[id];
+    if (!wanted) {
+      errors.push(`packages.${id}: 官方清单中没有对应包`);
+      continue;
+    }
+    if (!isPlainObject(got)) {
+      errors.push(`packages.${id}: 前端清单缺少官方包`);
+      continue;
+    }
+    if (got.assembly !== wanted.assembly) {
+      errors.push(
+        `packages.${id}: assembly 不一致（前端 ${String(got.assembly)} / 官方 ${String(wanted.assembly)}）`
+      );
+    }
+    const gotModules = Array.isArray(got.modules)
+      ? [...got.modules].sort()
+      : [];
+    if (
+      gotModules.length !== wanted.modules.length ||
+      gotModules.some((item, index) => item !== wanted.modules[index])
+    ) {
+      errors.push(
+        `packages.${id}: modules 不一致（前端 [${gotModules.join(", ")}] / 官方 [${wanted.modules.join(", ")}]）`
+      );
+    }
+  }
+}
+
+/** 指定服务端目录执行跨仓核对：模块 / 归属 + packages 包归属映射 */
+export function validateOfficialModulesAt(manifest, serverDir) {
+  const result = validateOfficialModulesAtBase(manifest, serverDir);
+  if (result.skipped) return result;
+  const parseErrors = [];
+  const { packages } = loadOfficialPackages(serverDir, parseErrors);
+  if (parseErrors.length > 0) return result;
+  const errors = [...result.errors];
+  validateOfficialPackages(manifest, packages, errors);
+  return { ...result, errors };
+}
+
+/** 跨仓校验：同工作区存在服务端官方清单时核对模块、归属与 packages 包归属 */
+export function validateOfficialModules(manifest, options = {}) {
+  const rootDir = options.rootDir ?? DEFAULT_ROOT;
+  const serverDir = resolveOfficialServerDir(rootDir, options);
+  return validateOfficialModulesAt(manifest, serverDir);
+}
+
 /**
- * 解析启用模块集合：预设默认 full，支持 VITE_MODULE_ENABLE / VITE_MODULE_DISABLE。
- * 规则与后端模块解析一致：未知模块报错、内核模块不可停用、依赖必须闭合，非法即抛错。
+ * 解析 `VITE_PACKAGE_DISABLE`：返回包归属模块与无模块包告警。
+ * 未知包、包结构非法或引用未声明模块均抛错；无模块包只告警不失败。
+ */
+function resolvePackageDisable(source, manifestData, index, warnings) {
+  const requested = parseModuleList(source.VITE_PACKAGE_DISABLE);
+  if (requested.length === 0) {
+    return { modules: new Set(), packages: [] };
+  }
+  const packages = isPlainObject(manifestData?.packages)
+    ? manifestData.packages
+    : {};
+  const unknown = requested
+    .filter(id => !Object.prototype.hasOwnProperty.call(packages, id))
+    .sort();
+  if (unknown.length > 0) {
+    throw new Error(
+      `VITE_PACKAGE_DISABLE 中存在未知官方包：${unknown.join(", ")}；` +
+        `可用包：${Object.keys(packages).sort().join(", ")}`
+    );
+  }
+  const modules = new Set();
+  const packagesUsed = [];
+  for (const packageId of [...requested].sort()) {
+    const entry = packages[packageId];
+    if (
+      !isPlainObject(entry) ||
+      !Array.isArray(entry.modules) ||
+      entry.modules.some(item => typeof item !== "string" || !item.trim())
+    ) {
+      throw new Error(
+        `清单 packages.${packageId} 非法：modules 必须是字符串数组`
+      );
+    }
+    const missingModules = entry.modules
+      .filter(moduleId => !index.has(moduleId))
+      .sort();
+    if (missingModules.length > 0) {
+      throw new Error(
+        `清单 packages.${packageId}.modules 引用了未声明模块：${missingModules.join(", ")}`
+      );
+    }
+    if (entry.modules.length === 0) {
+      warnings.push(
+        `VITE_PACKAGE_DISABLE 包含无前端模块归属的包：${packageId}；` +
+          "该包无前端模块归属，无法构建期裁剪（后端摘除即可）"
+      );
+      continue;
+    }
+    packagesUsed.push(packageId);
+    for (const moduleId of entry.modules) modules.add(moduleId);
+  }
+  return { modules, packages: packagesUsed };
+}
+
+/**
+ * 解析启用模块集合：预设默认 full，支持 VITE_MODULE_ENABLE / VITE_MODULE_DISABLE
+ * 与 VITE_PACKAGE_DISABLE（官方包 id，其归属模块并入停用集合）。
+ * 规则与后端模块解析一致：未知模块 / 未知包报错、内核模块不可停用、依赖必须闭合，
+ * 显式启用的模块属于被停用包时同样报错；无模块包只产生告警，非法即抛错。
  */
 export function resolveEnabledModules(env = process.env, manifest) {
   const source = env ?? {};
@@ -385,8 +594,20 @@ export function resolveEnabledModules(env = process.env, manifest) {
     ? manifestData.modules
     : [];
   const index = new Map(modules.map(item => [item.id, item]));
+  const warnings = [];
   const enable = parseModuleList(source.VITE_MODULE_ENABLE);
-  const disable = parseModuleList(source.VITE_MODULE_DISABLE);
+  const packageDisabled = resolvePackageDisable(
+    source,
+    manifestData,
+    index,
+    warnings
+  );
+  const disable = [
+    ...new Set([
+      ...parseModuleList(source.VITE_MODULE_DISABLE),
+      ...packageDisabled.modules
+    ])
+  ];
   const unknown = [...new Set([...enable, ...disable])]
     .filter(id => !index.has(id))
     .sort();
@@ -401,6 +622,12 @@ export function resolveEnabledModules(env = process.env, manifest) {
     .sort();
   if (coreDisabled.length > 0) {
     throw new Error(`内核模块不可停用：${coreDisabled.join(", ")}`);
+  }
+  const forced = enable.filter(id => packageDisabled.modules.has(id)).sort();
+  if (forced.length > 0) {
+    throw new Error(
+      `模块 ${forced.join(", ")} 所属官方包已被 VITE_PACKAGE_DISABLE 停用，不能显式启用`
+    );
   }
   const allowedLevels = new Set(PRESET_LEVELS[preset]);
   const enabled = new Set(
@@ -423,7 +650,8 @@ export function resolveEnabledModules(env = process.env, manifest) {
   return {
     preset,
     enabled: allIds.filter(id => enabled.has(id)),
-    disabled: allIds.filter(id => !enabled.has(id))
+    disabled: allIds.filter(id => !enabled.has(id)),
+    warnings
   };
 }
 

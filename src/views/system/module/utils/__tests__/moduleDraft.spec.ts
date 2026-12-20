@@ -2,11 +2,16 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildModulePayload,
+  desiredEnabledSet,
   diffModuleDraft,
   initModuleDraft,
   isModuleDraftDirty,
+  isModuleLocked,
   moduleLevelKey,
-  moduleLevelTagType
+  moduleLevelTagType,
+  moduleLockedTipKey,
+  packageDisabledIds,
+  presetModuleIds
 } from "../moduleDraft";
 import type { SystemModulesData } from "@/api/system/modules";
 
@@ -33,6 +38,7 @@ function payload(): SystemModulesData {
         menus: 1,
         routes: 1,
         enabled: true,
+        package_disabled: false,
         note: ""
       }
     ],
@@ -126,6 +132,7 @@ describe("模块草稿语义", () => {
       menus: 1,
       routes: 1,
       enabled: true,
+      package_disabled: false,
       note: ""
     });
     const allIds = data.modules.map(row => row.id);
@@ -157,5 +164,175 @@ describe("模块草稿语义", () => {
       enable: [],
       disable: []
     });
+  });
+});
+
+function packageDisabledPayload(): SystemModulesData {
+  return {
+    preset: "full",
+    enabled_count: 2,
+    total: 3,
+    module_signature: "0123456789abcdef",
+    disabled: ["ai"],
+    presets: [
+      {
+        value: "full",
+        label: "全量",
+        enabled_count: 2,
+        module_ids: ["core_base", "chat"]
+      },
+      {
+        value: "core",
+        label: "内核",
+        enabled_count: 1,
+        module_ids: ["core_base"]
+      }
+    ],
+    modules: [
+      {
+        id: "core_base",
+        label: "内核基础",
+        level: "core",
+        depends: [],
+        menus: 1,
+        routes: 1,
+        enabled: true,
+        package_disabled: false,
+        note: ""
+      },
+      {
+        id: "chat",
+        label: "聊天室",
+        level: "optional",
+        depends: [],
+        menus: 1,
+        routes: 1,
+        enabled: true,
+        package_disabled: false,
+        note: ""
+      },
+      {
+        id: "ai",
+        label: "AI",
+        level: "optional",
+        depends: [],
+        menus: 1,
+        routes: 1,
+        enabled: false,
+        package_disabled: true,
+        note: ""
+      }
+    ],
+    config_snippet: "",
+    effective_config_snippet: "",
+    // 故意不把 ai 放进 desired.disabled，验证前端仅凭 package_disabled 也会兜底
+    desired: { preset: "full", enabled_count: 2, disabled: [] },
+    pending: false,
+    diff: { enable: [], disable: [], preset_changed: false },
+    override_active: false,
+    override_updated_time: null,
+    baseline: { preset: "full", enable: [], disable: [] },
+    restart_command: "",
+    docs: ""
+  };
+}
+
+describe("被摘包模块（package_disabled）", () => {
+  it("草稿初始化与期望启用集合永不包含被摘包模块", () => {
+    const data = packageDisabledPayload();
+    const allIds = data.modules.map(row => row.id);
+    const draft = initModuleDraft(data);
+    expect([...draft.enabled].sort()).toEqual(["chat", "core_base"]);
+    expect(draft.enabled.has("ai")).toBe(false);
+    expect([...desiredEnabledSet(data, allIds)].sort()).toEqual([
+      "chat",
+      "core_base"
+    ]);
+    expect([...packageDisabledIds(data.modules)]).toEqual(["ai"]);
+  });
+
+  it("差异展示与脏检查忽略被摘包模块", () => {
+    const data = packageDisabledPayload();
+    const allIds = data.modules.map(row => row.id);
+    const draft = initModuleDraft(data);
+    expect(
+      diffModuleDraft({
+        data,
+        draftPreset: "full",
+        draftEnabled: new Set([...draft.enabled, "ai"]),
+        allIds
+      })
+    ).toEqual({
+      presetChanged: false,
+      from: "full",
+      to: "full",
+      enable: [],
+      disable: []
+    });
+    expect(
+      isModuleDraftDirty({
+        data,
+        draftPreset: "full",
+        draftEnabled: new Set([...draft.enabled, "ai"]),
+        allIds,
+        presets: data.presets
+      })
+    ).toBe(false);
+  });
+
+  it("预设 module_ids 以后端下发为准并剔除被摘包模块", () => {
+    const data = packageDisabledPayload();
+    expect([...presetModuleIds(data.presets, "full")]).toEqual([
+      "core_base",
+      "chat"
+    ]);
+    expect([...presetModuleIds(data.presets, "core")]).toEqual(["core_base"]);
+    expect([
+      ...presetModuleIds(
+        [{ value: "full", module_ids: ["chat", "ai"] }],
+        "full",
+        ["ai"]
+      )
+    ]).toEqual(["chat"]);
+  });
+
+  it("保存载荷的 enable/disable 均不含被摘包模块", () => {
+    const data = packageDisabledPayload();
+    const allIds = data.modules.map(row => row.id);
+    expect(
+      buildModulePayload({
+        preset: "core",
+        enabled: new Set(["core_base", "chat", "ai"]),
+        allIds,
+        presets: data.presets,
+        packageDisabled: ["ai"]
+      })
+    ).toEqual({ preset: "core", enable: ["chat"], disable: [] });
+  });
+});
+
+describe("模块开关锁定口径", () => {
+  it("被摘包模块与内核模块分别给出不同锁定原因，普通模块不锁定", () => {
+    expect(isModuleLocked({ level: "core", package_disabled: false })).toBe(
+      true
+    );
+    expect(moduleLockedTipKey({ level: "core", package_disabled: false })).toBe(
+      "coreLocked"
+    );
+    expect(isModuleLocked({ level: "optional", package_disabled: true })).toBe(
+      true
+    );
+    expect(
+      moduleLockedTipKey({ level: "optional", package_disabled: true })
+    ).toBe("packageDisabledLocked");
+    expect(isModuleLocked({ level: "optional", package_disabled: false })).toBe(
+      false
+    );
+    expect(
+      moduleLockedTipKey({ level: "optional", package_disabled: false })
+    ).toBe("");
+    // el-table 占位空行容错
+    expect(isModuleLocked({})).toBe(false);
+    expect(moduleLockedTipKey(undefined)).toBe("");
   });
 });

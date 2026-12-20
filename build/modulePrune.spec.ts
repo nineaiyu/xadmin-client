@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   collectDisabledFiles,
   globToRegExp,
@@ -10,12 +10,14 @@ import {
   matchGlob,
   resolveEnabledModules,
   validateManifest,
-  type ModuleManifest
+  type ModuleManifest,
+  type ModuleResolution
 } from "../scripts/module-manifest-lib.mjs";
 import {
   buildModuleBuildReport,
   buildVirtualModuleSource,
   findForbiddenModuleUsages,
+  modulePrunePlugin,
   normalizeModuleId
 } from "./modulePrune.ts";
 
@@ -39,9 +41,27 @@ afterEach(() => {
   }
 });
 
-function fixtureManifest(): ModuleManifest {
+type ManifestWithPackages = ModuleManifest & {
+  packages: Record<string, { assembly: string; modules: string[] }>;
+};
+
+type ResolutionWithWarnings = ModuleResolution & { warnings: string[] };
+
+function resolveWithWarnings(
+  env: Record<string, string | undefined>,
+  manifest: ModuleManifest = loadManifest()
+): ResolutionWithWarnings {
+  return resolveEnabledModules(env, manifest) as ResolutionWithWarnings;
+}
+
+function fixtureManifest(): ManifestWithPackages {
   return {
     schemaVersion: 1,
+    packages: {
+      core_pkg: { assembly: "core", modules: ["core_base"] },
+      chat_pkg: { assembly: "optional", modules: ["chat"] },
+      empty_pkg: { assembly: "optional", modules: [] }
+    },
     modules: [
       { id: "core_base", level: "core", depends: [] },
       { id: "chat", level: "optional", depends: ["core_base"] }
@@ -77,10 +97,141 @@ describe("模块清单 resolveEnabledModules", () => {
     expect(validation.errors).toEqual([]);
     expect(validation.ok).toBe(true);
     expect(manifest.modules).toHaveLength(24);
+    const packages = (manifest as ManifestWithPackages).packages;
+    expect(Object.keys(packages)).toHaveLength(18);
+    expect(packages.open_platform).toEqual({
+      assembly: "optional",
+      modules: ["open_platform", "webhook"]
+    });
+    expect(packages.integrations).toEqual({
+      assembly: "optional",
+      modules: []
+    });
     const resolution = resolveEnabledModules({}, manifest);
     expect(resolution.preset).toBe("full");
     expect(resolution.enabled).toHaveLength(24);
     expect(resolution.disabled).toEqual([]);
+  });
+
+  it("VITE_PACKAGE_DISABLE 单包 / 多包停用归属模块并支持与 MODULE_* 合并", () => {
+    const single = resolveWithWarnings(
+      { VITE_PACKAGE_DISABLE: "open_platform" },
+      manifest
+    );
+    expect(single.disabled).toEqual(
+      expect.arrayContaining(["open_platform", "webhook"])
+    );
+    expect(single.enabled).not.toContain("open_platform");
+    expect(single.enabled).not.toContain("webhook");
+    expect(single.warnings).toEqual([]);
+
+    const multi = resolveWithWarnings(
+      { VITE_PACKAGE_DISABLE: " open_platform, message " },
+      manifest
+    );
+    expect(multi.disabled).toEqual(
+      expect.arrayContaining(["open_platform", "webhook", "chat"])
+    );
+    expect(multi.enabled).not.toContain("chat");
+
+    const combined = resolveWithWarnings(
+      {
+        VITE_MODULE_PRESET: "standard",
+        VITE_MODULE_ENABLE: "chat",
+        VITE_MODULE_DISABLE: "ops",
+        VITE_PACKAGE_DISABLE: "open_platform"
+      },
+      manifest
+    );
+    expect(combined.enabled).toContain("chat");
+    expect(combined.disabled).toEqual(
+      expect.arrayContaining(["ops", "open_platform", "webhook"])
+    );
+  });
+
+  it("VITE_PACKAGE_DISABLE 无模块包只告警不失败，未知包 / 内核模块 / 强制启用冲突报错", () => {
+    const emptyPackage = resolveWithWarnings(
+      { VITE_PACKAGE_DISABLE: "integrations" },
+      manifest
+    );
+    expect(emptyPackage.enabled).toHaveLength(24);
+    expect(emptyPackage.warnings).toHaveLength(1);
+    expect(emptyPackage.warnings[0]).toContain("integrations");
+    expect(emptyPackage.warnings[0]).toContain(
+      "该包无前端模块归属，无法构建期裁剪（后端摘除即可）"
+    );
+
+    expect(() =>
+      resolveEnabledModules({ VITE_PACKAGE_DISABLE: "ghost" }, manifest)
+    ).toThrow(/未知官方包：ghost/);
+    expect(() =>
+      resolveEnabledModules({ VITE_PACKAGE_DISABLE: "ghost" }, manifest)
+    ).toThrow(/可用包：.*open_platform/);
+    expect(() =>
+      resolveEnabledModules({ VITE_PACKAGE_DISABLE: "system" }, manifest)
+    ).toThrow(/内核模块不可停用：core_config/);
+    expect(() =>
+      resolveEnabledModules(
+        {
+          VITE_MODULE_ENABLE: "webhook",
+          VITE_PACKAGE_DISABLE: "open_platform"
+        },
+        manifest
+      )
+    ).toThrow(/所属官方包已被 VITE_PACKAGE_DISABLE 停用，不能显式启用/);
+    expect(() =>
+      resolveEnabledModules({ VITE_PACKAGE_DISABLE: "approval" }, manifest)
+    ).toThrow(/模块依赖未满足.*ai→approval/);
+    const standardApproval = resolveWithWarnings(
+      { VITE_MODULE_PRESET: "standard", VITE_PACKAGE_DISABLE: "approval" },
+      manifest
+    );
+    expect(standardApproval.disabled).toEqual(
+      expect.arrayContaining(["approval", "approval_flow"])
+    );
+  });
+
+  it("VITE_PACKAGE_DISABLE 在自定义清单中驱动虚拟加载表与构建报告过滤", () => {
+    const root = makeTempRoot(FIXTURE_FILES);
+    const fixture = fixtureManifest();
+    const resolution = resolveWithWarnings(
+      { VITE_PACKAGE_DISABLE: "chat_pkg" },
+      fixture
+    );
+    expect(resolution.disabled).toContain("chat");
+    expect(resolution.warnings).toEqual([]);
+    const source = buildVirtualModuleSource({
+      rootDir: root,
+      manifest: fixture,
+      enabled: resolution.enabled
+    });
+    expect(source.viewLoaderFiles).toEqual([
+      "/src/extensions/plugin/index.vue",
+      "/src/views/shared/index.vue"
+    ]);
+    expect(source.viewLoaderCode).not.toContain("chat/");
+    const report = buildModuleBuildReport({
+      manifest: fixture,
+      rootDir: root,
+      resolution,
+      viewLoaderFiles: source.viewLoaderFiles,
+      routeDeclarationFiles: source.routeDeclarationFiles
+    });
+    expect(report.excluded).toContain("/src/views/chat/index.vue");
+    expect(report.excluded).toContain("/src/api/chat.ts");
+  });
+
+  it("VITE_PACKAGE_DISABLE 无模块包告警经插件 buildStart 发出", () => {
+    const plugin = modulePrunePlugin({
+      env: { VITE_PACKAGE_DISABLE: "integrations" }
+    });
+    const buildStart = plugin.buildStart;
+    expect(typeof buildStart).toBe("function");
+    const warn = vi.fn();
+    if (typeof buildStart === "function") {
+      Reflect.apply(buildStart, { warn }, []);
+    }
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("integrations"));
   });
 
   it("preset core / standard / full 按模块等级启用", () => {

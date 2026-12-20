@@ -15,6 +15,7 @@ function modules(): Pick<SystemModulesData, "module_signature" | "modules"> {
         menus: 1,
         routes: 1,
         enabled: true,
+        package_disabled: false,
         note: ""
       },
       {
@@ -25,6 +26,7 @@ function modules(): Pick<SystemModulesData, "module_signature" | "modules"> {
         menus: 1,
         routes: 1,
         enabled: false,
+        package_disabled: false,
         note: ""
       }
     ]

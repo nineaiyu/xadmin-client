@@ -3436,6 +3436,8 @@ systemModule:
   selectPreset: 预设
   enableSwitch: 启用
   coreLocked: 内核模块不可关闭
+  packageDisabled: 所属包已摘除
+  packageDisabledLocked: 所属包已被 PACKAGE_DISABLE 摘除，模块恒停用且不可启用
   editTip: 按预设调整模块开关后保存；保存只落库，需重启进程生效
   save: 保存配置
   saved: 已保存，重启后生效

@@ -187,6 +187,11 @@ jobs:
           pnpm build
           pnpm check:bundle-size
 
+      - name: Package trim build (VITE_PACKAGE_DISABLE)
+        # 官方包级前端裁剪通道真实构建：open_platform 包归属 open_platform / webhook 模块，
+        # 构建期应从虚拟加载表与产物排除，产物断言失败即红
+        run: VITE_PACKAGE_DISABLE=open_platform pnpm build
+
       - name: Run Unit Tests (coverage gate)
         # vitest 覆盖率阈值（statements/branches/functions/lines）在 CI 强制生效
         run: pnpm test:coverage

@@ -7,7 +7,12 @@ import { hasAuth } from "@/router/utils";
 import { message } from "@/utils/message";
 import { normalizeError } from "@/utils/apiError";
 import { copyText as copyTextWithFeedback } from "@/utils/clipboard";
-import { moduleLevelKey, moduleLevelTagType } from "./moduleDraft";
+import {
+  isModuleLocked,
+  moduleLevelKey,
+  moduleLevelTagType,
+  moduleLockedTipKey
+} from "./moduleDraft";
 import { compareModuleSignature } from "./moduleSignature";
 import { useModuleSave } from "./useModuleSave";
 import { useSystemModuleDraft } from "./useSystemModuleDraft";
@@ -66,6 +71,8 @@ export function useSystemModule() {
     draftEnabled: draft.draftEnabled,
     moduleLevelKey,
     moduleLevelTagType,
+    isModuleLocked,
+    moduleLockedTipKey,
     signatureComparison,
     canApply,
     canReset,

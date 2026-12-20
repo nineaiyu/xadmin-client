@@ -27,6 +27,11 @@ on:
         required: false
         default: ""
         type: string
+      vite_package_disable:
+        description: "Official packages to disable in frontend build (VITE_PACKAGE_DISABLE, comma separated)"
+        required: false
+        default: ""
+        type: string
 
 jobs:
   test:
@@ -145,6 +150,7 @@ jobs:
             VITE_MODULE_PRESET=${{ inputs.vite_module_preset || 'full' }}
             VITE_MODULE_ENABLE=${{ inputs.vite_module_enable || '' }}
             VITE_MODULE_DISABLE=${{ inputs.vite_module_disable || '' }}
+            VITE_PACKAGE_DISABLE=${{ inputs.vite_package_disable || '' }}
           tags: xadmin-client:scan
 
       # 高危/严重漏洞阻断发布
@@ -203,6 +209,7 @@ jobs:
             VITE_MODULE_PRESET=${{ inputs.vite_module_preset || 'full' }}
             VITE_MODULE_ENABLE=${{ inputs.vite_module_enable || '' }}
             VITE_MODULE_DISABLE=${{ inputs.vite_module_disable || '' }}
+            VITE_PACKAGE_DISABLE=${{ inputs.vite_package_disable || '' }}
           platforms: linux/amd64,linux/arm64
           push: true
           file: Dockerfile

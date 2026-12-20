@@ -9,9 +9,11 @@
 - **唯一事实源**：后端各官方包 `xadmin.json` 的 `modules[]`（`id` / `level` / `depends`）与
   `modules[].frontend`（`views` / `api` / `i18n` 前端贡献声明）；包级 `frontend` 声明
   `package` / `mode` / `i18n` / `contributions` / `extensions`。
-- **生成物**：`src/modules/manifest.json` 仅保留构建期所需投影（`modules` + `ownership.views` /
-  `ownership.api` / `ownership.i18n`）。改完后端清单后执行
-  `pnpm sync:module-manifest`（等价 `node scripts/check-module-manifest.mjs --write`）重新生成。
+- **生成物**：`src/modules/manifest.json` 仅保留构建期所需投影（`packages` + `modules` +
+  `ownership.views` / `ownership.api` / `ownership.i18n`）。其中 `packages` 保留服务端官方包 →
+  模块归属映射（由各 `xadmin.json` 的 `backend.assembly` 与 `modules[].id` 派生，含无模块包）。
+  改完后端清单后执行 `pnpm sync:module-manifest`（等价 `node scripts/check-module-manifest.mjs --write`）
+  重新生成。
 - **命名约定**：官方包前端包名 `@xadmin-io/<包 id 的 kebab-case>-ui`，`mode` 固定 `bundled`；
   包级 `frontend.i18n` 仅兼容单命名空间第三方包，官方包各模块命名空间以
   `modules[].frontend.i18n` 为准；内置模块页面/API 归属各自落到 `modules[].frontend`。
@@ -23,6 +25,13 @@
 ```json
 {
   "schemaVersion": 1,
+  "packages": {
+    "open_platform": {
+      "assembly": "optional",
+      "modules": ["open_platform", "webhook"]
+    },
+    "integrations": { "assembly": "optional", "modules": [] }
+  },
   "modules": [
     {
       "id": "chat",
@@ -38,18 +47,23 @@
 }
 ```
 
-| 字段                | 说明                                                                            |
-| ------------------- | ------------------------------------------------------------------------------- |
-| `schemaVersion`     | 固定为 `1`                                                                      |
-| `modules[].id`      | 模块 id（小写字母/数字/下划线/连字符），与后端官方 `xadmin.json` 的模块 id 一致 |
-| `modules[].level`   | `core` / `standard` / `optional`；预设 `core ⊂ standard ⊂ full`                 |
-| `modules[].depends` | 依赖的模块 id 数组，必须指向已声明模块且整体无环；启用时依赖必须闭合            |
-| `ownership.views`   | 模块 id → 相对 `src/views/` 的 glob 数组；命中文件归该模块所有                  |
-| `ownership.api`     | 模块 id → 相对 `src/api/` 的 glob 数组；命中文件归该模块所有                    |
-| `ownership.i18n`    | 模块 id → 独占的顶层词条命名空间数组，对应 `src/modules/<id>/locales/*.yaml`    |
+| 字段                  | 说明                                                                            |
+| --------------------- | ------------------------------------------------------------------------------- |
+| `schemaVersion`       | 固定为 `1`                                                                      |
+| `packages`            | 服务端官方包 id → `{ assembly, modules }` 映射；18 个官方包全量收录，含无模块包 |
+| `packages.*.assembly` | 官方包装配等级：`core` / `optional` / `xadmin-apps` / `demo-seed` / `manual`    |
+| `packages.*.modules`  | 该包拥有的模块 id 数组（按 id 排序；无前端模块为空数组）                        |
+| `modules[].id`        | 模块 id（小写字母/数字/下划线/连字符），与后端官方 `xadmin.json` 的模块 id 一致 |
+| `modules[].level`     | `core` / `standard` / `optional`；预设 `core ⊂ standard ⊂ full`                 |
+| `modules[].depends`   | 依赖的模块 id 数组，必须指向已声明模块且整体无环；启用时依赖必须闭合            |
+| `ownership.views`     | 模块 id → 相对 `src/views/` 的 glob 数组；命中文件归该模块所有                  |
+| `ownership.api`       | 模块 id → 相对 `src/api/` 的 glob 数组；命中文件归该模块所有                    |
+| `ownership.i18n`      | 模块 id → 独占的顶层词条命名空间数组，对应 `src/modules/<id>/locales/*.yaml`    |
 
 约定：
 
+- `packages` 与 `modules` 一一对应：每个模块必须归属且仅归属一个官方包；包归属与官方清单不一致时
+  跨仓核对失败。
 - 同一文件命中多个模块规则由门禁判失败；未命中任何模块规则的文件视为共享文件（始终打入产物）。
 - `src/extensions/**` 不参与模块裁剪，扩展代码始终可用。
 - 模块语言包在 `src/modules/<id>/locales/` 下成对提供 `zh-CN.yaml` 与 `en.yaml`，顶层键集合必须与
@@ -61,14 +75,21 @@
 
 ## 构建环境变量
 
-| 变量                         | 取值                         | 默认   | 语义                                              |
-| ---------------------------- | ---------------------------- | ------ | ------------------------------------------------- |
-| `VITE_MODULE_PRESET`         | `core` / `standard` / `full` | `full` | 预设启用等级集合                                  |
-| `VITE_MODULE_ENABLE`         | 逗号或空白分隔的模块 id      | 空     | 追加启用模块（需满足依赖闭合）                    |
-| `VITE_MODULE_DISABLE`        | 逗号或空白分隔的模块 id      | 空     | 停用模块（内核模块不可停用）                      |
-| `XADMIN_MODULE_BUILD_REPORT` | 输出文件路径                 | 空     | 构建结束写出 JSON 报告（启停模块、保留/排除文件） |
+| 变量                         | 取值                         | 默认   | 语义                                                |
+| ---------------------------- | ---------------------------- | ------ | --------------------------------------------------- |
+| `VITE_MODULE_PRESET`         | `core` / `standard` / `full` | `full` | 预设启用等级集合                                    |
+| `VITE_MODULE_ENABLE`         | 逗号或空白分隔的模块 id      | 空     | 追加启用模块（需满足依赖闭合）                      |
+| `VITE_MODULE_DISABLE`        | 逗号或空白分隔的模块 id      | 空     | 停用模块（内核模块不可停用）                        |
+| `VITE_PACKAGE_DISABLE`       | 逗号或空白分隔的官方包 id    | 空     | 停用官方包拥有的全部模块（与 `VITE_MODULE_*` 合并） |
+| `XADMIN_MODULE_BUILD_REPORT` | 输出文件路径                 | 空     | 构建结束写出 JSON 报告（启停模块、保留/排除文件）   |
 
-非法组合（未知预设、未知模块、停用内核模块、依赖未满足）在配置解析阶段抛错，构建直接失败。
+`VITE_PACKAGE_DISABLE` 是后端 `PACKAGE_DISABLE` 的构建期对应通道：按清单 `packages` 把包拥有的
+全部模块并入模块禁用集合，再与预设 / 显式增删合并；未知包 id、包内含 `core` 等级模块、或显式
+`VITE_MODULE_ENABLE` 启用了被停用包的模块均 fail-fast；无前端模块归属的包（如 `integrations`、
+`demo_seed`）只输出构建告警，不失败（后端摘除即可）。
+
+非法组合（未知预设、未知模块、未知包、停用内核模块、显式启用被停用包模块、依赖未满足）在配置
+解析阶段抛错，构建直接失败。
 禁用模块归属的视图 / API / 路由声明 / 语言包不会进入虚拟模块与构建产物；构建结束会断言产物
 模块图中不存在禁用模块文件，违反即失败。
 
@@ -81,6 +102,10 @@ VITE_MODULE_PRESET=core XADMIN_MODULE_BUILD_REPORT=/tmp/module-build-core.json p
 # 在 standard 预设上停用 ops，并在 core 预设上追加审批与任务中心
 VITE_MODULE_PRESET=standard VITE_MODULE_DISABLE=ops pnpm build
 VITE_MODULE_PRESET=core VITE_MODULE_ENABLE=approval,task_center pnpm build
+
+# 按官方包停用前端归属模块（与后端 PACKAGE_DISABLE 对应）
+VITE_PACKAGE_DISABLE=open_platform pnpm build
+VITE_PACKAGE_DISABLE=open_platform,message VITE_MODULE_DISABLE=ops pnpm build
 ```
 
 ## i18n 命名空间布局
@@ -116,6 +141,7 @@ pnpm check:i18n -- --report  # 仅报告
 
 `check:module-manifest` 同时做跨仓核对：同工作区存在 `xadmin-server/*/xadmin.json`（或
 `XADMIN_SERVER_DIR` 指向服务端目录）时，校验前端 `modules` 的 `id` / `level` / `depends`、
-`ownership.views` / `ownership.api` / `ownership.i18n` 与官方清单一致，并校验官方包 `frontend`
+`ownership.views` / `ownership.api` / `ownership.i18n` 与官方清单一致，并校验 `packages` 的
+包 id / `assembly` / 模块归属与官方清单一致，以及官方包 `frontend`
 （`package` / `mode` / `i18n` / `contributions` / `extensions`）与模块前端声明字段合法；
 单仓检出缺少服务端目录时打印 `[skip]` 并以 `0` 退出。
