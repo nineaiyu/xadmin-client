@@ -5,6 +5,7 @@ import { useI18n } from "vue-i18n";
 import { drawerSize } from "@/components/overlay/size";
 import PluginRuntimeHealth from "./PluginRuntimeHealth.vue";
 import PluginRuntimeTable from "./PluginRuntimeTable.vue";
+import PluginGrantsDialog from "./PluginGrantsDialog.vue";
 import { hasAuth } from "@/router/utils";
 import { message } from "@/utils/message";
 import { normalizeError } from "@/utils/apiError";
@@ -51,6 +52,9 @@ const failure = ref<FailureState | null>(null);
 const installEnable = ref(false);
 const installForce = ref(false);
 const pendingUpload = ref<UploadKind>("install");
+const grantsVisible = ref(false);
+const grantsPluginId = ref("");
+const grantsPluginName = ref("");
 const fileInput = ref<HTMLInputElement>();
 let disposed = false;
 
@@ -61,6 +65,9 @@ const canDisable = hasAuth("disable:SystemPlugin");
 const canReload = hasAuth("reload:SystemPlugin");
 const canInstall = hasAuth("install:SystemPlugin");
 const canUpgrade = hasAuth("upgrade:SystemPlugin");
+const canListGrants = hasAuth("listGrants:SystemPlugin");
+const canUpdateGrants = hasAuth("updateGrants:SystemPlugin");
+const canGrants = canListGrants;
 
 const plugins = computed(() => list.value?.plugins ?? []);
 const order = computed(() => health.value?.order ?? list.value?.order ?? []);
@@ -209,6 +216,17 @@ function pickFile(kind: UploadKind) {
   if (uploading.value) return;
   pendingUpload.value = kind;
   fileInput.value?.click();
+}
+
+function openGrants(id: string) {
+  const plugin = plugins.value.find(item => item.id === id);
+  grantsPluginId.value = id;
+  grantsPluginName.value = plugin?.id ? `${plugin.id}` : "";
+  grantsVisible.value = true;
+}
+
+async function onGrantsSaved() {
+  await refreshAll();
 }
 
 function uploadMessage(
@@ -449,8 +467,18 @@ defineExpose({ open });
         :can-enable="canEnable"
         :can-disable="canDisable"
         :can-reload="canReload"
+        :can-grants="canGrants"
         :busy-key="rowBusyKey"
         @action="runAction"
+        @grants="openGrants"
+      />
+      <PluginGrantsDialog
+        v-if="grantsVisible"
+        v-model="grantsVisible"
+        :plugin-id="grantsPluginId"
+        :plugin-name="grantsPluginName"
+        :can-update="canUpdateGrants"
+        @saved="onGrantsSaved"
       />
     </div>
   </OverlayDrawer>

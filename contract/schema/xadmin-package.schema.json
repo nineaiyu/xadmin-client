@@ -5,7 +5,12 @@
   "description": "统一包清单 xadmin.json（schemaVersion 2）的 JSON Schema 契约；与 common/core/package/manifest_fields.py 的 TOP_LEVEL_KEYS 及解析规则保持同步。",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "id", "name", "version"],
+  "required": [
+    "schemaVersion",
+    "id",
+    "name",
+    "version"
+  ],
   "properties": {
     "$schema": {
       "type": "string",
@@ -29,7 +34,10 @@
     },
     "kind": {
       "type": "string",
-      "enum": ["official", "third-party"]
+      "enum": [
+        "official",
+        "third-party"
+      ]
     },
     "description": {
       "type": "string"
@@ -103,7 +111,9 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id"],
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string",
@@ -114,7 +124,11 @@
           },
           "level": {
             "type": "string",
-            "enum": ["core", "standard", "optional"]
+            "enum": [
+              "core",
+              "standard",
+              "optional"
+            ]
           },
           "depends": {
             "type": "array",
@@ -222,7 +236,13 @@
         },
         "assembly": {
           "type": "string",
-          "enum": ["core", "optional", "xadmin-apps", "demo-seed", "manual"]
+          "enum": [
+            "core",
+            "optional",
+            "xadmin-apps",
+            "demo-seed",
+            "manual"
+          ]
         },
         "order": {
           "type": "integer",
@@ -241,7 +261,10 @@
         },
         "mode": {
           "type": "string",
-          "enum": ["bundled", "runtime"]
+          "enum": [
+            "bundled",
+            "runtime"
+          ]
         },
         "i18n": {
           "type": "string"
@@ -266,7 +289,10 @@
       "properties": {
         "retention": {
           "type": "string",
-          "enum": ["keep-on-disable", "purge-on-remove"]
+          "enum": [
+            "keep-on-disable",
+            "purge-on-remove"
+          ]
         },
         "purge": {
           "const": "explicit"
@@ -287,7 +313,10 @@
       "properties": {
         "mode": {
           "type": "string",
-          "enum": ["inprocess", "subprocess"]
+          "enum": [
+            "inprocess",
+            "subprocess"
+          ]
         },
         "timeoutMs": {
           "type": "integer",
@@ -351,7 +380,10 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["collection", "file"],
+            "required": [
+              "collection",
+              "file"
+            ],
             "properties": {
               "collection": {
                 "type": "string",
@@ -386,7 +418,9 @@
     "contractRef": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name"],
+      "required": [
+        "name"
+      ],
       "properties": {
         "name": {
           "type": "string",

@@ -196,6 +196,24 @@ codegen:
   pluginUploadFailed: Failed to process package
   pluginInstalledOk: "Installed plugin {id} {version}"
   pluginUpgradedOk: "Upgraded plugin {id} {version}"
+  pluginGrants: Grants
+  pluginGrantsDesc: "Manage explicit package grants ({count} selected); strict mode fails closed on empty grants"
+  pluginGrantsLoadFailed: Failed to load plugin grants
+  pluginGrantsSaveFailed: Failed to save plugin grants
+  pluginGrantsSaved: Plugin grants saved
+  pluginGrantsCustomPlaceholder: "Enter a permission name to add (e.g. data.read)"
+  pluginGrantsAdd: Add
+  pluginGrantsReason: Grant reason (optional)
+  pluginGrantsReasonPlaceholder: Record why the grants changed
+  pluginGrantsExisting: "Current grants: {permissions}"
+  pluginGrantsEmpty: No permissions available to grant
+  pluginGrantsReadonly: "Missing updateGrants:SystemPlugin; grants are read-only"
+  pluginGrantsSave: Save grants
+  pluginGrantsCancel: Cancel
+  pluginGrantsWildcardDenied: Granting wildcard permission * is not allowed
+  pluginMarketCardTitle: Plugin Marketplace
+  pluginMarketCardDesc: Browse and install runtime plugins, manage plugin sources and moderate reviews.
+  pluginMarketOpen: Open Plugin Marketplace
   extensionTitle: Extension Manager
   extensionCardDesc: View installed runtime extensions; upload zip archives to install or remove extensions, with runtime sync.
   extensionOpen: Open Extension Manager

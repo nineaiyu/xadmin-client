@@ -1303,6 +1303,7 @@ menus:
   readNotice: Message Inbox
   codeGenerator: Code Generator
   pluginManager: Plugin Manager
+  pluginMarket: Plugin Marketplace
   timingTask: Timing Task
   taskManage: Task Management
   taskMonitor: Task Monitor

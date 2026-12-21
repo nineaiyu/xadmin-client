@@ -12,6 +12,7 @@ import {
 } from "element-plus";
 
 const auth = vi.hoisted(() => ({ codes: [] as string[] }));
+const routerPush = vi.hoisted(() => vi.fn());
 const pluginApi = vi.hoisted(() => ({
   list: vi.fn(),
   health: vi.fn()
@@ -31,6 +32,9 @@ vi.mock("vue-i18n", () => ({
 }));
 vi.mock("@/router/utils", () => ({
   hasAuth: (code: string) => auth.codes.includes(code)
+}));
+vi.mock("vue-router", () => ({
+  useRouter: () => ({ push: routerPush })
 }));
 vi.mock("@/api/system/pluginRuntime", () => ({
   pluginRuntimeApi: pluginApi
@@ -115,6 +119,7 @@ beforeEach(() => {
     .mockReset()
     .mockResolvedValue({ status: "idle", attempts: 0 });
   runtime.getRuntimeExtensionLoadStates.mockReset().mockReturnValue([]);
+  routerPush.mockClear();
 });
 
 describe("SystemPlugin 插件管理页", () => {
@@ -178,6 +183,23 @@ describe("SystemPlugin 插件管理页", () => {
       true
     );
     expect(wrapper.find('[data-testid="extension-list-denied"]').exists()).toBe(
+      false
+    );
+  });
+
+  it("具备插件市场目录权限时展示市场入口并跳转到市场页", async () => {
+    auth.codes = [...ALL_CODES, "catalog:PluginMarket"];
+    const wrapper = await mountPage();
+    expect(wrapper.find('[data-testid="plugin-market-card"]').exists()).toBe(
+      true
+    );
+    await wrapper.find('[data-testid="plugin-market-open"]').trigger("click");
+    expect(routerPush).toHaveBeenCalledWith("/system/plugin-market/index");
+  });
+
+  it("缺少市场目录权限时不展示市场入口", async () => {
+    const wrapper = await mountPage();
+    expect(wrapper.find('[data-testid="plugin-market-card"]').exists()).toBe(
       false
     );
   });

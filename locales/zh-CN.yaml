@@ -1303,6 +1303,7 @@ menus:
   readNotice: 消息接收
   codeGenerator: 代码生成
   pluginManager: 插件管理
+  pluginMarket: 插件市场
   timingTask: 定时任务
   taskManage: 任务管理
   taskMonitor: 任务监控

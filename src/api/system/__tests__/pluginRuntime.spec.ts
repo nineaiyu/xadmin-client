@@ -110,3 +110,43 @@ describe("pluginRuntimeApi 归档端点", () => {
     expect(config).toEqual(QUIET_CONFIG);
   });
 });
+
+describe("pluginRuntimeApi 授权端点", () => {
+  it("listGrants 走 GET 授权路径", () => {
+    pluginRuntimeApi.listGrants("acme_api");
+    expect(requestMock).toHaveBeenLastCalledWith(
+      "get",
+      "/api/xadmin/plugins/acme_api/grants",
+      { params: {}, data: {} },
+      QUIET_CONFIG
+    );
+  });
+
+  it("setGrants 走 PUT 授权路径并提交 permissions 与可选 reason", () => {
+    pluginRuntimeApi.setGrants(
+      "acme_api",
+      ["extension.register", "data.read"],
+      " 从市场安装 "
+    );
+    expect(requestMock).toHaveBeenLastCalledWith(
+      "put",
+      "/api/xadmin/plugins/acme_api/grants",
+      {
+        params: {},
+        data: {
+          permissions: ["extension.register", "data.read"],
+          reason: "从市场安装"
+        }
+      },
+      QUIET_CONFIG
+    );
+
+    pluginRuntimeApi.setGrants("acme_api", []);
+    expect(requestMock).toHaveBeenLastCalledWith(
+      "put",
+      "/api/xadmin/plugins/acme_api/grants",
+      { params: {}, data: { permissions: [] } },
+      QUIET_CONFIG
+    );
+  });
+});

@@ -1,0 +1,244 @@
+pluginMarket:
+  title: 插件市场
+  description: 浏览插件目录、管理插件源并审核用户评价
+  tabMarket: 市场
+  tabSources: 插件源
+  tabReviews: 评价审核
+  noPermission: 暂无插件市场访问权限
+  noPermissionDesc: 当前账号没有查看插件市场任何页签的权限，请联系管理员授权
+  openPluginManager: 插件管理
+
+  search: 搜索
+  searchPlaceholder: 搜索插件名称、ID、摘要或标签
+  sourceFilter: 插件源
+  allSources: 全部来源
+  categoryFilter: 分类
+  allCategories: 全部分类
+  originFilter: 条目来源
+  originAll: 全部
+  originRuntime: 运行时插件
+  originBuiltin: 官方内置包
+  installedFilter: 安装状态
+  installedAll: 全部
+  installedTrue: 已安装
+  installedFalse: 未安装
+  updatableOnly: 只看可更新
+  sortLabel: 排序
+  sortRelevance: 相关度
+  sortName: 名称
+  sortUpdated: 最近更新
+  sortRating: 评分
+  refreshCatalog: 刷新目录
+  loading: 加载中…
+  loadFailed: 加载插件目录失败
+  problemsTitle: 问题
+  emptyTitle: 暂无插件目录数据
+  emptyDesc: 当前没有匹配的插件，可刷新目录，或前往插件源添加并启用可用源
+  emptyFiltered: 没有符合筛选条件的插件
+  goSources: 前往插件源
+  view: 查看
+  author: 作者
+  latestVersion: 最新版本
+  rating: 评分
+  noRating: 暂无评分
+  ratingCount: "{count} 人评分"
+  tagsLabel: 标签
+  categoriesLabel: 分类
+  installedVersion: 已安装 {version}
+  badgeInstalled: 已安装
+  badgeUpdatable: 可更新
+  badgeBuiltin: 官方内置
+  badgeDisabled: 已禁用
+  totalSummary: 共 {total} 个插件
+  refreshing: 目录刷新中
+  sourceStatus: 插件源状态
+  sourceLastRefreshed: 最近刷新
+  sourceNeverRefreshed: 从未刷新
+  sourceError: 源错误
+  retry: 重试
+  unknownSource: 未知来源
+
+  builtinTitle: 官方内置包
+  builtinDesc: 官方内置包随镜像分发，在市场内只读展示，启停请前往模块管理
+  builtinColName: 名称
+  builtinColId: 包 ID
+  builtinColVersion: 版本
+  builtinColState: 模块状态
+  builtinColActions: 操作
+  builtinGoModule: 前往模块管理
+  builtinStateEnabled: 已启用
+  builtinStateDisabled: 已禁用
+  builtinStateUnknown: 未知
+  builtinEmpty: 暂无官方内置包
+  builtinLoading: 加载官方内置包中…
+  builtinLoadFailed: 加载官方内置包失败
+
+  detailTitle: 插件详情
+  detailLoading: 加载插件详情中…
+  detailLoadFailed: 加载插件详情失败
+  descriptionLabel: 插件描述
+  homepage: 主页
+  repository: 仓库
+  license: 许可证
+  pluginId: 插件 ID
+  sourceLabel: 插件源
+  versionSection: 选择版本
+  versionLabel: 版本
+  versionCompatible: 兼容
+  versionIncompatible: 不兼容
+  versionDeprecated: 已弃用
+  versionHost: 宿主版本
+  versionSdkBackend: 后端 SDK
+  versionSdkFrontend: 前端 SDK
+  versionPublishedAt: 发布时间
+  versionSize: 大小
+  versionSha256: SHA256 摘要
+  versionChangelog: 更新说明
+  versionPermissions: 权限清单
+  noPermissions: 该版本未声明额外权限
+  permissionGranted: 已授权
+  permissionPending: 未授权
+  installedSummary: 已安装版本 {version}
+  installedEnabled: 已启用
+  installedDisabled: 已禁用
+  notInstalled: 未安装
+  noCompatibleVersion: 没有兼容当前宿主与 SDK 的版本
+  install: 安装
+  upgrade: 升级
+  builtinNotInstallable: 官方内置包不支持在线安装或升级，请在模块管理中启停
+  detailMissingSource: 该插件缺少可用的插件源，无法在线安装或升级
+  detailProblems: 源与目录问题
+
+  installConfirmTitle: 确认安装
+  upgradeConfirmTitle: 确认升级
+  confirmVersion: 将要安装的版本
+  confirmUpgradeVersion: 将要升级到的版本
+  confirmCurrentVersion: 当前已安装版本
+  confirmPermissions: 权限清单
+  confirmNoPermissions: 该版本未声明额外权限
+  confirmGrantHint: 安装后需在插件管理中授予缺失权限，否则严格模式下无法启用。
+  confirmTrustTitle: 信任与签名提示
+  confirmTrustDesc: 安装前后端会比对归档 SHA256、校验包内清单与签名策略；未通过校验的归档不会写入运行时目录。
+  confirmEnable: 安装后立即启用
+  confirmForce: 强制覆盖同版本已安装插件
+  confirmCancel: 取消
+  confirmInstall: 确认安装
+  confirmUpgrade: 确认升级
+  confirmIncompatible: 该版本与当前宿主或 SDK 不兼容，无法安装
+  installOk: 插件 {id} {version} 安装成功
+  upgradeOk: 插件 {id} 升级到 {version} 成功
+  installFailed: 安装插件失败
+  upgradeFailed: 升级插件失败
+
+  reviewsTitle: 用户评价
+  reviewsAverage: 平均评分
+  reviewsCount: 共 {count} 条评价
+  reviewsEmpty: 暂无评价
+  reviewFormTitle: 提交评价
+  reviewRating: 评分
+  reviewContent: 评价内容
+  reviewContentPlaceholder: 分享你的使用体验（最多 2000 字）
+  reviewSubmit: 提交评价
+  reviewSubmitOk: 评价已提交
+  reviewSubmitFailed: 提交评价失败
+  reviewRatingRequired: 请选择 1-5 星评分
+  reviewContentTooLong: 评价内容不能超过 2000 字
+  reviewDenied: 当前账号没有提交评价的权限
+  reviewStarLabel: 评 {star} 星
+
+  sourcesTitle: 插件源
+  sourcesDesc: 管理官方源、自定义索引源与 GitHub Releases 源
+  sourcesLoadFailed: 加载插件源失败
+  sourcesEmpty: 暂无插件源
+  sourceListDenied: 当前账号没有查看插件源的权限
+  sourceCreateAction: 新增插件源
+  sourceCreateTitle: 新增插件源
+  sourceEditTitle: 编辑插件源
+  sourceEditAction: 编辑
+  sourceDeleteAction: 删除
+  sourceRefreshAction: 刷新
+  sourceTestAction: 测试连接
+  sourceColName: 名称
+  sourceColType: 类型
+  sourceColTarget: 地址或仓库
+  sourceColEnabled: 启用
+  sourceColPriority: 优先级
+  sourceColRefreshed: 最近刷新
+  sourceColError: 错误信息
+  sourceColActions: 操作
+  sourceTypeIndex: 索引源
+  sourceTypeGithub: GitHub 源
+  sourceSystem: 官方源
+  sourceName: 名称
+  sourceNamePlaceholder: 插件源显示名称
+  sourceTypeLabel: 源类型
+  sourceUrl: 索引地址
+  sourceUrlPlaceholder: "https://example.com/xadmin-plugin-index.json"
+  sourceRepo: GitHub 仓库
+  sourceRepoPlaceholder: "owner/repo"
+  sourceAssetPattern: 资产匹配模式
+  sourceAssetPatternPlaceholder: "*.xadminpkg"
+  sourceIncludePrereleases: 包含预发布版本
+  sourceMaxReleases: 最多拉取 Release 数
+  sourceTokenKey: Token 配置键名
+  sourceTokenKeyPlaceholder: 敏感配置键名（留空表示不配置）
+  sourceAllowPrivateNetwork: 允许访问私网地址
+  sourceAllowPrivateNetworkWarn: 开启后允许访问内网或回环地址，可能带来 SSRF 风险，请仅对可信内网源开启
+  sourceAllowedHosts: 允许的下载主机
+  sourceAllowedHostsPlaceholder: 逗号或换行分隔，留空表示仅源主机
+  sourceEnabled: 启用
+  sourcePriority: 优先级
+  sourceOfficialReadonly: 官方源仅允许修改启用状态
+  sourceSave: 保存
+  sourceCancel: 取消
+  sourceTestAfterSave: 新建的插件源需保存后才能测试连接
+  sourceSaveOk: 插件源已保存
+  sourceSaveFailed: 保存插件源失败
+  sourceRefreshOk: 插件源已刷新，更新 {count} 个条目
+  sourceRefreshFailed: 刷新插件源失败
+  sourceTestOk: 连接测试通过，解析到 {count} 个条目
+  sourceTestFailed: 连接测试失败
+  sourceDeleteOk: 插件源已删除
+  sourceDeleteFailed: 删除插件源失败
+  sourceDeleteConfirm: 删除插件源「{name}」？该源下的目录条目将一并删除，确定继续吗？
+  sourceToggleOk: 插件源状态已更新
+  sourceToggleFailed: 更新插件源状态失败
+  sourceFormInvalid: 请修正表单中的错误
+  sourceErrorRequired: 该项为必填
+  sourceErrorUrlInvalid: 地址需以 http:// 或 https:// 开头，且不能包含认证信息
+  sourceErrorRepoInvalid: 仓库格式应为 owner/repo
+  sourceErrorPatternInvalid: 资产匹配模式需包含 .xadminpkg 且不能有空白字符
+  sourceErrorMaxReleasesInvalid: Release 数量需为 1-50 的整数
+  sourceErrorHostsInvalid: 主机格式非法，仅填写主机名（可带端口），用逗号或换行分隔
+  sourceErrorPriorityInvalid: 优先级需为 0-9999 的整数
+  sourceTokenConfigured: Token 已配置
+  sourceTokenMissing: Token 未配置
+
+  reviewsAdminTitle: 评价审核
+  reviewsAdminDesc: 管理用户提交的插件评价，隐藏不当内容或恢复展示
+  reviewsColPackage: 插件 ID
+  reviewsColRating: 评分
+  reviewsColContent: 内容
+  reviewsColStatus: 状态
+  reviewsColUser: 用户
+  reviewsColTime: 时间
+  reviewsColActions: 操作
+  reviewsStatusAll: 全部状态
+  reviewsStatusPending: 待审核
+  reviewsStatusPublished: 已展示
+  reviewsStatusHidden: 已隐藏
+  reviewsHideAction: 隐藏
+  reviewsRestoreAction: 恢复
+  reviewsApproveAction: 通过
+  reviewsFilter: 筛选
+  reviewsSearch: 查询
+  reviewsReset: 重置
+  reviewsPackagePlaceholder: 按插件 ID 筛选
+  reviewsTotalSummary: 共 {total} 条评价
+  reviewsAdminEmpty: 暂无评价
+  reviewsLoadFailed: 加载评价列表失败
+  reviewsListDenied: 当前账号没有评价审核权限
+  reviewsHideConfirm: 隐藏该条用户评价？
+  reviewsRestoreConfirm: 恢复展示该条用户评价？
+  reviewsModerateOk: 评价状态已更新
+  reviewsModerateFailed: 更新评价状态失败

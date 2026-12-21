@@ -196,6 +196,24 @@ codegen:
   pluginUploadFailed: 插件包处理失败
   pluginInstalledOk: "已安装插件 {id} {version}"
   pluginUpgradedOk: "已升级插件 {id} {version}"
+  pluginGrants: 授权管理
+  pluginGrantsDesc: "管理托管包显式授权（当前已选 {count} 项）；严格模式下空授权按 fail-closed 拒绝"
+  pluginGrantsLoadFailed: 加载插件授权失败
+  pluginGrantsSaveFailed: 保存插件授权失败
+  pluginGrantsSaved: 插件授权已保存
+  pluginGrantsCustomPlaceholder: 输入权限名后添加（如 data.read）
+  pluginGrantsAdd: 添加
+  pluginGrantsReason: 授权原因（可选）
+  pluginGrantsReasonPlaceholder: 记录本次授权变更原因
+  pluginGrantsExisting: "当前授权：{permissions}"
+  pluginGrantsEmpty: 暂无可授权的权限项
+  pluginGrantsReadonly: 缺少 updateGrants:SystemPlugin 权限，仅可查看授权
+  pluginGrantsSave: 保存授权
+  pluginGrantsCancel: 取消
+  pluginGrantsWildcardDenied: 不允许授予通配全部权限 *
+  pluginMarketCardTitle: 插件市场
+  pluginMarketCardDesc: 浏览与在线安装运行时插件、管理插件源并审核用户评价。
+  pluginMarketOpen: 打开插件市场
   extensionTitle: 扩展管理
   extensionCardDesc: 查看已安装的运行时扩展，上传 zip 安装或移除扩展，并联动当前页面生效。
   extensionOpen: 打开扩展管理

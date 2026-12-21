@@ -62,10 +62,33 @@ export type RuntimePluginOperationData = {
   path?: string;
   enabled?: boolean;
   plugin?: RuntimePluginItem | null;
+  /** 运行时插件清单摘要（retrieve 返回，含声明的 permissions 列表） */
+  manifest?: {
+    permissions?: string[];
+    [key: string]: unknown;
+  } | null;
   error?: string;
   problems?: RuntimePluginProblem[];
   order?: string[];
   plugins?: RuntimePluginItem[];
+};
+
+/** 托管包显式授权记录（GET/PUT /api/xadmin/plugins/<id>/grants） */
+export type RuntimePluginGrant = {
+  package_id?: string;
+  permission: string;
+  granted_by?: string;
+  reason?: string;
+  created_at?: string;
+};
+
+/** 托管包授权读写结果载荷 */
+export type RuntimePluginGrantsData = {
+  ok: boolean;
+  package_id: string;
+  grants: RuntimePluginGrant[];
+  error?: string;
+  problems?: RuntimePluginProblem[];
 };
 
 /** 安装选项（enable = 安装后启用；force = 覆盖已有插件） */
@@ -143,6 +166,30 @@ class PluginRuntimeApi extends BaseRequest {
       {},
       {},
       `${this.baseApi}/${encodeURIComponent(id)}/reload`,
+      QUIET_REQUEST_CONFIG
+    );
+  };
+
+  /** 查看托管包显式授权记录 */
+  listGrants = (id: string) => {
+    return this.request<DetailResult<RuntimePluginGrantsData>>(
+      "get",
+      {},
+      {},
+      `${this.baseApi}/${encodeURIComponent(id)}/grants`,
+      QUIET_REQUEST_CONFIG
+    );
+  };
+
+  /** 全量替换托管包授权（permissions 为空表示清空授权；reason 可选） */
+  setGrants = (id: string, permissions: string[], reason = "") => {
+    const data: Record<string, unknown> = { permissions };
+    if (reason.trim()) data.reason = reason.trim();
+    return this.request<DetailResult<RuntimePluginGrantsData>>(
+      "put",
+      {},
+      data,
+      `${this.baseApi}/${encodeURIComponent(id)}/grants`,
       QUIET_REQUEST_CONFIG
     );
   };

@@ -5,7 +5,10 @@
   "description": "包配置 Schema（settings.schema.json）的 JSON Schema 契约；与 common/core/package/settings_schema.py 的解析规则保持同步。",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "entries"],
+  "required": [
+    "version",
+    "entries"
+  ],
   "properties": {
     "version": {
       "const": 1
@@ -22,7 +25,10 @@
     "entry": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["key", "type"],
+      "required": [
+        "key",
+        "type"
+      ],
       "properties": {
         "key": {
           "type": "string",
@@ -30,7 +36,14 @@
         },
         "type": {
           "type": "string",
-          "enum": ["string", "integer", "number", "boolean", "array", "object"]
+          "enum": [
+            "string",
+            "integer",
+            "number",
+            "boolean",
+            "array",
+            "object"
+          ]
         },
         "title": {
           "type": "string"
@@ -101,11 +114,20 @@
     "valueNode": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["type"],
+      "required": [
+        "type"
+      ],
       "properties": {
         "type": {
           "type": "string",
-          "enum": ["string", "integer", "number", "boolean", "array", "object"]
+          "enum": [
+            "string",
+            "integer",
+            "number",
+            "boolean",
+            "array",
+            "object"
+          ]
         },
         "description": {
           "type": "string"

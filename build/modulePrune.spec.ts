@@ -102,9 +102,9 @@ describe("模块清单 resolveEnabledModules", () => {
     const validation = validateManifest(manifest);
     expect(validation.errors).toEqual([]);
     expect(validation.ok).toBe(true);
-    expect(manifest.modules).toHaveLength(25);
+    expect(manifest.modules).toHaveLength(26);
     const packages = (manifest as ManifestWithPackages).packages;
-    expect(Object.keys(packages)).toHaveLength(18);
+    expect(Object.keys(packages)).toHaveLength(19);
     expect(packages.open_platform).toEqual({
       assembly: "optional",
       modules: ["oauth_server", "open_platform", "webhook"]
@@ -115,7 +115,7 @@ describe("模块清单 resolveEnabledModules", () => {
     });
     const resolution = resolveEnabledModules({}, manifest);
     expect(resolution.preset).toBe("full");
-    expect(resolution.enabled).toHaveLength(25);
+    expect(resolution.enabled).toHaveLength(26);
     expect(resolution.disabled).toEqual([]);
   });
 
@@ -197,7 +197,7 @@ describe("模块清单 resolveEnabledModules", () => {
       { VITE_PACKAGE_DISABLE: "integrations" },
       manifest
     );
-    expect(emptyPackage.enabled).toHaveLength(25);
+    expect(emptyPackage.enabled).toHaveLength(26);
     expect(emptyPackage.warnings).toHaveLength(1);
     expect(emptyPackage.warnings[0]).toContain("integrations");
     expect(emptyPackage.warnings[0]).toContain(

@@ -34,6 +34,7 @@
       "assembly": "optional",
       "modules": ["oauth_server", "open_platform", "webhook"]
     },
+    "plugin_market": { "assembly": "optional", "modules": ["plugin_market"] },
     "settings": { "assembly": "core", "modules": [] },
     "system": {
       "assembly": "core",
@@ -134,6 +135,11 @@
       "level": "standard",
       "depends": ["core_config", "core_log", "task_center"]
     },
+    {
+      "id": "plugin_market",
+      "level": "optional",
+      "depends": ["core_rbac", "plugin_runtime"]
+    },
     { "id": "plugin_runtime", "level": "standard", "depends": ["core_rbac"] },
     {
       "id": "scim",
@@ -181,6 +187,7 @@
       "oauth_server": ["oauth/authorize.vue", "oauth/routes.ts"],
       "open_platform": ["integration/api-app/**"],
       "ops": ["system/monitor/**"],
+      "plugin_market": ["system/plugin-market/**"],
       "task_center": ["system/celery/**", "system/export/**"],
       "webhook": [
         "integration/subscription/**",
@@ -202,6 +209,11 @@
       ],
       "dform": ["dataset/dform.ts"],
       "ops": ["system/monitor.ts"],
+      "plugin_market": [
+        "system/pluginMarket.ts",
+        "system/pluginMarketTypes.ts",
+        "system/pluginMarketAdapter.ts"
+      ],
       "webhook": ["task/webhook.ts"]
     },
     "i18n": {
@@ -220,6 +232,7 @@
       "ldap": ["settingLdap"],
       "open_platform": ["apiApp"],
       "ops": ["systemMonitor"],
+      "plugin_market": ["pluginMarket"],
       "task_center": [
         "systemTaskExecution",
         "systemTaskCrontab",

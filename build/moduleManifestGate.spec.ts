@@ -95,9 +95,9 @@ describe("模块清单 i18n 语言包校验", () => {
     const result = checkModuleManifest();
     expect(result.errors).toEqual([]);
     expect(result.ok).toBe(true);
-    expect(result.summary.modules).toBe(25);
-    expect(result.summary.i18nNamespaces).toBe(25);
-    expect(result.summary.localeFiles).toBe(24);
+    expect(result.summary.modules).toBe(26);
+    expect(result.summary.i18nNamespaces).toBe(26);
+    expect(result.summary.localeFiles).toBe(26);
   });
 
   it("合法临时仓库通过（语言包成对且顶层键等于 ownership.i18n）", () => {

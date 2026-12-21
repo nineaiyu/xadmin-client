@@ -15303,6 +15303,271 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/xadmin/plugin-market/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description 插件市场目录
+         *
+         *     聚合多源目录条目与官方内置包，支持 ``q`` 搜索、源 / 分类 / 安装态 / 可更新筛选、
+         *     排序（relevance / name / updated / rating）与分页（page_size 上限 100）。
+         */
+        get: operations["api_xadmin_plugin_market_catalog_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/xadmin/plugin-market/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description 在线安装插件
+         *
+         *     body ``{source_id, package_id, version?, enable?, force?}``：下载 → 摘要 / 清单校验 →
+         *     经契约调用宿主安装；失败透传既有 problems 与状态码。
+         */
+        post: operations["api_xadmin_plugin_market_install_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/xadmin/plugin-market/plugins/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description 插件详情
+         *
+         *     返回多源聚合主条目、全部版本（含兼容标注）、安装态 / 授权态、评价汇总与最近评价。
+         */
+        get: operations["api_xadmin_plugin_market_plugins_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/xadmin/plugin-market/plugins/{id}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description 提交插件评价
+         *
+         *     body ``{rating, content}``：评分 1~5 整数、内容 ≤ 2000 字；每用户每插件覆盖更新。
+         */
+        post: operations["api_xadmin_plugin_market_plugins_reviews_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/xadmin/plugin-market/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description 插件评价列表
+         *
+         *     支持按 ``status``（published / hidden）与 ``package_id`` 过滤，分页上限 100。
+         */
+        get: operations["api_xadmin_plugin_market_reviews_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/xadmin/plugin-market/reviews/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * @description 审核插件评价
+         *
+         *     body ``{status}``：仅支持 ``published`` / ``hidden``，审核操作写入插件审计。
+         */
+        patch: operations["api_xadmin_plugin_market_reviews_partial_update"];
+        trace?: never;
+    };
+    "/api/xadmin/plugin-market/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description 插件源列表
+         *
+         *     返回全部插件源（含官方源、刷新状态与 Token 掩码态，不含明文 Token）。
+         */
+        get: operations["api_xadmin_plugin_market_sources_list"];
+        put?: never;
+        /**
+         * @description 新增插件源
+         *
+         *     body ``{name, source_type, url?, config?, allow_private_network?, enabled?, priority?}``；
+         *     校验类型 / URL / 配置与名称唯一。
+         */
+        post: operations["api_xadmin_plugin_market_sources_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/xadmin/plugin-market/sources/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * @description 删除插件源
+         *
+         *     删除自定义源（级联删条目、评价保留）；官方源不可删除，返回 409（``XADM-PKG-445``）。
+         */
+        delete: operations["api_xadmin_plugin_market_sources_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * @description 修改插件源
+         *
+         *     官方源仅可修改 ``enabled``；自定义源可改名称 / 类型 / URL / 配置 / 私网开关 / 优先级。
+         */
+        patch: operations["api_xadmin_plugin_market_sources_partial_update"];
+        trace?: never;
+    };
+    "/api/xadmin/plugin-market/sources/{id}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description 刷新插件源
+         *
+         *     立即刷新单源（失败保留旧快照并写 ``last_error``）；返回条目数与刷新结果。
+         */
+        post: operations["api_xadmin_plugin_market_sources_refresh_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/xadmin/plugin-market/sources/{id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description 测试插件源
+         *
+         *     仅探测拉取与解析、不落库（表单「测试连接」）。
+         */
+        post: operations["api_xadmin_plugin_market_sources_test_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/xadmin/plugin-market/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description 插件更新检测
+         *
+         *     返回已安装运行时插件在目录中存在更高兼容版本的列表（当前版本 / 目标版本 / 变更说明 / 源）。
+         */
+        get: operations["api_xadmin_plugin_market_updates_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/xadmin/plugin-market/upgrade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description 在线升级插件
+         *
+         *     body ``{source_id, package_id, version?}``（缺省取最新兼容版本）：经契约调用宿主升级并保留启用态。
+         */
+        post: operations["api_xadmin_plugin_market_upgrade_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/xadmin/plugins": {
         parameters: {
             query?: never;
@@ -15473,6 +15738,36 @@ export interface paths {
          *     校验存在与依赖后持久化启用意图并加载；失败回滚状态文件。
          */
         post: operations["api_xadmin_plugins_enable_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/xadmin/plugins/{id}/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description 查看插件授权
+         *
+         *     返回指定托管包当前的显式权限授权记录；``PUT`` 按请求体 ``permissions`` 全量替换
+         *     该包授权（``reason`` 可选）：校验权限名列表，未知插件返回 404（``XADM-PKG-301``），
+         *     权限校验失败返回 400（``XADM-PKG-103``），变更推进权限代次并写插件审计。
+         */
+        get: operations["api_xadmin_plugins_grants_retrieve"];
+        /**
+         * @description 查看插件授权
+         *
+         *     返回指定托管包当前的显式权限授权记录；``PUT`` 按请求体 ``permissions`` 全量替换
+         *     该包授权（``reason`` 可选）：校验权限名列表，未知插件返回 404（``XADM-PKG-301``），
+         *     权限校验失败返回 400（``XADM-PKG-103``），变更推进权限代次并写插件审计。
+         */
+        put: operations["api_xadmin_plugins_grants_update"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -60875,6 +61170,356 @@ export interface operations {
             };
         };
     };
+    api_xadmin_plugin_market_catalog_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_xadmin_plugin_market_install_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_xadmin_plugin_market_plugins_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_xadmin_plugin_market_plugins_reviews_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_xadmin_plugin_market_reviews_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    }[];
+                };
+            };
+        };
+    };
+    api_xadmin_plugin_market_reviews_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_xadmin_plugin_market_sources_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    }[];
+                };
+            };
+        };
+    };
+    api_xadmin_plugin_market_sources_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_xadmin_plugin_market_sources_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_xadmin_plugin_market_sources_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_xadmin_plugin_market_sources_refresh_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_xadmin_plugin_market_sources_test_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_xadmin_plugin_market_updates_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_xadmin_plugin_market_upgrade_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
     api_xadmin_plugins_list: {
         parameters: {
             query?: never;
@@ -61064,6 +61709,58 @@ export interface operations {
         };
     };
     api_xadmin_plugins_enable_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_xadmin_plugins_grants_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code?: number;
+                        detail?: string;
+                        requestId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_xadmin_plugins_grants_update: {
         parameters: {
             query?: never;
             header?: never;

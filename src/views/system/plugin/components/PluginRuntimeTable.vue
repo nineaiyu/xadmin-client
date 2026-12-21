@@ -14,18 +14,21 @@ withDefaults(
     canEnable?: boolean;
     canDisable?: boolean;
     canReload?: boolean;
+    canGrants?: boolean;
     busyKey?: string;
   }>(),
   {
     canEnable: false,
     canDisable: false,
     canReload: false,
+    canGrants: false,
     busyKey: ""
   }
 );
 
 const emit = defineEmits<{
   action: [id: string, action: PluginAction];
+  grants: [id: string];
 }>();
 
 const { t } = useI18n();
@@ -113,7 +116,7 @@ function stateTagType(
     </el-table-column>
     <el-table-column
       :label="t('codegen.pluginColActions')"
-      width="230"
+      width="300"
       fixed="right"
     >
       <template #default="{ row }">
@@ -152,6 +155,16 @@ function stateTagType(
             @click="emit('action', String(row.id), 'reload')"
           >
             {{ t("codegen.pluginReload") }}
+          </el-button>
+          <el-button
+            v-if="canGrants"
+            size="small"
+            plain
+            :disabled="Boolean(busyKey)"
+            :data-testid="`plugin-grants-${row.id}`"
+            @click="emit('grants', String(row.id))"
+          >
+            {{ t("codegen.pluginGrants") }}
           </el-button>
         </div>
       </template>

@@ -1,0 +1,244 @@
+pluginMarket:
+  title: Plugin Marketplace
+  description: Browse the plugin catalog, manage plugin sources and moderate user reviews
+  tabMarket: Market
+  tabSources: Plugin Sources
+  tabReviews: Review Moderation
+  noPermission: No Plugin Marketplace access
+  noPermissionDesc: This account has no permission to view any tab of the Plugin Marketplace. Please contact an administrator.
+  openPluginManager: Plugin Manager
+
+  search: Search
+  searchPlaceholder: Search plugin name, ID, summary or tags
+  sourceFilter: Source
+  allSources: All Sources
+  categoryFilter: Category
+  allCategories: All Categories
+  originFilter: Origin
+  originAll: All
+  originRuntime: Runtime Plugin
+  originBuiltin: Builtin Package
+  installedFilter: Install Status
+  installedAll: All
+  installedTrue: Installed
+  installedFalse: Not Installed
+  updatableOnly: Updatable only
+  sortLabel: Sort
+  sortRelevance: Relevance
+  sortName: Name
+  sortUpdated: Recently Updated
+  sortRating: Rating
+  refreshCatalog: Refresh Catalog
+  loading: Loading…
+  loadFailed: Failed to load the plugin catalog
+  problemsTitle: Problems
+  emptyTitle: No Catalog Data
+  emptyDesc: No matching plugins. Refresh the catalog, or add and enable a source in Plugin Sources.
+  emptyFiltered: No plugins match the current filters
+  goSources: Go to Plugin Sources
+  view: View
+  author: Author
+  latestVersion: Latest Version
+  rating: Rating
+  noRating: No ratings yet
+  ratingCount: "{count} ratings"
+  tagsLabel: Tags
+  categoriesLabel: Categories
+  installedVersion: Installed {version}
+  badgeInstalled: Installed
+  badgeUpdatable: Updatable
+  badgeBuiltin: Builtin
+  badgeDisabled: Disabled
+  totalSummary: Total {total} plugins
+  refreshing: Refreshing catalog
+  sourceStatus: Source Status
+  sourceLastRefreshed: Last Refreshed
+  sourceNeverRefreshed: Never refreshed
+  sourceError: Source Error
+  retry: Retry
+  unknownSource: Unknown source
+
+  builtinTitle: Builtin Packages
+  builtinDesc: Builtin packages ship with the image and are read-only here. Enable or disable them in Module Management.
+  builtinColName: Name
+  builtinColId: Package ID
+  builtinColVersion: Version
+  builtinColState: Module State
+  builtinColActions: Actions
+  builtinGoModule: Go to Module Management
+  builtinStateEnabled: Enabled
+  builtinStateDisabled: Disabled
+  builtinStateUnknown: Unknown
+  builtinEmpty: No builtin packages
+  builtinLoading: Loading builtin packages…
+  builtinLoadFailed: Failed to load builtin packages
+
+  detailTitle: Plugin Details
+  detailLoading: Loading plugin details…
+  detailLoadFailed: Failed to load plugin details
+  descriptionLabel: Description
+  homepage: Homepage
+  repository: Repository
+  license: License
+  pluginId: Plugin ID
+  sourceLabel: Source
+  versionSection: Select Version
+  versionLabel: Version
+  versionCompatible: Compatible
+  versionIncompatible: Incompatible
+  versionDeprecated: Deprecated
+  versionHost: Host Version
+  versionSdkBackend: Backend SDK
+  versionSdkFrontend: Frontend SDK
+  versionPublishedAt: Published At
+  versionSize: Size
+  versionSha256: SHA256 Digest
+  versionChangelog: Changelog
+  versionPermissions: Permissions
+  noPermissions: This version declares no extra permissions
+  permissionGranted: Granted
+  permissionPending: Not granted
+  installedSummary: Installed version {version}
+  installedEnabled: Enabled
+  installedDisabled: Disabled
+  notInstalled: Not installed
+  noCompatibleVersion: No version is compatible with the current host and SDK
+  install: Install
+  upgrade: Upgrade
+  builtinNotInstallable: Builtin packages cannot be installed or upgraded online. Enable or disable them in Module Management.
+  detailMissingSource: This plugin has no available source, so it cannot be installed or upgraded online
+  detailProblems: Source and Catalog Problems
+
+  installConfirmTitle: Confirm Installation
+  upgradeConfirmTitle: Confirm Upgrade
+  confirmVersion: Version to install
+  confirmUpgradeVersion: Version to upgrade to
+  confirmCurrentVersion: Currently installed version
+  confirmPermissions: Permissions
+  confirmNoPermissions: This version declares no extra permissions
+  confirmGrantHint: After installation, grant missing permissions in Plugin Manager; strict mode cannot enable the plugin without them.
+  confirmTrustTitle: Trust and Signature Notice
+  confirmTrustDesc: Before installation, the server verifies the archive SHA256, the embedded manifest and the signature policy. Archives that fail verification are never written to the runtime directory.
+  confirmEnable: Enable immediately after installation
+  confirmForce: Force overwrite the installed package of the same version
+  confirmCancel: Cancel
+  confirmInstall: Install
+  confirmUpgrade: Upgrade
+  confirmIncompatible: This version is incompatible with the current host or SDK and cannot be installed
+  installOk: Plugin {id} {version} installed
+  upgradeOk: Plugin {id} upgraded to {version}
+  installFailed: Failed to install plugin
+  upgradeFailed: Failed to upgrade plugin
+
+  reviewsTitle: User Reviews
+  reviewsAverage: Average Rating
+  reviewsCount: "{count} reviews"
+  reviewsEmpty: No reviews yet
+  reviewFormTitle: Submit Review
+  reviewRating: Rating
+  reviewContent: Review
+  reviewContentPlaceholder: Share your experience (up to 2000 characters)
+  reviewSubmit: Submit Review
+  reviewSubmitOk: Review submitted
+  reviewSubmitFailed: Failed to submit review
+  reviewRatingRequired: Please select a rating from 1 to 5 stars
+  reviewContentTooLong: Review content cannot exceed 2000 characters
+  reviewDenied: This account has no permission to submit reviews
+  reviewStarLabel: Rate {star} star
+
+  sourcesTitle: Plugin Sources
+  sourcesDesc: Manage the official source, custom index sources and GitHub Releases sources
+  sourcesLoadFailed: Failed to load plugin sources
+  sourcesEmpty: No plugin sources
+  sourceListDenied: This account has no permission to view plugin sources
+  sourceCreateAction: New Source
+  sourceCreateTitle: New Plugin Source
+  sourceEditTitle: Edit Plugin Source
+  sourceEditAction: Edit
+  sourceDeleteAction: Delete
+  sourceRefreshAction: Refresh
+  sourceTestAction: Test Connection
+  sourceColName: Name
+  sourceColType: Type
+  sourceColTarget: URL or Repository
+  sourceColEnabled: Enabled
+  sourceColPriority: Priority
+  sourceColRefreshed: Last Refreshed
+  sourceColError: Error
+  sourceColActions: Actions
+  sourceTypeIndex: Index Source
+  sourceTypeGithub: GitHub Source
+  sourceSystem: Official Source
+  sourceName: Name
+  sourceNamePlaceholder: Display name of the plugin source
+  sourceTypeLabel: Source Type
+  sourceUrl: Index URL
+  sourceUrlPlaceholder: "https://example.com/xadmin-plugin-index.json"
+  sourceRepo: GitHub Repository
+  sourceRepoPlaceholder: "owner/repo"
+  sourceAssetPattern: Asset Pattern
+  sourceAssetPatternPlaceholder: "*.xadminpkg"
+  sourceIncludePrereleases: Include prereleases
+  sourceMaxReleases: Max Releases
+  sourceTokenKey: Token Setting Key
+  sourceTokenKeyPlaceholder: Sensitive setting key (leave empty for none)
+  sourceAllowPrivateNetwork: Allow private network addresses
+  sourceAllowPrivateNetworkWarn: This allows intranet or loopback addresses and may introduce SSRF risk. Enable only for trusted intranet sources.
+  sourceAllowedHosts: Allowed Download Hosts
+  sourceAllowedHostsPlaceholder: Comma or newline separated; empty means source host only
+  sourceEnabled: Enabled
+  sourcePriority: Priority
+  sourceOfficialReadonly: Official sources only allow changing the enabled state
+  sourceSave: Save
+  sourceCancel: Cancel
+  sourceTestAfterSave: Save a new plugin source before testing the connection
+  sourceSaveOk: Plugin source saved
+  sourceSaveFailed: Failed to save plugin source
+  sourceRefreshOk: Plugin source refreshed, {count} entries updated
+  sourceRefreshFailed: Failed to refresh plugin source
+  sourceTestOk: Connection test passed, {count} entries parsed
+  sourceTestFailed: Connection test failed
+  sourceDeleteOk: Plugin source deleted
+  sourceDeleteFailed: Failed to delete plugin source
+  sourceDeleteConfirm: Delete plugin source "{name}"? Catalog entries from this source will be removed as well. Continue?
+  sourceToggleOk: Plugin source state updated
+  sourceToggleFailed: Failed to update plugin source state
+  sourceFormInvalid: Please fix the form errors
+  sourceErrorRequired: This field is required
+  sourceErrorUrlInvalid: URL must start with http:// or https:// and must not contain credentials
+  sourceErrorRepoInvalid: Repository must be in owner/repo format
+  sourceErrorPatternInvalid: Asset pattern must include .xadminpkg and contain no whitespace
+  sourceErrorMaxReleasesInvalid: Max releases must be an integer between 1 and 50
+  sourceErrorHostsInvalid: Invalid host format. Use host names (optionally with port), separated by commas or newlines
+  sourceErrorPriorityInvalid: Priority must be an integer between 0 and 9999
+  sourceTokenConfigured: Token configured
+  sourceTokenMissing: Token not configured
+
+  reviewsAdminTitle: Review Moderation
+  reviewsAdminDesc: Manage user reviews of plugins, hide inappropriate content or restore visibility
+  reviewsColPackage: Plugin ID
+  reviewsColRating: Rating
+  reviewsColContent: Content
+  reviewsColStatus: Status
+  reviewsColUser: User
+  reviewsColTime: Time
+  reviewsColActions: Actions
+  reviewsStatusAll: All Statuses
+  reviewsStatusPending: Pending
+  reviewsStatusPublished: Published
+  reviewsStatusHidden: Hidden
+  reviewsHideAction: Hide
+  reviewsRestoreAction: Restore
+  reviewsApproveAction: Approve
+  reviewsFilter: Filter
+  reviewsSearch: Search
+  reviewsReset: Reset
+  reviewsPackagePlaceholder: Filter by plugin ID
+  reviewsTotalSummary: Total {total} reviews
+  reviewsAdminEmpty: No reviews
+  reviewsLoadFailed: Failed to load reviews
+  reviewsListDenied: This account has no permission to moderate reviews
+  reviewsHideConfirm: Hide this user review?
+  reviewsRestoreConfirm: Restore this user review?
+  reviewsModerateOk: Review status updated
+  reviewsModerateFailed: Failed to update review status

@@ -24,18 +24,11 @@ export function useMenuSearchHistory(options: {
   const historyOptions = shallowRef<optionsItem[]>([]);
   const historyPath = ref("");
 
-  /** 本地历史 / 收藏补齐当前菜单完整路径（旧存储无 menuPath 时按 path 反查） */
-  function hydrate(list: optionsItem[]): optionsItem[] {
-    return mergeMenuPath(
-      list,
-      usePermissionStoreHook().wholeMenus as unknown as optionsItem[]
-    );
-  }
-
-  /** 获取本地历史记录（历史在前、收藏在后） */
+  /** 获取本地历史记录（历史在前、收藏在后；旧存储按当前菜单树补齐完整路径） */
   function getHistory() {
-    const searchHistoryList = hydrate(getMenuStorage(historyKey));
-    const searchCollectList = hydrate(getMenuStorage(collectKey));
+    const menus = usePermissionStoreHook().wholeMenus;
+    const searchHistoryList = mergeMenuPath(getMenuStorage(historyKey), menus);
+    const searchCollectList = mergeMenuPath(getMenuStorage(collectKey), menus);
     historyOptions.value = [...searchHistoryList, ...searchCollectList];
     historyPath.value = historyOptions.value[0]?.path;
   }
@@ -106,10 +99,10 @@ export function useMenuSearchHistory(options: {
     const [reorderedItem] = searchCollectList.splice(item.oldIndex, 1);
     searchCollectList.splice(item.newIndex, 0, reorderedItem);
     setMenuStorage(collectKey, searchCollectList);
-    historyOptions.value = hydrate([
-      ...getMenuStorage(historyKey),
-      ...getMenuStorage(collectKey)
-    ]);
+    historyOptions.value = mergeMenuPath(
+      [...getMenuStorage(historyKey), ...getMenuStorage(collectKey)],
+      usePermissionStoreHook().wholeMenus
+    );
     historyPath.value = reorderedItem.path;
   }
 
