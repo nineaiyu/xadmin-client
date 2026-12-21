@@ -185,9 +185,24 @@ const REPORT = process.argv.includes("--report");
 const files = walk(EXTENSIONS_ROOT);
 const violations = [];
 
+/** 官方 bundled 源码插件在扩展根放置标记文件后允许宿主内部导入（编译期受信源码）。 */
+function allowsHostImports(extRoot) {
+  try {
+    const raw = readFileSync(
+      path.join(extRoot, ".xadmin-source-plugin.json"),
+      "utf8"
+    );
+    const parsed = JSON.parse(raw);
+    return parsed?.hostImports === true;
+  } catch {
+    return false;
+  }
+}
+
 for (const file of files) {
   const raw = readFileSync(file, "utf8");
   const extRoot = extensionRootOf(file);
+  if (allowsHostImports(extRoot)) continue;
   const rel = path.relative(ROOT, file).split(path.sep).join("/");
   for (const { specifier, line } of collectSpecifiers(file, raw)) {
     const reason = classify(specifier, file, extRoot);

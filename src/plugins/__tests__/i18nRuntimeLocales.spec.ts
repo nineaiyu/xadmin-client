@@ -152,9 +152,9 @@ describe("registerRuntimeExtensionLocale 冲突 fail-fast", () => {
     await ensureAllModuleLocales();
     expect(() =>
       registerRuntimeExtensionLocale("runtime:rt-module", "zh-CN", {
-        aiConfig: { title: "冲突" }
+        codegen: { title: "冲突" }
       })
-    ).toThrow(/aiConfig.*runtime:rt-module.*模块 ai/);
+    ).toThrow(/codegen.*runtime:rt-module.*模块 devtools/);
   });
 
   it("与其它 runtime 扩展命名空间冲突时抛错并指出已有归属", () => {

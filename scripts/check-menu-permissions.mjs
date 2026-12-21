@@ -153,7 +153,9 @@ function seedSegments(pathStr) {
 // 服务端检出客户端 dev），解析对侧未合并的文档会在跨仓引导期互相打红；
 // 登记新条目时需同步更新脚本与本档两处。
 
-/** 页面 URL≠组件目录例外：key = `${path 去前导 /}=${component}`（menu-maintenance.md §3） */
+/** 页面 URL≠组件目录例外：key = `${path 去前导 /}=${component}`（menu-maintenance.md §3）。
+ * 扩展组件 `extensions/<ext>/<inner>` 与 URL 比较时忽略 `extensions/<ext>/` 前缀；
+ * 例外表同时按 raw key（完整 component）与归一化 key（去扩展前缀）查询。 */
 const URL_EXCEPTIONS = new Set([
   "user/info/index=account/index", // UserInfo：历史口径，个人中心 URL 与组件目录独立演化
   "analysis/dashboard/index=dashboard/index", // DataDashboard：历史口径（§2 决策，保留不修齐）
@@ -161,7 +163,9 @@ const URL_EXCEPTIONS = new Set([
   "form-collection/designer/index=form/designer/index", // FormDesigner：表单域 URL 前缀历史口径
   "form-collection/my/index=form/my/index", // FormMySubmission：同上
   "form-collection/data/index=form/data/index", // FormData：同上
-  "integration/ai/mcp=integration/ai/mcp/index" // AiMcpServers：URL 不带 /index 后缀
+  "integration/ai/mcp=integration/ai/mcp/index", // AiMcpServers：URL 不带 /index 后缀
+  "system/plugin-market/index=extensions/plugin_market/index", // PluginMarket：插件前端源码统一落 src/extensions/<ext>/
+  "settings/ldap=settings/ldap/index" // SettingLdap：组件在 src/extensions/ldap/settings/ldap/index，URL /settings/ldap 不带 index 后缀
 ]);
 
 /** 方向 A 白名单：种子有权限点、前端无消费证据，属预期（menu-maintenance.md §5） */
@@ -423,11 +427,19 @@ const seedPages = menuRows
     f => f.menu_type === 1 && f.component && f.path && f.path.startsWith("/")
   )
   .map(f => ({ name: f.name, path: f.path, component: f.component }));
+
+/** 扩展组件路径去掉 `extensions/<ext>/` 前缀，用于与 URL 及历史例外对齐 */
+function normalizeComponentPath(component) {
+  return component.replace(/^extensions\/[^/]+\//, "");
+}
+
 const urlDrift = seedPages.filter(page => {
-  const key = `${page.path.replace(/^\//, "")}=${page.component}`;
-  return (
-    !URL_EXCEPTIONS.has(key) && page.path.replace(/^\//, "") !== page.component
-  );
+  const urlPath = page.path.replace(/^\//, "");
+  const normalized = normalizeComponentPath(page.component);
+  if (urlPath === page.component || urlPath === normalized) return false;
+  const rawKey = `${urlPath}=${page.component}`;
+  const normalizedKey = `${urlPath}=${normalized}`;
+  return !URL_EXCEPTIONS.has(rawKey) && !URL_EXCEPTIONS.has(normalizedKey);
 });
 
 let failed = false;

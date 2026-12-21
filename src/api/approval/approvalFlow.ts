@@ -1,3 +1,8 @@
+/**
+ * 内核共享契约：核心顶栏审批徽章 / 任务中心抽屉直接消费。
+ * 可选审批扩展必须从这里复用类型与端点，不要复制；若后续整块迁入扩展，
+ * 需走内核共享层或 extension point。
+ */
 import { BaseApi } from "@/api/base";
 import type { BaseResult, DataListResult, DetailResult } from "@/api/types";
 

@@ -104,7 +104,7 @@ describe("模块清单 resolveEnabledModules", () => {
     expect(validation.ok).toBe(true);
     expect(manifest.modules).toHaveLength(26);
     const packages = (manifest as ManifestWithPackages).packages;
-    expect(Object.keys(packages)).toHaveLength(19);
+    expect(Object.keys(packages)).toHaveLength(22);
     expect(packages.open_platform).toEqual({
       assembly: "optional",
       modules: ["oauth_server", "open_platform", "webhook"]
@@ -119,29 +119,57 @@ describe("模块清单 resolveEnabledModules", () => {
     expect(resolution.disabled).toEqual([]);
   });
 
-  it("VITE_MODULE_DISABLE=oauth_server 仅裁剪 OAuth 授权页与路由声明", () => {
-    const resolution = resolveWithWarnings(
+  it("停用 oauth_server 不裁剪 src/extensions 扩展文件，停用 devtools 仍裁剪归属视图", () => {
+    const oauth = resolveWithWarnings(
       { VITE_MODULE_DISABLE: "oauth_server" },
       manifest
     );
-    expect(resolution.disabled).toEqual(["oauth_server"]);
-    expect(resolution.enabled).toContain("open_platform");
-    expect(resolution.enabled).toContain("webhook");
-    const source = buildVirtualModuleSource({
+    expect(oauth.disabled).toEqual(["oauth_server"]);
+    expect(oauth.enabled).toContain("open_platform");
+    expect(oauth.enabled).toContain("webhook");
+    const oauthSource = buildVirtualModuleSource({
       rootDir: CLIENT_ROOT,
       manifest,
-      enabled: resolution.enabled
+      enabled: oauth.enabled
     });
-    expect(source.viewLoaderFiles).not.toContain(
-      "/src/views/oauth/authorize.vue"
+    // 扩展目录（src/extensions/**）不归属模块归属裁剪，始终保留
+    expect(oauthSource.viewLoaderFiles).toContain(
+      "/src/extensions/open_platform/oauth/authorize.vue"
+    );
+    expect(oauthSource.routeDeclarationFiles).toContain(
+      "/src/extensions/open_platform/oauth/routes.ts"
+    );
+    expect(oauthSource.routeDeclarationFiles).toContain(
+      "/src/extensions/dataset/analysis/screen/routes.ts"
     );
     // 第三方登录回调页属核心登录链路（共享页面），不随 oauth_server 裁剪
-    expect(source.viewLoaderFiles).toContain("/src/views/oauth/callback.vue");
-    expect(source.routeDeclarationFiles).not.toContain(
-      "/src/views/oauth/routes.ts"
+    expect(oauthSource.viewLoaderFiles).toContain(
+      "/src/views/oauth/callback.vue"
     );
-    expect(source.routeDeclarationFiles).toContain(
-      "/src/views/analysis/screen/routes.ts"
+
+    const ops = resolveWithWarnings({ VITE_MODULE_DISABLE: "ops" }, manifest);
+    expect(ops.disabled).toEqual(["ops"]);
+    const opsSource = buildVirtualModuleSource({
+      rootDir: CLIENT_ROOT,
+      manifest,
+      enabled: ops.enabled
+    });
+    // ops_monitor 扩展源码不归属模块裁剪，停用 ops 仍保留
+    expect(opsSource.viewLoaderFiles).toContain(
+      "/src/extensions/ops_monitor/system/monitor/index.vue"
+    );
+    const devtools = resolveWithWarnings(
+      { VITE_MODULE_DISABLE: "devtools" },
+      manifest
+    );
+    expect(devtools.disabled).toContain("devtools");
+    const devtoolsSource = buildVirtualModuleSource({
+      rootDir: CLIENT_ROOT,
+      manifest,
+      enabled: devtools.enabled
+    });
+    expect(devtoolsSource.viewLoaderFiles).not.toContain(
+      "/src/views/system/codegen/index.vue"
     );
   });
 

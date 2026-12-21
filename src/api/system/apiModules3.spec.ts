@@ -5,17 +5,15 @@ const { requestMock } = vi.hoisted(() => ({ requestMock: vi.fn() }));
 vi.mock("@/utils/http", () => ({ http: { request: requestMock } }));
 
 import { approvalApi } from "@/api/approval/approval";
-import { approvalRuleApi } from "@/api/approval/approvalRule";
-import { leaveApi } from "@/api/approval/leave";
 import { noticeApi, noticeReadApi } from "./notice";
 import { systemMsgSubscriptionApi } from "./notifications";
 import { tagApi } from "./tag";
-import { knowledgeApi } from "@/api/ai/knowledge";
 import { oauthApi } from "../identity/oauth";
 
 /**
- * api/system 第三批（拆分自第一批超长文件）：审批、通知协作与平台集成域的契约测试，
- * 口径同第一批——逐方法断言「方法 + URL + 载荷」，覆盖薄封装自声明端点。
+ * api/system 第三批（拆分自第一批超长文件）：内核共享审批 API、通知协作与
+ * 平台集成域的契约测试，口径同第一批——逐方法断言「方法 + URL + 载荷」，
+ * 覆盖薄封装自声明端点。扩展归属的 API 测试位于各自扩展目录。
  */
 
 describe("approvalApi 审批单动作", () => {
@@ -86,16 +84,6 @@ describe("approvalApi 审批单动作", () => {
     expect(requestMock).toHaveBeenLastCalledWith(
       "get",
       "/api/approval/approvals/stats",
-      { params: {}, data: {} },
-      {}
-    );
-  });
-
-  it("approvalRuleApi candidateOptions", () => {
-    approvalRuleApi.candidateOptions();
-    expect(requestMock).toHaveBeenLastCalledWith(
-      "get",
-      "/api/approval/approval-rules/candidate-options",
       { params: {}, data: {} },
       {}
     );
@@ -174,63 +162,6 @@ describe("消息订阅", () => {
     );
   });
 });
-describe("leaveApi 请假", () => {
-  it("submit / cancel / stats", () => {
-    leaveApi.submit("lv1");
-    expect(requestMock).toHaveBeenLastCalledWith(
-      "post",
-      "/api/approval/leaves/lv1/submit",
-      { params: {}, data: {} },
-      {}
-    );
-
-    leaveApi.cancel("lv1");
-    expect(requestMock).toHaveBeenLastCalledWith(
-      "post",
-      "/api/approval/leaves/lv1/cancel",
-      { params: {}, data: {} },
-      {}
-    );
-
-    leaveApi.stats();
-    expect(requestMock).toHaveBeenLastCalledWith(
-      "get",
-      "/api/approval/leaves/stats",
-      { params: {}, data: {} },
-      {}
-    );
-  });
-});
-describe("knowledgeApi 知识库", () => {
-  it("upload 落在资源根端点", () => {
-    knowledgeApi.upload("手册", { content: "# 内容" });
-    expect(requestMock).toHaveBeenLastCalledWith(
-      "post",
-      "/api/ai/knowledge-documents",
-      { params: {}, data: { name: "手册", content: "# 内容" } },
-      {}
-    );
-  });
-
-  it("syncRepo / batchToggle", () => {
-    knowledgeApi.syncRepo();
-    expect(requestMock).toHaveBeenLastCalledWith(
-      "post",
-      "/api/ai/knowledge-documents/sync-repo",
-      { params: {}, data: {} },
-      {}
-    );
-
-    knowledgeApi.batchToggle([1, 2], false);
-    expect(requestMock).toHaveBeenLastCalledWith(
-      "post",
-      "/api/ai/knowledge-documents/batch-toggle",
-      { params: {}, data: { pks: [1, 2], is_active: false } },
-      {}
-    );
-  });
-});
-
 describe("oauthApi 第三方登录", () => {
   it("providers / authorize / callback", () => {
     oauthApi.providers();

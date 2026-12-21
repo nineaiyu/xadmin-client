@@ -6,8 +6,9 @@
       "assembly": "optional",
       "modules": ["approval", "approval_flow"]
     },
-    "audit": { "assembly": "core", "modules": ["core_log", "datamask"] },
+    "audit": { "assembly": "core", "modules": ["core_log"] },
     "captcha": { "assembly": "core", "modules": [] },
+    "datamask": { "assembly": "optional", "modules": ["datamask"] },
     "dataset": { "assembly": "optional", "modules": ["analysis", "dform"] },
     "demo": { "assembly": "xadmin-apps", "modules": ["demo"] },
     "demo_seed": { "assembly": "demo-seed", "modules": [] },
@@ -18,15 +19,10 @@
     "file": { "assembly": "core", "modules": ["core_file"] },
     "identity": {
       "assembly": "core",
-      "modules": [
-        "core_auth",
-        "core_open_credential",
-        "core_rbac",
-        "ldap",
-        "scim"
-      ]
+      "modules": ["core_auth", "core_open_credential", "core_rbac", "scim"]
     },
     "integrations": { "assembly": "optional", "modules": [] },
+    "ldap": { "assembly": "optional", "modules": ["ldap"] },
     "message": { "assembly": "optional", "modules": ["chat"] },
     "mfa": { "assembly": "core", "modules": [] },
     "notifications": { "assembly": "core", "modules": ["core_notify"] },
@@ -34,12 +30,10 @@
       "assembly": "optional",
       "modules": ["oauth_server", "open_platform", "webhook"]
     },
+    "ops_monitor": { "assembly": "optional", "modules": ["ops"] },
     "plugin_market": { "assembly": "optional", "modules": ["plugin_market"] },
     "settings": { "assembly": "core", "modules": [] },
-    "system": {
-      "assembly": "core",
-      "modules": ["core_config", "ops", "search"]
-    },
+    "system": { "assembly": "core", "modules": ["core_config", "search"] },
     "task": { "assembly": "core", "modules": ["task_center"] }
   },
   "modules": [
@@ -164,83 +158,27 @@
   ],
   "ownership": {
     "views": {
-      "ai": ["integration/ai/**", "integration/knowledge/**"],
-      "analysis": ["analysis/**", "dashboard/**"],
-      "approval": [
-        "approval/index.vue",
-        "approval/rule/**",
-        "approval/components/**",
-        "approval/utils/**"
-      ],
-      "approval_flow": [
-        "approval/flow/**",
-        "approval/instance/**",
-        "approval/delegation/**",
-        "approval/leave/**"
-      ],
-      "chat": ["chat/**"],
-      "datamask": ["system/mask/**"],
       "demo": ["demo/**"],
       "devtools": ["system/codegen/**", "system/plugin/**"],
-      "dform": ["form/**"],
-      "ldap": ["settings/ldap/**"],
-      "oauth_server": ["oauth/authorize.vue", "oauth/routes.ts"],
-      "open_platform": ["integration/api-app/**"],
-      "ops": ["system/monitor/**"],
-      "plugin_market": ["system/plugin-market/**"],
-      "task_center": ["system/celery/**", "system/export/**"],
-      "webhook": [
-        "integration/subscription/**",
-        "integration/delivery/**",
-        "integration/webhook/**"
-      ]
+      "task_center": ["system/celery/**", "system/export/**"]
     },
     "api": {
-      "ai": ["ai/knowledge.ts", "ai/mcp.ts", "ai/types.ts"],
-      "analysis": ["dataset/analysis.ts", "dataset/datasets.ts"],
-      "approval": ["approval/approvalRule.ts"],
-      "approval_flow": ["approval/approvalDelegation.ts", "approval/leave.ts"],
-      "chat": ["chat/index.ts"],
-      "datamask": ["system/mask.ts"],
       "devtools": [
         "system/codegen.ts",
         "system/pluginRuntime.ts",
         "system/extensionAdmin.ts"
-      ],
-      "dform": ["dataset/dform.ts"],
-      "ops": ["system/monitor.ts"],
-      "plugin_market": [
-        "system/pluginMarket.ts",
-        "system/pluginMarketTypes.ts",
-        "system/pluginMarketAdapter.ts"
-      ],
-      "webhook": ["task/webhook.ts"]
+      ]
     },
     "i18n": {
-      "ai": ["aiConfig", "aiKnowledge", "mcp"],
-      "analysis": ["dashboard", "dataDataset", "dataScreen", "dataReport"],
-      "approval": ["approval", "approvalRule"],
-      "approval_flow": [
-        "approvalDiscussion",
-        "systemApprovalFlow",
-        "systemApprovalDelegation",
-        "leaveApply"
-      ],
-      "datamask": ["mask"],
       "demo": ["demoBook"],
       "devtools": ["codegen"],
-      "ldap": ["settingLdap"],
-      "open_platform": ["apiApp"],
-      "ops": ["systemMonitor"],
-      "plugin_market": ["pluginMarket"],
       "task_center": [
         "systemTaskExecution",
         "systemTaskCrontab",
         "systemTaskInterval",
         "systemExportRecord",
         "systemImportRecord"
-      ],
-      "webhook": ["webhook"]
+      ]
     }
   }
 }

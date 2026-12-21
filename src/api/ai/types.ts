@@ -1,3 +1,8 @@
+/**
+ * 内核共享契约类型：核心欢迎页 AI 日报 / AiMessageBlock 等直接消费。
+ * 可选功能扩展必须从这里复用类型，不要复制；若后续整块迁入扩展，
+ * 需走内核共享层或 extension point。
+ */
 import type { DetailResult } from "@/api/types";
 import type { SseStreamEvents } from "@/utils/sse";
 

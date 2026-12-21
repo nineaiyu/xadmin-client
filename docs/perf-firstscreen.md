@@ -196,3 +196,36 @@ import 引用（`grep -Eo '(echarts|ri-|fa-solid|vanilla-jsoneditor)[^" ]*\.js' 
    菜单渲染成为目标，再按上述第 1/3 点单独立项。
 
 > 数据来自本机 `pnpm build`（gzip 列取构建日志）；不同机器只比较趋势。
+
+## 2026-12-22 源码扩展词条按需懒加载：i18n 账本回收
+
+**背景（根因）**：官方功能（ai / approval / dataset / message / open_platform / plugin_market / ldap /
+ops_monitor / datamask / demo-plugin）前端迁入 `src/extensions/<ext>/` 后，`src/plugins/i18n.ts` 用
+eager glob 把全部 `../extensions/*/locales/zh-CN.{yaml,yml}` 合入宿主 zh 语料，全量 `full` 构建的
+i18n 账本从 55.2 KB 增至 79.7 KB（+24.5 KB，超过单窗口 15 KB 预算）；2026-12-21 曾按例外流程刷新
+基线（closure 557.1 / code 477.3 / i18n 79.7 KB）。
+
+**方案**：
+
+- 构建期由模块裁剪插件扫描 `src/extensions/*/locales`（成对 `zh-CN` + `en`，兼容 yml），在
+  `virtual:xadmin-module-locales` 生成 `extensionLocaleLoaders` / `extensionLocaleNamespaces` /
+  `extensionLocaleIds` 映射，扩展 YAML 改为按扩展 `zh` / `en` 独立动态 import，不再进入首屏闭包；
+- 宿主只 eager 加载 `locales/zh-CN.yaml`；扩展词条由 `ensureExtensionLocale(extensionId)` 按需加载：
+  首次加载 zh，当前语言为 en 或已调用 `ensureLocale("en")` 时同时加载 en，并发复用 Promise 并做
+  顶层命名空间冲突 fail-fast；切换 en 时仅补齐「已加载 zh」的扩展 en；
+- 扩展页面首帧词条就绪：生成的动态视图加载器在 import 扩展页面前 `await ensureExtensionLocale`，
+  扩展自带的全屏路由声明（`src/extensions/<ext>/**/routes.ts`）由
+  `wrapExtensionRouteDeclarations` 包装组件加载器，先确保词条再加载页面；
+- 静态扩展命名空间在模块初始化时按构建映射预留（`extensionLocaleNamespaces`），runtime 扩展与
+  未加载静态扩展同名时同样在注册阶段 fail-fast；显式 ensure 时的增量合并（`mergeLazyExtensionLocale`）
+  继续拦截宿主 / 其它扩展 / 模块 / runtime 冲突；
+- 单测环境由 `src/tests/setup.ts` 统一预加载全部扩展词条（`ensureAllExtensionLocales`），
+  生产首屏不调用该函数。
+
+**实测数据**（本机 `vite build` + `node scripts/check-bundle-size.mjs`）：closure **533.6 KB** /
+code **478.0 KB** / i18n **55.6 KB**（均在各自预算内）。较 2026-12-21 例外基线 closure −23.5 KB、
+i18n −24.1 KB；与迁移前基线（closure 531.9 / code 476.7 / i18n 55.2 KB）相比 i18n +0.4 KB、
+代码 +1.3 KB（新增懒加载状态机、命名空间占位与构建生成包装代码），closure 531.9 → 533.6 KB。
+按 `check-bundle-size.mjs` 规范以本次实测刷新
+`scripts/bundle-size-baseline.json`（脚本按 UTC 记录 updated 为 2026-12-21，本机日期 2026-12-22）；
+后续扩展词条仅影响按需 chunk，不再计入首屏闭包。

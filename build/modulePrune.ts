@@ -15,7 +15,11 @@ import {
 } from "../scripts/module-manifest-lib.mjs";
 import {
   collectEnabledModuleLocaleEntries,
+  collectExtensionLocaleEntries,
+  extensionIdFromRepoPath,
+  renderExtensionLocaleLoaderCode,
   renderModuleLocaleLoaderCode,
+  type ExtensionLocaleEntry,
   type ModuleLocaleEntry
 } from "./moduleLocales.ts";
 import { buildModuleBuildReport } from "./moduleReport.ts";
@@ -99,6 +103,7 @@ interface VirtualFiles {
   menuViews: RepoFile[];
   routeDeclarations: RepoFile[];
   localeEntries: ModuleLocaleEntry[];
+  extensionLocaleEntries: ExtensionLocaleEntry[];
 }
 
 export interface VirtualModuleSource {
@@ -110,6 +115,8 @@ export interface VirtualModuleSource {
   routeDeclarationFiles: string[];
   /** 启用模块的语言包顶层命名空间入口（模块 id 列表） */
   localeModuleIds: string[];
+  /** 源码扩展的语言包入口（扩展 id 列表，按扩展懒加载） */
+  extensionLocaleIds: string[];
   viewLoaderCode: string;
   routeDeclarationCode: string;
   localeLoaderCode: string;
@@ -227,24 +234,50 @@ function collectVirtualFiles(
     viewLoaders,
     menuViews,
     routeDeclarations: routeRepos.map(repo => toRepoFile(repo)),
-    localeEntries: collectEnabledModuleLocaleEntries(rootDir, manifest, enabled)
+    localeEntries: collectEnabledModuleLocaleEntries(
+      rootDir,
+      manifest,
+      enabled
+    ),
+    extensionLocaleEntries: collectExtensionLocaleEntries(rootDir)
   };
 }
 
 function renderViewLoaderCode(files: VirtualFiles): string {
   const localeModules = new Set(files.localeEntries.map(item => item.module));
+  const extensionLocales = new Set(
+    files.extensionLocaleEntries.map(item => item.extension)
+  );
+  const i18nImports: string[] = [];
+  if (localeModules.size > 0) i18nImports.push("ensureModuleLocale");
+  if (
+    files.viewLoaders.some(item => {
+      const extensionId = extensionIdFromRepoPath(item.key);
+      return Boolean(extensionId && extensionLocales.has(extensionId));
+    })
+  ) {
+    i18nImports.push("ensureExtensionLocale");
+  }
   const lines = [
     "// 由模块裁剪 Vite 插件按 src/modules/manifest.json 生成，请勿手工编辑"
   ];
-  if (localeModules.size > 0) {
-    lines.push(`import { ensureModuleLocale } from "@/plugins/i18n";`);
+  if (i18nImports.length > 0) {
+    lines.push(`import { ${i18nImports.join(", ")} } from "@/plugins/i18n";`);
   }
   lines.push("export const viewLoaders = {");
   for (const item of files.viewLoaders) {
+    const extensionId = extensionIdFromRepoPath(item.key);
     if (item.module && localeModules.has(item.module)) {
       lines.push(
         `  ${JSON.stringify(item.key)}: async () => {`,
         `    await ensureModuleLocale(${JSON.stringify(item.module)});`,
+        `    return import(${JSON.stringify(item.key)});`,
+        `  },`
+      );
+    } else if (extensionId && extensionLocales.has(extensionId)) {
+      lines.push(
+        `  ${JSON.stringify(item.key)}: async () => {`,
+        `    await ensureExtensionLocale(${JSON.stringify(extensionId)});`,
         `    return import(${JSON.stringify(item.key)});`,
         `  },`
       );
@@ -263,9 +296,21 @@ function renderViewLoaderCode(files: VirtualFiles): string {
 }
 
 function renderRouteDeclarationCode(files: VirtualFiles): string {
+  const extensionLocales = new Set(
+    files.extensionLocaleEntries.map(item => item.extension)
+  );
+  const wrapsExtension = files.routeDeclarations.some(item => {
+    const extensionId = extensionIdFromRepoPath(item.key);
+    return Boolean(extensionId && extensionLocales.has(extensionId));
+  });
   const lines = [
     "// 由模块裁剪 Vite 插件生成：启动期 eager 路由声明（按启用模块过滤）"
   ];
+  if (wrapsExtension) {
+    lines.push(
+      'import { wrapExtensionRouteDeclarations } from "@/plugins/extensionRouteLocales";'
+    );
+  }
   files.routeDeclarations.forEach((item, index) => {
     lines.push(
       `import * as routeDeclaration${index} from ${JSON.stringify(item.key)};`
@@ -273,7 +318,12 @@ function renderRouteDeclarationCode(files: VirtualFiles): string {
   });
   lines.push("export const routeDeclarations = {");
   files.routeDeclarations.forEach((item, index) => {
-    lines.push(`  ${JSON.stringify(item.key)}: routeDeclaration${index},`);
+    const extensionId = extensionIdFromRepoPath(item.key);
+    const value =
+      extensionId && extensionLocales.has(extensionId)
+        ? `wrapExtensionRouteDeclarations(routeDeclaration${index}, ${JSON.stringify(extensionId)})`
+        : `routeDeclaration${index}`;
+    lines.push(`  ${JSON.stringify(item.key)}: ${value},`);
   });
   lines.push("};", "export default routeDeclarations;", "");
   return lines.join("\n");
@@ -294,9 +344,15 @@ export function buildVirtualModuleSource(
     menuViewKeys: files.menuViews.map(item => item.key),
     routeDeclarationFiles: files.routeDeclarations.map(item => item.key),
     localeModuleIds: files.localeEntries.map(item => item.module),
+    extensionLocaleIds: files.extensionLocaleEntries.map(
+      item => item.extension
+    ),
     viewLoaderCode: renderViewLoaderCode(files),
     routeDeclarationCode: renderRouteDeclarationCode(files),
-    localeLoaderCode: renderModuleLocaleLoaderCode(files.localeEntries)
+    localeLoaderCode: [
+      renderModuleLocaleLoaderCode(files.localeEntries),
+      renderExtensionLocaleLoaderCode(files.extensionLocaleEntries)
+    ].join("\n")
   };
 }
 

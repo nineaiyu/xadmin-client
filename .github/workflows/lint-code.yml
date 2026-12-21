@@ -112,6 +112,12 @@ jobs:
         # （scripts/check-extension-boundary.mjs）
         run: pnpm check:extension-boundary
 
+      - name: Core extension boundary gate
+        # 宿主核心源码（src/** 排除 src/extensions/** 与测试）不得静态 import
+        # src/extensions/** 插件源码，保证最小核心导出与插件卸载后仍可构建
+        # （scripts/check-core-extension-boundary.mjs）
+        run: pnpm check:core-extension-boundary
+
       - name: Hook length gate (anti-regression)
         # 超长 hook 形态文件防回潮：useXxx / hook 文件 ≥120 行新增即失败（scripts/check-hook-length.mjs）
         run: pnpm check:hook-length

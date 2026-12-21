@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "package_id": "dataset",
+  "kind": "official",
+  "hostImports": true
+}

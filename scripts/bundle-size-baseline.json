@@ -1,15 +1,15 @@
 {
-  "updated": "2026-12-18",
+  "updated": "2026-12-21",
   "budget_kb": 15,
   "i18n_budget_kb": 15,
-  "closure_gzip9_kb": 531.9,
-  "code_gzip9_kb": 476.7,
-  "i18n_gzip9_kb": 55.2,
+  "closure_gzip9_kb": 533.6,
+  "code_gzip9_kb": 478,
+  "i18n_gzip9_kb": 55.6,
   "main_chunk_gzip9_kb": 18.1,
   "chunks": [
     {
       "name": "index.js",
-      "file": "index-_1V-Njjg.js",
+      "file": "index-Dj2d7DxH.js",
       "kb": 18.1
     },
     {
@@ -369,8 +369,8 @@
     },
     {
       "name": "i18n.js",
-      "file": "i18n-B6vp6Oqp.js",
-      "kb": 55.2
+      "file": "i18n-B77OANyA.js",
+      "kb": 55.6
     },
     {
       "name": "types.js",
@@ -384,7 +384,7 @@
     },
     {
       "name": "refreshToken.js",
-      "file": "refreshToken-UVj4aa_N.js",
+      "file": "refreshToken-Daut09Rj.js",
       "kb": 3.1
     },
     {
@@ -409,7 +409,7 @@
     },
     {
       "name": "http.js",
-      "file": "http-BQTiCv2f.js",
+      "file": "http-DScqTO61.js",
       "kb": 7.9
     },
     {
@@ -474,8 +474,8 @@
     },
     {
       "name": "user.js",
-      "file": "user-DOZL47H2.js",
-      "kb": 17.2
+      "file": "user-BX682v1A.js",
+      "kb": 17.3
     },
     {
       "name": "ReDrawer.js",
@@ -484,7 +484,7 @@
     },
     {
       "name": "useConfirm.js",
-      "file": "useConfirm-CBBq9sHl.js",
+      "file": "useConfirm-45sroGXx.js",
       "kb": 0.4
     },
     {
@@ -509,8 +509,8 @@
     },
     {
       "name": "utils.js",
-      "file": "utils-C7IJQm8w.js",
-      "kb": 44.5
+      "file": "utils-CJhby38N.js",
+      "kb": 45.7
     },
     {
       "name": "autoUpdate.js",
@@ -524,7 +524,7 @@
     },
     {
       "name": "router.js",
-      "file": "router-BtvzA_DJ.js",
+      "file": "router-vEaZiZHm.js",
       "kb": 1.9
     },
     {
@@ -639,12 +639,12 @@
     },
     {
       "name": "layoutPreferences.js",
-      "file": "layoutPreferences-D029tEDC.js",
-      "kb": 0.2
+      "file": "layoutPreferences-DHyJhxU1.js",
+      "kb": 0.3
     },
     {
       "name": "clipboard.js",
-      "file": "clipboard-CdDdsAFl.js",
+      "file": "clipboard-CleEaoPK.js",
       "kb": 0.5
     },
     {

@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "package_id": "ops_monitor",
+  "kind": "official",
+  "hostImports": true
+}

@@ -126,7 +126,7 @@ const GROUPS = [
  */
 const BASELINE = {
   // 大屏自由画布内部叠放（导轨/吸附线层 900/901/999）：画布为私有层叠上下文
-  "src/views/analysis/screen/components/FreeCanvasBoard.vue": 3,
+  "src/extensions/dataset/analysis/screen/components/FreeCanvasBoard.vue": 3,
   // 跳转链接（skip-link）屏外预定位：聚焦时滑入视口
   "src/layout/components/lay-content/index.vue": 1,
   // html 基准行高 1.15（排版基线，正文容器须显式选档；见 reset.scss 注释）

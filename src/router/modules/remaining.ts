@@ -9,7 +9,7 @@ import fullscreenPageModules from "virtual:xadmin-module-route-declarations";
  *   —— 不随业务模块走，直接登记在下方 `frameworkRoutes`；
  * - **模块级**：业务模块自带的全屏页（大屏投屏页与设计器、报表设计器、OAuth 授权同意页等）在模块
  *   目录的 `routes.ts` 内自声明，由模块裁剪虚拟模块收集——新增同类页面无需改
- *   框架文件（示例见 `views/analysis/screen/routes.ts`、`views/oauth/routes.ts`）。
+ *   框架文件（示例见 `extensions/dataset/analysis/screen/routes.ts`、`extensions/open_platform/oauth/routes.ts`）。
  */
 
 const Layout = () => import("@/layout/index.vue");

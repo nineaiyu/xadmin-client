@@ -19,11 +19,6 @@ vi.mock("@/utils/http", () => ({
 }));
 
 import { credentialApi } from "./credential";
-import {
-  listWebhookRows,
-  webhookDeliveryApi,
-  webhookSubscriptionApi
-} from "../task/webhook";
 import { systemUploadFileApi } from "../file/file";
 import {
   getDashBoardTodayOperateTotalApi,
@@ -33,14 +28,14 @@ import {
   getDashBoardUserRegisterTrendApi,
   getDashBoardUserTotalApi
 } from "./dashboard";
-import { datasetApi } from "@/api/dataset/datasets";
 import { searchGlobal } from "./search";
 import { settingsSmsServerApi } from "./settings";
 import { systemModuleApi } from "./modules";
 
 /**
- * api/system 第四批（拆分自第一批超长文件）：凭据、Webhook、文件、看板与平台配置域的
- * 契约测试，口径同第一批——逐方法断言「方法 + URL + 载荷」。
+ * api/system 第四批（拆分自第一批超长文件）：凭据、文件、看板与平台配置域的
+ * 契约测试，口径同第一批——逐方法断言「方法 + URL + 载荷」。扩展归属的 Webhook /
+ * 数据集 API 测试位于各自扩展目录。
  */
 
 describe("credentialApi 凭据", () => {
@@ -62,41 +57,6 @@ describe("credentialApi 凭据", () => {
     );
   });
 });
-describe("webhook 订阅与投递", () => {
-  it("events / test / retry", () => {
-    webhookSubscriptionApi.events();
-    expect(requestMock).toHaveBeenLastCalledWith(
-      "get",
-      "/api/task/webhooks/subscriptions/events",
-      { params: {}, data: {} },
-      {}
-    );
-
-    webhookSubscriptionApi.test("w1");
-    expect(requestMock).toHaveBeenLastCalledWith(
-      "post",
-      "/api/task/webhooks/subscriptions/w1/test",
-      { params: {}, data: {} },
-      {}
-    );
-
-    webhookDeliveryApi.retry("d1");
-    expect(requestMock).toHaveBeenLastCalledWith(
-      "post",
-      "/api/task/webhooks/deliveries/d1/retry",
-      { params: {}, data: {} },
-      {}
-    );
-  });
-
-  it("listWebhookRows 拆包壳数据，空壳返回空数组", () => {
-    expect(listWebhookRows({ data: { results: [{ pk: "1" }] } })).toEqual([
-      { pk: "1" }
-    ]);
-    expect(listWebhookRows(null)).toEqual([]);
-  });
-});
-
 describe("systemUploadFileApi 文件", () => {
   it("download 走鉴权下载", () => {
     systemUploadFileApi.download(12, "a.png");
@@ -195,44 +155,6 @@ describe("dashboard 统计端点", () => {
       "get",
       "/api/system/dashboard/today-operate-total",
       { params: {}, data: undefined },
-      {}
-    );
-  });
-});
-
-describe("datasets 数据集动作", () => {
-  it("meta / execute / aggregate", () => {
-    datasetApi.meta();
-    expect(requestMock).toHaveBeenLastCalledWith(
-      "get",
-      "/api/dataset/datasets/meta",
-      { params: {}, data: {} },
-      {}
-    );
-
-    datasetApi.execute("ds1", { params: { limit: 10 } });
-    expect(requestMock).toHaveBeenLastCalledWith(
-      "post",
-      "/api/dataset/datasets/ds1/execute",
-      { params: {}, data: { params: { limit: 10 } } },
-      {}
-    );
-
-    // 报表明细预览等调用方带 max_rows：随载荷原样下发（服务端与 row_limit
-    // 取小者下推 SQL，避免为前端切片全量物化）
-    datasetApi.execute("ds1", { max_rows: 100 });
-    expect(requestMock).toHaveBeenLastCalledWith(
-      "post",
-      "/api/dataset/datasets/ds1/execute",
-      { params: {}, data: { max_rows: 100 } },
-      {}
-    );
-
-    datasetApi.aggregate("ds1", { type: "sum" });
-    expect(requestMock).toHaveBeenLastCalledWith(
-      "post",
-      "/api/dataset/datasets/ds1/aggregate",
-      { params: {}, data: { type: "sum" } },
       {}
     );
   });

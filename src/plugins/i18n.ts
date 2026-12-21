@@ -3,17 +3,21 @@ import { createI18n, type Composer, type I18n } from "vue-i18n";
 import { ref, watch, type App } from "vue";
 import { responsiveStorageNameSpace } from "@/config";
 import { storageLocal } from "@pureadmin/utils";
-// 启用模块的 locale 懒加载映射由模块裁剪插件按清单生成（禁用模块不进入产物）
-import { moduleLocaleLoaders } from "virtual:xadmin-module-locales";
+// 启用模块 / 源码扩展的 locale 懒加载映射由模块裁剪插件按清单生成（禁用模块不进入产物）
 import {
+  extensionLocaleLoaders,
+  extensionLocaleNamespaces,
+  moduleLocaleLoaders
+} from "virtual:xadmin-module-locales";
+import {
+  extensionDirOfId,
   getObjectKeys,
   loadEagerLocale,
-  loadExtensionEnSourcesFrom,
   loadLazyLocaleFrom,
   mergeExtensionLocales,
+  mergeLazyExtensionLocale,
   mergeModuleLocales,
   moduleSourceLabel,
-  toExtensionSources,
   type ExtensionLocaleSource,
   type LocaleMessages,
   type LocaleModule
@@ -37,8 +41,8 @@ export { mergeExtensionLocales, mergeModuleLocales };
 export type { ExtensionLocaleSource };
 
 // 语言包按需加载：宿主 zh-CN 是默认语言与源语言（transformI18n 的同步 key 探测依赖它），
-// 随首屏 eager 加载；宿主 en、模块独占词条（src/modules/<id>/locales）按需懒加载，
-// 避免非首屏语料进入首屏闭包。
+// 随首屏 eager 加载；宿主 en、模块独占词条（src/modules/<id>/locales）与源码扩展词条
+// （src/extensions/<ext>/locales）均按需懒加载，避免非首屏语料进入首屏闭包。
 type ModuleLocaleLoader = {
   zh: () => Promise<LocaleModule>;
   en: () => Promise<LocaleModule>;
@@ -51,43 +55,47 @@ const lazyLocaleFiles = import.meta.glob([
   "../../locales/*.{yaml,yml}",
   "!../../locales/zh-CN.{yaml,yml}"
 ]);
-// 扩展独立词条：zh-CN 随首屏 eager 合并；en 与宿主 en 一同懒加载
-const extensionZhFiles = import.meta.glob(
-  "../extensions/*/locales/zh-CN.{yaml,yml}",
-  { eager: true }
-);
-const lazyExtensionEnFiles = import.meta.glob(
-  "../extensions/*/locales/en.{yaml,yml}"
-);
 
 /** 宿主 zh 语料（eager，仅初始化一次）；其它语言与 en 一样按需懒加载 */
 const hostZhMessages = loadEagerLocale(eagerLocaleFiles, "zh-CN");
-const extensionZhSources = toExtensionSources(
-  extensionZhFiles as Record<string, LocaleModule>
-);
-const extensionZhMessages = mergeExtensionLocales(
-  hostZhMessages,
-  extensionZhSources
-);
-/** 宿主 + 扩展 + 已加载模块的 zh 词条（不含 element-plus 词条） */
-let mergedZhMessages: LocaleMessages = {
-  ...hostZhMessages,
-  ...extensionZhMessages
-};
+/** 宿主 + 已加载模块 / 扩展的 zh 词条（不含 element-plus 词条） */
+let mergedZhMessages: LocaleMessages = { ...hostZhMessages };
 /** zh 顶层命名空间归属（冲突报错定位用） */
 const zhOwners = new Map<string, string>();
 for (const key of Object.keys(hostZhMessages)) {
   zhOwners.set(key, "宿主 locales/zh-CN.yaml");
 }
-for (const source of extensionZhSources) {
-  for (const key of Object.keys(source.messages)) {
-    zhOwners.set(key, `扩展目录 ${source.dir}`);
+
+/** 扩展冲突定位标签（与静态合并的「扩展目录 <dir>」口径一致） */
+function extensionOwnerLabel(extensionId: string): string {
+  return `扩展目录 ${extensionDirOfId(extensionId)}`;
+}
+
+/** 启动期即登记全部静态扩展的顶层命名空间，保证与 runtime 扩展冲突尽早 fail-fast */
+function seedStaticExtensionNamespaces(owners: Map<string, string>) {
+  for (const [extensionId, namespaces] of Object.entries(
+    extensionLocaleNamespaces
+  )) {
+    const label = extensionOwnerLabel(extensionId);
+    for (const key of namespaces) {
+      const owner = owners.get(key);
+      if (owner) {
+        throw new Error(
+          `扩展词条顶层键冲突: ${key}（${extensionDirOfId(extensionId)} 与 ${owner} 同名）`
+        );
+      }
+      owners.set(key, label);
+    }
   }
 }
+
+seedStaticExtensionNamespaces(zhOwners);
 
 /** 当前已加载的 en 词条（宿主 + 扩展 + 已加载模块，不含 element-plus 词条） */
 let mergedEnMessages: LocaleMessages = {};
 const enOwners = new Map<string, string>();
+// en 宿主命名空间尚未加载，先占位静态扩展命名空间，使 runtime 扩展注册冲突可提前发现
+seedStaticExtensionNamespaces(enOwners);
 let hostEnLoaded = false;
 let hostEnLoading: Promise<void> | null = null;
 let elementPlusEnLocale: LocaleMessages | null = null;
@@ -130,12 +138,7 @@ function runtimeLocaleOwnerOf(
   lang: RuntimeLocaleLang,
   key: string
 ): string | undefined {
-  const owner =
-    lang === "zh-CN"
-      ? zhOwners.get(key)
-      : hostEnLoaded
-        ? enOwners.get(key)
-        : undefined;
+  const owner = lang === "zh-CN" ? zhOwners.get(key) : enOwners.get(key);
   return owner === runtimeLocaleOwnerLabel(dir) ? undefined : owner;
 }
 
@@ -232,7 +235,7 @@ export function unregisterRuntimeExtensionLocales(extensionId: string): void {
   replaceRuntimeExtensionLocales(extensionId, []);
 }
 
-/** 加载宿主 en 基线（宿主 en + 扩展 en + element-plus en），并发调用复用同一 Promise */
+/** 加载宿主 en 基线（宿主 en + element-plus en；静态扩展 en 按扩展懒加载），并发调用复用同一 Promise */
 function loadHostEnBase(): Promise<void> {
   if (hostEnLoaded) return Promise.resolve();
   if (hostEnLoading) return hostEnLoading;
@@ -241,18 +244,11 @@ function loadHostEnBase(): Promise<void> {
       loadLazyLocaleFrom(lazyLocaleFiles, "en"),
       import("element-plus/es/locale/lang/en")
     ]);
-    const extensionSources =
-      await loadExtensionEnSourcesFrom(lazyExtensionEnFiles);
-    const extensionEn = mergeExtensionLocales(hostEn, extensionSources);
     const nextOwners = new Map<string, string>();
     for (const key of Object.keys(hostEn)) {
       nextOwners.set(key, "宿主 locales/en.yaml");
     }
-    for (const source of extensionSources) {
-      for (const key of Object.keys(source.messages)) {
-        nextOwners.set(key, `扩展目录 ${source.dir}`);
-      }
-    }
+    seedStaticExtensionNamespaces(nextOwners);
     // 已登记的 runtime 扩展 en 词条（可能在 en 懒加载前注册）参与合并与冲突检查
     const runtimeEn: LocaleMessages = {};
     for (const source of listRuntimeLocaleSources("en")) {
@@ -267,7 +263,7 @@ function loadHostEnBase(): Promise<void> {
         runtimeEn[key] = value;
       }
     }
-    mergedEnMessages = { ...hostEn, ...extensionEn, ...runtimeEn };
+    mergedEnMessages = { ...hostEn, ...runtimeEn };
     enOwners.clear();
     for (const [key, owner] of nextOwners) enOwners.set(key, owner);
     elementPlusEnLocale = ep.default as LocaleMessages;
@@ -286,6 +282,11 @@ const loadedZhModules = new Set<string>();
 const loadingZhModules = new Map<string, Promise<void>>();
 const loadedEnModules = new Set<string>();
 const loadingEnModules = new Map<string, Promise<void>>();
+/** 单个源码扩展的加载状态与 Promise（并发复用，失败后可重试） */
+const loadedZhExtensions = new Set<string>();
+const loadingZhExtensions = new Map<string, Promise<void>>();
+const loadedEnExtensions = new Set<string>();
+const loadingEnExtensions = new Map<string, Promise<void>>();
 let enRequested = false;
 
 function ensureModuleZh(moduleId: string, loader: ModuleLocaleLoader) {
@@ -367,6 +368,82 @@ export async function ensureModuleLocale(moduleId: string): Promise<void> {
 export async function ensureAllModuleLocales(): Promise<void> {
   const ids = Object.keys(moduleLocaleLoaders).sort();
   await Promise.all(ids.map(id => ensureModuleLocale(id)));
+}
+
+function ensureExtensionZh(extensionId: string, loader: ModuleLocaleLoader) {
+  if (loadedZhExtensions.has(extensionId)) return Promise.resolve();
+  const pending = loadingZhExtensions.get(extensionId);
+  if (pending) return pending;
+  const task = (async () => {
+    const mod = await loader.zh();
+    const messages = mod.default ?? {};
+    const dir = extensionDirOfId(extensionId);
+    mergedZhMessages = mergeLazyExtensionLocale(
+      mergedZhMessages,
+      { dir, messages },
+      {
+        lang: "zh-CN",
+        ownerOf: key => zhOwners.get(key)
+      }
+    );
+    const ownerLabel = extensionOwnerLabel(extensionId);
+    for (const key of Object.keys(messages)) zhOwners.set(key, ownerLabel);
+    loadedZhExtensions.add(extensionId);
+    syncZhMessage();
+  })().finally(() => loadingZhExtensions.delete(extensionId));
+  loadingZhExtensions.set(extensionId, task);
+  return task;
+}
+
+function ensureExtensionEn(extensionId: string, loader: ModuleLocaleLoader) {
+  if (loadedEnExtensions.has(extensionId)) return Promise.resolve();
+  const pending = loadingEnExtensions.get(extensionId);
+  if (pending) return pending;
+  const task = (async () => {
+    await loadHostEnBase();
+    const mod = await loader.en();
+    const messages = mod.default ?? {};
+    const dir = extensionDirOfId(extensionId);
+    mergedEnMessages = mergeLazyExtensionLocale(
+      mergedEnMessages,
+      { dir, messages },
+      {
+        lang: "en",
+        ownerOf: key => enOwners.get(key)
+      }
+    );
+    const ownerLabel = extensionOwnerLabel(extensionId);
+    for (const key of Object.keys(messages)) enOwners.set(key, ownerLabel);
+    loadedEnExtensions.add(extensionId);
+    syncEnMessage();
+  })().finally(() => loadingEnExtensions.delete(extensionId));
+  loadingEnExtensions.set(extensionId, task);
+  return task;
+}
+
+/**
+ * 按需加载源码扩展词条并合并到当前语言包。
+ *
+ * - 首次加载 zh；当前语言为 en 或 `ensureLocale("en")` 已调用时同时加载 en；
+ * - 同一扩展的并发调用复用同一 Promise，已加载扩展直接跳过；
+ * - 顶层命名空间与宿主 / 其它扩展 / 模块 / runtime 扩展冲突 fail-fast；
+ * - 无语言包的扩展静默跳过。
+ */
+export async function ensureExtensionLocale(
+  extensionId: string
+): Promise<void> {
+  const loader = (extensionLocaleLoaders as Record<string, ModuleLocaleLoader>)[
+    extensionId
+  ];
+  if (!loader) return;
+  await ensureExtensionZh(extensionId, loader);
+  if (needsEnLocale()) await ensureExtensionEn(extensionId, loader);
+}
+
+/** 一次性加载全部源码扩展语言包（仅供测试环境预加载，不进入生产首屏路径） */
+export async function ensureAllExtensionLocales(): Promise<void> {
+  const ids = Object.keys(extensionLocaleLoaders).sort();
+  await Promise.all(ids.map(id => ensureExtensionLocale(id)));
 }
 
 export const i18n: I18n = createI18n({
@@ -453,13 +530,19 @@ export async function ensureLocale(locale?: string) {
   if (enLoading) return enLoading;
   enLoading = (async () => {
     await loadHostEnBase();
-    const pending = [...loadedZhModules].map(id => {
+    const pendingModules = [...loadedZhModules].map(id => {
       const loader = (
         moduleLocaleLoaders as Record<string, ModuleLocaleLoader>
       )[id];
       return loader ? ensureModuleEn(id, loader) : Promise.resolve();
     });
-    await Promise.all(pending);
+    const pendingExtensions = [...loadedZhExtensions].map(id => {
+      const loader = (
+        extensionLocaleLoaders as Record<string, ModuleLocaleLoader>
+      )[id];
+      return loader ? ensureExtensionEn(id, loader) : Promise.resolve();
+    });
+    await Promise.all([...pendingModules, ...pendingExtensions]);
     enLoaded = true;
     enLoading = null;
   })().catch(error => {

@@ -11,6 +11,15 @@
 > （`src/router/utils/async-routes.ts` 经模块裁剪虚拟加载表同时扫
 > `/src/views/**` 与 `/src/extensions/**`），**新增页面不需要改任何前端路由文件**。
 
+## 当前官方自带扩展
+
+- 官方 bundled 源码扩展（目录均带 `.xadmin-source-plugin.json` 标记）：`ai`、`approval`、
+  `dataset`、`message`、`open_platform`、`plugin_market`、`ldap`、`ops_monitor`、`datamask`。
+- 目录名以服务端官方包 `frontend.extensions` 为准；`ops_monitor` 对应官方包 `ops_monitor`
+  （因根 `ops/` 冲突使用 `ops_monitor`，模块 id 仍为 `ops`）。
+- `src/modules/` 仅保留 `demo`、`devtools`、`task_center` 的前端归属（views / api / i18n）与语言包，
+  其余官方模块的页面、接口与词条均已迁入本目录对应扩展。
+
 ## 接线三步（以 demo-plugin 为例）
 
 活示例：`src/extensions/demo-plugin/`（配套后端插件
@@ -301,15 +310,23 @@ const summary = await invokeExtensionPoint("editor.toolbar", payload);
 - 白名单共享依赖：`vue`、`vue-router`、`pinia`、`element-plus`、`@element-plus/icons-vue`、
   `echarts`（与 `runtime-shared.json` 的 7 项清单一致，第 7 项即 SDK 门面自身）。
 
+例外：官方 bundled 源码插件可在扩展根放置 `.xadmin-source-plugin.json`
+（`{"schemaVersion":1,"package_id":"<id>","kind":"official","hostImports":true}`），
+声明编译期受信源码并允许宿主 `@/` 内部导入；该标记只由官方源码包使用，第三方源码插件与
+runtime 扩展仍须遵守上述 `@xadmin-io/sdk` 边界。
+
 本地复跑：`pnpm check:extension-boundary`（加 `--report` 仅报告不失败）。
 
 ## 扩展词条（i18n）
 
 - 词条目录：`src/extensions/<ext>/locales/zh-CN.yaml` 与 `en.yaml`（可选；存在时必须成对，兼容 `.yml`）。
 - 顶层键即扩展词条命名空间（如 `pluginNote:`），不得与宿主 `locales/*.yaml` 或其它扩展的顶层键重名；
-  冲突会在模块初始化与 `pnpm check:i18n` 双侧 fail-fast（报错含冲突键与扩展目录）。
-- 运行时由 `src/plugins/i18n.ts` 自动合并：zh-CN 随首屏 eager 合并，en 在 `ensureLocale("en")`
-  懒加载时与宿主 en 合并；`RePlusPage` 的 `locale-name="<命名空间>"` 自动翻译对扩展词条同样生效。
+  冲突由启动期命名空间占位、懒加载增量合并与 `pnpm check:i18n` 三侧 fail-fast（报错含冲突键与扩展目录）。
+- 运行时由 `src/plugins/i18n.ts` 按扩展懒加载并合并：构建期模块裁剪插件在
+  `virtual:xadmin-module-locales` 生成按扩展的 `zh` / `en` 动态 import 映射（扩展 YAML 不再随首屏
+  eager 合并）；扩展视图加载器与扩展全屏路由声明在加载页面前 `await ensureExtensionLocale(<扩展 id>)`，
+  首次加载 zh，当前语言为 en 或已调用 `ensureLocale("en")` 时同时补齐 en；宿主 en 切换时仅补齐已加载
+  扩展的 en。`RePlusPage` 的 `locale-name="<命名空间>"` 自动翻译对扩展词条同样生效。
 - 每个语言内部沿用宿主词条规则（zh/en 键集合与占位符对称、禁止 HTML 标签与裸 `|` / `@`）；
   校验入口：`pnpm check:i18n`。
 

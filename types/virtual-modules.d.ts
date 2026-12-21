@@ -20,14 +20,20 @@ declare module "virtual:xadmin-module-route-declarations" {
 }
 
 declare module "virtual:xadmin-module-locales" {
-  /** 模块语言包加载器（zh-CN / en 成对），仅包含当前启用模块 */
-  export interface ModuleLocaleLoader {
+  /** 语言包加载器（zh-CN / en 成对） */
+  export interface LocaleAssetLoader {
     zh: () => Promise<{ default?: Record<string, unknown> }>;
     en: () => Promise<{ default?: Record<string, unknown> }>;
   }
-  /** 模块 id → 语言包懒加载映射 */
-  export const moduleLocaleLoaders: Record<string, ModuleLocaleLoader>;
+  /** 模块 id → 语言包懒加载映射（仅包含当前启用模块） */
+  export const moduleLocaleLoaders: Record<string, LocaleAssetLoader>;
   /** 当前启用且带语言包的模块 id 列表 */
   export const moduleLocaleIds: string[];
+  /** 扩展 id → 语言包懒加载映射（按扩展懒加载） */
+  export const extensionLocaleLoaders: Record<string, LocaleAssetLoader>;
+  /** 扩展 id → 顶层命名空间清单（启动期冲突占位） */
+  export const extensionLocaleNamespaces: Record<string, string[]>;
+  /** 带语言包的源码扩展 id 列表 */
+  export const extensionLocaleIds: string[];
   export default moduleLocaleLoaders;
 }

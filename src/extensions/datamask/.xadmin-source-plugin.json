@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "package_id": "datamask",
+  "kind": "official",
+  "hostImports": true
+}

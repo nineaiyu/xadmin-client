@@ -14,7 +14,6 @@ import { userOnlineApi } from "../identity/online";
 import { deptApi } from "../identity/dept";
 import { roleApi } from "../identity/role";
 import { menuApi } from "./menu";
-import { maskApi } from "./mask";
 import { modelLabelFieldApi } from "./field";
 import { exportRecordApi } from "../task/export";
 import { importRecordApi } from "../task/import";
@@ -182,28 +181,7 @@ describe("menuApi 权限码与排序", () => {
   });
 });
 
-describe("脱敏 / 模型字段", () => {
-  it("maskApi.preview 透传规则角色与预览视角角色", () => {
-    maskApi.preview({
-      values: ["13800000000"],
-      rule: { mask_type: "phone", roles: ["r1"] },
-      viewer_roles: ["r2"]
-    });
-    expect(requestMock).toHaveBeenLastCalledWith(
-      "post",
-      "/api/audit/mask-rules/preview",
-      {
-        params: {},
-        data: {
-          values: ["13800000000"],
-          rule: { mask_type: "phone", roles: ["r1"] },
-          viewer_roles: ["r2"]
-        }
-      },
-      {}
-    );
-  });
-
+describe("模型字段", () => {
   it("modelLabelFieldApi lookups / sync", () => {
     modelLabelFieldApi.lookups({ parent: 0 });
     expect(requestMock).toHaveBeenLastCalledWith(

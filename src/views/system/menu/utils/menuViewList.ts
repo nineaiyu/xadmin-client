@@ -17,11 +17,11 @@ function viewPathOf(file: string): string {
     .replace("/src/extensions/", "extensions/");
 }
 
-/** component 元数据片段 → 视图文件清单键（兼容 `/src/...` 与 `@/...` 写法） */
+/** component 元数据片段 → 视图文件清单键（兼容 `/src/...`、`src/...` 与 `@/...` 写法） */
 function componentKeyOf(component: string): string {
   const normalized = component.replace(/^@\//, "").replace(/^\/+/, "");
-  return normalized.startsWith("/src/")
-    ? viewPathOf(component)
+  return normalized.startsWith("src/")
+    ? viewPathOf(`/${normalized}`)
     : normalized.replace(/\.vue$/, "");
 }
 

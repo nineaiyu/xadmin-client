@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "package_id": "open_platform",
+  "kind": "official",
+  "hostImports": true
+}

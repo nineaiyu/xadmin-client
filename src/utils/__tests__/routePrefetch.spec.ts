@@ -83,6 +83,13 @@ describe("routePrefetch 路由级预取", () => {
     expect(typeof loader).toBe("function");
   });
 
+  it("resolveViewLoader 能解析迁移至 extensions 的官方页面路径", () => {
+    const loader = resolveViewLoader(
+      "/extensions/ops_monitor/system/monitor/index"
+    );
+    expect(typeof loader).toBe("function");
+  });
+
   it("limit=0 时不做任何预取", () => {
     const { planned, loads } = setup(["/a", "/b"], { limit: 0 });
     expect(planned).toEqual([]);

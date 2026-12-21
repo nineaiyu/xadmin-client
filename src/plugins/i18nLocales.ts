@@ -28,6 +28,11 @@ export function loadEagerLocale(
   return {};
 }
 
+/** 扩展 id 对应的冲突定位目录标签（与 extensionDirOf 口径一致） */
+export function extensionDirOfId(extensionId: string): string {
+  return `src/extensions/${extensionId}`;
+}
+
 /** 从 glob 路径（如 ../extensions/demo-plugin/locales/zh-CN.yaml）提取扩展目录 */
 export function extensionDirOf(path: string) {
   const matched = path.match(/(?:^|\/)extensions\/([^/]+)\/locales\//);
@@ -104,6 +109,36 @@ export function mergeExtensionLocales(
     }
   }
   return merged;
+}
+
+/**
+ * 懒加载单个扩展词条时增量合并：顶层键与本扩展预留命名空间之外的
+ * 宿主 / 其它扩展 / 模块 / runtime 扩展冲突时 fail-fast。
+ */
+export function mergeLazyExtensionLocale(
+  baseMessages: LocaleMessages,
+  source: ExtensionLocaleSource,
+  options: {
+    lang?: string;
+    ownerOf?: (key: string) => string | undefined;
+  } = {}
+): LocaleMessages {
+  const lang = options.lang ?? "zh-CN";
+  const ownLabel = `扩展目录 ${source.dir}`;
+  for (const key of Object.keys(source.messages)) {
+    const owner = options.ownerOf?.(key);
+    if (owner && owner !== ownLabel) {
+      throw new Error(
+        `扩展词条顶层键冲突: ${key}（${lang} 扩展目录 ${source.dir} 与 ${owner} 同名）`
+      );
+    }
+    if (!owner && Object.hasOwn(baseMessages, key)) {
+      throw new Error(
+        `扩展词条顶层键冲突: ${key}（${lang} 扩展目录 ${source.dir} 与宿主/已加载命名空间 同名）`
+      );
+    }
+  }
+  return { ...baseMessages, ...source.messages };
 }
 
 /**

@@ -1,3 +1,4 @@
+import type { ChatAttachment } from "@/api/chat/sharedTypes";
 import type {
   MonitorCelery,
   MonitorHealth,
@@ -6,7 +7,7 @@ import type {
   MonitorRedisInfo,
   MonitorServices,
   MonitorSlow
-} from "@/api/system/monitor";
+} from "@/api/system/monitorShared";
 import type {
   Action as WsContractAction,
   InboundFrame as WsContractInboundFrame,
@@ -200,7 +201,7 @@ export interface ChatMessagePayload {
   [key: string]: unknown;
 }
 
-/** 聊天室消息（ChatRoomMessage，与 src/api/chat 的 ChatMessageItem 同形状） */
+/** 聊天室消息（ChatRoomMessage，与消息扩展 ChatMessageItem 同形状） */
 export interface ChatRoomMessage {
   id: number;
   room_id: number;
@@ -221,8 +222,8 @@ export interface ChatRoomMessage {
     reasoning?: string;
     /** 模型只产出思考、未给出最终回答（内容为可读提示文案） */
     no_answer?: boolean;
-    /** 附件（图片/音视频/文件消息）的渲染信息（类型定义见 src/api/chat） */
-    file?: import("@/api/chat").ChatAttachment;
+    /** 附件（图片/音视频/文件消息）的渲染信息（类型定义见 src/api/chat/sharedTypes） */
+    file?: ChatAttachment;
     /** 表情回应表（emoji → 回应用户 pk 列表，全量下发整体替换） */
     reactions?: Record<string, number[]>;
   };

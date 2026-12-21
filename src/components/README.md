@@ -35,7 +35,7 @@ AI 与聊天域组件（`Ai* / Chat* / Message*`）为两处业务线共用的�
 
 ## 二、AI / 聊天域组件
 
-两条消息线（聊天室 `views/chat`、AI 控制台 `views/integration/ai`）共用同一套展示组件，
+两条消息线（聊天室 `src/extensions/message/chat/`、AI 控制台 `src/extensions/ai/integration/ai/`）共用同一套展示组件，
 差异只经 props / slots 注入（testid 前缀、名字行、空态口径等），组件不感知具体数据源。
 
 ```vue

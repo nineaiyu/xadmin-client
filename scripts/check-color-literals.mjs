@@ -65,8 +65,8 @@ const BASELINE = {
   "src/style/_header.scss": 5,
   "src/style/_nav-palette.scss": 6,
   "src/utils/imageExport.ts": 1,
-  "src/views/dashboard/components/ChartCard.vue": 4,
-  "src/views/system/monitor/components/HistoryChart.vue": 1,
+  "src/extensions/dataset/dashboard/components/ChartCard.vue": 4,
+  "src/extensions/ops_monitor/system/monitor/components/HistoryChart.vue": 1,
   "src/views/system/file/components/CategoryPieChart.vue": 1,
   "src/views/welcome/components/ChartRound.vue": 1,
   "src/views/welcome/components/ChartBar.vue": 1

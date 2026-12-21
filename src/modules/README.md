@@ -50,7 +50,7 @@
 | 字段                  | 说明                                                                            |
 | --------------------- | ------------------------------------------------------------------------------- |
 | `schemaVersion`       | 固定为 `1`                                                                      |
-| `packages`            | 服务端官方包 id → `{ assembly, modules }` 映射；18 个官方包全量收录，含无模块包 |
+| `packages`            | 服务端官方包 id → `{ assembly, modules }` 映射；22 个官方包全量收录，含无模块包 |
 | `packages.*.assembly` | 官方包装配等级：`core` / `optional` / `xadmin-apps` / `demo-seed` / `manual`    |
 | `packages.*.modules`  | 该包拥有的模块 id 数组（按 id 排序；无前端模块为空数组）                        |
 | `modules[].id`        | 模块 id（小写字母/数字/下划线/连字符），与后端官方 `xadmin.json` 的模块 id 一致 |
@@ -112,13 +112,15 @@ VITE_PACKAGE_DISABLE=open_platform,message VITE_MODULE_DISABLE=ops pnpm build
 
 - 宿主共享词条：`locales/zh-CN.yaml`、`locales/en.yaml`（首屏 eager，放框架/公共命名空间）。
 - 模块独占词条：`src/modules/<moduleId>/locales/zh-CN.yaml`、`en.yaml`（成对，按启用模块懒加载）。
-- 扩展词条：`src/extensions/<name>/locales/zh-CN.yaml`、`en.yaml`（成对，zh 随首屏合并，en 懒加载）。
+- 扩展词条：`src/extensions/<name>/locales/zh-CN.yaml`、`en.yaml`（成对，按扩展懒加载，视图与全屏路由加载前 ensure）。
 - 宿主 / 扩展 / 模块之间顶层命名空间不得重名；`ownership.i18n` 中同一命名空间只能归属一个模块。
-- 词条加载入口由虚拟模块 `virtual:xadmin-module-locales` 提供：仅包含当前启用且带语言包的模块，
-  值为 `{ zh: () => import(...), en: () => import(...) }`；禁用模块的语言包不进入产物。
-- `src/plugins/i18n.ts` 导出 `ensureModuleLocale(moduleId)`（首次加载 zh，当前语言为 en 或
-  `ensureLocale("en")` 已调用时同时加载 en；并发复用同一 Promise；按模块缓存）与
-  `ensureAllModuleLocales()`（测试环境预加载，不进入生产首屏路径）。
+- 词条加载入口由虚拟模块 `virtual:xadmin-module-locales` 提供：模块映射仅包含当前启用且带语言包的模块，
+  值为 `{ zh: () => import(...), en: () => import(...) }`（禁用模块的语言包不进入产物）；同一虚拟模块
+  另导出按扩展懒加载的 `extensionLocaleLoaders`、顶层命名空间占位表 `extensionLocaleNamespaces` 与
+  `extensionLocaleIds`。
+- `src/plugins/i18n.ts` 导出 `ensureModuleLocale(moduleId)` / `ensureExtensionLocale(extensionId)`（首次加载 zh，
+  当前语言为 en 或 `ensureLocale("en")` 已调用时同时加载 en；并发复用同一 Promise；按模块 / 扩展缓存）
+  与 `ensureAllModuleLocales()` / `ensureAllExtensionLocales()`（测试环境预加载，不进入生产首屏路径）。
 
 ## dev 模式热失效
 

@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "package_id": "ldap",
+  "kind": "official",
+  "hostImports": true
+}
