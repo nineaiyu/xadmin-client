@@ -211,19 +211,27 @@ npm 发布 tag 与平台发布 tag（`vX.Y.Z`）及其他 npm 包分离：`@xadm
 - 预演（默认，不要求发布 tag，可在分支运行）：`pnpm publish:cli:dry` 或
   `node scripts/publish-cli.mjs --dry-run --json`；本包 `prepublishOnly` 同样执行 dry-run 校验。
 - 真实发布：`node scripts/publish-cli.mjs --publish --release-tag npm-cli-v<version>
-(--otp <6 位数字> | --provenance) [--registry <url>] [--tag latest|next|beta|rc] [--access public|restricted] [--json]`。
+[--registry <url>] [--allow-private-registry] [--provenance | --no-provenance] [--tag latest|next|beta|rc] [--access public|restricted] [--json]`。
   `--publish` 时 `--release-tag` 必填且必须为 `npm-cli-v<version>`，宽松 tag 会在打包与上传前被拒绝；
-  还需目标 registry 凭据（`NPM_TOKEN` 或 `NODE_AUTH_TOKEN`）及 OTP 或 GitHub Actions OIDC
-  provenance 至少一项。
-- `--registry` 默认 `https://registry.npmjs.org/`，且**只接受 npm 公共仓主机（仅 https）或本机回环地址**
-  （`localhost` / `127.0.0.0/8` / `[::1]`，仅供 dry-run 与本地桩 registry 测试）。发布令牌会写进临时
-  `.npmrc` 的认证行并随 `npm publish` 发往该主机，所以任意外部主机在参数解析阶段即报错
-  （`--json` 时仍输出单个 JSON 摘要，退出码 2），不会调用 npm。
+  发布到 npm 公共仓还需 `NPM_TOKEN` 或 `NODE_AUTH_TOKEN` 并启用 `--provenance`（GitHub Actions OIDC）；
+  发布到自建 registry 用 `XADMIN_NPM_PUBLISH_TOKEN`，不强制 OTP / OIDC。
+- `--registry` 默认 `https://registry.npmjs.org/`，默认**只接受 npm 公共仓主机（仅 https）或本机回环地址**
+  （`localhost` / `127.0.0.0/8` / `[::1]`，仅供 dry-run 与本地桩 registry 测试）；自建 registry 需显式
+  `--allow-private-registry` 且仅允许 https（URL 不得内嵌凭据）。发布令牌会写进临时 `.npmrc` 的认证行并随
+  `npm publish` 发往该主机，所以未开启开关时任意外部主机在参数解析阶段即报错（`--json` 时仍输出单个 JSON
+  摘要，退出码 2），不会调用 npm。
+- `--no-provenance` 仅自建 / 本机回环 registry 允许（npm 公共仓必须 `--provenance`，拒绝关闭）；
+  关闭结果会在 JSON 摘要 / 发布记录的 `provenance` 字段标注原因。
 - CI 发布只走 `.github/workflows/publish-cli.yml`（`workflow_dispatch`，`dry_run` 默认 `true`）：
-  真实发布必须由 tag ref 触发，tag 名取自 `github.ref_name`（不提供自由填写的 tag 输入，
-  也不提供 registry 输入——发布目标固定为 `https://registry.npmjs.org/`），
-  该 `npm-cli-vX.Y.Z` 必须指向 HEAD。`Verify release tag` 步骤先 `git fetch --force --tags origin`，
+  真实发布必须由 tag ref 触发，tag 名取自 `github.ref_name`（不提供自由填写的 tag 输入或 registry
+  自由输入），该 `npm-cli-vX.Y.Z` 必须指向 HEAD。默认发布目标为 npm 公共仓
+  `https://registry.npmjs.org/`（`NPM_TOKEN` + `--provenance`）；若仓库 secrets 配置了
+  `XADMIN_NPM_REGISTRY_URL` 与 `XADMIN_NPM_PUBLISH_TOKEN`，则发布到自建 https registry 并显式
+  `--no-provenance`。`Verify release tag` 步骤先 `git fetch --force --tags origin`，
   再以 `--manifest packages/xadmin-cli/package.json --tag-prefix npm-cli-v --ref-type "$RELEASE_REF_TYPE" --ref-name "$RELEASE_REF_NAME"`
   调用 `scripts/verify-release-tag.mjs`；`--tag-prefix` 必须与 manifest 包名匹配，脚本同时校验
   ref 类型为 tag、ref 名等于 `npm-cli-v<version>` 且本地 `git tag --points-at HEAD` 含该 tag。
   发布 job 绑定 `npm-release` 受保护环境（required reviewers）并申请 `id-token: write` 走 provenance。
+  真实发布后执行 `Verify published package` 步骤：干净目录 + 独立 cache 调
+  `scripts/verify-published-package.mjs`（内部 `npm view @xadmin-io/cli@<version>`），校验版本与
+  `dist.integrity`，失败则 job 失败。

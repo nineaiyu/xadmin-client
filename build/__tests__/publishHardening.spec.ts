@@ -60,15 +60,42 @@ interface PolicyModule {
   validatePublishAuth: (options?: {
     otp?: string;
     provenance?: boolean;
+    registryKind?: string;
   }) => string | null;
   validateProvenanceEnv: (
     env?: Record<string, string | undefined>
   ) => string | null;
   NPM_PUBLIC_REGISTRY_HOST: string;
-  validateRegistryHost: (target: {
-    protocol: string;
-    hostname: string;
-  }) => string | null;
+  PRIVATE_REGISTRY_URL_ENV: string;
+  PRIVATE_REGISTRY_TOKEN_ENV: string;
+  validateRegistryHost: (
+    target: {
+      protocol: string;
+      hostname: string;
+    },
+    options?: { allowPrivateRegistry?: boolean }
+  ) => string | null;
+  validateRegistryUrl: (
+    registry: unknown,
+    options?: { allowPrivateRegistry?: boolean }
+  ) => { registry: string; problem: string | null };
+  resolveRegistryKind: (target?: {
+    hostname?: unknown;
+  }) => "npmjs" | "loopback" | "private" | "unknown";
+  resolveProvenancePolicy: (options?: {
+    target?: { protocol?: unknown; hostname?: unknown } | null;
+    provenance?: boolean;
+    noProvenance?: boolean;
+  }) => {
+    enabled: boolean;
+    required: boolean;
+    reason: string;
+    problem: string | null;
+  };
+  resolveRegistryToken: (
+    env?: Record<string, string | undefined>,
+    options?: { registryKind?: string }
+  ) => string;
 }
 
 interface PublishSummary {
@@ -77,6 +104,7 @@ interface PublishSummary {
   dryRun: boolean;
   version: string | null;
   registry: string;
+  provenance?: { enabled: boolean; required: boolean; reason: string };
   problems: string[];
 }
 
@@ -299,6 +327,143 @@ describe("npm 发布安全策略（publish-policy）", () => {
         hostname: "registry.npmjs.org"
       })
     ).toContain("仅允许 https");
+
+    // 自建 registry：默认拒绝；显式 allowPrivateRegistry 后仅允许 https
+    const privateTarget = {
+      protocol: "https:",
+      hostname: "npm.example.test"
+    };
+    expect(policy.validateRegistryHost(privateTarget) ?? "").toContain(
+      "白名单"
+    );
+    expect(
+      policy.validateRegistryHost(privateTarget, {
+        allowPrivateRegistry: true
+      })
+    ).toBeNull();
+    expect(
+      policy.validateRegistryHost(
+        { protocol: "http:", hostname: "npm.example.test" },
+        { allowPrivateRegistry: true }
+      ) ?? ""
+    ).toContain("仅允许 https");
+    expect(
+      policy.validateRegistryHost(
+        { protocol: "http:", hostname: "registry.npmjs.org" },
+        { allowPrivateRegistry: true }
+      ) ?? ""
+    ).toContain("仅允许 https");
+    // URL 规范化：自建仍受开关控制，且禁止内嵌凭据
+    expect(
+      policy.validateRegistryUrl("https://npm.example.test/repo/npm").problem ??
+        ""
+    ).toContain("白名单");
+    expect(
+      policy.validateRegistryUrl("https://npm.example.test/repo/npm", {
+        allowPrivateRegistry: true
+      })
+    ).toEqual({
+      registry: "https://npm.example.test/repo/npm/",
+      problem: null
+    });
+    expect(
+      policy.validateRegistryUrl("https://user:pass@npm.example.test/", {
+        allowPrivateRegistry: true
+      }).problem ?? ""
+    ).toContain("不能包含用户名");
+    expect(policy.PRIVATE_REGISTRY_URL_ENV).toBe("XADMIN_NPM_REGISTRY_URL");
+    expect(policy.PRIVATE_REGISTRY_TOKEN_ENV).toBe("XADMIN_NPM_PUBLISH_TOKEN");
+  });
+
+  it("provenance 策略：npmjs 必开且禁止关闭；自建 registry 可显式关闭并标注原因", () => {
+    const npmjsTarget = {
+      protocol: "https:",
+      hostname: "registry.npmjs.org"
+    };
+    const privateTarget = { protocol: "https:", hostname: "npm.example.test" };
+    expect(policy.resolveRegistryKind(npmjsTarget)).toBe("npmjs");
+    expect(policy.resolveRegistryKind({ hostname: "127.0.0.1" })).toBe(
+      "loopback"
+    );
+    expect(policy.resolveRegistryKind(privateTarget)).toBe("private");
+
+    const npmjsOk = policy.resolveProvenancePolicy({
+      target: npmjsTarget,
+      provenance: true
+    });
+    expect(npmjsOk).toMatchObject({
+      enabled: true,
+      required: true,
+      problem: null
+    });
+    const npmjsRequired = policy.resolveProvenancePolicy({
+      target: npmjsTarget,
+      provenance: false
+    });
+    expect(npmjsRequired.enabled).toBe(false);
+    expect(npmjsRequired.required).toBe(true);
+    expect(npmjsRequired.problem ?? "").toContain("--provenance");
+    const npmjsNo = policy.resolveProvenancePolicy({
+      target: npmjsTarget,
+      noProvenance: true
+    });
+    expect(npmjsNo.problem ?? "").toContain("不允许关闭");
+
+    const privateOff = policy.resolveProvenancePolicy({
+      target: privateTarget,
+      noProvenance: true
+    });
+    expect(privateOff).toEqual({
+      enabled: false,
+      required: false,
+      reason: "explicitly-disabled-self-hosted",
+      problem: null
+    });
+    const privateOn = policy.resolveProvenancePolicy({
+      target: privateTarget,
+      provenance: true
+    });
+    expect(privateOn.enabled).toBe(true);
+    expect(privateOn.problem).toBeNull();
+    const conflict = policy.resolveProvenancePolicy({
+      target: privateTarget,
+      provenance: true,
+      noProvenance: true
+    });
+    expect(conflict.problem ?? "").toContain("不能同时使用");
+  });
+
+  it("凭据解析与鉴权：自建 registry 使用 XADMIN_NPM_PUBLISH_TOKEN，不强制 OTP / OIDC", () => {
+    expect(
+      policy.resolveRegistryToken(
+        {
+          NPM_TOKEN: "npm-token",
+          XADMIN_NPM_PUBLISH_TOKEN: "private-token"
+        },
+        { registryKind: "private" }
+      )
+    ).toBe("private-token");
+    // 自建源不回退 NPM_TOKEN，避免公网令牌被发往自建主机
+    expect(
+      policy.resolveRegistryToken(
+        { NPM_TOKEN: "npm-token" },
+        { registryKind: "private" }
+      )
+    ).toBe("");
+    expect(
+      policy.resolveRegistryToken(
+        { NODE_AUTH_TOKEN: "node-token" },
+        { registryKind: "private" }
+      )
+    ).toBe("node-token");
+    expect(
+      policy.resolveRegistryToken(
+        { XADMIN_NPM_PUBLISH_TOKEN: "private-token" },
+        { registryKind: "npmjs" }
+      )
+    ).toBe("private-token");
+    expect(policy.validatePublishAuth({ registryKind: "private" })).toBeNull();
+    expect(policy.validatePublishAuth({ registryKind: "loopback" })).toBeNull();
   });
 
   it("发布 tag 必须使用包专属前缀并与版本一致；通用 normalize 不放行发布", () => {
@@ -517,13 +682,50 @@ describe("npm 发布 workflow 安全守卫", () => {
     }
   });
 
-  it("两个 workflow 不暴露 registry 自由输入：发布目标固定为 npm 公共仓", () => {
+  it("两个 workflow 不暴露 registry 自由输入：默认 npm 公共仓，自建源只来自仓库 secrets", () => {
     for (const workflow of workflows) {
       const text = readFileSync(workflow.path, "utf-8");
-      // 不提供可自由填写的 registry 输入（避免 NPM_TOKEN 被发往任意外部主机）。
+      // 不提供可自由填写的 registry 输入（避免凭据被发往任意外部主机）。
       expect(text).not.toMatch(/^[ \t]*registry:[ \t]*$/m);
       expect(text).not.toContain("inputs.registry");
       expect(text).toContain('--registry "https://registry.npmjs.org/"');
+      // 自建 registry URL / 发布 token 只从 repository secrets 读取。
+      expect(text).toContain(
+        "XADMIN_NPM_REGISTRY_URL: ${{ secrets.XADMIN_NPM_REGISTRY_URL }}"
+      );
+      expect(text).toContain(
+        "XADMIN_NPM_PUBLISH_TOKEN: ${{ secrets.XADMIN_NPM_PUBLISH_TOKEN }}"
+      );
+      expect(text).toContain("--allow-private-registry");
+      expect(text).toContain("--no-provenance");
+      expect(text).toContain('--registry "$XADMIN_NPM_REGISTRY_URL"');
+      // 默认 npm 公共仓分支仍带 --provenance，不默认关闭公网 provenance。
+      expect(text).toMatch(
+        /--registry "https:\/\/registry\.npmjs\.org\/" \\\n\s+--release-tag "\$RELEASE_TAG" \\\n\s+--provenance/
+      );
+    }
+  });
+
+  it("两个 workflow 在真实发布分支包含发布后核验步骤（干净 cache npm view）", () => {
+    const manifestByWorkflow: Record<string, string> = {
+      "publish-sdk.yml": "packages/xadmin-sdk/package.json",
+      "publish-cli.yml": "packages/xadmin-cli/package.json"
+    };
+    for (const workflow of workflows) {
+      const text = readFileSync(workflow.path, "utf-8");
+      expect(text).toContain("name: Verify published package");
+      expect(text).toContain("scripts/verify-published-package.mjs");
+      expect(text).toContain(`--manifest ${manifestByWorkflow[workflow.name]}`);
+      expect(text).toContain("npm view");
+      expect(text).toContain("--allow-private-registry");
+      // 发布后核验只跑在真实发布分支（!dry_run 且 tag ref）。
+      const verifySection = text.slice(
+        text.indexOf("name: Verify published package")
+      );
+      expect(verifySection).toMatch(
+        /if: \$\{\{ !inputs\.dry_run && github\.ref_type == 'tag' \}\}/
+      );
+      expect(verifySection).toContain("verify-published-package.mjs");
     }
   });
 
@@ -878,7 +1080,7 @@ describe("publishSdk 发布纪律（OTP / provenance / tag / dist-tag）", () =>
     expect(runCalls[0]!.args).not.toContain("--otp");
   });
 
-  it("--otp 传入 npm publish；dist-tag 不在白名单内时提前失败", () => {
+  it("--otp 传入 npm publish（本机回环桩）；dist-tag 不在白名单内时提前失败", () => {
     const dir = createSdkFixture();
     const runCalls: CommandCall[] = [];
     const ok = sdkModule.publishSdk(
@@ -886,6 +1088,7 @@ describe("publishSdk 发布纪律（OTP / provenance / tag / dist-tag）", () =>
         packageDir: dir,
         skipBuild: true,
         publish: true,
+        registry: "http://127.0.0.1:4321/npm/",
         releaseTag: "npm-sdk-v1.0.0",
         otp: "654321"
       },
@@ -900,6 +1103,7 @@ describe("publishSdk 发布纪律（OTP / provenance / tag / dist-tag）", () =>
         packageDir: dir,
         skipBuild: true,
         publish: true,
+        registry: "http://127.0.0.1:4321/npm/",
         releaseTag: "npm-sdk-v1.0.0",
         otp: "654321",
         tag: "canary"
@@ -909,6 +1113,130 @@ describe("publishSdk 发布纪律（OTP / provenance / tag / dist-tag）", () =>
     expect(blocked.ok).toBe(false);
     expect(blocked.problems.join("\n")).toContain("白名单");
     expect(blockedCalls).toEqual([]);
+  });
+
+  it("npmjs 发布必须启用 --provenance，显式 --no-provenance 被拒绝", () => {
+    const dir = createSdkFixture();
+    const runCalls: CommandCall[] = [];
+    const missing = sdkModule.publishSdk(
+      {
+        packageDir: dir,
+        skipBuild: true,
+        publish: true,
+        releaseTag: "npm-sdk-v1.0.0",
+        otp: "654321"
+      },
+      deps(runCalls, { NPM_TOKEN: "t" })
+    );
+    expect(missing.ok).toBe(false);
+    expect(missing.problems.join("\n")).toContain("--provenance");
+    expect(runCalls).toEqual([]);
+
+    const noProvenanceCalls: CommandCall[] = [];
+    const disabled = sdkModule.publishSdk(
+      {
+        packageDir: dir,
+        skipBuild: true,
+        publish: true,
+        releaseTag: "npm-sdk-v1.0.0",
+        provenance: true,
+        noProvenance: true
+      },
+      deps(noProvenanceCalls, { NPM_TOKEN: "t", ...OIDC_ENV })
+    );
+    expect(disabled.ok).toBe(false);
+    expect(noProvenanceCalls).toEqual([]);
+  });
+
+  it("自建 registry：需 --allow-private-registry + https，token 鉴权，显式关闭 provenance 并在摘要标注", () => {
+    const dir = createSdkFixture();
+    const privateToken = "private_registry_secret_token";
+    // 未显式开启开关：即便 https 自建主机也拒绝
+    const blocked = sdkModule.publishSdk(
+      {
+        packageDir: dir,
+        skipBuild: true,
+        publish: true,
+        registry: "https://npm.example.test/",
+        noProvenance: true,
+        releaseTag: "npm-sdk-v1.0.0"
+      },
+      deps([], { XADMIN_NPM_PUBLISH_TOKEN: privateToken })
+    );
+    expect(blocked.ok).toBe(false);
+    expect(blocked.problems.join("\n")).toContain("白名单");
+
+    // 自建源明文 http 即便开启开关也拒绝
+    const insecure = sdkModule.publishSdk(
+      {
+        packageDir: dir,
+        skipBuild: true,
+        publish: true,
+        registry: "http://npm.example.test/",
+        allowPrivateRegistry: true,
+        noProvenance: true,
+        releaseTag: "npm-sdk-v1.0.0"
+      },
+      deps([], { XADMIN_NPM_PUBLISH_TOKEN: privateToken })
+    );
+    expect(insecure.ok).toBe(false);
+    expect(insecure.problems.join("\n")).toContain("仅允许 https");
+
+    const runCalls: CommandCall[] = [];
+    const ok = sdkModule.publishSdk(
+      {
+        packageDir: dir,
+        skipBuild: true,
+        publish: true,
+        registry: "https://npm.example.test/repo/npm",
+        allowPrivateRegistry: true,
+        noProvenance: true,
+        releaseTag: "npm-sdk-v1.0.0"
+      },
+      deps(runCalls, { XADMIN_NPM_PUBLISH_TOKEN: privateToken })
+    );
+    expect(ok.ok, ok.problems.join("\n")).toBe(true);
+    expect(ok.registry).toBe("https://npm.example.test/repo/npm/");
+    expect(ok.provenance).toEqual({
+      enabled: false,
+      required: false,
+      reason: "explicitly-disabled-self-hosted"
+    });
+    expect(runCalls).toHaveLength(1);
+    expect(runCalls[0]!.args).not.toContain("--provenance");
+    expect(runCalls[0]!.args).toContain("--registry");
+    expect(runCalls[0]!.args).toContain("https://npm.example.test/repo/npm/");
+    expect(JSON.stringify(ok)).not.toContain(privateToken);
+  });
+
+  it("参数解析识别 --allow-private-registry 与 --no-provenance 并校验冲突", () => {
+    const parsed = sdkModule.parsePublishArgs([
+      "--publish",
+      "--registry",
+      "https://npm.example.test/",
+      "--allow-private-registry",
+      "--no-provenance",
+      "--release-tag",
+      "npm-sdk-v1.0.0"
+    ]);
+    expect(parsed.registry).toBe("https://npm.example.test/");
+    expect(parsed.allowPrivateRegistry).toBe(true);
+    expect(parsed.noProvenance).toBe(true);
+    expect(parsed.provenance).toBe(false);
+    expect(() =>
+      sdkModule.parsePublishArgs([
+        "--publish",
+        "--provenance",
+        "--no-provenance"
+      ])
+    ).toThrow("不能同时使用");
+    expect(() =>
+      sdkModule.parsePublishArgs([
+        "--publish",
+        "--registry",
+        "https://npm.example.test/"
+      ])
+    ).toThrow("白名单");
   });
 
   it("dry-run 不强制 release tag，但显式传入错误 / 宽松 tag 时仍报错", () => {
@@ -1082,15 +1410,55 @@ describe("publishCli 发布纪律与 SDK 一致", () => {
     }
   });
 
-  it("--publish 在 tag 一致且带 OTP 时把 --otp 传给 npm", () => {
+  it("--publish 在 tag 一致且带 OTP（本机回环桩）时把 --otp 传给 npm", () => {
     const runCalls: CommandCall[] = [];
     const summary = cliModule.publishCli(
-      { publish: true, releaseTag: CLI_RELEASE_TAG, otp: "123456" },
+      {
+        publish: true,
+        registry: "http://127.0.0.1:4321/npm/",
+        releaseTag: CLI_RELEASE_TAG,
+        otp: "123456"
+      },
       cliDeps(runCalls, { NPM_TOKEN: "t" })
     );
     expect(summary.ok, summary.problems.join("\n")).toBe(true);
     expect(runCalls).toHaveLength(1);
     expect(runCalls[0]!.args.slice(-2)).toEqual(["--otp", "123456"]);
+  });
+
+  it("自建 registry 发布使用 XADMIN_NPM_PUBLISH_TOKEN 且显式关闭 provenance", () => {
+    const runCalls: CommandCall[] = [];
+    const token = "private_cli_secret_token";
+    const summary = cliModule.publishCli(
+      {
+        publish: true,
+        registry: "https://npm.example.test/",
+        allowPrivateRegistry: true,
+        noProvenance: true,
+        releaseTag: CLI_RELEASE_TAG
+      },
+      cliDeps(runCalls, { XADMIN_NPM_PUBLISH_TOKEN: token })
+    );
+    expect(summary.ok, summary.problems.join("\n")).toBe(true);
+    expect(summary.provenance).toEqual({
+      enabled: false,
+      required: false,
+      reason: "explicitly-disabled-self-hosted"
+    });
+    expect(runCalls).toHaveLength(1);
+    expect(runCalls[0]!.args).not.toContain("--provenance");
+    expect(JSON.stringify(summary)).not.toContain(token);
+  });
+
+  it("npmjs 发布缺少 --provenance 时拒绝（与 SDK 一致）", () => {
+    const runCalls: CommandCall[] = [];
+    const summary = cliModule.publishCli(
+      { publish: true, releaseTag: CLI_RELEASE_TAG, otp: "123456" },
+      cliDeps(runCalls, { NPM_TOKEN: "t" })
+    );
+    expect(summary.ok).toBe(false);
+    expect(summary.problems.join("\n")).toContain("--provenance");
+    expect(runCalls).toEqual([]);
   });
 
   it("--publish 带 --provenance 且具备 OIDC 环境时调用成功", () => {

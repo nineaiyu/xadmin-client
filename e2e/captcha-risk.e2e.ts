@@ -7,9 +7,9 @@
 
 import { createHash, createHmac, randomBytes } from "node:crypto";
 
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Cookie, type Page } from "@playwright/test";
 
+import { formatViolations, scanBlockingViolations } from "./a11y-helpers";
 import {
   ADMIN,
   FRONT_URL,
@@ -327,15 +327,14 @@ test.describe("验证码风险分级 enforce", () => {
     await expect(page.getByTestId("captcha-pow")).toBeVisible({
       timeout: 15_000
     });
-    // 无障碍：验证码浮层（PoW 路径）无 critical/serious 违规
-    await page.waitForTimeout(500);
-    const a11y = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa"])
-      .analyze();
-    const blocking = a11y.violations.filter(violation =>
-      ["critical", "serious"].includes(violation.impact ?? "")
-    );
-    expect(blocking, JSON.stringify(blocking.map(item => item.id))).toEqual([]);
+    // 无障碍：验证码浮层（PoW 路径）无 critical/serious 违规。
+    // 走公共扫描件：登录页隐私提示仍在入场淡入时，半透明文字与白底混色会触发瞬态
+    // color-contrast；首扫命中违规时该件会等一拍在动画终态复扫，避免误报。
+    const blocking = await scanBlockingViolations(page);
+    expect(
+      blocking,
+      `验证码浮层 a11y 违规：\n${formatViolations(blocking)}`
+    ).toEqual([]);
     await page.getByTestId("captcha-pow-solve").click();
     // webkit 高负载下路由挂起由 waitForAppShell 硬跳兜底
     await waitForAppShell(page);

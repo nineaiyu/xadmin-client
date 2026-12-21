@@ -137,6 +137,8 @@ dist-bundle/index.js, dist-bundle/style.css, dist/index.d.ts, dist/index.js, pac
 ## 发布
 
 已发布到 npm：`@xadmin-io/sdk`（`latest` = 1.0.1，2026-12-18 确认）；仓库 `NPM_TOKEN` secret 已配置（granular token，scope `@xadmin-io`）。
+若需发布到自建 npm registry，另在仓库 secrets 配置 `XADMIN_NPM_REGISTRY_URL`（仅 https）与
+`XADMIN_NPM_PUBLISH_TOKEN`（只列名称，不写入仓库 / 文档 / 日志）。
 发布链路为 `scripts/publish-sdk.mjs`：默认只做**预演（dry-run）**，显式传 `--publish`
 才真正执行 `npm publish`；凭据缺失时拒绝联网并以非零退出。
 
@@ -150,8 +152,16 @@ dist-bundle/index.js, dist-bundle/style.css, dist/index.d.ts, dist/index.js, pac
   或他包前缀（如 `npm-cli-v...`）会在构建与上传前被拒绝，不会调用 `npm publish`。
 - 真实发布的 CI 入口只有 `.github/workflows/publish-sdk.yml`（`workflow_dispatch`，
   `dry_run` 默认 `true`）：必须从 tag ref 触发，tag 名取自 `github.ref_name`（不提供自由填写的
-  tag 输入，也不提供 registry 输入——发布目标固定为 `https://registry.npmjs.org/`），
-  且 `npm-sdk-vX.Y.Z` 必须指向 HEAD。`Verify release tag` 步骤先执行
+  tag 输入，也不提供 registry 自由输入），且 `npm-sdk-vX.Y.Z` 必须指向 HEAD。
+  - 默认（仓库 secret `XADMIN_NPM_REGISTRY_URL` 为空）：发布目标为 npm 公共仓
+    `https://registry.npmjs.org/`，使用 `NPM_TOKEN` 与 OIDC `--provenance`（公网 provenance 必开）；
+  - 若 `XADMIN_NPM_REGISTRY_URL` 非空：发布目标为自建 registry（仅 https，脚本强制
+    `--allow-private-registry` 校验主机），使用 `XADMIN_NPM_PUBLISH_TOKEN`，显式
+    `--no-provenance` 并在 JSON 摘要 / 发布记录中标注 provenance 关闭；
+  - 真实发布后执行 `Verify published package` 步骤：干净目录 + 独立 cache 调
+    `scripts/verify-published-package.mjs`（内部执行 `npm view @xadmin-io/sdk@<version>`），
+    校验版本与 `dist.integrity` 可见，失败则 job 失败。
+- `Verify release tag` 步骤先执行
   `git fetch --force --tags origin`，再运行
   `node scripts/verify-release-tag.mjs --manifest packages/xadmin-sdk/package.json --tag-prefix npm-sdk-v --ref-type "$RELEASE_REF_TYPE" --ref-name "$RELEASE_REF_NAME"`；
   `--tag-prefix` 必须与 manifest 包名匹配，脚本同时校验 ref 类型为 tag、ref 名等于
@@ -173,27 +183,38 @@ pnpm publish:sdk:dry --skip-build         # 复用已构建产物，跳过构建
 
 ```bash
 cd xadmin-client
-# 需先具备目标 registry 的发布凭据（环境变量 NPM_TOKEN 或 NODE_AUTH_TOKEN）
+# npm 公共仓：需具备 NPM_TOKEN 或 NODE_AUTH_TOKEN，且必须启用 --provenance（GitHub Actions OIDC）
 pnpm publish:sdk --publish --registry https://registry.npmjs.org/ --tag latest --access public \
-  --release-tag npm-sdk-v1.0.1 --otp <6 位数字>
+  --release-tag npm-sdk-v1.0.1 --provenance
+
+# 自建 registry（https）：需具备 XADMIN_NPM_PUBLISH_TOKEN，显式 --allow-private-registry，
+# 自建源不支持 OIDC provenance 时显式 --no-provenance（摘要会标注 provenance 已关闭）
+pnpm publish:sdk --publish --registry https://npm.example.com/ --allow-private-registry \
+  --tag latest --access public --release-tag npm-sdk-v1.0.1 --no-provenance
 ```
 
 脚本参数（`node scripts/publish-sdk.mjs` 同）：
 
 - `--dry-run`：预演（默认行为，可显式传）；
 - `--publish`：真正执行 `npm publish`（与 `--dry-run` 互斥）；
-- `--registry <url>`：目标 registry，默认 `https://registry.npmjs.org/`。只接受 npm 公共仓主机
+- `--registry <url>`：目标 registry，默认 `https://registry.npmjs.org/`。默认只接受 npm 公共仓主机
   （`registry.npmjs.org`，仅 https）或本机回环地址（`localhost` / `127.0.0.0/8` / `[::1]`，仅供
-  dry-run 与本地桩 registry 测试）：发布令牌会写进临时 `.npmrc` 并随 `npm publish` 发往该主机，
-  任意外部主机在参数解析阶段直接报错（`--json` 仍输出单个 JSON 摘要，退出码 2），不会调用 npm。
-  路径尾部斜杠会自动补齐；缺少协议 / 不支持的协议 / 空值同样在参数解析阶段报错；
+  dry-run 与本地桩 registry 测试）；自建 registry 需同时传 `--allow-private-registry` 且仅允许 https
+  （workflow 仅在仓库 secret `XADMIN_NPM_REGISTRY_URL` 非空时传入）。发布令牌会写进临时 `.npmrc`
+  并随 `npm publish` 发往该主机，未开启开关时任意外部主机在参数解析阶段直接报错（`--json` 仍输出
+  单个 JSON 摘要，退出码 2），不会调用 npm。URL 不得内嵌用户名 / 口令；路径尾部斜杠自动补齐；
+  缺少协议 / 不支持的协议 / 空值同样在参数解析阶段报错；
+- `--allow-private-registry`：显式允许非 npmjs 的 https 自建 registry 主机（防任意重定向）；
 - `--tag <dist-tag>`：dist-tag，默认 `latest`；
 - `--access public|restricted`：访问级别，默认 `public`（与 `publishConfig.access` 一致）；
 - `--release-tag <npm-sdk-vX.Y.Z>`：npm 发布 tag，必须等于 `npm-sdk-` + `package.json` 的 `version`；
   `--publish` 时必填，错误 / 裸 v / 裸版本 / 他包前缀一律拒绝；dry-run 显式传入时同样校验；
-- `--otp <6 位数字>`：npm 一次性口令，与 `--provenance` 至少提供一项才能 `--publish`；
+- `--otp <6 位数字>`：一次性口令（本机回环 / 非 npmjs 兼容）；
 - `--provenance`：让 npm 生成 OIDC provenance 声明，需要 GitHub Actions OIDC 环境
   （`ACTIONS_ID_TOKEN_REQUEST_URL` 与 `ACTIONS_ID_TOKEN_REQUEST_TOKEN`，由 `id-token: write` 提供）；
+  发布到 npm 公共仓时必开；
+- `--no-provenance`：显式关闭 provenance（仅自建 / 本机回环 registry 允许；npm 公共仓拒绝）；
+  摘要与发布记录中标注 `provenance.reason`；
 - `--skip-build`：跳过 `build:sdk` / `build:sdk:bundle`（要求两套产物已存在）；
 - `--json`：stdout 仅输出单个合法 JSON 摘要（npm 子进程输出被捕获，不混入 stdout）。
 
@@ -221,19 +242,29 @@ pnpm publish:sdk --publish --registry https://registry.npmjs.org/ --tag latest -
   "registry": "https://registry.npmjs.org/",
   "tag": "latest",
   "dryRun": true,
+  "provenance": {
+    "enabled": false,
+    "required": true,
+    "reason": "npmjs-provenance-required"
+  },
   "problems": []
 }
 ```
 
 ### 凭据、registry 与包名归属
 
-- 凭据只从环境变量读取：`NPM_TOKEN`（优先）或 `NODE_AUTH_TOKEN`；缺失时脚本输出指引并以非零
-  退出，不尝试联网。
+- 凭据只从环境变量读取：发布到 npm 公共仓用 `NPM_TOKEN`（优先）或 `NODE_AUTH_TOKEN`；
+  发布到自建 registry 用 `XADMIN_NPM_PUBLISH_TOKEN`（不回退 `NPM_TOKEN`，避免公网令牌被发往
+  自建主机）；缺失时脚本输出指引并以非零退出，不尝试联网。
 - token 通过权限 `0600` 的临时 `.npmrc`（`NPM_CONFIG_USERCONFIG`）传给 npm，发布结束后立即
   删除；日志、错误信息与 JSON 摘要均不输出 token（错误输出会脱敏为 `***`）。
 - 包名 `@xadmin-io/sdk` 的归属属外部条件：需先在目标 registry 创建 `@xadmin` 作用域并有发布权限
-  （npm 公共仓需 `--access public`）。发布目标只能是 npm 公共仓或本机回环桩（见上 `--registry`），
-  本包不硬编码私有 registry，`publishConfig` 仅声明 `access: public`。
+  （npm 公共仓需 `--access public`）。发布目标只能是 npm 公共仓、本机回环桩（见上 `--registry`）
+  或显式 `--allow-private-registry` 的 https 自建 registry；本包不硬编码私有 registry，
+  `publishConfig` 仅声明 `access: public`。
+- 发布后核验：`scripts/verify-published-package.mjs` 在干净目录 + 独立 cache 执行
+  `npm view @xadmin-io/sdk@<version> version dist.integrity --registry <url>`，校验版本与完整性
+  信息可见，并用 0600 临时 `.npmrc` 传递自建源读取 token（不泄露 token）。
 - 发布前脚本会先跑 `verify-sdk-package.mjs`；包内 `prepublishOnly` 亦挂了同一校验，手动在
   `packages/xadmin-sdk` 下执行 `npm publish` 时同样受保护（本脚本使用 `--ignore-scripts` 避免
   重复执行，校验由脚本前置完成）。

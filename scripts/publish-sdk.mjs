@@ -8,24 +8,30 @@
 // 3. 调用 `verify-sdk-package.mjs`（等价 `pnpm verify:sdk:package`，内部执行
 //    `npm pack --dry-run --json --ignore-scripts`）校验发布包内容；
 // 4. `--dry-run`（默认）：输出将发布的文件清单 / 大小 / 版本 / 包名摘要并退出 0；
-// 5. `--publish`：要求环境变量 `NPM_TOKEN` 或 `NODE_AUTH_TOKEN`，缺失时输出指引并以非零
-//    退出（不联网）；凭据写入权限 0600 的临时 `.npmrc`（经 NPM_CONFIG_USERCONFIG 传入），
-//    执行 `npm publish --ignore-scripts` 后立即删除临时文件，日志 / JSON 均不输出 token。
+// 5. `--publish`：读取发布凭据（npmjs 用 `NPM_TOKEN` 或 `NODE_AUTH_TOKEN`；自建 registry
+//    用 `XADMIN_NPM_PUBLISH_TOKEN`），缺失时输出指引并以非零退出（不联网）；凭据写入权限 0600
+//    的临时 `.npmrc`（经 NPM_CONFIG_USERCONFIG 传入），执行 `npm publish --ignore-scripts`
+//    后立即删除临时文件，日志 / JSON 均不输出 token。
 // 6. 发布纪律：`--release-tag` 必须是本包专属 `<prefix><version>`（@xadmin-io/sdk 只接受
 //    npm-sdk-vX.Y.Z，vX.Y.Z / X.Y.Z / 其他包前缀一律拒绝且不调用 npm）；dist-tag 只允许白名单；
-//    鉴权至少提供 `--otp <6 位数字>` 或 GitHub Actions OIDC `--provenance`
-//    （需 workflow `id-token: write` 与 package.json 的 repository 字段）；
-// 7. registry 主机白名单：只允许 npm 公共仓（`https://registry.npmjs.org/`，仅 https）或
-//    本机回环地址（仅供 dry-run / 本地桩 registry 测试）；任意外部主机在参数解析阶段即报错，
+//    npm 公共仓必须启用 `--provenance`（GitHub Actions OIDC，需 workflow `id-token: write`
+//    与 package.json 的 repository 字段）；自建 registry 可用 `--no-provenance` 显式关闭
+//    OIDC provenance 并在 JSON 摘要 / 发布记录中标注，鉴权由 token 完成；
+// 7. registry 主机白名单：默认只允许 npm 公共仓（`https://registry.npmjs.org/`，仅 https）或
+//    本机回环地址（仅供 dry-run / 本地桩 registry 测试）；自建 registry 需显式传
+//    `--allow-private-registry` 且仅允许 https（workflow 仅在仓库 secret
+//    `XADMIN_NPM_REGISTRY_URL` 非空时传入），未开启时任意外部主机在参数解析阶段即报错，
 //    避免发布令牌被导向非预期主机。
 //
 // 用法：
 //   node scripts/publish-sdk.mjs --dry-run [--json] [--skip-build]
-//   node scripts/publish-sdk.mjs --publish [--registry <url>] [--tag <dist-tag>]
-//                                 [--access public|restricted] [--skip-build] [--json]
-//                                 --release-tag <npm-sdk-vX.Y.Z> (--otp <6 位> | --provenance)
+//   node scripts/publish-sdk.mjs --publish [--registry <url>] [--allow-private-registry]
+//                                 [--tag <dist-tag>] [--access public|restricted]
+//                                 [--skip-build] [--json] [--provenance | --no-provenance]
+//                                 --release-tag <npm-sdk-vX.Y.Z>
 //
-// 输出结构化摘要：{ ok, action, package, version, files, totalSize, registry, tag, dryRun, problems }；
+// 输出结构化摘要：{ ok, action, package, version, files, totalSize, registry, tag, dryRun,
+// provenance: { enabled, required, reason }, problems }；
 // `--json` 时 stdout 仅输出单个合法 JSON；失败退出码非 0。
 import { spawnSync } from "node:child_process";
 import {
@@ -40,11 +46,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { verifySdkPackage } from "./verify-sdk-package.mjs";
 import {
+  resolveProvenancePolicy,
+  resolveRegistryKind,
+  resolveRegistryToken,
   validateDistTag,
   validateOtp,
   validateProvenanceEnv,
   validatePublishAuth,
-  validateRegistryHost,
+  validateRegistryUrl,
   validateReleaseTag
 } from "./lib/publish-policy.mjs";
 
@@ -83,7 +92,9 @@ export function parsePublishArgs(argv = []) {
     packageDir: DEFAULT_PACKAGE_DIR,
     releaseTag: "",
     otp: "",
-    provenance: false
+    provenance: false,
+    noProvenance: false,
+    allowPrivateRegistry: false
   };
   let explicitDryRun = false;
   for (let index = 0; index < argv.length; index += 1) {
@@ -114,12 +125,12 @@ export function parsePublishArgs(argv = []) {
       case "--json":
         options.json = true;
         break;
-      case "--registry": {
-        const registry = validateRegistry(takeValue());
-        if (registry.problem) throw new Error(registry.problem);
-        options.registry = registry.registry;
+      case "--registry":
+        options.registry = takeValue().trim();
         break;
-      }
+      case "--allow-private-registry":
+        options.allowPrivateRegistry = true;
+        break;
       case "--tag":
         options.tag = takeValue().trim();
         break;
@@ -139,12 +150,18 @@ export function parsePublishArgs(argv = []) {
       case "--provenance":
         options.provenance = true;
         break;
+      case "--no-provenance":
+        options.noProvenance = true;
+        break;
       default:
         throw new Error(`未知参数：${raw}`);
     }
   }
   if (options.publish && explicitDryRun) {
     throw new Error("--dry-run 与 --publish 不能同时使用");
+  }
+  if (options.provenance && options.noProvenance) {
+    throw new Error("--provenance 与 --no-provenance 不能同时使用");
   }
   if (options.publish) options.dryRun = false;
   if (!ACCESS_VALUES.has(options.access)) {
@@ -153,54 +170,47 @@ export function parsePublishArgs(argv = []) {
     );
   }
   if (!options.registry) throw new Error("--registry 不能为空");
+  const registryCheck = validateRegistry(options.registry, {
+    allowPrivateRegistry: options.allowPrivateRegistry
+  });
+  if (registryCheck.problem) throw new Error(registryCheck.problem);
+  options.registry = registryCheck.registry;
   const tagProblem = validateDistTag(options.tag);
   if (tagProblem) throw new Error(tagProblem);
   options.packageDir = path.resolve(options.packageDir);
   return options;
 }
 
-/** 读取发布凭据（NPM_TOKEN 优先，其次 NODE_AUTH_TOKEN）；不回显到日志 */
-export function resolvePublishToken(env = process.env) {
-  const npmToken =
-    typeof env.NPM_TOKEN === "string" ? env.NPM_TOKEN.trim() : "";
-  if (npmToken) return npmToken;
-  const nodeToken =
-    typeof env.NODE_AUTH_TOKEN === "string" ? env.NODE_AUTH_TOKEN.trim() : "";
-  return nodeToken;
+/**
+ * 读取发布凭据（不回显到日志）：
+ * npmjs 默认 NPM_TOKEN 优先、其次 NODE_AUTH_TOKEN；自建 registry（registryKind=private）
+ * 优先 XADMIN_NPM_PUBLISH_TOKEN，不回退 NPM_TOKEN 以免 npmjs 令牌被发往自建主机。
+ */
+export function resolvePublishToken(env = process.env, options = {}) {
+  return resolveRegistryToken(env, options);
 }
 
 /**
- * 校验并规范化 registry 地址：必须为带 http/https 协议的完整 URL，且主机在白名单内
- * （npm 公共仓 `registry.npmjs.org` 仅 https；或本机回环，仅供 dry-run / 本地桩测试），
- * 路径统一补尾斜杠。返回 `{ registry, problem }`；合法时 problem 为 null，
- * 非法时 registry 保留去空白原值。
+ * 校验并规范化 registry 地址：必须为带 http/https 协议的完整 URL、不得内嵌凭据，且主机
+ * 在白名单内（npm 公共仓 `registry.npmjs.org` 仅 https；本机回环仅供 dry-run / 本地桩测试；
+ * 自建 registry 需显式 `allowPrivateRegistry` 且仅 https），路径统一补尾斜杠。
+ * 返回 `{ registry, problem }`；合法时 problem 为 null，非法时 registry 保留去空白原值。
  */
-export function validateRegistry(registry) {
-  const value = String(registry ?? "").trim();
-  if (!value) return { registry: "", problem: "registry 不能为空" };
-  let url;
-  try {
-    url = new URL(value);
-  } catch {
-    return {
-      registry: value,
-      problem: `无效的 registry 地址：${value}（需为 http:// 或 https:// 开头的完整 URL）`
-    };
-  }
-  if (url.protocol !== "http:" && url.protocol !== "https:") {
-    return {
-      registry: value,
-      problem: `无效的 registry 地址：${value}（仅支持 http:// 或 https:// 协议）`
-    };
-  }
-  const hostProblem = validateRegistryHost(url);
-  if (hostProblem) return { registry: value, problem: hostProblem };
-  if (!url.pathname.endsWith("/")) url.pathname = `${url.pathname}/`;
-  return { registry: url.toString(), problem: null };
+export function validateRegistry(registry, options = {}) {
+  return validateRegistryUrl(registry, options);
 }
 
-export function normalizeRegistry(registry) {
-  return validateRegistry(registry).registry;
+export function normalizeRegistry(registry, options = {}) {
+  return validateRegistry(registry, options).registry;
+}
+
+/** 将已校验的 registry 字符串转成 URL 目标对象；非法返回 null（用于 kind / provenance 判定） */
+function registryTargetOf(registry) {
+  try {
+    return new URL(registry);
+  } catch {
+    return null;
+  }
 }
 
 /** 生成 `.npmrc` 的认证行：`//host/path/:_authToken=<token>` */
@@ -368,10 +378,10 @@ function publishWithToken({
   }
 }
 
-/** 发布前安全校验：包专属 release tag、OTP / provenance、OIDC 环境（dry-run 只校验显式传入的 tag） */
+/** 发布前安全校验：包专属 release tag、provenance 策略、鉴权、OIDC 环境（dry-run 只校验显式传入的 tag） */
 function collectPublishGuardProblems(
   options,
-  { packageName, version, env, dryRun }
+  { packageName, version, env, dryRun, registryTarget }
 ) {
   const problems = [];
   if (options.releaseTag || !dryRun) {
@@ -383,16 +393,84 @@ function collectPublishGuardProblems(
     if (releaseTagProblem) problems.push(releaseTagProblem);
   }
   if (dryRun) return problems;
+  const registryKind = resolveRegistryKind(registryTarget);
+  const provenancePolicy = resolveProvenancePolicy({
+    target: registryTarget,
+    provenance: options.provenance === true,
+    noProvenance: options.noProvenance === true
+  });
+  if (provenancePolicy.problem) problems.push(provenancePolicy.problem);
   const authProblem = validatePublishAuth({
     otp: options.otp,
-    provenance: options.provenance === true
+    provenance: options.provenance === true,
+    registryKind
   });
   if (authProblem) problems.push(authProblem);
-  if (options.provenance === true) {
+  if (provenancePolicy.enabled) {
     const provenanceProblem = validateProvenanceEnv(env);
     if (provenanceProblem) problems.push(provenanceProblem);
   }
   return problems;
+}
+
+function createPublishSummary({ dryRun, registry, tag, provenancePolicy }) {
+  return {
+    ok: false,
+    action: dryRun ? "dry-run" : "publish",
+    package: null,
+    version: null,
+    files: [],
+    totalSize: 0,
+    registry,
+    tag,
+    dryRun,
+    provenance: {
+      enabled: provenancePolicy.enabled,
+      required: provenancePolicy.required,
+      reason: provenancePolicy.reason
+    },
+    problems: []
+  };
+}
+
+function finalizePublish({
+  summary,
+  registryKind,
+  env,
+  packageDir,
+  registry,
+  tag,
+  access,
+  otp,
+  provenance,
+  runCommand,
+  tmpBase
+}) {
+  const token = resolvePublishToken(env, { registryKind });
+  if (!token) {
+    summary.problems.push(
+      registryKind === "private"
+        ? "缺少自建 npm registry 发布凭据：请设置环境变量 XADMIN_NPM_PUBLISH_TOKEN 后重试（预演 --dry-run 不需要凭据）"
+        : "缺少 npm 发布凭据：请设置环境变量 NPM_TOKEN 或 NODE_AUTH_TOKEN（自建 registry 用 XADMIN_NPM_PUBLISH_TOKEN）后重试（预演 --dry-run 不需要凭据）"
+    );
+    return summary;
+  }
+  summary.problems.push(
+    ...publishWithToken({
+      packageDir,
+      registry,
+      tag,
+      access,
+      token,
+      otp,
+      provenance,
+      runCommand,
+      env,
+      tmpBase
+    })
+  );
+  summary.ok = summary.problems.length === 0;
+  return summary;
 }
 
 /**
@@ -406,22 +484,27 @@ export function publishSdk(options = {}, deps = {}) {
   const tmpBase = deps.tmpDir ?? tmpdir();
   const packageDir = path.resolve(options.packageDir ?? DEFAULT_PACKAGE_DIR);
   const dryRun = options.publish ? false : true;
-  const registryCheck = validateRegistry(options.registry ?? DEFAULT_REGISTRY);
+  const registryCheck = validateRegistry(options.registry ?? DEFAULT_REGISTRY, {
+    allowPrivateRegistry: options.allowPrivateRegistry === true
+  });
   const registry = registryCheck.registry;
+  const registryTarget = registryCheck.problem
+    ? null
+    : registryTargetOf(registry);
+  const registryKind = resolveRegistryKind(registryTarget);
+  const provenancePolicy = resolveProvenancePolicy({
+    target: registryTarget,
+    provenance: options.provenance === true,
+    noProvenance: options.noProvenance === true
+  });
   const tag = options.tag ?? DEFAULT_TAG;
   const access = options.access ?? DEFAULT_ACCESS;
-  const summary = {
-    ok: false,
-    action: dryRun ? "dry-run" : "publish",
-    package: null,
-    version: null,
-    files: [],
-    totalSize: 0,
+  const summary = createPublishSummary({
+    dryRun,
     registry,
     tag,
-    dryRun,
-    problems: []
-  };
+    provenancePolicy
+  });
   if (!ACCESS_VALUES.has(access)) {
     summary.problems.push(
       `--access 只支持 public | restricted，当前值：${access}`
@@ -438,7 +521,8 @@ export function publishSdk(options = {}, deps = {}) {
       packageName: summary.package,
       version: summary.version,
       env,
-      dryRun
+      dryRun,
+      registryTarget
     })
   );
   if (summary.problems.length > 0) return summary;
@@ -469,36 +553,31 @@ export function publishSdk(options = {}, deps = {}) {
     summary.ok = true;
     return summary;
   }
-  const token = resolvePublishToken(env);
-  if (!token) {
-    summary.problems.push(
-      "缺少 npm 发布凭据：请设置环境变量 NPM_TOKEN 或 NODE_AUTH_TOKEN 后重试（预演 --dry-run 不需要凭据）"
-    );
-    return summary;
-  }
-  summary.problems.push(
-    ...publishWithToken({
-      packageDir,
-      registry,
-      tag,
-      access,
-      token,
-      otp: options.otp,
-      provenance: options.provenance === true,
-      runCommand,
-      env,
-      tmpBase
-    })
-  );
-  summary.ok = summary.problems.length === 0;
-  return summary;
+  return finalizePublish({
+    summary,
+    registryKind,
+    env,
+    packageDir,
+    registry,
+    tag,
+    access,
+    otp: options.otp,
+    provenance: provenancePolicy.enabled,
+    runCommand,
+    tmpBase
+  });
 }
 
 /** 非 --json 模式的人类可读摘要（不含任何凭据） */
 export function formatSummary(summary) {
+  const provenance = summary.provenance ?? {
+    enabled: false,
+    required: false,
+    reason: "unknown"
+  };
   const lines = [
     `[sdk-publish] ${summary.dryRun ? "预演（dry-run）" : "发布"}：${summary.package}@${summary.version}`,
-    `[sdk-publish] registry=${summary.registry} tag=${summary.tag} files=${summary.files.length} totalSize=${summary.totalSize} bytes`
+    `[sdk-publish] registry=${summary.registry} tag=${summary.tag} files=${summary.files.length} totalSize=${summary.totalSize} bytes provenance=${provenance.enabled ? "enabled" : `disabled(${provenance.reason})`}`
   ];
   for (const file of summary.files) lines.push(`  - ${file}`);
   for (const problem of summary.problems) lines.push(`[error] ${problem}`);
@@ -517,6 +596,11 @@ function buildArgErrorSummary(argv, message) {
     registry: DEFAULT_REGISTRY,
     tag: DEFAULT_TAG,
     dryRun: !publish,
+    provenance: {
+      enabled: false,
+      required: false,
+      reason: "argument-error"
+    },
     problems: [message]
   };
 }

@@ -553,6 +553,8 @@ describe("@xadmin-io/sdk 发布脚本端到端（桩 npm 子进程）", () => {
       [
         "--publish",
         "--skip-build",
+        "--registry",
+        "http://127.0.0.1:4321/npm/",
         "--release-tag",
         "npm-sdk-v1.0.0",
         "--otp",

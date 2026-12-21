@@ -389,7 +389,7 @@ describe("@xadmin-io/sdk 发布脚本（publish-sdk.mjs）", () => {
     );
   });
 
-  it("凭据解析：NPM_TOKEN 优先，其次 NODE_AUTH_TOKEN，缺失返回空串", () => {
+  it("凭据解析：NPM_TOKEN 优先，其次 NODE_AUTH_TOKEN，缺失返回空串；自建源用 XADMIN_NPM_PUBLISH_TOKEN", () => {
     const { resolvePublishToken } = publishModule;
     expect(resolvePublishToken({})).toBe("");
     expect(resolvePublishToken({ NPM_TOKEN: "  token-a  " })).toBe("token-a");
@@ -397,6 +397,15 @@ describe("@xadmin-io/sdk 发布脚本（publish-sdk.mjs）", () => {
     expect(
       resolvePublishToken({ NPM_TOKEN: "token-a", NODE_AUTH_TOKEN: "token-b" })
     ).toBe("token-a");
+    expect(
+      resolvePublishToken(
+        { XADMIN_NPM_PUBLISH_TOKEN: "  private-c  " },
+        { registryKind: "private" }
+      )
+    ).toBe("private-c");
+    expect(
+      resolvePublishToken({ NPM_TOKEN: "token-a" }, { registryKind: "private" })
+    ).toBe("");
   });
 
   it("npmrc 认证行按 registry 主机与路径生成", () => {
@@ -518,6 +527,7 @@ describe("@xadmin-io/sdk 发布脚本（publish-sdk.mjs）", () => {
         packageDir: dir,
         skipBuild: true,
         publish: true,
+        registry: "http://127.0.0.1:4321/npm/",
         releaseTag: "npm-sdk-v1.0.0",
         otp: "123456"
       },
@@ -614,6 +624,7 @@ describe("@xadmin-io/sdk 发布脚本（publish-sdk.mjs）", () => {
         packageDir: dir,
         skipBuild: true,
         publish: true,
+        registry: "http://127.0.0.1:4321/npm/",
         releaseTag: "npm-sdk-v1.0.0",
         otp: "123456"
       },

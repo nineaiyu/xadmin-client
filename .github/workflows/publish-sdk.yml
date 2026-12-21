@@ -9,8 +9,14 @@ name: Publish @xadmin-io/sdk
 #   scripts/verify-release-tag.mjs 在发布前强制校验，不提供可自由填写的 release_tag 输入；
 # - 发布 job 绑定 npm-release 环境：需在仓库 Settings → Environments → npm-release 配置
 #   required reviewers / 限分支，未审批通过 job 不会启动（属于仓库侧配置，workflow 无法代劳）；
-# - 发布目标 registry 固定为 npm 公共仓，不提供可自由填写的 registry 输入：NPM_TOKEN 只会
-#   发往 registry.npmjs.org（脚本侧同样校验主机白名单，任意外部主机在参数解析阶段报错）；
+# - 发布目标 registry 不提供可自由填写的 workflow 输入：
+#   * 默认（仓库 secret XADMIN_NPM_REGISTRY_URL 为空）= npm 公共仓 https://registry.npmjs.org/，
+#     使用 NPM_TOKEN 与 OIDC --provenance（公网 provenance 必开，不接受 --no-provenance）；
+#   * 仓库 secret XADMIN_NPM_REGISTRY_URL 非空 = 自建 registry（仅 https，脚本侧校验主机并需
+#     --allow-private-registry），使用 XADMIN_NPM_PUBLISH_TOKEN，显式 --no-provenance 并在
+#     JSON 摘要 / 发布记录中标注 provenance 关闭；
+#   凭据只从 repository secrets（NPM_TOKEN / XADMIN_NPM_PUBLISH_TOKEN）读取，绝不回显；
+# - 真实发布后执行「发布后核验」：干净目录 + 独立 cache 调 npm view 校验版本与 integrity；
 # - dry_run 默认 true，只有显式取消勾选且通过上述校验才会真正发布。
 on:
   workflow_dispatch:
@@ -81,24 +87,67 @@ jobs:
       - name: Validate publish credentials
         if: ${{ !inputs.dry_run }}
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          XADMIN_NPM_REGISTRY_URL: ${{ secrets.XADMIN_NPM_REGISTRY_URL }}
+          XADMIN_NPM_PUBLISH_TOKEN: ${{ secrets.XADMIN_NPM_PUBLISH_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
-          test -n "$NODE_AUTH_TOKEN" || { echo "::error::缺少 NPM_TOKEN secret（npm 发布凭据）"; exit 1; }
+          if [ -n "${XADMIN_NPM_REGISTRY_URL:-}" ]; then
+            test -n "${XADMIN_NPM_PUBLISH_TOKEN:-}" || { echo "::error::缺少 XADMIN_NPM_PUBLISH_TOKEN secret（自建 npm registry 发布凭据）"; exit 1; }
+          else
+            test -n "${NPM_TOKEN:-}" || { echo "::error::缺少 NPM_TOKEN secret（npm 公共仓发布凭据）"; exit 1; }
+          fi
 
       - name: Publish to npm
         if: ${{ !inputs.dry_run && github.ref_type == 'tag' }}
-        # 凭据只来自仓库 secret（NPM_TOKEN）；缺失时上一步 fail-fast，脚本不回显 token。
-        # --release-tag 由触发 tag（github.ref_name）推导，且必须等于 npm-sdk-v<version>（脚本校验），
-        # --provenance 走 OIDC 签名：需要本 job 的 id-token: write 与 package.json 的 repository 字段。
-        # 发布目标固定为 npm 公共仓（不来自 workflow 输入），避免 NPM_TOKEN 被导向其它主机。
+        # 凭据只来自仓库 secrets；缺失时上一步 fail-fast，脚本不回显 token。
+        # --release-tag 由触发 tag（github.ref_name）推导，且必须等于 npm-sdk-v<version>（脚本校验）。
+        # 默认 npm 公共仓：--provenance 必开（OIDC 签名，需要 id-token: write 与 package.json repository）。
+        # 自建 registry：registry URL 只来自 secret XADMIN_NPM_REGISTRY_URL（非 workflow 输入），
+        # 需 --allow-private-registry（脚本校验仅 https）；自建源显式 --no-provenance 并在摘要标注。
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          XADMIN_NPM_REGISTRY_URL: ${{ secrets.XADMIN_NPM_REGISTRY_URL }}
+          XADMIN_NPM_PUBLISH_TOKEN: ${{ secrets.XADMIN_NPM_PUBLISH_TOKEN }}
           RELEASE_TAG: ${{ github.ref_name }}
-        run: >-
-          node scripts/publish-sdk.mjs
-          --publish
-          --tag "${{ inputs.dist_tag }}"
-          --registry "https://registry.npmjs.org/"
-          --release-tag "$RELEASE_TAG"
-          --provenance
-          --json
+        run: |
+          set -euo pipefail
+          if [ -n "${XADMIN_NPM_REGISTRY_URL:-}" ]; then
+            node scripts/publish-sdk.mjs \
+              --publish \
+              --tag "${{ inputs.dist_tag }}" \
+              --registry "$XADMIN_NPM_REGISTRY_URL" \
+              --allow-private-registry \
+              --no-provenance \
+              --release-tag "$RELEASE_TAG" \
+              --json
+          else
+            node scripts/publish-sdk.mjs \
+              --publish \
+              --tag "${{ inputs.dist_tag }}" \
+              --registry "https://registry.npmjs.org/" \
+              --release-tag "$RELEASE_TAG" \
+              --provenance \
+              --json
+          fi
+
+      - name: Verify published package
+        if: ${{ !inputs.dry_run && github.ref_type == 'tag' }}
+        # 发布后核验：干净目录 + 独立 cache 执行 npm view <pkg>@<version> --registry <url>，
+        # 校验版本与 dist.integrity（SRI）可见；失败则 job 失败，输出不泄露 token。
+        env:
+          XADMIN_NPM_REGISTRY_URL: ${{ secrets.XADMIN_NPM_REGISTRY_URL }}
+          XADMIN_NPM_PUBLISH_TOKEN: ${{ secrets.XADMIN_NPM_PUBLISH_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -n "${XADMIN_NPM_REGISTRY_URL:-}" ]; then
+            node scripts/verify-published-package.mjs \
+              --manifest packages/xadmin-sdk/package.json \
+              --registry "$XADMIN_NPM_REGISTRY_URL" \
+              --allow-private-registry \
+              --json
+          else
+            node scripts/verify-published-package.mjs \
+              --manifest packages/xadmin-sdk/package.json \
+              --registry "https://registry.npmjs.org/" \
+              --json
+          fi
