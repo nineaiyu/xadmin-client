@@ -10758,7 +10758,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description IM 组件被摘除时返回业务错误，避免设置页读取到不可用渠道的字段面。 */
+        /**
+         * @description IM 组件被摘除时返回业务错误。
+         *
+         *     避免设置页读取到不可用渠道的字段面。
+         */
         get: operations["api_settings_notify_im_retrieve"];
         /** @description IM 组件被摘除时拒绝写入渠道配置。 */
         put: operations["api_settings_notify_im_update"];
@@ -11218,7 +11222,11 @@ export interface paths {
         };
         /** @description 获取{cls}的详情 */
         get: operations["api_settings_sms_retrieve"];
-        /** @description 短信组件被摘除时拒绝写入，返回可读业务错误（不让枚举校验炸成异常）。 */
+        /**
+         * @description 短信组件被摘除时拒绝写入。
+         *
+         *     返回可读业务错误，避免枚举校验炸成异常。
+         */
         put: operations["api_settings_sms_update"];
         post?: never;
         delete?: never;
@@ -11252,7 +11260,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description 服务商配置读取：组件被摘除时返回业务错误（无可用服务商可配置）。 */
+        /**
+         * @description 服务商配置读取（组件被摘除时降级）。
+         *
+         *     无可用服务商可配置时返回业务错误。
+         */
         get: operations["api_settings_sms_config_retrieve"];
         /** @description 服务商配置保存：组件被摘除时拒绝写入。 */
         put: operations["api_settings_sms_config_update"];
@@ -15413,7 +15425,7 @@ export interface paths {
         /**
          * @description 运行时插件详情
          *
-         *     返回单插件清单摘要、启用态、管理器状态、扩展贡献、能力与健康快照；
+         *     返回单插件清单摘要、启用态、管理器状态、扩展贡献统计与健康快照；
          *     未知插件返回 404（问题码 ``XADM-PKG-301``）。
          */
         get: operations["api_xadmin_plugins_retrieve"];

@@ -7,10 +7,6 @@
     "max": 6,
     "reason": "拖拽轨迹与点选节奏按时间采样（pointermove/点击间隔本身是被测对象）"
   },
-  "e2e/captcha-risk.e2e.ts": {
-    "max": 1,
-    "reason": "风险统计聚合刷新窗口"
-  },
   "e2e/chart-theme.e2e.ts": {
     "max": 2,
     "reason": "ECharts 动画帧节奏与主题重绘（时间域）"
