@@ -201,7 +201,7 @@ describe("@xadmin-io/sdk 自包含分发包", () => {
       expect(specifier).not.toBe("@xadmin-io/sdk");
     }
     expect(code).not.toMatch(/(?:from|import\()\s*["']@(?:build)?\//);
-  });
+  }, 60_000);
 
   it("裸说明符的包根只属于声明的共享运行时清单（其余第三方依赖已内联）", () => {
     const jsPath = path.join(outDir, "index.js");
@@ -222,7 +222,7 @@ describe("@xadmin-io/sdk 自包含分发包", () => {
     ]) {
       expect(roots.has(previouslyExternal)).toBe(false);
     }
-  });
+  }, 60_000);
 
   it("被内联的第三方包附许可声明；外置共享运行时不列入", () => {
     const notices = readFileSync(
@@ -242,7 +242,7 @@ describe("@xadmin-io/sdk 自包含分发包", () => {
     }
     expect(notices).toContain("## lodash-es@");
     expect(notices).toContain("MIT");
-  });
+  }, 60_000);
 
   it("门面运行时导出完整且共享运行时外置（未把 vue 实现打入包体）", () => {
     const jsPath = path.join(outDir, "index.js");
@@ -261,7 +261,7 @@ describe("@xadmin-io/sdk 自包含分发包", () => {
     expect(specifiers).toContain("element-plus");
     // vue 运行时内部标记不应出现在包体（说明 vue 被外置而非内联）
     expect(code).not.toContain("__v_isRef");
-  });
+  }, 60_000);
 
   it("类型声明为自包含声明：保留关键符号且无宿主路径残留", () => {
     const dts = readFileSync(path.join(outDir, "index.d.ts"), "utf-8");

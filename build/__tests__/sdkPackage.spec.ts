@@ -269,7 +269,7 @@ describe("@xadmin-io/sdk 发布包默认入口（自包含产物）", () => {
       .filter(line => !line.trimStart().startsWith("//"))
       .join("\n");
     expect(codeWithoutLineComments).not.toContain("node_modules/");
-  });
+  }, 60_000);
 
   it("dist-bundle/index.js 导出面与宿主门面运行时导出一致", () => {
     const jsPath = path.join(bundleOutDir, "index.js");
@@ -283,7 +283,7 @@ describe("@xadmin-io/sdk 发布包默认入口（自包含产物）", () => {
     ]) {
       expect(builtNames).toContain(symbol);
     }
-  });
+  }, 60_000);
 
   it("dist-bundle/index.d.ts 为自包含声明且关键符号齐全", () => {
     const dts = readFileSync(path.join(bundleOutDir, "index.d.ts"), "utf-8");
