@@ -131,6 +131,46 @@ function executeNavTarget(target: NavTarget, actions: NavActions) {
 }
 
 /**
+ * 子列表选中态回写唯一导航指针：检索首项自动定位（useMenuSearch 设置 activePath）
+ * 与鼠标移入（SearchResult / SearchHistory 更新 v-model）都只改各自的选中值，
+ * 不回写 activeNav 时高亮项与 Enter 执行的 activeNav 脱节（Enter/点击无动作）。
+ */
+function bindSelectionSync(params: {
+  keyword: Ref<string>;
+  activeNav: Ref<string>;
+  activePath: Ref<string>;
+  historyPath: Ref<string>;
+  resultOptions: ShallowRef<optionsItem[]>;
+  historyOptions: ShallowRef<optionsItem[]>;
+}) {
+  const {
+    keyword,
+    activeNav,
+    activePath,
+    historyPath,
+    resultOptions,
+    historyOptions
+  } = params;
+  const sync = (path: string, list: optionsItem[]) => {
+    if (list.some(item => item.path === path)) activeNav.value = path;
+  };
+  watch(
+    activePath,
+    path => {
+      if (keyword.value && path) sync(path, resultOptions.value);
+    },
+    { flush: "sync" }
+  );
+  watch(
+    historyPath,
+    path => {
+      if (!keyword.value && path) sync(path, historyOptions.value);
+    },
+    { flush: "sync" }
+  );
+}
+
+/**
  * 命令面板键盘导航（自 useCommandPalette.ts 抽出）：唯一导航指针
  * （cmd:xx / 菜单路径 / global:<组>:<pk> / ask:ai / 历史路径）串联快捷动作、
  * 菜单结果、全局搜索分组、问 AI 与历史记录，↑↓ 循环移动、Enter 执行。
@@ -196,6 +236,15 @@ export function createNavController({
     if (key === "ask:ai") return;
     if (keyword.value) activePath.value = key;
     else historyPath.value = key;
+  });
+  // 反向同步：子列表高亮变化（检索自动选中首项 / 鼠标移入）必须回写唯一导航指针
+  bindSelectionSync({
+    keyword,
+    activeNav,
+    activePath,
+    historyPath,
+    resultOptions,
+    historyOptions
   });
 
   const moveNav = (step: number) => {

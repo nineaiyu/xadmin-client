@@ -152,6 +152,19 @@ describe("命令面板导航：无关键字（快捷动作 + 历史）", () => {
     expect(fixture.handleClose).toHaveBeenCalledTimes(1);
   });
 
+  it("历史自动定位首项（仅设置 historyPath）后 Enter 命中当前高亮历史", async () => {
+    const fixture = setup();
+    fixture.historyPath.value = "/welcome";
+    await nextTick();
+
+    expect(fixture.nav.activeNav.value).toBe("/welcome");
+    fixture.nav.handleEnter();
+
+    expect(fixture.updateHistory).toHaveBeenCalledTimes(1);
+    expect(fixture.push).toHaveBeenCalledWith("/welcome");
+    expect(fixture.handleClose).toHaveBeenCalledTimes(1);
+  });
+
   it("历史命中时按其在历史列表中的下标滚动；快捷动作不滚动", async () => {
     const fixture = setup();
 
@@ -247,6 +260,35 @@ describe("命令面板导航：有关键字（菜单结果 + 全局搜索 + 问 
 
     expect(fixture.saveHistory).toHaveBeenCalledTimes(1);
     expect(fixture.updateHistory).not.toHaveBeenCalled();
+    expect(fixture.push).toHaveBeenCalledWith("/system/role");
+    expect(fixture.handleClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("检索自动定位首项（仅设置 activePath）后 Enter 命中该菜单结果", async () => {
+    const fixture = setup();
+    fixture.keyword.value = "模块";
+    fixture.resultOptions.value = [menuItem("/system/module")];
+    // useMenuSearch.search() 只写 activePath，未写 activeNav
+    fixture.activePath.value = "/system/module";
+    await nextTick();
+
+    expect(fixture.nav.activeNav.value).toBe("/system/module");
+    fixture.nav.handleEnter();
+
+    expect(fixture.saveHistory).toHaveBeenCalledTimes(1);
+    expect(fixture.push).toHaveBeenCalledWith("/system/module");
+    expect(fixture.handleClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("鼠标移入切换结果（仅改 activePath）后 Enter 命中新项", async () => {
+    const fixture = setup();
+    fixture.keyword.value = "张";
+    await down(fixture);
+    expect(fixture.nav.activeNav.value).toBe("/system/user");
+
+    fixture.activePath.value = "/system/role";
+    fixture.nav.handleEnter();
+
     expect(fixture.push).toHaveBeenCalledWith("/system/role");
     expect(fixture.handleClose).toHaveBeenCalledTimes(1);
   });

@@ -33,6 +33,53 @@
   box-shadow: var(--shadow-card);
 }
 
+/* ================ 确认弹框（ElMessageBox） ================
+   EP 缺省的 4px 圆角 / 12px 内边距 / 18px 标题与对话框割裂，整体显得局促：
+   按设计令牌统一为弹层圆角（md）、20px 呼吸内距、16px 半粗标题与浮层底色，
+   关闭按钮位置对齐对话框；明暗主题随语义令牌自动适配。 */
+.el-message-box {
+  --el-messagebox-border-radius: var(--radius-md);
+  --el-messagebox-padding-primary: var(--space-5);
+  --el-messagebox-font-size: var(--font-size-md);
+  --el-messagebox-font-line-height: var(--line-height-normal);
+  --el-messagebox-content-font-size: var(--font-size-base);
+  --el-messagebox-content-color: hsl(var(--fg));
+  --el-messagebox-title-color: hsl(var(--fg));
+  --el-messagebox-box-shadow: var(--shadow-lg);
+
+  background-color: hsl(var(--bg-elevated));
+
+  .el-message-box__title {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .el-message-box__headerbtn {
+    top: var(--space-3);
+    right: var(--space-3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--space-6);
+    height: var(--space-6);
+  }
+
+  .el-message-box__container {
+    gap: var(--space-3);
+  }
+
+  .el-message-box__message p {
+    line-height: var(--line-height-normal);
+  }
+
+  .el-message-box__btns {
+    gap: var(--space-2);
+
+    .el-button + .el-button {
+      margin-left: 0;
+    }
+  }
+}
+
 /* ================ 页面头（全局） ================
    「页面 > 区 > 块」三级节奏的页面级锚点：20/600 标题 + 13px 辅助说明。
    列表页由 RePlusPage 内置（pageHead 默认开）；非列表页（看板/工作台）直接用本类。 */

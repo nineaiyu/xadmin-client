@@ -5,6 +5,7 @@ import { useResizeObserver } from "@pureadmin/utils";
 import { useEpThemeStoreHook } from "@/store/modules/epTheme";
 import { pickSelectedForeground } from "@/utils/colorContrast";
 import { paletteOptionId } from "../paletteA11y";
+import { formatMenuPath } from "../menuSearchFilter";
 import { useRenderIcon } from "@/components/ReIcon/src/hooks";
 import { computed, getCurrentInstance, onMounted, ref } from "vue";
 import type { optionsItem } from "../types";
@@ -95,9 +96,19 @@ defineExpose({ handleScroll });
       @mouseenter="handleMouse(item)"
     >
       <component :is="useRenderIcon(item.meta?.icon ?? '')" />
-      <span class="result-item-title">
-        {{ transformI18n(item.meta?.title ?? "") }}
-      </span>
+      <div class="result-item-main">
+        <span class="result-item-title">
+          {{ transformI18n(item.meta?.title ?? "") }}
+        </span>
+        <span
+          v-if="(item.meta?.menuPath?.length ?? 0) > 1"
+          class="truncate text-xs"
+          :class="item.path === active ? '' : 'text-fg-muted'"
+          :title="formatMenuPath(item)"
+        >
+          {{ formatMenuPath(item) }}
+        </span>
+      </div>
       <EnterOutlined />
     </div>
   </div>
@@ -122,10 +133,16 @@ defineExpose({ handleScroll });
       background-color var(--duration-fast) var(--ease-standard),
       color var(--duration-fast) var(--ease-standard);
 
-    &-title {
+    &-main {
       display: flex;
       flex: 1;
+      flex-direction: column;
+      min-width: 0;
       margin-left: var(--space-1);
+    }
+
+    &-title {
+      display: flex;
     }
   }
 }

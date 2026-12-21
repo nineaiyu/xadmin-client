@@ -171,6 +171,7 @@ defineExpose({ handleScroll });
       >
         <SearchHistoryItem
           :item="item"
+          :active="item.path === active"
           @delete-item="handleDelete"
           @collect-item="handleCollect"
         />
@@ -194,7 +195,11 @@ defineExpose({ handleScroll });
           @click="handleTo"
           @mouseenter="handleMouse(item)"
         >
-          <SearchHistoryItem :item="item" @delete-item="handleDelete" />
+          <SearchHistoryItem
+            :item="item"
+            :active="item.path === active"
+            @delete-item="handleDelete"
+          />
         </div>
       </div>
     </template>
