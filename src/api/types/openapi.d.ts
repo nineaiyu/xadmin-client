@@ -52816,6 +52816,11 @@ export interface operations {
                                 verbose_name?: string;
                             }[];
                             label?: string;
+                            plugin?: {
+                                frontend?: string;
+                                id?: string;
+                                name?: string;
+                            };
                             verbose_name?: string;
                         };
                         detail?: string;

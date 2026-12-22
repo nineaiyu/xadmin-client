@@ -31,6 +31,8 @@ codegen:
   aiDraftUnknownFields: "{names} are not in the current model plan; appended from the draft (preview/download may be rejected by the server)"
   planImportTooLarge: Plan file is too large (max {size} MB); split it before importing
   aiDraftNeedModel: Pick a model to use AI draft
+  pluginModeTitle: "Plugin mode: {id}"
+  pluginModeHint: "Artifacts target the plugin package and src/extensions/{frontend} paths (same as CLI --plugin)"
   planRename: Rename plan
   planRenamePrompt: Enter a new plan name
   planShare: Share plan

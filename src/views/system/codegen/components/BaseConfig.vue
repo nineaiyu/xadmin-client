@@ -16,6 +16,7 @@ defineProps<{
   models: CodegenModelItem[];
   modelsLoading: boolean;
   planLoading: boolean;
+  plugin?: { id: string; name: string; frontend: string } | null;
 }>();
 
 /** 共享表单状态（父级持有，嵌套变更直接生效） */
@@ -95,6 +96,18 @@ onMounted(loadMenus);
 
 <template>
   <el-form label-width="90px" label-position="left" class="codegen-base">
+    <el-alert
+      v-if="plugin?.id"
+      type="info"
+      :closable="false"
+      show-icon
+      class="mb-2!"
+      data-testid="codegen-plugin-mode-hint"
+      :title="t('codegen.pluginModeTitle', { id: plugin.id })"
+      :description="
+        t('codegen.pluginModeHint', { frontend: plugin.frontend || plugin.id })
+      "
+    />
     <el-form-item :label="t('codegen.model')" required>
       <el-select
         v-model="state.model"

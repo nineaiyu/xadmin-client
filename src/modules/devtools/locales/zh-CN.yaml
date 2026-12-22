@@ -31,6 +31,8 @@ codegen:
   aiDraftUnknownFields: "{names} 不在当前模型计划中，已按草案追加（预览/下载可能被服务端拒绝）"
   planImportTooLarge: 方案文件过大（上限 {size} MB），请拆分后导入
   aiDraftNeedModel: 选择模型后可用 AI 起草
+  pluginModeTitle: 插件模式：{id}
+  pluginModeHint: 产物按插件包与 src/extensions/{frontend} 路径生成（与 CLI --plugin 同口径）
   planRename: 重命名方案
   planRenamePrompt: 输入新的方案名称
   planShare: 共享方案

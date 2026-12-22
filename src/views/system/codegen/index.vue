@@ -276,6 +276,7 @@ onMounted(() => {
             :models="models"
             :models-loading="modelsLoading"
             :plan-loading="planLoading"
+            :plugin="planData?.plugin"
             @model-change="loadPlan"
           />
           <CodegenBatchPicker

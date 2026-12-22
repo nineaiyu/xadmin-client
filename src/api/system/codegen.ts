@@ -48,6 +48,8 @@ export type CodegenModelPlan = {
   defaults: { component: string; url_prefix: string; frontend_dir: string };
   fields: CodegenFieldItem[];
   dict_types: CodegenDictType[];
+  /** 插件模式：模型属于插件包时 id / frontend 非空（产物按插件包与 extensions 路径生成） */
+  plugin?: { id: string; name: string; frontend: string };
 };
 
 /** 字段级覆盖（顺序即字段序；未提及字段保持引擎推导） */
