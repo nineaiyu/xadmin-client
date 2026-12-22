@@ -13,7 +13,7 @@ import RefreshRight from "~icons/ep/refresh-right";
 import ReEmpty from "@/components/ReEmpty";
 import { useRenderIcon } from "@/components/ReIcon/src/hooks";
 
-import { drawerSize } from "@/components/ReDialog/size";
+import { drawerSize } from "@/components/overlay/size";
 defineOptions({ name: "RecycleBin" });
 
 type RecycleBinApi = Pick<

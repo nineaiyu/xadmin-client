@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 // 系统设置面板「快捷键」：总开关 + 每动作键位录制（键位存小写组合串，空串 = 未启用）。
-// 历史存储里的布尔开关（shortcutLock 等）作为键位缺失时的兼容输入，见 utils/shortcutKeys。
 import { computed } from "vue";
 import { useGlobal } from "@pureadmin/utils";
 import { useNav } from "@/layout/hooks/useNav";
@@ -33,8 +32,6 @@ interface ShortcutAction {
     | "shortcutSearchKeys"
     | "shortcutPreferencesKeys"
     | "shortcutLogoutKeys";
-  /** 兼容用历史布尔开关：键位串缺失时以它为据（false = 不启用） */
-  legacyKey: "shortcutLock" | "shortcutSidebar" | "shortcutSearch" | "";
   fallback: string;
   labelKey: string;
   tipKey: string;
@@ -43,35 +40,30 @@ interface ShortcutAction {
 const ACTIONS: ShortcutAction[] = [
   {
     keysKey: "shortcutLockKeys",
-    legacyKey: "shortcutLock",
     fallback: "alt+l",
     labelKey: "layout.shortcutLock",
     tipKey: "layout.shortcutLockTip"
   },
   {
     keysKey: "shortcutSidebarKeys",
-    legacyKey: "shortcutSidebar",
     fallback: "alt+s",
     labelKey: "layout.shortcutSidebar",
     tipKey: "layout.shortcutSidebarTip"
   },
   {
     keysKey: "shortcutSearchKeys",
-    legacyKey: "shortcutSearch",
     fallback: "mod+k",
     labelKey: "layout.shortcutSearch",
     tipKey: "layout.shortcutSearchTip"
   },
   {
     keysKey: "shortcutPreferencesKeys",
-    legacyKey: "",
     fallback: "mod+,",
     labelKey: "layout.shortcutPreferences",
     tipKey: "layout.shortcutPreferencesTip"
   },
   {
     keysKey: "shortcutLogoutKeys",
-    legacyKey: "",
     fallback: "",
     labelKey: "layout.shortcutLogout",
     tipKey: "layout.shortcutLogoutTip"
@@ -79,11 +71,7 @@ const ACTIONS: ShortcutAction[] = [
 ];
 
 const valueOf = (action: ShortcutAction) =>
-  resolveShortcutKeys(
-    $storage?.configure?.[action.keysKey],
-    action.legacyKey ? $storage?.configure?.[action.legacyKey] : undefined,
-    action.fallback
-  );
+  resolveShortcutKeys($storage?.configure?.[action.keysKey], action.fallback);
 
 /** 冲突校验：键位与其它动作重复时拒绝保存（空键位 = 不启用，不参与占用） */
 const validate = (keysKey: ShortcutAction["keysKey"], value: string) => {

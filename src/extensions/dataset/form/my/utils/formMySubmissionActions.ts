@@ -8,7 +8,7 @@ import type { useConfirm } from "@/hooks/useConfirm";
 import type { SubmissionItem } from "@/extensions/dataset/api/dataset/dform";
 import type { useI18n } from "vue-i18n";
 
-import { drawerSize } from "@/components/ReDialog/size";
+import { drawerSize } from "@/components/overlay/size";
 import { runConfirmedSubmissionAction } from "./submissionConfirmedAction";
 import { withNodeAssignees } from "./openSubmitApprovers";
 type TFunction = ReturnType<typeof useI18n>["t"];

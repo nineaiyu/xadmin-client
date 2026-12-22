@@ -2,7 +2,11 @@ import { computed, reactive } from "vue";
 import { useRouter } from "vue-router";
 import { useGlobal } from "@pureadmin/utils";
 import { useNav } from "@/layout/hooks/useNav";
-import { resolveHeaderMode } from "@/layout/hooks/layoutModes";
+import {
+  headerModeToAutoHide,
+  headerModeToFixed,
+  resolveHeaderMode
+} from "@/layout/hooks/layoutModes";
 import { useConfigureStorage } from "../hooks/useConfigureStorage";
 import { useAppearanceSettings } from "./useAppearanceSettings";
 import { usePreferenceSettings } from "./usePreferenceSettings";
@@ -24,7 +28,6 @@ export function useGeneralSettings(localVersion: string) {
 
   const settings = reactive({
     title: $storage.configure.title ?? "",
-    headerAutoHide: $storage.configure.headerAutoHide ?? false,
     compactMode: $storage.configure.compactMode ?? false,
     dynamicTitle: $storage.configure.dynamicTitle ?? true
   });
@@ -37,30 +40,28 @@ export function useGeneralSettings(localVersion: string) {
   };
 
   /** 固定顶栏：非固定头布局下没有可隐藏的固定头部，自动隐藏开关须禁用 */
-  const headerFixed = computed(() => $storage?.configure?.headerFixed ?? true);
+  const headerFixed = computed(() =>
+    headerModeToFixed(resolveHeaderMode($storage?.configure?.headerMode))
+  );
 
-  /** 顶栏自动隐藏：实时生效（useHeaderAutoHide 读同一存储项）；
-   *  与「布局」页签的顶栏模式四态同源——同时镜像 `headerMode`，两个入口不互相覆盖 */
-  const headerAutoHideChange = () => {
-    const enabled = settings.headerAutoHide ?? false;
-    storageConfigureChange("headerAutoHide", enabled);
-    const current = resolveHeaderMode(
-      $storage?.configure?.headerMode,
-      $storage?.configure?.headerFixed ?? true,
-      false
-    );
-    storageConfigureChange(
-      "headerMode",
-      enabled
-        ? // 已选 auto-scroll 时保持四态语义，不被通用开关降级成 auto
-          current === "auto-scroll"
-          ? "auto-scroll"
-          : "auto"
-        : current === "static"
-          ? "static"
-          : "fixed"
-    );
-  };
+  /** 顶栏自动隐藏：与「布局」页签的顶栏模式四态同源（同一 headerMode 偏好） */
+  const headerAutoHide = computed({
+    get: () =>
+      headerModeToAutoHide(resolveHeaderMode($storage?.configure?.headerMode)),
+    set: (enabled: boolean) => {
+      const current = resolveHeaderMode($storage?.configure?.headerMode);
+      storageConfigureChange(
+        "headerMode",
+        enabled
+          ? current === "auto-scroll"
+            ? "auto-scroll"
+            : "auto"
+          : current === "static"
+            ? "static"
+            : "fixed"
+      );
+    }
+  });
 
   /** 内容区紧凑模式：实时生效（lay-content 读同一存储项） */
   const compactModeChange = () => {
@@ -81,7 +82,7 @@ export function useGeneralSettings(localVersion: string) {
     settings,
     titleChange,
     headerFixed,
-    headerAutoHideChange,
+    headerAutoHide,
     compactModeChange,
     dynamicTitleChange,
     ...appearance,

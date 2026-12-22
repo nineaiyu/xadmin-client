@@ -3,7 +3,7 @@ import { createFormData, delay, deviceDetection } from "@pureadmin/utils";
 import type { RecordType } from "plus-pro-components";
 import type { DataEnvelope } from "@/api/types";
 import { addDialog } from "@/components/ReDialog";
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 import croppingUpload from "@/components/RePictureUpload";
 import type { CropperPayload } from "@/components/RePictureUpload";
 import { useDialogForm } from "@/hooks/useDialogForm";

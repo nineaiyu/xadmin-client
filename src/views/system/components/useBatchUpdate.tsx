@@ -1,7 +1,7 @@
 import { h, ref, type Ref } from "vue";
 import type { useI18n } from "vue-i18n";
 import { addDialog } from "@/components/ReDialog";
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 import type { OperationProps } from "@/components/RePlusPage";
 import { useDialogForm } from "@/hooks/useDialogForm";
 import type { ApiResult } from "@/api/types";

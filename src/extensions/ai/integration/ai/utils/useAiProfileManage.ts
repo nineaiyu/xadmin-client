@@ -12,7 +12,7 @@ import { normalizeError } from "@/utils/apiError";
 import { buildAiProfileData, buildAiProfileMetaItems } from "./aiProfilePanel";
 import { buildAiProfileActionGroups } from "./aiProfileActions";
 
-import { drawerSize } from "@/components/ReDialog/size";
+import { drawerSize } from "@/components/overlay/size";
 type TFunction = ReturnType<typeof useI18n>["t"];
 
 /**

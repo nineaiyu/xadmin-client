@@ -14,7 +14,7 @@ import type { RecordType } from "plus-pro-components";
 import type { useI18n } from "vue-i18n";
 import type { useTagAssign } from "@/views/system/components/useTagAssign";
 
-import { drawerSize } from "@/components/ReDialog/size";
+import { drawerSize } from "@/components/overlay/size";
 type TFunction = ReturnType<typeof useI18n>["t"];
 
 /** 访问记录抽屉（上传 / 下载 / 预览 / 删除留痕） */

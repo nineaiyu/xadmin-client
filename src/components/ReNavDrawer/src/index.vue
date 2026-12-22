@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { watch } from "vue";
 import OverlayDrawer from "@/components/overlay/OverlayDrawer.vue";
-import { drawerSize } from "@/components/ReDialog/size";
+import { drawerSize } from "@/components/overlay/size";
 
 /**
  * 窄屏导航抽屉（两栏布局的窄屏形态）。

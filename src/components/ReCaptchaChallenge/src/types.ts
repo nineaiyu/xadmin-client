@@ -36,8 +36,6 @@ export type ReCaptchaChallengeProps = {
   target?: string | HTMLElement;
   /** 无障碍回退：是否展示「使用图片验证码」入口 */
   imageFallback?: boolean;
-  /** @deprecated 等价 display="inline" */
-  inline?: boolean;
 };
 
 export type CaptchaChildExpose = {

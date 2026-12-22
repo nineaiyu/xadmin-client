@@ -11,7 +11,7 @@ import {
   type ReadonlyColumn
 } from "@/components/ReReadonlyTable";
 
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 defineOptions({ name: "ScreenTemplateVersionsDialog" });
 
 /**

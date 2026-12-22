@@ -51,10 +51,8 @@ const panes = computed(() => createAccountPanes(t, hasAuth));
  */
 const initialPane = () => {
   const raw = String(route.query.tab ?? "");
-  // 兼容旧 key：Notifications → notifications（历史书签/文档仍可落地）
-  const requested = raw === "Notifications" ? "notifications" : raw;
-  const resolved = resolveInitialPane(panes.value, requested, "profile");
-  if (raw && resolved !== requested) {
+  const resolved = resolveInitialPane(panes.value, raw, "profile");
+  if (raw && resolved !== raw) {
     message(t("account.tabUnavailable"), { type: "warning" });
   }
   return resolved;

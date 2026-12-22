@@ -42,7 +42,7 @@ export interface paths {
          *     SSE：事件序 meta → reasoning* → delta* → done | error
          *
          *     LLM 只产出草稿（白名单动作 + 服务端校验后的规范化参数），**不执行**；
-         *     done 载荷 ``{kind: "draft"|"message", draft?, message}``——draft 渲染确认卡片，
+         *     done 载荷 ``{kind: "draft"|"message", drafts?, message}``——drafts 渲染确认卡片，
          *     用户确认后走 `action/execute`。门禁（灰度关闭/未配置/空请求）在响应头前
          *     返回 JSON 1001，与助手页其他流式端点同口径。
          */
@@ -6961,11 +6961,7 @@ export interface paths {
         /**
          * @description 批量强制下线（按选中行的用户去重后踢全部会话）
          *
-         *     入参两种形态，禁止按主键类型猜测语义（历史实现把整数同时当用户主键与
-         *     登录日志主键取并集，会误踢无关用户）：
-         *
-         *     - ``{"session_pks": [...], "user_pks": [...]}``：显式区分会话行与用户；
-         *     - ``[...]``：旧版数组形态，只接受**会话行主键（UUID）**。
+         *     请求体为 ``{"session_pks": [...], "user_pks": [...]}``：显式区分会话行与用户。
          */
         post: operations["api_identity_online_batch_force_logout_create"];
         delete?: never;
@@ -13298,7 +13294,7 @@ export interface paths {
          *     实时快照 + 心跳最新值 + 最近趋势 + 健康总览。
          *
          *     - live：直读 psutil（与心跳同源工具函数），卡片秒级新鲜；
-         *     - latest/trend：common.Monitor 心跳表 30s 落盘，供趋势回看与兜底；
+         *     - latest/trend：ops_monitor.Monitor 心跳表 30s 落盘，供趋势回看与兜底；
          *     - health：健康分/分项状态/未恢复告警数（顶部总览横幅）。
          */
         get: operations["api_system_monitor_overview_retrieve"];
@@ -15245,7 +15241,7 @@ export interface paths {
         /**
          * @description 运行时扩展列表
          *
-         *     只读扫描扩展目录（版本化 + 一级兼容布局），返回条目、数量与目录。
+         *     只读扫描扩展目录（版本化布局），返回条目、数量与目录。
          */
         get: operations["api_xadmin_extensions_admin_list"];
         put?: never;
@@ -18693,55 +18689,6 @@ export interface components {
             /** 移除成员 */
             remove?: number[];
         };
-        /** @description 全量合并入口（不带 ?channel=）：字段非必填，保持旧接口形态不变 */
-        ImNotifySetting: {
-            /**
-             * 钉钉 AgentId
-             * @description 用于发送工作通知的企业内部应用 AgentId
-             */
-            DINGTALK_AGENT_ID?: string;
-            /** 钉钉 AppKey */
-            DINGTALK_APP_KEY?: string;
-            /**
-             * 钉钉 AppSecret
-             * @description 落库加密；API 永不回传
-             */
-            DINGTALK_APP_SECRET?: string;
-            /**
-             * 钉钉通知
-             * @description 通过钉钉工作通知发送消息
-             * @default false
-             */
-            DINGTALK_ENABLED: boolean;
-            /** 飞书 App ID */
-            FEISHU_APP_ID?: string;
-            /**
-             * 飞书 App Secret
-             * @description 落库加密；API 永不回传
-             */
-            FEISHU_APP_SECRET?: string;
-            /**
-             * 飞书通知
-             * @description 通过飞书 IM 消息发送消息
-             * @default false
-             */
-            FEISHU_ENABLED: boolean;
-            /** 企业微信 AgentId */
-            WECOM_AGENT_ID?: string;
-            /** 企业微信 CorpId */
-            WECOM_CORP_ID?: string;
-            /**
-             * 企业微信 CorpSecret
-             * @description 落库加密；API 永不回传
-             */
-            WECOM_CORP_SECRET?: string;
-            /**
-             * 企业微信通知
-             * @description 通过企业微信应用消息发送消息
-             * @default false
-             */
-            WECOM_ENABLED: boolean;
-        };
         ImportRecord: {
             readonly action: components["schemas"]["ActionEnum"];
             /**
@@ -21919,55 +21866,6 @@ export interface components {
              * @description 与 SMTP 服务器通信时是否使用显式 TLS（安全连接），即通常 587 端口的 STARTTLS 方式与 SMTP 服务器通信时是否使用 TLS（安全）连接。这用于显式 TLS 连接，通常在端口 587 上
              */
             EMAIL_USE_TLS?: boolean;
-        };
-        /** @description 全量合并入口（不带 ?channel=）：字段非必填，保持旧接口形态不变 */
-        PatchedImNotifySetting: {
-            /**
-             * 钉钉 AgentId
-             * @description 用于发送工作通知的企业内部应用 AgentId
-             */
-            DINGTALK_AGENT_ID?: string;
-            /** 钉钉 AppKey */
-            DINGTALK_APP_KEY?: string;
-            /**
-             * 钉钉 AppSecret
-             * @description 落库加密；API 永不回传
-             */
-            DINGTALK_APP_SECRET?: string;
-            /**
-             * 钉钉通知
-             * @description 通过钉钉工作通知发送消息
-             * @default false
-             */
-            DINGTALK_ENABLED: boolean;
-            /** 飞书 App ID */
-            FEISHU_APP_ID?: string;
-            /**
-             * 飞书 App Secret
-             * @description 落库加密；API 永不回传
-             */
-            FEISHU_APP_SECRET?: string;
-            /**
-             * 飞书通知
-             * @description 通过飞书 IM 消息发送消息
-             * @default false
-             */
-            FEISHU_ENABLED: boolean;
-            /** 企业微信 AgentId */
-            WECOM_AGENT_ID?: string;
-            /** 企业微信 CorpId */
-            WECOM_CORP_ID?: string;
-            /**
-             * 企业微信 CorpSecret
-             * @description 落库加密；API 永不回传
-             */
-            WECOM_CORP_SECRET?: string;
-            /**
-             * 企业微信通知
-             * @description 通过企业微信应用消息发送消息
-             * @default false
-             */
-            WECOM_ENABLED: boolean;
         };
         /**
          * @description 导入列映射模板：mapping/options 形态清洗 + 共享模板仅超管可维护。
@@ -45954,25 +45852,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
-            content: {
-                "application/json": {
-                    channel_names: string[];
-                };
-                "application/x-www-form-urlencoded": {
-                    channel_names: string[];
-                };
-                "multipart/form-data": {
-                    channel_names: string[];
-                };
-                "text/csv": {
-                    channel_names: string[];
-                };
-                "text/xlsx": {
-                    channel_names: string[];
-                };
-            };
-        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {
@@ -51142,13 +51022,12 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description No response body */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["ImNotifySetting"];
-                };
+                content?: never;
             };
         };
     };
@@ -51159,23 +51038,14 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["ImNotifySetting"];
-                "application/x-www-form-urlencoded": components["schemas"]["ImNotifySetting"];
-                "multipart/form-data": components["schemas"]["ImNotifySetting"];
-                "text/csv": components["schemas"]["ImNotifySetting"];
-                "text/xlsx": components["schemas"]["ImNotifySetting"];
-            };
-        };
+        requestBody?: never;
         responses: {
+            /** @description No response body */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["ImNotifySetting"];
-                };
+                content?: never;
             };
         };
     };
@@ -51186,23 +51056,14 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["ImNotifySetting"];
-                "application/x-www-form-urlencoded": components["schemas"]["ImNotifySetting"];
-                "multipart/form-data": components["schemas"]["ImNotifySetting"];
-                "text/csv": components["schemas"]["ImNotifySetting"];
-                "text/xlsx": components["schemas"]["ImNotifySetting"];
-            };
-        };
+        requestBody?: never;
         responses: {
+            /** @description No response body */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["ImNotifySetting"];
-                };
+                content?: never;
             };
         };
     };
@@ -51213,23 +51074,14 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["PatchedImNotifySetting"];
-                "application/x-www-form-urlencoded": components["schemas"]["PatchedImNotifySetting"];
-                "multipart/form-data": components["schemas"]["PatchedImNotifySetting"];
-                "text/csv": components["schemas"]["PatchedImNotifySetting"];
-                "text/xlsx": components["schemas"]["PatchedImNotifySetting"];
-            };
-        };
+        requestBody?: never;
         responses: {
+            /** @description No response body */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["ImNotifySetting"];
-                };
+                content?: never;
             };
         };
     };

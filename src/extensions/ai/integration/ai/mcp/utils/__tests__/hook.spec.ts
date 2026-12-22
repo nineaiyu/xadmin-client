@@ -35,7 +35,7 @@ vi.mock("@/hooks/useConfirm", () => ({
   useConfirm: () => vi.fn(async () => true)
 }));
 vi.mock("@/components/ReDialog", () => ({ addDialog: mocks.addDialog }));
-vi.mock("@/components/ReDialog/size", () => ({
+vi.mock("@/components/overlay/size", () => ({
   dialogSize: () => "500px"
 }));
 vi.mock("@/components/ReDrawer", () => ({ addDrawer: mocks.addDrawer }));

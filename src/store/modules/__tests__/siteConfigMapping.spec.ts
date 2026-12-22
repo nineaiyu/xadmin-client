@@ -22,7 +22,7 @@ describe("站点配置读写映射", () => {
     );
     expect(new Set(serverKeys).size).toBe(serverKeys.length);
     expect(new Set(localKeys).size).toBe(localKeys.length);
-    expect(serverKeys.length).toBeGreaterThan(90);
+    expect(serverKeys.length).toBeGreaterThan(80);
   });
 
   it("save/get 均从注册表派生，不再手写两张映射", () => {

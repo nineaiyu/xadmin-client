@@ -222,12 +222,11 @@ class AiAssistantApi extends BaseApi {
       `${this.baseApi}/daily-report`
     );
   };
-  /** 指令执行草稿（流式）：思考增量 + done 带 drafts（多步串联）/ draft（单动作兜底）/ 澄清消息 */
+  /** 指令执行草稿（流式）：思考增量 + done 带 drafts（多步串联）/ 澄清消息 */
   actionInterpretStream = (
     message: string,
     events: AiStreamEvents<{
       kind: "draft" | "message";
-      draft?: AiActionDraft;
       drafts?: AiActionDraft[];
       message?: AiConsoleMessage;
     }>,
@@ -236,7 +235,6 @@ class AiAssistantApi extends BaseApi {
   ) => {
     return streamRequest<{
       kind: "draft" | "message";
-      draft?: AiActionDraft;
       drafts?: AiActionDraft[];
       message?: AiConsoleMessage;
     }>(

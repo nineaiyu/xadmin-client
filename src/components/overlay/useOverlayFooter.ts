@@ -23,14 +23,11 @@ export function useOverlayFooter<
   close,
   getUid,
   t,
-  allowDeprecatedPopConfirm = false,
   clearRuntimeState
 }: {
   close: (options: TOptions, index: number, args?: OverlayArgs) => void;
   getUid: (options: TOptions) => number | undefined;
   t: TFunction;
-  /** 抽屉历史选项同时接受 popConfirm 旧别名；对话框保持只认 popconfirm */
-  allowDeprecatedPopConfirm?: boolean;
   /** 关闭时清理组件私有运行时状态（如对话框全屏标记） */
   clearRuntimeState?: (options: TOptions, index: number) => void;
 }) {
@@ -83,9 +80,7 @@ export function useOverlayFooter<
           bg: true,
           // 稳定标识：footer loading 按 code 判定（替代数组下标魔法数）
           code: "sure",
-          popconfirm:
-            options.popconfirm ??
-            (allowDeprecatedPopConfirm ? options.popConfirm : undefined),
+          popconfirm: options.popconfirm,
           btnClick: ctx => {
             const { options: target, index } = dialogOrDrawer<TOptions>(ctx);
             // 以弹层唯一标识（回退下标）作为状态键，避免多弹层并存时下标漂移串状态

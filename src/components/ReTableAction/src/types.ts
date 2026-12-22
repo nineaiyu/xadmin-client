@@ -53,11 +53,6 @@ export interface ActionItem {
   onClick?: (params: TableActionClickParams) => void;
   /** 气泡确认框（与 ReDialog/ReDrawer 同名同义） */
   popconfirm?: TableActionPopConfirm;
-  /**
-   * @deprecated 拼写不统一的历史名（EP 官方为 popconfirm），保留兼容；
-   * 新代码一律用 `popconfirm`
-   */
-  popConfirm?: TableActionPopConfirm;
   /** 尺寸 */
   size?: "" | "default" | "small" | "large";
   /** 文本（不传则为 icon-only 按钮，须配 tooltip 提供可访问名） */

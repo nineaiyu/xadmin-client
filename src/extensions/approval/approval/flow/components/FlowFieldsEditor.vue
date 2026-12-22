@@ -2,7 +2,7 @@
 import { h, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { addDialog } from "@/components/ReDialog";
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 import DataTable from "@/components/DataTable";
 import { FIELD_TYPES, type FieldRow } from "./flowConfig";
 import FieldPropsDialog from "./FieldPropsDialog.vue";

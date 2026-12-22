@@ -3,7 +3,7 @@ import { addDrawer } from "@/components/ReDrawer";
 
 import PreviewDrawer from "./PreviewDrawer.vue";
 
-import { drawerSize } from "@/components/ReDialog/size";
+import { drawerSize } from "@/components/overlay/size";
 /** 打开预览抽屉的行数据（类型由后端 `preview_kind` 判定，前端不重复判 mime） */
 export type PreviewRow = {
   pk: string | number;

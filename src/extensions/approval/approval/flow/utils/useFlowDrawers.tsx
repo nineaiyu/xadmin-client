@@ -13,7 +13,7 @@ import { approvalFlowApi } from "@/api/approval/approvalFlow";
 import FlowConfigDrawer from "../components/FlowConfigDrawer.vue";
 import FlowVersions from "../components/FlowVersions.vue";
 
-import { drawerSize } from "@/components/ReDialog/size";
+import { drawerSize } from "@/components/overlay/size";
 export type FlowRow = {
   pk: string;
   name: string;

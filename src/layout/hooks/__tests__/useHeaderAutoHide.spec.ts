@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mount, type VueWrapper } from "@vue/test-utils";
 import { defineComponent, h, nextTick, reactive, ref } from "vue";
 
-/** 全局存储桩：hook 经 useGlobal 读取 headerAutoHide 开关 */
+/** 全局存储桩：hook 经 useGlobal 读取 headerMode 开关 */
 const storage = reactive<{ configure: Record<string, unknown> }>({
-  configure: { headerAutoHide: true }
+  configure: { headerMode: "auto" }
 });
 
 vi.mock("@pureadmin/utils", async importOriginal => {
@@ -86,7 +86,7 @@ afterEach(() => {
   mounted.splice(0).forEach(wrapper => wrapper.unmount());
   vi.restoreAllMocks();
   document.body.innerHTML = "";
-  storage.configure = { headerAutoHide: true };
+  storage.configure = { headerMode: "auto" };
 });
 
 describe("顶栏滚动自动隐藏：方向与阈值", () => {
@@ -224,8 +224,8 @@ describe("顶栏滚动自动隐藏：开关与滚动源", () => {
     expect(api.isEnabled.value).toBe(false);
   });
 
-  it("未传开关回调时读界面偏好的 headerAutoHide", () => {
-    storage.configure = { headerAutoHide: false };
+  it("未传开关回调时读界面偏好的 headerMode", () => {
+    storage.configure = { headerMode: "fixed" };
     const api = mountHost();
     const wrap = createScroller();
 

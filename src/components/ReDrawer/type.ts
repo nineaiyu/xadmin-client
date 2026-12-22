@@ -129,11 +129,6 @@ type ButtonProps = {
   circle?: boolean;
   /** 确认按钮的 `PopConfirm` 气泡确认框相关配置（与 ReDialog 同名同义） */
   popconfirm?: PopConfirm;
-  /**
-   * @deprecated 拼写不统一的历史名（EP 官方为 popconfirm），保留兼容；
-   * 新代码一律用 `popconfirm`，读取时 `popconfirm ?? popConfirm`
-   */
-  popConfirm?: PopConfirm;
   /** 是否为加载中状态，默认 `false` */
   loading?: boolean;
   /** 自定义加载中状态图标组件 */
@@ -208,11 +203,6 @@ interface DrawerOptions<T = Record<string, unknown>> extends DrawerProps {
   hideFooter?: boolean;
   /** 确认按钮的 `PopConfirm` 气泡确认框相关配置（与 ReDialog 同名同义） */
   popconfirm?: PopConfirm;
-  /**
-   * @deprecated 拼写不统一的历史名（EP 官方为 popconfirm），保留兼容；
-   * 新代码一律用 `popconfirm`，读取时 `popconfirm ?? popConfirm`
-   */
-  popConfirm?: PopConfirm;
   /** 点击确定按钮后是否开启 `loading` 加载动画 */
   sureBtnLoading?: boolean;
   /** 确定按钮文案覆盖（默认 buttons.save）；用于「保存并提交」等语义更强的动作 */

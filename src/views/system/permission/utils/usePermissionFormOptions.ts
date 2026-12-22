@@ -6,7 +6,7 @@ import type { FieldLookupItem } from "../components/utils/types";
 import type { MenuScopeRow } from "../components/utils/menuScope";
 import type { TreeResult } from "@/utils/tree";
 
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 type LookupRows = Ref<TreeResult<RecordType>[]>;
 
 /**

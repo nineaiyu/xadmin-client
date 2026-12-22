@@ -5,7 +5,7 @@ import NoticeShowForm from "@/components/ReNoticeShow";
 import type { useI18n } from "vue-i18n";
 import type { RecordType } from "plus-pro-components";
 
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 type TFunction = ReturnType<typeof useI18n>["t"];
 
 /** 系统通知详情弹窗（只读展示，行内 notice_info 快照渲染） */

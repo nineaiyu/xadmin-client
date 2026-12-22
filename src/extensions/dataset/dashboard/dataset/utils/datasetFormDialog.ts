@@ -1,6 +1,6 @@
 import { h, onMounted, ref } from "vue";
 import { addDialog } from "@/components/ReDialog";
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 import { isSuccess } from "@/api/types";
 import { normalizeError } from "@/utils/apiError";
 import { message } from "@/utils/message";

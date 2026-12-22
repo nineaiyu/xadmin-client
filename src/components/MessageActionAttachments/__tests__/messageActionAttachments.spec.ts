@@ -59,17 +59,6 @@ describe("MessageActionAttachments 消息内嵌动作", () => {
     expect(cards[0].props("testidPrefix")).toBe("chat");
   });
 
-  it("单草稿形态（action_draft）同样成卡", () => {
-    const wrapper = mount(Component, {
-      props: {
-        ...baseProps,
-        extra: { action_draft: draftOf("notice.send") }
-      },
-      global: { stubs }
-    });
-    expect(wrapper.findAllComponents({ name: "AiActionCard" })).toHaveLength(1);
-  });
-
   it("action_result 非空时渲染只读结果表", () => {
     const empty = mount(Component, {
       props: { ...baseProps, extra: { action_result: {} } },

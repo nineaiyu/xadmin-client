@@ -177,18 +177,12 @@ export function sameShortcut(
   );
 }
 
-/**
- * 键位串读取的兼容口径：显式键位优先；缺失时由历史布尔开关推导
- * （`false` = 该动作未启用），再回落动作默认键位。
- */
+/** 键位串读取：已配置字符串优先，缺失时回落动作默认键位。 */
 export function resolveShortcutKeys(
   configured: unknown,
-  legacy: unknown,
   fallback: string
 ): string {
-  if (typeof configured === "string") return configured;
-  if (legacy === false) return "";
-  return fallback;
+  return typeof configured === "string" ? configured : fallback;
 }
 
 /** 是否 macOS 平台（快捷键展示符号随平台变化） */

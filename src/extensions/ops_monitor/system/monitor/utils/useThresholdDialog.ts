@@ -2,7 +2,7 @@ import { h, ref, type Ref } from "vue";
 import type { useI18n } from "vue-i18n";
 import { hasAuth } from "@/router/utils";
 import { addDialog } from "@/components/ReDialog";
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 import { useDialogForm } from "@/hooks/useDialogForm";
 import { message } from "@/utils/message";
 import type { DataEnvelope } from "@/api/types";

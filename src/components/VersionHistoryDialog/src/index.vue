@@ -9,7 +9,7 @@ import {
   ReReadonlyTable,
   type ReadonlyColumn
 } from "@/components/ReReadonlyTable";
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 import type { VersionHistoryRow } from "./types";
 
 defineOptions({ name: "VersionHistoryDialog" });

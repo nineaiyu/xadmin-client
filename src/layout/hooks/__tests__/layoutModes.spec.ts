@@ -180,12 +180,11 @@ describe("顶栏模式四态派生", () => {
     expect(headerModeToAutoHide("auto-scroll")).toBe(true);
   });
 
-  it("resolveHeaderMode：偏好为空时由历史布尔键推导，保证存量行为不回退", () => {
-    expect(resolveHeaderMode("", true, false)).toBe("fixed");
-    expect(resolveHeaderMode(undefined, false, false)).toBe("static");
-    expect(resolveHeaderMode(undefined, true, true)).toBe("auto");
-    // 显式四态优先于历史键
-    expect(resolveHeaderMode("static", true, true)).toBe("static");
-    expect(resolveHeaderMode("auto-scroll", false, false)).toBe("auto-scroll");
+  it("resolveHeaderMode：合法四态原样返回，非法 / 空值回落 fixed", () => {
+    expect(resolveHeaderMode("")).toBe("fixed");
+    expect(resolveHeaderMode(undefined)).toBe("fixed");
+    expect(resolveHeaderMode("bogus")).toBe("fixed");
+    expect(resolveHeaderMode("static")).toBe("static");
+    expect(resolveHeaderMode("auto-scroll")).toBe("auto-scroll");
   });
 });

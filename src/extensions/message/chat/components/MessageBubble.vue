@@ -21,7 +21,7 @@ import MessageBubbleMedia from "./MessageBubbleMedia.vue";
 
 /**
  * 单条消息气泡：自己靠右、他人靠左；系统消息居中；AI 回复附引用来源；
- * AI 动作草稿（extra.action_draft / action_drafts）渲染确认卡片（复用助手页
+ * AI 动作草稿（extra.action_drafts）渲染确认卡片（复用助手页
  * AiActionCard，testid 前缀 chat 保持既有 E2E 选择器），确认后才经 execute 端点执行。
  * 附件消息（image/video/audio/file）：图片缩略图 + 点击预览，音视频走原生播放器
  * （受鉴权 inline 取件），文件走卡片 + 受鉴权下载，取件一律经 /api/chat/message/{id}/file。

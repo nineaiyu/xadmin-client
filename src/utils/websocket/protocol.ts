@@ -19,7 +19,7 @@ import type {
  *
  * 上行/下行帧均为 JSON：
  * ```json
- * { "action": "chat_message", "data": {...}, "mid": "可选", "v": 1 }
+ * { "action": "push_message", "data": {...}, "mid": "可选", "v": 1 }
  * ```
  * 出站帧额外含 code / detail / timestamp（服务端 send_base_json）。
  * 新增 action：在 MessageAction 登记 + 补对应 Payload 接口。
@@ -45,9 +45,8 @@ type ContractFrameKeys<T> = {
 /**
  * 消息动作（字符串常量，与服务端 MessageAction 一致）
  *
- * `CHAT_MESSAGE` 在两条通道上载荷不同（历史原因）：
- * - `/ws/message/{group}/{username}`（MessageNotify，仅兼容保留）→ ChatMessagePayload；
- * - `/ws/chat/`（ChatNotify，聊天室页面）→ ChatRoomMessage。
+ * `/ws/message/{group}/{username}` 仅承载通知/会话帧；聊天室消息只走 `/ws/chat/`
+ * （ChatNotify）→ ChatRoomMessage。
  */
 export const MessageAction = {
   /** 心跳：上行 ping → 下行 data='pong' */
@@ -189,15 +188,6 @@ export interface PushMessagePayload {
   level?: { value?: string };
   notice_type?: { value?: number; label?: string };
   pk?: string | number;
-  [key: string]: unknown;
-}
-
-/** 历史聊天通道（ws/message/*）气泡载荷；服务端回填 pk/username 后广播 */
-export interface ChatMessagePayload {
-  text?: string;
-  pk?: string | number;
-  username?: string;
-  userinfo?: { username?: string };
   [key: string]: unknown;
 }
 

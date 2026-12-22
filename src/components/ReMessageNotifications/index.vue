@@ -9,7 +9,7 @@ import {
 import { isSuccess } from "@/api/types";
 import { notificationActionVisibility } from "./notificationPermissions";
 import { handleOperation, openDialogDrawer } from "@/components/RePlusPage";
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 import { useI18n } from "vue-i18n";
 import { mergeBackendChecks } from "./messageNotifications";
 import SearchDialog from "./SearchDialog.vue";

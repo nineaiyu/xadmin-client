@@ -5,7 +5,7 @@ import { useI18n } from "vue-i18n";
 import { cloneDeep, isEqual } from "@pureadmin/utils";
 import View from "~icons/ep/view";
 import { addDialog } from "@/components/ReDialog";
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 import { useConfirm } from "@/hooks/useConfirm";
 import { useUserStoreHook } from "@/store/modules/user";
 import { savedViewApi } from "@/api/system/security";

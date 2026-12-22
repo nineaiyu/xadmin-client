@@ -188,15 +188,9 @@ export function headerModeToAutoHide(mode: unknown): boolean {
 }
 
 /**
- * 顶栏模式的归一化：偏好 `headerMode` 为空时，由历史布尔键
- * （`headerFixed` / `headerAutoHide`）推导，保证存量用户的顶栏行为不因
- * 新增四态偏好而回退。
+ * 顶栏模式归一化：非法 / 空值回落 `fixed`。
  */
-export function resolveHeaderMode(
-  mode: unknown,
-  legacyFixed: unknown,
-  legacyAutoHide: unknown
-): HeaderMode {
+export function resolveHeaderMode(mode: unknown): HeaderMode {
   const value = String(mode ?? "");
   if (
     value === "static" ||
@@ -206,6 +200,5 @@ export function resolveHeaderMode(
   ) {
     return value;
   }
-  if (legacyFixed === false) return "static";
-  return legacyAutoHide === true ? "auto" : "fixed";
+  return "fixed";
 }

@@ -1,6 +1,6 @@
 import { h } from "vue";
 import { addDialog } from "@/components/ReDialog";
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 import { useAlert } from "@/hooks/useMessageBox";
 import {
   choiceValue,

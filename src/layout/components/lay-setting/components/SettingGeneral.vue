@@ -22,13 +22,13 @@ const {
   settings,
   titleChange,
   headerFixed,
+  headerAutoHide,
   language,
   languageOptions,
   timezone,
   timezoneOptions,
   uiSize,
   uiSizeOptions,
-  headerAutoHideChange,
   compactModeChange,
   dynamicTitleChange,
   authPageLayout,
@@ -108,12 +108,11 @@ const {
     >
       <template #control>
         <el-switch
-          v-model="settings.headerAutoHide"
+          v-model="headerAutoHide"
           :active-text="t('labels.active')"
           :inactive-text="t('labels.inactive')"
           :disabled="!headerFixed"
           inline-prompt
-          @change="headerAutoHideChange"
         />
       </template>
     </PrefRow>

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/ReDialog", () => ({ addDialog: vi.fn() }));
-vi.mock("@/components/ReDialog/size", () => ({ dialogSize: () => "520px" }));
+vi.mock("@/components/overlay/size", () => ({ dialogSize: () => "520px" }));
 vi.mock("@/components/RePlusPage", () => ({ handleOperation: vi.fn() }));
 vi.mock("@/utils/message", () => ({ message: vi.fn() }));
 vi.mock("@/utils/apiError", () => ({

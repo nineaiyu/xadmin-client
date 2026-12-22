@@ -78,14 +78,6 @@ export interface ChatMessageItem {
     reasoning?: string;
     /** 模型只产出思考、未给出最终回答（内容为可读提示文案） */
     no_answer?: boolean;
-    /** 受限动作草稿（AI 消息携带，确认后执行；单动作契约） */
-    action_draft?: {
-      action: string;
-      label: string;
-      params: Record<string, unknown>;
-      summary: string;
-      requires_approval: boolean;
-    };
     /** 受限动作草稿数组（多步串联，一次对话多个动作逐项确认） */
     action_drafts?: Array<{
       action: string;

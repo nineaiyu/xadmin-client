@@ -23,7 +23,6 @@ export const RE_DRAWER_INTERNAL_KEYS = [
   // 页脚 / 按钮行为
   "hideFooter",
   "popconfirm",
-  "popConfirm",
   "sureBtnLoading",
   "sureBtnText",
   // 打开/关闭延迟由 overlay/store 自行消费，透传给 EP 会被二次延迟

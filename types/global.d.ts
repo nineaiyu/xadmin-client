@@ -113,8 +113,6 @@ declare global {
   interface PlatformConfigs {
     Version?: string;
     Title?: string;
-    FixedHeader?: boolean;
-    HiddenSideBar?: boolean;
     MultiTagsCache?: boolean;
     MaxTagsLevel?: number;
     KeepAlive?: boolean;
@@ -154,8 +152,6 @@ declare global {
     /** 暗色外观下的 Logo 图片地址（空 = 与浅色共用 LogoSource） */
     LogoSourceDark?: string;
     TagsStyle?: string;
-    /** 顶栏滚动自动隐藏（下滑隐藏 / 上滑显示） */
-    HeaderAutoHide?: boolean;
     /** 内容区紧凑模式（收紧留白并居中限宽） */
     CompactMode?: boolean;
     /** 界面密度（default / small）：注入全部 Element Plus 组件 size（表格 / 表单 / 按钮等） */
@@ -195,10 +191,8 @@ declare global {
     SidebarCollapsedShowTitle?: boolean;
     /** 点击顶层父级菜单展开时自动激活并跳转第一个子菜单 */
     SidebarAutoActivateChild?: boolean;
-    /** 固定顶栏：关闭后顶栏随页面一起滚动 */
-    HeaderFixed?: boolean;
-    /** 顶栏模式四态（static / fixed / auto / auto-scroll）：归一 HeaderFixed/HeaderAutoHide */
-    HeaderMode?: "static" | "fixed" | "auto" | "auto-scroll" | "";
+    /** 顶栏模式四态（static / fixed / auto / auto-scroll） */
+    HeaderMode?: "static" | "fixed" | "auto" | "auto-scroll";
     /** CSS 级隐藏顶栏（区别于「非固定」：隐藏后顶栏整块不渲染） */
     HeaderHidden?: boolean;
     /** 显示面包屑（顶栏左侧路径导航） */
@@ -210,23 +204,9 @@ declare global {
     BreadcrumbStyle?: "normal" | "background";
     /** 页签最大数量（0 = 不限制，超出后自动关闭最旧的非固定页签） */
     MaxTagsCount?: number;
-    /** 顶栏组件显隐：菜单搜索 / 语言切换 / 全屏 / 锁屏 / 消息通知 */
-    NavbarSearch?: boolean;
-    NavbarLanguage?: boolean;
-    NavbarFullscreen?: boolean;
-    NavbarLock?: boolean;
-    NavbarNotice?: boolean;
-    /** 顶栏补充按钮：刷新当前页 / 折叠侧栏 / 明暗切换 */
-    NavbarRefresh?: boolean;
-    NavbarSidebarToggle?: boolean;
-    NavbarThemeToggle?: boolean;
-    /** 时区切换（顶栏世界时钟 + 展示时区选择，默认关） */
-    NavbarTimezone?: boolean;
     /** 顶栏组件顺序（键见 lay-navbar/widgets/catalog.ts，缺省用内置顺序） */
     NavbarOrder?: string[];
-    /** 收进「更多」下拉的顶栏组件键（仅动作类组件可收） */
-    NavbarMoreWidgets?: string[];
-    /** 各顶栏组件落位：{组件键: header | more | user-dropdown | none}，未登记走各组件默认 */
+    /** 各顶栏组件落位：{组件键: header | more | user-dropdown | none}，未登记走组件默认落位 */
     WidgetPositions?: Record<
       string,
       "header" | "more" | "user-dropdown" | "none"
@@ -274,10 +254,6 @@ declare global {
     /** 路由切换：顶部进度条 / 内容区 loading 遮罩 */
     TransitionProgress?: boolean;
     TransitionLoading?: boolean;
-    /** ⌘/Ctrl + K 唤起命令面板 */
-    ShortcutSearch?: boolean;
-    ShortcutLock?: boolean;
-    ShortcutSidebar?: boolean;
     /** 快捷键总开关：关闭后键位自定义全部失效（顶栏按钮不受影响） */
     ShortcutEnable?: boolean;
     /** 键位串：小写 `mod+alt+shift+<key>`，空串 = 不启用该动作 */
@@ -365,7 +341,6 @@ declare global {
       tagsStyle?: string;
       multiTagsCache?: boolean;
       stretch?: boolean | number;
-      headerAutoHide?: boolean;
       compactMode?: boolean;
       /** 界面密度（default / small）：全局注入 EP 组件 size（ElConfigProvider） */
       uiSize?: string;
@@ -396,10 +371,8 @@ declare global {
       /** 折叠态侧栏显示菜单标题 / 点击顶层父级展开时自动激活第一个子菜单 */
       sidebarCollapsedShowTitle?: boolean;
       sidebarAutoActivateChild?: boolean;
-      /** 固定顶栏：关闭后走非固定头布局（顶栏随内容滚动） */
-      headerFixed?: boolean;
-      /** 顶栏模式四态（static / fixed / auto / auto-scroll）：归一 HeaderFixed/HeaderAutoHide */
-      headerMode?: "static" | "fixed" | "auto" | "auto-scroll" | "";
+      /** 顶栏模式四态（static / fixed / auto / auto-scroll） */
+      headerMode?: "static" | "fixed" | "auto" | "auto-scroll";
       /** CSS 级隐藏顶栏（整块不渲染，区别于「非固定」） */
       headerHidden?: boolean;
       /** 显示面包屑 */
@@ -411,19 +384,7 @@ declare global {
       breadcrumbStyle?: "normal" | "background";
       /** 页签最大数量（0 = 不限制） */
       maxTagsCount?: number;
-      /** 顶栏组件显隐 */
-      navbarSearch?: boolean;
-      navbarLanguage?: boolean;
-      navbarFullscreen?: boolean;
-      navbarLock?: boolean;
-      navbarNotice?: boolean;
-      navbarRefresh?: boolean;
-      navbarSidebarToggle?: boolean;
-      navbarThemeToggle?: boolean;
-      /** 时区切换按钮（顶栏世界时钟 + 展示时区选择） */
-      navbarTimezone?: boolean;
       navbarOrder?: string[];
-      navbarMoreWidgets?: string[];
       /** 各顶栏组件落位：{组件键: header | more | user-dropdown | none} */
       widgetPositions?: Record<
         string,
@@ -454,9 +415,6 @@ declare global {
       pageTransition?: PageTransitionType;
       transitionProgress?: boolean;
       transitionLoading?: boolean;
-      shortcutSearch?: boolean;
-      shortcutLock?: boolean;
-      shortcutSidebar?: boolean;
       shortcutEnable?: boolean;
       shortcutLockKeys?: string;
       shortcutSidebarKeys?: string;

@@ -23,7 +23,7 @@ import MemberCardGrid from "./MemberCardGrid.vue";
 import MemberListTable from "./MemberListTable.vue";
 import MemberDetail from "./MemberDetail.vue";
 
-import { drawerSize, DRAWER_NARROW_WIDTH } from "@/components/ReDialog/size";
+import { drawerSize, DRAWER_NARROW_WIDTH } from "@/components/overlay/size";
 /**
  * 通讯录右栏：成员名录（服务端分页）。
  *

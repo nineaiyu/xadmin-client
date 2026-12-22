@@ -38,13 +38,9 @@ export function useLayoutShellState() {
     )
   );
 
-  /** 顶栏模式归一（空值回落历史 headerFixed / headerAutoHide 布尔键），站点配置作兜底 */
+  /** 顶栏模式归一（非法 / 空值回落 fixed） */
   const headerMode = computed(() =>
-    resolveHeaderMode(
-      $storage?.configure?.headerMode,
-      $storage?.configure?.headerFixed ?? pureSetting.fixedHeader,
-      $storage?.configure?.headerAutoHide
-    )
+    resolveHeaderMode($storage?.configure?.headerMode)
   );
   const fixedHeader = computed(() => headerModeToFixed(headerMode.value));
 

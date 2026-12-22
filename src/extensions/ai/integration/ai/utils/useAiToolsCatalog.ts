@@ -2,7 +2,7 @@ import { computed, h, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 import type { AiConsoleFeature, AiToolsResult } from "@/api/ai/ai";
 import { addDrawer } from "@/components/ReDrawer";
-import { drawerSize } from "@/components/ReDialog/size";
+import { drawerSize } from "@/components/overlay/size";
 import ToolCatalogDrawer from "../components/ToolCatalogDrawer.vue";
 
 /**

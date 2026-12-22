@@ -1,6 +1,6 @@
 import { isSuccess } from "@/api/types";
 import { addDialog } from "@/components/ReDialog/index";
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 import { h, toRaw, type Ref } from "vue";
 import type { RecordType } from "plus-pro-components";
 import type { BaseApi } from "@/api/base";

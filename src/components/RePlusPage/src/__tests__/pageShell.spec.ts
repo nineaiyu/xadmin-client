@@ -19,24 +19,6 @@ const LIST_AUTH = { auth: { list: true }, api: {} };
 const WITH_FIELDS = { ...LIST_AUTH, api: { fields: () => undefined } };
 
 describe("RePlusPage 页面壳：框架态", () => {
-  it("legacy 策略下无 list 权限：整页不渲染", async () => {
-    resetPageShellEnv();
-    const shell = await mountPage({
-      props: { statePolicy: "legacy", auth: {}, api: {} }
-    });
-    expect(shell.wrapper.find(".re-plus-page").exists()).toBe(false);
-  });
-
-  it("legacy 策略下请求失败仍渲染表格（失败仅由请求层提示）", async () => {
-    const page = resetPageShellEnv();
-    page.loadError.value = "500";
-    const shell = await mountPage({
-      props: { statePolicy: "legacy", ...LIST_AUTH }
-    });
-    expect(shell.stub("page-state").exists()).toBe(false);
-    expect(shell.stub("pure-table").exists()).toBe(true);
-  });
-
   it("无 list 权限：拒绝态，不渲染表格卡", async () => {
     resetPageShellEnv();
     const shell = await mountPage({ props: { auth: {}, api: {} } });

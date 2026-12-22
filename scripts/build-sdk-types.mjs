@@ -575,7 +575,6 @@ export interface RePlusPageProps {
   title?: string;
   pageHead?: boolean;
   pageSubtitle?: string;
-  statePolicy?: "framework" | "legacy";
   selection?: boolean;
   immediate?: boolean;
   operation?: boolean;

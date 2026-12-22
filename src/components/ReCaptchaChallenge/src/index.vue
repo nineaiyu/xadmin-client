@@ -30,8 +30,6 @@ const props = withDefaults(
      * 不传时回退为在当前组件位置内联渲染，保证调用方不会拿到一个不可见的挑战。
      */
     target?: string | HTMLElement;
-    /** @deprecated 兼容旧调用：等价 display="inline" */
-    inline?: boolean;
     imageFallback?: boolean;
   }>(),
   {
@@ -41,7 +39,6 @@ const props = withDefaults(
     title: "",
     display: undefined,
     target: "",
-    inline: false,
     imageFallback: false
   }
 );
@@ -67,7 +64,6 @@ const {
   hideAll
 } = useCaptchaDisplay({
   display: () => props.display,
-  inline: () => props.inline,
   target: () => props.target
 });
 

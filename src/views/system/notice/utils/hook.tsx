@@ -12,7 +12,7 @@ import { useNoticeListColumns } from "./useNoticeListColumns";
 import { createNoticeDetailFetch } from "./noticeDetail";
 import { parseNoticeUserParam } from "./noticeFormRules";
 
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 export function useNotice() {
   const page = defineListPage({
     api: noticeApi,

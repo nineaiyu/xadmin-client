@@ -6,7 +6,7 @@ import { message } from "@/utils/message";
 import { approvalInstanceApi } from "@/api/approval/approvalFlow";
 import { addDialog } from "@/components/ReDialog";
 import ReApiSelect from "@/components/ReApiSelect";
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 import { useConfirm } from "@/hooks/useConfirm";
 import type {
   DynamicFormItem,

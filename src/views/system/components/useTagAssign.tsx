@@ -1,7 +1,7 @@
 import { h, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { addDialog } from "@/components/ReDialog";
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 import { hasAuth } from "@/router/utils";
 import { message } from "@/utils/message";
 import { useDialogForm } from "@/hooks/useDialogForm";

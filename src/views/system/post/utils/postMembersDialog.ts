@@ -1,6 +1,6 @@
 import { h, ref } from "vue";
 import { addDialog } from "@/components/ReDialog";
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 import { message } from "@/utils/message";
 import { useDialogForm } from "@/hooks/useDialogForm";
 import { postApi, type PostItem } from "@/api/identity/post";

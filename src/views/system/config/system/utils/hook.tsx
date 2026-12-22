@@ -10,7 +10,7 @@ import {
   type RePlusPageProps
 } from "@/components/RePlusPage";
 import { addDrawer } from "@/components/ReDrawer";
-import { drawerSize } from "@/components/ReDialog/size";
+import { drawerSize } from "@/components/overlay/size";
 import { useRenderIcon } from "@/components/ReIcon/src/hooks";
 import Setting from "~icons/ep/setting";
 import { isSuccess } from "@/api/types";

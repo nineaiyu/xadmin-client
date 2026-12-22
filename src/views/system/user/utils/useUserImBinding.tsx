@@ -5,7 +5,7 @@ import type { useI18n } from "vue-i18n";
 import { addDialog } from "@/components/ReDialog";
 import ImBindingPanel from "../components/ImBindingPanel.vue";
 
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 type TFunction = ReturnType<typeof useI18n>["t"];
 
 /**

@@ -6,10 +6,8 @@
  * 二开页面经 `src/extensions/<module>` 约定登记，片段可为 `extensions/<module>/<page>`
  * 或 `/src/extensions/<module>/<page>.vue`。
  *
- * 关键约束：必须**精确优先**。历史实现直接 `keys.findIndex(k => k.includes(component))`
- * 取首个命中，一旦页面目录下新增其它文件（如 `settings/message/components/Xxx.vue`
- * 排序在 `index.vue` 之前）就会劫持整页渲染——消息设置页曾因此渲染成消息模板
- * 子组件（页签与表单全部消失，且无任何报错）。
+ * 关键约束：只做精确路径匹配，不再兼容历史前缀互试或子串包含兜底，
+ * 避免页面目录下新增其它文件时劫持整页渲染。
  */
 export function resolveComponentKey(
   target: string | undefined,
@@ -36,31 +34,7 @@ export function resolveComponentKey(
     const index = keys.indexOf(candidate);
     if (index !== -1) return index;
   }
-  // 二开片段历史写法兼容：给 `views/<x>` / `extensions/<x>` 两种前缀各试一次
-  const alternative = normalized.startsWith("extensions/")
-    ? `/src/views/${normalized.slice("extensions/".length)}`
-    : `/src/extensions/${normalized}`;
-  for (const candidate of [
-    alternative,
-    `${alternative}.vue`,
-    `${alternative}.tsx`,
-    `${alternative}/index.vue`,
-    `${alternative}/index.tsx`
-  ]) {
-    const index = keys.indexOf(candidate);
-    if (index !== -1) return index;
-  }
-  // 历史宽松口径兜底：路径片段包含匹配（兼容「后端片段与文件路径非严格前缀」
-  // 的既有写法，如 `views/system/user` 对应 `/src/views/system/user/index.vue`）
-  const matches = keys.filter(key => key.includes(target));
-  if (matches.length > 1) {
-    // 多候选时按顺序取第一个仍可能绑错页（如 system/user ↔ system/user-role）：
-    // 至少留下可定位告警，避免静默绑定到名字相近的错误页面
-    console.warn(
-      `[xadmin] 组件路径 ${target} 命中多个候选：${matches.join(" / ")}，将使用第一个`
-    );
-  }
-  return matches.length ? keys.indexOf(matches[0]) : -1;
+  return -1;
 }
 
 /**

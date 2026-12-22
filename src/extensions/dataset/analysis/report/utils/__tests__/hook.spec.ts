@@ -45,7 +45,7 @@ vi.mock("@/utils/fetchAllRows", () => ({
 }));
 
 vi.mock("@/components/ReDialog", () => ({ addDialog: vi.fn() }));
-vi.mock("@/components/ReDialog/size", () => ({ dialogSize: (v: string) => v }));
+vi.mock("@/components/overlay/size", () => ({ dialogSize: (v: string) => v }));
 vi.mock("@/utils/message", () => ({ message: vi.fn() }));
 vi.mock("@/utils/dict", () => ({ statusTagProps: () => ({}) }));
 vi.mock("@/components/RePlusPage", () => ({

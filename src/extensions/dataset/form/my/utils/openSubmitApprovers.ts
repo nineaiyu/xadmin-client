@@ -1,6 +1,6 @@
 import { h, ref } from "vue";
 import { addDialog } from "@/components/ReDialog";
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 import SubmitApproversDialog from "../components/SubmitApproversDialog.vue";
 import type { SubmissionItem } from "@/extensions/dataset/api/dataset/dform";
 import type { useI18n } from "vue-i18n";

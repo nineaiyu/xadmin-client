@@ -5,7 +5,7 @@ import KnowledgePanel from "../components/KnowledgePanel.vue";
 import { buildKnowledgeActionGroups } from "./knowledgeActions";
 import type { KnowledgeRow } from "./useKnowledgeDocument";
 
-import { drawerSize } from "@/components/ReDialog/size";
+import { drawerSize } from "@/components/overlay/size";
 type TFunction = ReturnType<typeof useI18n>["t"];
 
 /** 行内字典化字段取标量值：后端 LabeledChoice 下发 {value,label}（或原始字符串） */

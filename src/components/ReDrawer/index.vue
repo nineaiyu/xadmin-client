@@ -29,8 +29,7 @@ const {
 } = useOverlayFooter<DrawerOptions>({
   close: closeDrawer,
   getUid: getDrawerUid,
-  t,
-  allowDeprecatedPopConfirm: true
+  t
 });
 
 function eventsCallBack(
@@ -134,8 +133,8 @@ function contentProps(options: DrawerOptions) {
       <span v-else>
         <template v-for="(btn, key) in footerButtons(options)" :key="key">
           <el-popconfirm
-            v-if="btn.popconfirm ?? btn.popConfirm"
-            v-bind="btn.popconfirm ?? btn.popConfirm"
+            v-if="btn.popconfirm"
+            v-bind="btn.popconfirm"
             @confirm="
               btn.btnClick?.({
                 drawer: { options, index },

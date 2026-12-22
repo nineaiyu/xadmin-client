@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("vue-i18n", () => ({ useI18n: () => ({ t: (key: string) => key }) }));
 vi.mock("@/components/ReDrawer", () => ({ addDrawer: mocks.addDrawer }));
-vi.mock("@/components/ReDialog/size", () => ({
+vi.mock("@/components/overlay/size", () => ({
   drawerSize: (size: string) => `size-${size}`
 }));
 

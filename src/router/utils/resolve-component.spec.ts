@@ -45,10 +45,8 @@ describe("resolveComponentKey", () => {
     );
   });
 
-  it("精确未命中时退化为历史包含匹配", () => {
-    expect(resolveComponentKey("views/system/notice", KEYS)).toBe(
-      KEYS.indexOf("/src/views/system/notice/index.vue")
-    );
+  it("非精确路径不再做子串包含兜底", () => {
+    expect(resolveComponentKey("views/system/notice", KEYS)).toBe(-1);
   });
 
   it("二开扩展目录片段命中 src/extensions", () => {

@@ -32,6 +32,7 @@ import {
   setSelect,
   setSwitch,
   setTagsStyle,
+  setWidgetPosition,
   setTransitionCard,
   sidebarWidthVar,
   topMenuTitles,
@@ -168,12 +169,12 @@ test.describe("布局偏好（面板实时生效）· 面板与外观", () => {
   test("顶栏滚动自动隐藏：下滑隐藏、上滑恢复", async ({ page }) => {
     await openSettingPanel(page);
     await switchSettingTab(page, "通用");
-    await setSwitch(page, "顶栏自动隐藏", true, "HeaderAutoHide");
+    await setSwitch(page, "顶栏自动隐藏", true, "HeaderMode", "auto");
 
     // 复核开关已落本地存储（hook 读同一来源），避免把点选失败误判成动效失效
     const stored = await page.evaluate(() => {
       const raw = localStorage.getItem("responsive-configure");
-      return raw ? JSON.parse(raw).headerAutoHide === true : false;
+      return raw ? JSON.parse(raw).headerMode === "auto" : false;
     });
     expect(stored, "顶栏自动隐藏开关应已开启（存储已更新）").toBe(true);
 
@@ -459,14 +460,14 @@ test.describe("布局偏好（面板实时生效）· 面板与外观", () => {
     await setSwitch(page, "面包屑", true, "BreadcrumbVisible");
     await expect(page.locator(".breadcrumb-container")).toBeVisible();
 
-    // 顶栏组件显隐（菜单搜索 / 消息通知；打开设置面板的齿轮不受开关影响）
-    await setSwitch(page, "菜单搜索", false, "NavbarSearch");
+    // 顶栏组件落位（菜单搜索 / 消息通知；打开设置面板的齿轮不受落位影响）
+    await setWidgetPosition(page, "菜单搜索", "不显示", "search", "none");
     await expect(page.locator("#header-search")).toHaveCount(0);
-    await setSwitch(page, "菜单搜索", true, "NavbarSearch");
+    await setWidgetPosition(page, "菜单搜索", "顶栏", "search", "header");
     await expect(page.locator("#header-search")).toBeVisible();
-    await setSwitch(page, "消息通知", false, "NavbarNotice");
+    await setWidgetPosition(page, "消息通知", "不显示", "notice", "none");
     await expect(page.locator("#header-notice")).toHaveCount(0);
-    await setSwitch(page, "消息通知", true, "NavbarNotice");
+    await setWidgetPosition(page, "消息通知", "顶栏", "notice", "header");
     await expect(page.locator("#header-notice")).toBeVisible();
 
     // 顶栏模式四态：静止档 = 非固定头布局（固定头部整块消失，改由外层滚动）
@@ -496,20 +497,20 @@ test.describe("布局偏好（面板实时生效）· 面板与外观", () => {
         () =>
           page.evaluate(() => {
             const raw = localStorage.getItem("responsive-configure");
-            return raw ? JSON.parse(raw).headerAutoHide === true : false;
+            return raw ? JSON.parse(raw).headerMode === "auto" : false;
           }),
         { timeout: 10_000 }
       )
       .toBe(true);
 
-    // 复位：回固定档（同时把镜像键 headerAutoHide 归位）
+    // 复位：回固定档
     await setHeaderMode(page, "fixed");
     await expect
       .poll(
         () =>
           page.evaluate(() => {
             const raw = localStorage.getItem("responsive-configure");
-            return raw ? JSON.parse(raw).headerAutoHide === false : false;
+            return raw ? JSON.parse(raw).headerMode === "fixed" : false;
           }),
         { timeout: 10_000 }
       )
@@ -1286,8 +1287,20 @@ test.describe("布局偏好（面板实时生效）· 面板与外观", () => {
 
     await openSettingPanel(page);
     await switchSettingTab(page, "布局");
-    await setSwitch(page, "顶栏折叠", true, "NavbarSidebarToggle");
-    await setSwitch(page, "顶栏明暗切换", true, "NavbarThemeToggle");
+    await setWidgetPosition(
+      page,
+      "顶栏折叠",
+      "顶栏",
+      "sidebarToggle",
+      "header"
+    );
+    await setWidgetPosition(
+      page,
+      "顶栏明暗切换",
+      "顶栏",
+      "themeToggle",
+      "header"
+    );
     await closePanel(page);
 
     // 折叠按钮：与侧栏底部折叠等效
@@ -1307,8 +1320,20 @@ test.describe("布局偏好（面板实时生效）· 面板与外观", () => {
     // 复位
     await openSettingPanel(page);
     await switchSettingTab(page, "布局");
-    await setSwitch(page, "顶栏折叠", false, "NavbarSidebarToggle");
-    await setSwitch(page, "顶栏明暗切换", false, "NavbarThemeToggle");
+    await setWidgetPosition(
+      page,
+      "顶栏折叠",
+      "不显示",
+      "sidebarToggle",
+      "none"
+    );
+    await setWidgetPosition(
+      page,
+      "顶栏明暗切换",
+      "不显示",
+      "themeToggle",
+      "none"
+    );
   });
 
   test("侧栏：折叠态悬停临时展开，关闭开关后不展开", async ({ page }) => {

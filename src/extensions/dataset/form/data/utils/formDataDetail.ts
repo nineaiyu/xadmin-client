@@ -6,7 +6,7 @@ import SubmissionDetail from "../../components/SubmissionDetail.vue";
 import type { FormDataItem } from "@/extensions/dataset/api/dataset/dform";
 import type { useI18n } from "vue-i18n";
 
-import { drawerSize } from "@/components/ReDialog/size";
+import { drawerSize } from "@/components/overlay/size";
 type TFunction = ReturnType<typeof useI18n>["t"];
 
 /** 数据详情抽屉（自 hook.tsx 抽出）：先取详情（列表契约不含 schema 快照 /

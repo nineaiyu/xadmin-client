@@ -1,6 +1,6 @@
 import type { VNode } from "vue";
 import { deviceDetection } from "@pureadmin/utils";
-import { drawerSize, DRAWER_NARROW_WIDTH } from "@/components/ReDialog/size";
+import { drawerSize, DRAWER_NARROW_WIDTH } from "@/components/overlay/size";
 import {
   addDrawer,
   closeDrawer,

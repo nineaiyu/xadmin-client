@@ -13,19 +13,18 @@ import NavbarTimezone from "./NavbarTimezone.vue";
 /**
  * 顶栏组件目录（设置面板 →「布局」→「顶栏组件」的数据源）。
  *
- * - `visibleKey` / `defaultVisible`：沿用各组件既有的显隐开关与缺省值；
+ * - `defaultPosition`：未在偏好里登记落位时的默认位置（顶栏 / 不显示）；
  * - `more`：是否可收进「更多」下拉——弹层类组件（搜索 / 语言 / 全屏 / 通知）
  *   在下拉里无法正常展开弹层，固定顶栏；
  * - 顺序由偏好 `navbarOrder` 控制（缺省即本目录顺序）；
  * - 落位由偏好 `widgetPositions` 控制（顶栏 / 更多 / 头像下拉 / 不显示），
- *   未登记时回落各组件既有显隐开关与 `navbarMoreWidgets`。
+ *   未登记时回落 `defaultPosition`。
  */
 export interface NavbarWidgetItem {
   key: string;
   labelKey: string;
   component: Component;
-  visibleKey: keyof ResponsiveStorage["configure"];
-  defaultVisible: boolean;
+  defaultPosition: "header" | "more" | "user-dropdown" | "none";
   more: boolean;
 }
 
@@ -34,72 +33,63 @@ export const NAVBAR_WIDGETS: NavbarWidgetItem[] = [
     key: "sidebarToggle",
     labelKey: "layout.navbarSidebarToggle",
     component: NavbarSidebarToggle,
-    visibleKey: "navbarSidebarToggle",
-    defaultVisible: false,
+    defaultPosition: "none",
     more: true
   },
   {
     key: "refresh",
     labelKey: "layout.navbarRefresh",
     component: NavbarRefresh,
-    visibleKey: "navbarRefresh",
-    defaultVisible: true,
+    defaultPosition: "header",
     more: true
   },
   {
     key: "search",
     labelKey: "layout.navbarSearch",
     component: NavbarSearch,
-    visibleKey: "navbarSearch",
-    defaultVisible: true,
+    defaultPosition: "header",
     more: false
   },
   {
     key: "language",
     labelKey: "buttons.language",
     component: NavbarLanguage,
-    visibleKey: "navbarLanguage",
-    defaultVisible: true,
+    defaultPosition: "header",
     more: false
   },
   {
     key: "fullscreen",
     labelKey: "layout.navbarFullscreen",
     component: NavbarFullscreen,
-    visibleKey: "navbarFullscreen",
-    defaultVisible: true,
+    defaultPosition: "header",
     more: false
   },
   {
     key: "themeToggle",
     labelKey: "layout.navbarThemeToggle",
     component: NavbarThemeToggle,
-    visibleKey: "navbarThemeToggle",
-    defaultVisible: false,
+    defaultPosition: "none",
     more: true
   },
   {
     key: "lock",
     labelKey: "layout.navbarLock",
     component: NavbarLock,
-    visibleKey: "navbarLock",
-    defaultVisible: true,
+    defaultPosition: "header",
     more: true
   },
   {
     key: "notice",
     labelKey: "layout.navbarNotice",
     component: NavbarNotice,
-    visibleKey: "navbarNotice",
-    defaultVisible: true,
+    defaultPosition: "header",
     more: false
   },
   {
     key: "timezone",
     labelKey: "layout.navbarTimezone",
     component: NavbarTimezone,
-    visibleKey: "navbarTimezone",
-    defaultVisible: false,
+    defaultPosition: "none",
     more: true
   }
 ];
@@ -133,10 +123,8 @@ function isWidgetPosition(value: unknown): value is WidgetPosition {
 }
 
 /**
- * 单个组件的落位（纯函数）：
- * 1) `widgetPositions[key]` 显式登记优先；
- * 2) 未登记时回落历史键——显隐开关关闭即 `none`，在 `navbarMoreWidgets` 内
- *    且可收纳即 `more`，否则 `header`。
+ * 单个组件的落位（纯函数）：`widgetPositions[key]` 显式登记优先，未登记回落
+ * `defaultPosition`；弹层类组件（more=false）登记为 more 时按顶栏处理。
  */
 export function resolveWidgetPosition(
   key: string,
@@ -144,8 +132,7 @@ export function resolveWidgetPosition(
 ): WidgetPosition {
   const item = findNavbarWidget(key);
   if (!item) return "none";
-  const config = configure ?? {};
-  const positions = config.widgetPositions as
+  const positions = (configure ?? {}).widgetPositions as
     Record<string, unknown> | undefined;
   const explicit = positions?.[key];
   if (isWidgetPosition(explicit)) {
@@ -153,14 +140,7 @@ export function resolveWidgetPosition(
     // 且偏好可由任意客户端写入，不能只靠面板侧过滤
     return explicit === "more" && !item.more ? "header" : explicit;
   }
-
-  const visible =
-    (config[item.visibleKey] as boolean | undefined) ?? item.defaultVisible;
-  if (!visible) return "none";
-  const more = Array.isArray(config.navbarMoreWidgets)
-    ? (config.navbarMoreWidgets as unknown[])
-    : [];
-  return item.more && more.includes(key) ? "more" : "header";
+  return item.defaultPosition;
 }
 
 /** 顶栏组件编排结果：三组共用同一序号空间（`order` 落成 flex order） */
@@ -184,7 +164,7 @@ export const NAVBAR_FIXED_ORDER = {
 /**
  * 依据偏好计算顶栏组件编排（纯函数，供顶栏渲染与单测）：
  * - 顺序：`navbarOrder`（缺省内置顺序；未知键忽略，未登记的组件按内置顺序补在末尾）；
- * - 落位：`widgetPositions`（缺省回落历史显隐开关与 `navbarMoreWidgets`）。
+ * - 落位：`widgetPositions`（缺省回落各组件 `defaultPosition`）。
  */
 export function resolveNavbarLayout(
   configure: Record<string, unknown> | undefined

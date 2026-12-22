@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 // 布局 - 顶栏组件：拖拽调序 + 逐个组件选择落位（顶栏 / 更多下拉 / 头像菜单 / 不显示）。
-// 顺序写 `navbarOrder`；落位写 `widgetPositions`（权威），并镜像到各组件既有显隐开关
-// （navbarXxx）与 `navbarMoreWidgets`，保证历史键读取端与既有用例语义不变。
+// 顺序写 `navbarOrder`；落位写 `widgetPositions`。
 // 组件目录见 lay-navbar/widgets/catalog.ts（弹层类组件固定顶栏，见 catalog.more）。
 import { computed, ref } from "vue";
 import { useGlobal } from "@pureadmin/utils";
@@ -32,24 +31,20 @@ const listDom = ref<HTMLElement>();
  */
 type WidgetShortcut = {
   keysKey: "shortcutSearchKeys" | "shortcutLockKeys" | "shortcutSidebarKeys";
-  legacyKey: "shortcutSearch" | "shortcutLock" | "shortcutSidebar";
   fallback: string;
 };
 
 const WIDGET_SHORTCUTS: Record<string, WidgetShortcut> = {
   search: {
     keysKey: "shortcutSearchKeys",
-    legacyKey: "shortcutSearch",
     fallback: "mod+k"
   },
   lock: {
     keysKey: "shortcutLockKeys",
-    legacyKey: "shortcutLock",
     fallback: "alt+l"
   },
   sidebarToggle: {
     keysKey: "shortcutSidebarKeys",
-    legacyKey: "shortcutSidebar",
     fallback: "alt+s"
   }
 };
@@ -60,11 +55,7 @@ function shortcutHint(key: string): string {
   const item = WIDGET_SHORTCUTS[key];
   if (!item) return "";
   const configure = $storage?.configure;
-  const keys = resolveShortcutKeys(
-    configure?.[item.keysKey],
-    configure?.[item.legacyKey],
-    item.fallback
-  );
+  const keys = resolveShortcutKeys(configure?.[item.keysKey], item.fallback);
   return formatShortcut(keys);
 }
 
@@ -84,12 +75,7 @@ const widgets = computed(() =>
     .filter((item): item is NonNullable<typeof item> => Boolean(item))
 );
 
-const moreWidgets = computed<string[]>(() => {
-  const list = $storage?.configure?.navbarMoreWidgets;
-  return Array.isArray(list) ? list : [];
-});
-
-/** 落位取值（权威 = widgetPositions，缺省回落历史显隐 / 更多键，实现见 catalog） */
+/** 落位取值（widgetPositions，缺省回落组件默认落位，实现见 catalog） */
 function positionOf(key: string): WidgetPosition {
   return resolveWidgetPosition(
     key,
@@ -116,23 +102,15 @@ function optionsFor(key: string) {
 }
 
 function changePosition(key: string, position: string) {
-  const item = findNavbarWidget(key);
-  if (!item) return;
+  if (!findNavbarWidget(key)) return;
   const target = position as WidgetPosition;
-  const others = moreWidgets.value.filter(value => value !== key);
-  // 权威：整包写 `widgetPositions`（引用替换，否则深层监听不触发自动保存）
+  // 整包写 `widgetPositions`（引用替换，否则深层监听不触发自动保存）
   const positions = {
     ...(($storage?.configure?.widgetPositions as
       Record<string, WidgetPosition> | undefined) ?? {}),
     [key]: target
   };
   storageConfigureChange("widgetPositions", positions);
-  // 兼容镜像：既有显隐开关 + 「更多」下拉键
-  storageConfigureChange(item.visibleKey, target !== "none");
-  storageConfigureChange(
-    "navbarMoreWidgets",
-    target === "more" ? [...others, key] : others
-  );
 }
 
 function writeOrder(keys: string[]) {

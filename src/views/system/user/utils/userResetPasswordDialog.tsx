@@ -18,7 +18,7 @@ import type { PasswordRule } from "@/api/auth";
 import type { useI18n } from "vue-i18n";
 import type { RecordType } from "plus-pro-components";
 
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 type TFunction = ReturnType<typeof useI18n>["t"];
 
 /** 重置密码弹窗依赖（状态归 useUserResetPassword，本模块只负责渲染与提交） */

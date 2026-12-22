@@ -352,9 +352,6 @@ export function transformI18n(message: string | Record<string, string> = "") {
 
   if (matchedInput && flatI18n("zh-CN").has(matchedInput)) {
     return composer.t(message);
-  } else if (!matchedInput && Object.hasOwn(mergedZhMessages, message)) {
-    // 兼容非嵌套形式的国际化写法
-    return composer.t(message);
   } else {
     return message;
   }

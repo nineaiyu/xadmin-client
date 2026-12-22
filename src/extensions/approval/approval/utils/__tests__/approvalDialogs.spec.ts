@@ -10,7 +10,7 @@ const dialogFormOptions = vi.hoisted(() => ({
 const beforeSureStub = vi.hoisted(() => vi.fn());
 
 vi.mock("@/components/ReDialog", () => ({ addDialog: addDialogMock }));
-vi.mock("@/components/ReDialog/size", () => ({
+vi.mock("@/components/overlay/size", () => ({
   dialogSize: (size: string) => size
 }));
 vi.mock("@/hooks/useDialogForm", () => ({

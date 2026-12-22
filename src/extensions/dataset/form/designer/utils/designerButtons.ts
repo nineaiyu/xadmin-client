@@ -1,6 +1,6 @@
 import { shallowRef } from "vue";
 import { addDialog } from "@/components/ReDialog";
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 import SchemaHistoryDialog from "../components/SchemaHistoryDialog.vue";
 import { h } from "vue";
 import type { DynamicFormItem } from "@/extensions/dataset/api/dataset/dform";

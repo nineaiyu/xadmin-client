@@ -10,8 +10,7 @@
  * - addDialog options：`width: dialogSize('md')`
  * - 抽屉：`addDrawer({ size: drawerSize('md') })`；内容驱动的窄面板用 `DRAWER_NARROW_WIDTH`
  *
- * 历史路径 `@/components/ReDialog/size` 保留 re-export shim（存量 80+ 引用），
- * 新代码直接引用本模块，避免抽屉使用者依赖对话框目录。
+ * 弹窗与抽屉的尺寸档位统一由本模块提供，调用方直接引用 `@/components/overlay/size`。
  */
 export const DIALOG_SIZES = {
   /** 轻量提示 / 确认（≤2 个字段） */

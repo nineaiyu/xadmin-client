@@ -3,34 +3,6 @@ import { match } from "pinyin-pro";
 import { transformI18n } from "@/plugins/i18n";
 import type { optionsItem } from "./types";
 
-/** 菜单树最小结构（兼容路由菜单 menuType 与检索结果 optionsItem，避免双重断言） */
-interface MenuPathNode {
-  path?: string;
-  meta?: {
-    title?: string;
-    menuPath?: string[];
-  };
-  children?: MenuPathNode[];
-}
-
-/** 收集菜单树叶子 path → 从根到叶的标题链 */
-function collectMenuPaths(
-  nodes: MenuPathNode[],
-  parentTitles: string[] = [],
-  lookup = new Map<string, string[]>()
-): Map<string, string[]> {
-  nodes.forEach(node => {
-    const title = node.meta?.title;
-    const titles = title ? [...parentTitles, title] : [...parentTitles];
-    if (node.children?.length) {
-      collectMenuPaths(node.children, titles, lookup);
-    } else if (node.path) {
-      lookup.set(node.path, titles);
-    }
-  });
-  return lookup;
-}
-
 /**
  * 将菜单树形结构扁平化为一维数组，用于菜单查询：
  * 无图标的叶子继承父级图标，meta.menuPath 记录从根到叶的标题链（展示完整菜单路径）。
@@ -72,24 +44,6 @@ export function formatMenuPath(item: Pick<optionsItem, "meta">): string {
     .map(title => transformI18n(title))
     .filter(Boolean)
     .join(" / ");
-}
-
-/**
- * 为历史 / 收藏条目补齐当前菜单的完整路径：旧版本地存储只有 title / icon，
- * 打开面板时按 path 从当前菜单树反查 menuPath（菜单已删或已无权限则保持原样）。
- */
-export function mergeMenuPath(
-  items: optionsItem[],
-  menus: MenuPathNode[]
-): optionsItem[] {
-  const lookup = collectMenuPaths(menus);
-  return items.map(item => {
-    if (item.meta?.menuPath?.length) return item;
-    const menuPath = lookup.get(item.path);
-    return menuPath?.length
-      ? { ...item, meta: { ...item.meta, menuPath } }
-      : item;
-  });
 }
 
 /**

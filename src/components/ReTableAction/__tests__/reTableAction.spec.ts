@@ -83,12 +83,12 @@ describe("ReTableAction 通用操作列", () => {
     expect(wrapper.findAll("button")).toHaveLength(0);
   });
 
-  it("popConfirm 操作渲染确认框，确认文案经 okText/cancelText 定制", () => {
+  it("popconfirm 操作渲染确认框，确认文案经 okText/cancelText 定制", () => {
     const wrapper = mountTableAction({
       actions: [
         {
           text: "删除",
-          popConfirm: {
+          popconfirm: {
             title: "确定删除？",
             okText: "删除",
             cancelText: "再想想"
@@ -98,7 +98,7 @@ describe("ReTableAction 通用操作列", () => {
     });
     expect(wrapper.findComponent(ElPopconfirm).exists()).toBe(true);
     const row = toOperationRow(
-      { text: "删除", popConfirm: { title: "确定删除？", okText: "删除" } },
+      { text: "删除", popconfirm: { title: "确定删除？", okText: "删除" } },
       0,
       alwaysVisible
     );
@@ -106,9 +106,9 @@ describe("ReTableAction 通用操作列", () => {
     expect(row.confirm?.props).toMatchObject({ confirmButtonText: "删除" });
   });
 
-  it("popConfirm 缺省标题回落通用提示文案", () => {
+  it("popconfirm 缺省标题回落通用提示文案", () => {
     const row = toOperationRow(
-      { text: "删除", popConfirm: {} },
+      { text: "删除", popconfirm: {} },
       0,
       alwaysVisible,
       "tableAction.confirmTitle"

@@ -4,7 +4,7 @@ import type { useBaseColumns } from "./columns";
 import type { RePlusPageProps } from "./types";
 import type { useI18n } from "vue-i18n";
 
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 type TFunction = ReturnType<typeof useI18n>["t"];
 type BaseColumnsReturn = ReturnType<typeof useBaseColumns>;
 

@@ -29,17 +29,9 @@ describe("formatMessageTime", () => {
 });
 
 describe("pickActionDrafts", () => {
-  it("多步串联（action_drafts）优先", () => {
+  it("返回多步串联动作草稿列表", () => {
     const list = [draft("a"), draft("b")];
-    expect(
-      pickActionDrafts({ action_drafts: list, action_draft: draft("c") })
-    ).toEqual(list);
-  });
-
-  it("兼容单动作契约（action_draft）", () => {
-    expect(pickActionDrafts({ action_draft: draft("a") })).toEqual([
-      draft("a")
-    ]);
+    expect(pickActionDrafts({ action_drafts: list })).toEqual(list);
   });
 
   it("空草稿返回空数组", () => {

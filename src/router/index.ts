@@ -33,8 +33,6 @@ import type { Router, RouteRecordRaw } from "vue-router";
 import { removeToken, hasSession } from "@/utils/auth";
 import { router } from "./router";
 import {
-  constantMenus,
-  constantRoutes,
   initConstantRoutes,
   pathMatchRoute,
   remainingPaths
@@ -47,8 +45,7 @@ const asRouteConfig = (value: unknown): RouteConfigs => value as RouteConfigs;
 const asRouteRecords = (value: unknown): RouteRecordRaw[] =>
   value as RouteRecordRaw[];
 
-// 向后兼容再导出（router 实例与静态路由常量现由叶子模块提供）
-export { router, constantMenus, constantRoutes, remainingPaths };
+export { router, remainingPaths };
 
 /** 记录已经加载的页面路径 */
 const loadedPaths = new Set<string>();

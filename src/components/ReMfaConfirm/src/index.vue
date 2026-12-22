@@ -21,7 +21,7 @@ import {
   mfaSendCodeApi,
   type MfaMethod
 } from "@/api/mfa";
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 
 defineOptions({ name: "ReMfaConfirm" });
 

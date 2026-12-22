@@ -4,7 +4,7 @@ import { useI18n } from "vue-i18n";
 import { useRenderIcon } from "@/components/ReIcon/src/hooks";
 import ReEmpty from "@/components/ReEmpty";
 import { addDialog, type DialogOptions } from "@/components/ReDialog";
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 import { message } from "@/utils/message";
 import { useDialogForm } from "@/hooks/useDialogForm";
 import { filterByKeyword } from "@/utils/keywordFilter";

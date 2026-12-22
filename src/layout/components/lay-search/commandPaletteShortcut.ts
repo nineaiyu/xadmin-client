@@ -12,10 +12,6 @@ import {
 export function isPaletteShortcut(event: KeyboardEvent): boolean {
   const prefs = readConfigurePreferences();
   if (prefs.shortcutEnable === false) return false;
-  const value = resolveShortcutKeys(
-    prefs.shortcutSearchKeys,
-    prefs.shortcutSearch,
-    "mod+k"
-  );
+  const value = resolveShortcutKeys(prefs.shortcutSearchKeys, "mod+k");
   return matchShortcut(event, parseShortcut(value));
 }

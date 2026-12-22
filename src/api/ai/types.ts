@@ -76,8 +76,6 @@ export type AiConsoleMessage = {
       series?: { name: string; value: number }[];
       total?: number;
     };
-    /** 受限动作草稿（确认卡片；单动作契约） */
-    action_draft?: AiActionDraft;
     /** 受限动作草稿数组（多步串联，一次对话多个动作逐项确认） */
     action_drafts?: AiActionDraft[];
     /** 动作执行结果 */

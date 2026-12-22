@@ -12,7 +12,7 @@ import type { RecordType } from "plus-pro-components";
 import type { ApiResult, DetailResult } from "@/api/types";
 import { APPROVAL_STATUS_TAG_TYPE } from "./approvalHelpers";
 
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 
 /** 与 useI18n 的 t 同宽松签名，便于直接透传 */
 type TFunction = (arg0: string, arg1?: object) => string;

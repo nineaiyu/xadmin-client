@@ -12,7 +12,7 @@ import type { PlusFormProps, RecordType } from "plus-pro-components";
 import type { SearchColumnsResult, SearchFieldsResult } from "@/api/types";
 import AddOrEdit from "../components/AddOrEdit.vue";
 import { addDrawer, type DrawerOptions } from "@/components/ReDrawer/index";
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 import { createBeforeSure } from "./handle-dialog-save";
 
 const modeFuncMap = {

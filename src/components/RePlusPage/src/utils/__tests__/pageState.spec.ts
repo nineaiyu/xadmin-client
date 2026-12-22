@@ -17,16 +17,6 @@ describe("RePlusPage 框架态", () => {
     );
   });
 
-  it("legacy 保持旧行为（不做框架态拦截）", () => {
-    expect(
-      resolveFrameworkState({
-        statePolicy: "legacy",
-        hasList: false,
-        loadError: "boom"
-      })
-    ).toBe("ready");
-  });
-
   it("无权限优先于请求错误（避免对无权用户暴露错误细节）", () => {
     expect(resolveFrameworkState({ hasList: false, loadError: "boom" })).toBe(
       "denied"

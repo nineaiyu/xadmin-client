@@ -2,7 +2,7 @@ import type { Ref, VNode } from "vue";
 import { deviceDetection } from "@pureadmin/utils";
 import { addDialog } from "@/components/ReDialog";
 
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 /** 表单组件的提交契约：返回载荷对象；返回 `null` 表示校验未过（保持弹窗） */
 export type ActionFormInstance<T> = { getPayload: () => T | null };
 

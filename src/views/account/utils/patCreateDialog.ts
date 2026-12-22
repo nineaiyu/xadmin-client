@@ -6,7 +6,7 @@ import {
   closeDialog,
   type DialogOptions
 } from "@/components/ReDialog";
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 import { copyText } from "@/utils/clipboard";
 import { useDialogForm } from "@/hooks/useDialogForm";
 import { personalAccessTokenApi } from "@/api/user/token";

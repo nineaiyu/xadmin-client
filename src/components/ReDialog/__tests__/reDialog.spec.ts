@@ -20,7 +20,7 @@ import {
   DRAWER_SIZES,
   dialogSize,
   drawerSize
-} from "../size";
+} from "@/components/overlay/size";
 
 const i18n = createI18n({
   legacy: false,

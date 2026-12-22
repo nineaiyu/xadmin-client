@@ -6,7 +6,7 @@ import {
   type DialogOptions
 } from "@/components/ReDialog";
 import { addDrawer } from "@/components/ReDrawer";
-import { dialogSize, drawerSize } from "@/components/ReDialog/size";
+import { dialogSize, drawerSize } from "@/components/overlay/size";
 import StartInstanceDialog from "../components/StartInstanceDialog.vue";
 import InstanceDetail from "../components/InstanceDetail.vue";
 

@@ -3,7 +3,7 @@ import { ElSwitch } from "element-plus";
 import type { useI18n } from "vue-i18n";
 import type { RecordType } from "plus-pro-components";
 import { addDialog } from "@/components/ReDialog";
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 import { message } from "@/utils/message";
 import { invalidateMetaCache } from "@/utils/metaCache";
 import { useDialogForm } from "@/hooks/useDialogForm";

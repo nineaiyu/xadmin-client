@@ -2,7 +2,7 @@ import { h } from "vue";
 import { useI18n } from "vue-i18n";
 import { hasAuth } from "@/router/utils";
 import { addDialog } from "@/components/ReDialog";
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 import { message } from "@/utils/message";
 import type { OperationProps } from "@/components/RePlusPage";
 import TrialPanel from "../components/TrialPanel.vue";

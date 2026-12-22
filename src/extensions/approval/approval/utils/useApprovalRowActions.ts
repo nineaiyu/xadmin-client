@@ -14,7 +14,7 @@ import { openRejectReasonDialog } from "./dialogs";
 import { approvalRowButtons } from "./approvalRowButtons";
 import Document from "~icons/ep/document";
 
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 
 /**
  * 审批面板行内操作：通过/驳回（待我审批）与撤回（我发起的），及互跳操作日志。

@@ -33,7 +33,7 @@ export function tooltipContentOf(item: ActionItem): string | undefined {
  * 复用 `OperationButton` 的渲染与图标约定（useRenderIcon / 确认框 / 下拉内兜底），
  * 仅在此处完成契约转换，不改动 `RePlusPage` 内部既有实现。
  *
- * @param confirmTitle 确认型操作缺省标题（popConfirm 未给 title 时兜底）
+ * @param confirmTitle 确认型操作缺省标题（popconfirm 未给 title 时兜底）
  */
 export function toOperationRow(
   item: ActionItem,
@@ -64,7 +64,6 @@ export function toOperationRow(
     props: rowProps,
     show: () => checkActionVisible(item, hasPermission),
     tooltip: tooltip ? { content: tooltip } : undefined,
-    // 统一口径：popconfirm 为准，popConfirm 为 deprecated 别名
     confirm: popconfirmOf(item)
       ? toConfirm(popconfirmOf(item)!, confirmTitle)
       : undefined,
@@ -80,14 +79,14 @@ export function toOperationRow(
   };
 }
 
-/** 读取操作项的气泡确认配置（popconfirm 为准，兼容 deprecated 的 popConfirm） */
+/** 读取操作项的气泡确认配置 */
 function popconfirmOf(item: ActionItem) {
-  return item.popconfirm ?? item.popConfirm;
+  return item.popconfirm;
 }
 
 /** 气泡确认框配置 → 操作按钮行模型的 confirm 字段 */
 function toConfirm(
-  pc: NonNullable<ActionItem["popConfirm"]>,
+  pc: NonNullable<ActionItem["popconfirm"]>,
   fallbackTitle?: string
 ) {
   const props: Record<string, unknown> = {};

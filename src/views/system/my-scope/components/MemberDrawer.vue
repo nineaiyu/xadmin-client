@@ -14,7 +14,7 @@ import {
 } from "@/components/ReReadonlyTable";
 import type { ManagedDeptItem } from "@/api/identity/dept";
 
-import { drawerSize } from "@/components/ReDialog/size";
+import { drawerSize } from "@/components/overlay/size";
 /**
  * 我的管辖：部门成员预览抽屉（只读）。
  *

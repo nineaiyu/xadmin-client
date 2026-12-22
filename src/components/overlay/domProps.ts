@@ -51,8 +51,7 @@ const BUTTON_INTERNAL_KEYS = new Set([
   "label",
   "code",
   "btnClick",
-  "popconfirm",
-  "popConfirm"
+  "popconfirm"
 ]);
 
 /** 过滤出可安全 `v-bind` 到 `el-button` 的页脚按钮属性 */

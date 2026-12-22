@@ -2,7 +2,7 @@ import { h } from "vue";
 import MenuDrawerForm from "../components/MenuDrawerForm.vue";
 import type { DrawerOptions } from "@/components/ReDrawer";
 import type { Ref } from "vue";
-import { drawerSize } from "@/components/ReDialog/size";
+import { drawerSize } from "@/components/overlay/size";
 import type {
   MenuAuths,
   MenuChoiceItem,

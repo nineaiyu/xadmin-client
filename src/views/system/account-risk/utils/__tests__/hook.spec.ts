@@ -32,7 +32,7 @@ vi.mock("@/api/system/security", () => ({
 }));
 
 vi.mock("@/components/ReDialog", () => ({ addDialog: vi.fn() }));
-vi.mock("@/components/ReDialog/size", () => ({ dialogSize: (v: string) => v }));
+vi.mock("@/components/overlay/size", () => ({ dialogSize: (v: string) => v }));
 vi.mock("@/components/ReDrawer", () => ({ addDrawer: vi.fn() }));
 vi.mock("@/utils/message", () => ({ message: vi.fn() }));
 vi.mock("@/components/ReIcon/src/hooks", () => ({

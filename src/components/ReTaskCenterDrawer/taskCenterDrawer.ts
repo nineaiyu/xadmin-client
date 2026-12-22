@@ -4,7 +4,7 @@ import { transformI18n } from "@/plugins/i18n";
 
 import TaskCenterDrawer from "./index.vue";
 
-import { drawerSize } from "@/components/ReDialog/size";
+import { drawerSize } from "@/components/overlay/size";
 /**
  * 打开任务中心聚合抽屉（审批待办 / 进行中任务 / 最近导出 / 最近导入）。
  *

@@ -8,7 +8,7 @@ import { normalizeError } from "@/utils/apiError";
 import McpToolsDrawer from "../components/McpToolsDrawer.vue";
 import McpCallLogsDrawer from "../components/McpCallLogsDrawer.vue";
 
-import { drawerSize } from "@/components/ReDialog/size";
+import { drawerSize } from "@/components/overlay/size";
 type TFunction = ReturnType<typeof useI18n>["t"];
 
 /** MCP 服务器行操作（自 mcp/utils/hook 抽出）：同步工具快照 / 工具抽屉 / 调用审计 */

@@ -24,7 +24,6 @@ export const SITE_CONFIG_PATCH_TIMEOUT = HIGH_LOAD ? 15_000 : 5_000;
 
 export type BooleanPreferenceField =
   | "CompactMode"
-  | "HeaderAutoHide"
   | "SidebarAccordion"
   | "SidebarExpandOnHover"
   | "SidebarDraggable"
@@ -38,23 +37,13 @@ export type BooleanPreferenceField =
   | "EnablePreferences"
   | "PreferencesStickyNav"
   | "EnableCopyPreferences"
-  | "ShortcutSearch"
   | "ShortcutEnable"
-  | "HeaderFixed"
   | "BreadcrumbVisible"
   | "BreadcrumbShowIcon"
   | "BreadcrumbShowHome"
   | "BreadcrumbHideOnlyOne"
   | "TransitionProgress"
   | "TransitionLoading"
-  | "NavbarSearch"
-  | "NavbarLanguage"
-  | "NavbarFullscreen"
-  | "NavbarNotice"
-  | "NavbarLock"
-  | "NavbarRefresh"
-  | "NavbarSidebarToggle"
-  | "NavbarThemeToggle"
   | "SemiDarkSidebar"
   | "SemiDarkSidebarSub"
   | "SemiDarkHeader"
@@ -103,7 +92,6 @@ export type PreferenceField =
   | "SuccessColor"
   | "WarningColor"
   | "DangerColor"
-  | "NavbarMoreWidgets"
   | "WidgetPositions"
   | "HeaderMode"
   | "Layout";
@@ -121,7 +109,7 @@ export async function waitForSiteConfigPatch(
   field: PreferenceField,
   value: unknown,
   action: () => Promise<void>,
-  /** 同一 PATCH 内其它字段的附加校验（如 widgetPositions 与镜像旧键） */
+  /** 同一 PATCH 内其它字段的附加校验 */
   verify?: (config: Record<string, unknown>) => void
 ) {
   const saved = page.waitForResponse(
@@ -202,9 +190,9 @@ export async function setSwitch(
   page: Page,
   label: string | RegExp,
   value: boolean,
-  field: BooleanPreferenceField,
-  /** 落库字段期望值：控件方向与字段语义相反时指定（如「显示顶栏」↔ HeaderHidden） */
-  fieldValue: boolean = value
+  field: PreferenceField,
+  /** 落库字段期望值：控件方向与字段语义相反 / 非布尔字段时指定 */
+  fieldValue: unknown = value
 ) {
   const target = row(page, label);
   await expect(target).toBeVisible({ timeout: 10_000 });
@@ -515,15 +503,14 @@ export async function setWidgetPosition(
   label: string | RegExp,
   optionLabel: string | RegExp,
   widgetKey: string,
-  position: "header" | "more" | "user-dropdown"
+  position: "header" | "more" | "user-dropdown" | "none"
 ) {
   const item = page
     .locator(".right-panel .navbar-widgets__item")
     .filter({ hasText: label })
     .first();
   await expect(item).toBeVisible({ timeout: 10_000 });
-  // 最小化 PATCH 只提交实际变更键：以本地现有落位为基线构造期望对象，
-  // 不再等兼容镜像 NavbarMoreWidgets（未变化时不会进入载荷）。
+  // 最小化 PATCH 只提交实际变更键：以本地现有落位为基线构造期望对象
   const current =
     (await page.evaluate(() => {
       const raw = localStorage.getItem("responsive-configure");
@@ -552,9 +539,6 @@ export async function setWidgetPosition(
       const positions = config.WidgetPositions as
         Record<string, unknown> | undefined;
       expect(positions?.[widgetKey], `落位未生效：${widgetKey}`).toBe(position);
-      const more = (config.NavbarMoreWidgets as unknown[] | undefined) ?? [];
-      if (position === "more") expect(more).toContain(widgetKey);
-      else expect(more).not.toContain(widgetKey);
     }
   );
 }

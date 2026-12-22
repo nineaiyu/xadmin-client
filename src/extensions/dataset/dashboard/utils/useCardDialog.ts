@@ -1,6 +1,6 @@
 import { h, ref, type Ref } from "vue";
 import { addDialog } from "@/components/ReDialog";
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 import CardForm from "../components/CardForm.vue";
 import type { useI18n } from "vue-i18n";
 import type {

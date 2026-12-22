@@ -9,7 +9,7 @@ import type { systemUploadFileApi } from "@/api/file/file";
 import type { useI18n } from "vue-i18n";
 import type { useTagAssign } from "@/views/system/components/useTagAssign";
 
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 type TFunction = ReturnType<typeof useI18n>["t"];
 
 /**

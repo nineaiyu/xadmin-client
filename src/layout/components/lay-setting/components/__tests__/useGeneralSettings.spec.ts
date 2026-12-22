@@ -97,22 +97,19 @@ describe("useGeneralSettings 常规开关", () => {
     expect(mocks.changeTitle).toHaveBeenCalledWith(mocks.routeMeta);
   });
 
-  it("顶栏自动隐藏：镜像 headerMode 四态，auto-scroll 不被降级成 auto", () => {
-    const api = setup({ headerFixed: true, headerMode: "auto-scroll" });
-    api.settings.headerAutoHide = true;
-    api.headerAutoHideChange();
-    expect(mocks.storage.configure.headerAutoHide).toBe(true);
-    expect(mocks.storage.configure.headerMode).toBe("auto-scroll");
+  it("顶栏自动隐藏：读写同一 headerMode 四态，auto-scroll 不被降级成 auto", () => {
+    const api = setup({ headerMode: "auto-scroll" });
+    expect(api.headerAutoHide.value).toBe(true);
 
-    api.settings.headerAutoHide = false;
-    api.headerAutoHideChange();
-    expect(mocks.storage.configure.headerAutoHide).toBe(false);
+    api.headerAutoHide.value = false;
     expect(mocks.storage.configure.headerMode).toBe("fixed");
 
-    const staticApi = setup({ headerFixed: true, headerMode: "static" });
-    staticApi.settings.headerAutoHide = false;
-    staticApi.headerAutoHideChange();
-    expect(mocks.storage.configure.headerMode).toBe("static");
+    api.headerAutoHide.value = true;
+    expect(mocks.storage.configure.headerMode).toBe("auto");
+
+    const staticApi = setup({ headerMode: "static" });
+    expect(staticApi.headerAutoHide.value).toBe(false);
+    expect(staticApi.headerFixed.value).toBe(false);
   });
 
   it("内容区紧凑模式与动态标题各自落库", () => {
@@ -126,9 +123,9 @@ describe("useGeneralSettings 常规开关", () => {
     expect(mocks.storage.configure.dynamicTitle).toBe(false);
   });
 
-  it("固定顶栏：缺省为固定，显式 false 时禁用自动隐藏行", () => {
+  it("固定顶栏：缺省为固定，static 模式下禁用自动隐藏行", () => {
     expect(setup().headerFixed.value).toBe(true);
-    expect(setup({ headerFixed: false }).headerFixed.value).toBe(false);
+    expect(setup({ headerMode: "static" }).headerFixed.value).toBe(false);
   });
 });
 

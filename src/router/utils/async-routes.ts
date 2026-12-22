@@ -131,15 +131,19 @@ function resolveRoutes(): Promise<Router> {
     const versionKey = "async-routes-version";
     const asyncRouteList = storageLocal().getItem<RouteRecordRaw[]>(key);
     const asyncAuthList = storageLocal().getItem<string[]>(authKey);
-    if (asyncRouteList && asyncRouteList?.length > 0) {
-      // 快照即时渲染（保持零等待体验）；版本号后台比对自愈：
-      // 收权/菜单变更后旧快照若继续沿用，已收权限会一直可用到登出——这是快照模式的
-      // 原生缺陷，靠响应里的内容指纹（/api/system/routes 的 version）校验并整页刷新
-      reconcileRoutesVersion(storageLocal().getItem<string>(versionKey));
+    const cachedVersion = storageLocal().getItem<string>(versionKey);
+    if (asyncRouteList && asyncRouteList?.length > 0 && cachedVersion) {
+      // 快照即时渲染（保持零等待体验）；版本号后台比对自愈：收权/菜单变更后旧快照
+      // 若继续沿用，已收权限会一直可用到登出——靠响应内容指纹（/api/system/routes 的
+      // version）校验并整页刷新；缺少版本号的旧快照直接丢弃重拉。
+      reconcileRoutesVersion(cachedVersion);
       return new Promise(resolve => {
         handleAsyncRoutes(asyncRouteList, asyncAuthList ?? []);
         resolve(router);
       });
+    }
+    if (asyncRouteList && asyncRouteList?.length > 0) {
+      clearRouteSnapshot();
     }
     return fetchRoutes().then(({ data, auths, version }) => {
       handleAsyncRoutes(cloneDeep(data), auths);
@@ -186,8 +190,8 @@ let routesVersionChecked = false;
  * 调度与 fail-closed 语义见 `routeSnapshotReconcile`（重试耗尽同样丢弃快照，
  * 而非沿用旧快照等到下次启动）；刷新后拉取失败的兜底在调用方（/error/500 可重试）。
  */
-function reconcileRoutesVersion(cachedVersion?: string) {
-  if (routesVersionChecked || !cachedVersion) return;
+function reconcileRoutesVersion(cachedVersion: string) {
+  if (routesVersionChecked) return;
   routesVersionChecked = true;
   reconcileRoutesVersionOnce(cachedVersion, {
     fetchVersion: () => getAsyncRoutes().then(({ version }) => version),

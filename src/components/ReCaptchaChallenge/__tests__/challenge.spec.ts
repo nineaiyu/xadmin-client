@@ -99,7 +99,12 @@ const stubs = {
 
 const mountChallenge = (extraProps: Record<string, unknown> = {}) =>
   mount(ReCaptchaChallenge, {
-    props: { scene: "login", types: ["slide"], inline: true, ...extraProps },
+    props: {
+      scene: "login",
+      types: ["slide"],
+      display: "inline",
+      ...extraProps
+    },
     global: { plugins: [i18n], stubs }
   });
 
@@ -318,7 +323,6 @@ describe("ReCaptchaChallenge 编排", () => {
     target.id = "captcha-bind-slot";
     document.body.appendChild(target);
     const wrapper = mountChallenge({
-      inline: false,
       display: "bind",
       target: "#captcha-bind-slot"
     });
@@ -369,7 +373,7 @@ describe("ReCaptchaChallenge 编排", () => {
 
   it("float 展示方式：浮层打开并可关闭取消", async () => {
     mocks.challenge.mockResolvedValue({ code: 1000, data: CHALLENGE });
-    const wrapper = mountChallenge({ inline: false, display: "float" });
+    const wrapper = mountChallenge({ display: "float" });
     const pending = vmOf(wrapper).open();
     await flushPromises();
     expect(wrapper.find('[data-testid="captcha-float"]').exists()).toBe(true);

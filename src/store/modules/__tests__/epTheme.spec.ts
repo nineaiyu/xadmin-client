@@ -6,8 +6,6 @@ import { setConfig } from "@/config";
 // 测试态没有 getPlatformConfig 注入，用 setConfig 预置平台配置
 setConfig({
   Title: "xadmin",
-  FixedHeader: false,
-  HiddenSideBar: false,
   SidebarStatus: true,
   Layout: "vertical",
   Theme: "light",

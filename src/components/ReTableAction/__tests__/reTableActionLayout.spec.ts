@@ -21,7 +21,7 @@ import ReTableAction from "../src/index";
 
 /**
  * ReTableAction 布局守护：主操作与分割线的排布、「更多」下拉的装配与收起接线。
- * 权限 / ifShow / popConfirm 的取舍见 reTableAction.spec.ts。
+ * 权限 / ifShow / popconfirm 的取舍见 reTableAction.spec.ts。
  */
 
 const mounted: VueWrapper[] = [];

@@ -11,7 +11,7 @@ import ReStateContainer from "@/components/ReStateContainer";
  * 操作按钮置于无标签的尾部 form-item。
  * 状态与动作接线见 utils/useMfaPanel.ts（绑定流程 / 动态码开关 / 恢复码分别见其子 hook）。
  */
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 import { useMfaPanel } from "../utils/useMfaPanel";
 import { ReQrcode } from "./ReQrcode";
 

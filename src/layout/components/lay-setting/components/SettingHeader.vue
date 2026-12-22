@@ -27,23 +27,10 @@ function booleanSetting(key: string, fallback: boolean) {
   });
 }
 
-/** 顶栏模式四态（静止 / 固定 / 自动隐藏 / 滚动隐藏）：归一历史 HeaderFixed + HeaderAutoHide，
- *  写入同时镜像旧键，保证历史读取端与既有用例语义不变 */
+/** 顶栏模式四态（静止 / 固定 / 自动隐藏 / 滚动隐藏） */
 const headerMode = computed<string>({
-  get: () =>
-    resolveHeaderMode(
-      $storage?.configure?.headerMode,
-      $storage?.configure?.headerFixed ?? true,
-      $storage?.configure?.headerAutoHide
-    ),
-  set: value => {
-    storageConfigureChange("headerMode", value);
-    storageConfigureChange("headerFixed", value !== "static");
-    storageConfigureChange(
-      "headerAutoHide",
-      value === "auto" || value === "auto-scroll"
-    );
-  }
+  get: () => resolveHeaderMode($storage?.configure?.headerMode),
+  set: value => storageConfigureChange("headerMode", value)
 });
 const headerModeOptions = computed<PrefChoiceOption[]>(() => [
   { value: "static", label: t("layout.headerModeStatic") },
@@ -74,17 +61,6 @@ const breadcrumbStyleOptions = computed<PrefChoiceOption[]>(() => [
   { value: "normal", label: t("layout.breadcrumbStyleNormal") },
   { value: "background", label: t("layout.breadcrumbStyleBackground") }
 ]);
-/** 顶栏组件显隐：菜单搜索 / 语言切换 / 全屏 / 消息通知 / 锁屏 */
-const navbarSearch = booleanSetting("navbarSearch", true);
-const navbarLanguage = booleanSetting("navbarLanguage", true);
-const navbarFullscreen = booleanSetting("navbarFullscreen", true);
-const navbarNotice = booleanSetting("navbarNotice", true);
-const navbarLock = booleanSetting("navbarLock", true);
-/** 顶栏补充按钮：刷新当前页 / 折叠侧栏 / 明暗切换 */
-const navbarRefresh = booleanSetting("navbarRefresh", true);
-const navbarSidebarToggle = booleanSetting("navbarSidebarToggle", false);
-const navbarThemeToggle = booleanSetting("navbarThemeToggle", false);
-
 /** 顶栏菜单对齐（有顶栏菜单的模式）：无顶栏菜单时禁用该项 */
 const menuAlign = computed<string>({
   get: () => $storage?.configure?.headerMenuAlign ?? "start",
@@ -191,92 +167,6 @@ const menuAlignOptions = computed<PrefChoiceOption[]>(() => [
           :options="breadcrumbStyleOptions"
           :model-value="breadcrumbStyle"
           @change="value => (breadcrumbStyle = value)"
-        />
-      </template>
-    </PrefRow>
-    <PrefRow :label="t('layout.navbarSearch')">
-      <template #control>
-        <el-switch
-          v-model="navbarSearch"
-          :active-text="t('labels.active')"
-          :inactive-text="t('labels.inactive')"
-          inline-prompt
-        />
-      </template>
-    </PrefRow>
-    <PrefRow :label="t('layout.navbarLanguage')">
-      <template #control>
-        <el-switch
-          v-model="navbarLanguage"
-          :active-text="t('labels.active')"
-          :inactive-text="t('labels.inactive')"
-          inline-prompt
-        />
-      </template>
-    </PrefRow>
-    <PrefRow :label="t('layout.navbarFullscreen')">
-      <template #control>
-        <el-switch
-          v-model="navbarFullscreen"
-          :active-text="t('labels.active')"
-          :inactive-text="t('labels.inactive')"
-          inline-prompt
-        />
-      </template>
-    </PrefRow>
-    <PrefRow :label="t('layout.navbarLock')" :tip="t('layout.navbarLockTip')">
-      <template #control>
-        <el-switch
-          v-model="navbarLock"
-          :active-text="t('labels.active')"
-          :inactive-text="t('labels.inactive')"
-          inline-prompt
-        />
-      </template>
-    </PrefRow>
-    <PrefRow :label="t('layout.navbarNotice')">
-      <template #control>
-        <el-switch
-          v-model="navbarNotice"
-          :active-text="t('labels.active')"
-          :inactive-text="t('labels.inactive')"
-          inline-prompt
-        />
-      </template>
-    </PrefRow>
-    <PrefRow :label="t('layout.navbarRefresh')">
-      <template #control>
-        <el-switch
-          v-model="navbarRefresh"
-          :active-text="t('labels.active')"
-          :inactive-text="t('labels.inactive')"
-          inline-prompt
-        />
-      </template>
-    </PrefRow>
-    <PrefRow
-      :label="t('layout.navbarSidebarToggle')"
-      :tip="t('layout.navbarSidebarToggleTip')"
-    >
-      <template #control>
-        <el-switch
-          v-model="navbarSidebarToggle"
-          :active-text="t('labels.active')"
-          :inactive-text="t('labels.inactive')"
-          inline-prompt
-        />
-      </template>
-    </PrefRow>
-    <PrefRow
-      :label="t('layout.navbarThemeToggle')"
-      :tip="t('layout.navbarThemeToggleTip')"
-    >
-      <template #control>
-        <el-switch
-          v-model="navbarThemeToggle"
-          :active-text="t('labels.active')"
-          :inactive-text="t('labels.inactive')"
-          inline-prompt
         />
       </template>
     </PrefRow>

@@ -1,7 +1,7 @@
 import { h, type Ref } from "vue";
 import type { useI18n } from "vue-i18n";
 import { addDialog } from "@/components/ReDialog";
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 import { useDialogForm } from "@/hooks/useDialogForm";
 import DeptManagersDialog from "../components/DeptManagersDialog.vue";
 import type { deptApi } from "@/api/identity/dept";

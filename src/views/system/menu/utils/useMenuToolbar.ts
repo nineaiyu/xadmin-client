@@ -7,7 +7,7 @@
 import { h, type Ref } from "vue";
 import type { useI18n } from "vue-i18n";
 import { addDialog, closeDialog } from "@/components/ReDialog";
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 import MenuPermissionAuditDialog from "../components/MenuPermissionAuditDialog.vue";
 import { MenuChoices } from "@/views/system/constants";
 import type { useMenuData } from "./useMenuData";

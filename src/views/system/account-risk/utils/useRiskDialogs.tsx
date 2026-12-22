@@ -5,7 +5,7 @@ import type {
   AccountRiskHandleAction
 } from "@/api/system/security";
 import { addDialog } from "@/components/ReDialog";
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 import { useDialogForm } from "@/hooks/useDialogForm";
 import { message } from "@/utils/message";
 import { invalidateMetaCache } from "@/utils/metaCache";

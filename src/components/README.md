@@ -97,7 +97,7 @@ AI 与聊天域组件（`Ai* / Chat* / Message*`）为两处业务线共用的�
 | `ReStat`                          | `<StatBar :items="items" /><StatGrid :items="items" :columns="4" />`         | 统计条 `StatBar`（浅底 + 描边 chips，`#prefix` / `#extra` 扩展、`group` 分组）与统计网格 `StatGrid`（`el-statistic` 等分，`text` 空值分支、`animate` 数字滚动）；条目类型 `StatItem`                                                                                                                                      |
 | `ReStateContainer`                | `<ReStateContainer :state="state" :error-text="err">…</ReStateContainer>`    | 四态收敛；loading 默认骨架（`skeleton`/`spinner` 两档），加载态带 `aria-busy` 与 `role="status"`；`minLoadingTime`（默认 50ms）窗口内就绪不闪现 loading 占位                                                                                                                                                              |
 | `ReResult`                        | `<ReResult status="403" title="无权限" />`                                   | 居中式结果态（success/info/warning/error/403/404/500/coming-soon/offline）                                                                                                                                                                                                                                                |
-| `ReTableAction`                   | `<ReTableAction :actions="actions" :dropdown-actions="more" :auth="auth" />` | 操作列契约：`popConfirm` / `danger` / `ifShow`，图标按钮自动补可访问名                                                                                                                                                                                                                                                    |
+| `ReTableAction`                   | `<ReTableAction :actions="actions" :dropdown-actions="more" :auth="auth" />` | 操作列契约：`popconfirm` / `danger` / `ifShow`，图标按钮自动补可访问名                                                                                                                                                                                                                                                    |
 | `ReJsonViewer`                    | `<ReJsonViewer :value="payload" :expand-depth="2" copyable />`               | 基于 `vue-json-pretty` 懒加载；配置预览 / 动作入参出参 / 审计详情                                                                                                                                                                                                                                                         |
 | `ReResize`                        | `<ReResize :w="320" :h="180" :is-resizable="true">…</ReResize>`              | 绝对定位拖拽缩放盒（拖动 + 八向手柄 + 父容器约束；`snap` 吸附钩子、props↔box 同步、`scale` 反换算 + 手柄屏幕尺寸恒定）；大屏自由画布（ADR-086/088）为其业务落点，栅格语义画布不适用                                                                                                                                       |
 | `ReApiSelect` / `ReApiTreeSelect` | `<ReApiSelect :api="roleApi" label-field="name" />`                          | 通用远程下拉（与 `SearchPicker` 的实体会话搜索不同）；共用 `useApiOptions`（缓存 / 重取 / 归一）                                                                                                                                                                                                                          |
@@ -117,8 +117,8 @@ AI 与聊天域组件（`Ai* / Chat* / Message*`）为两处业务线共用的�
 > `ReWordClickCaptcha`（`wordorder` 与 `icon` 复用点选）/ `ReCaptchaPow`（无感点击）。
 > 图片题型只作为无障碍回退，不参与常规随机；所有题型走同一条
 > `challenge → verify → ticket` 链路，答案由服务端校验并换一次性 ticket。
-> `ReCaptchaChallenge` 支持四种展示方式：`popup`（默认弹窗）/ `inline`（内联，
-> 兼容旧 `inline` prop）/ `float`（右下浮层）/ `bind`（由调用方持有 ref 调 `open()`，
+> `ReCaptchaChallenge` 支持四种展示方式：`popup`（默认弹窗）/ `inline`（内联）/
+> `float`（右下浮层）/ `bind`（由调用方持有 ref 调 `open()`，
 > 通过 `target` 传 CSS 选择器或 DOM 元素，组件用 Teleport 真正挂到目标 div，而不是弹窗）。前端只负责采集坐标 / 角度 / 轨迹 / 环境摘要，
 > 风险层启用时附带 Web Crypto 签名；`allow`/`light` 档由 Web Worker 静默求解 PoW
 > （CSP 允许 `worker-src blob:`，Worker 不可用降级主线程分片并上报 degraded）。
@@ -151,7 +151,7 @@ operationButtonsProps: {
   confirm: { title: (row) => `确认删除「${row.name}」？`, props: { confirmButtonText: "删除" } },
   ...
 }
-// ReTableAction：操作项级声明（popConfirm 为 deprecated 别名，新代码用 popconfirm）
+// ReTableAction：操作项级声明
 { text: "重置密钥", popconfirm: { title: "重置后旧密钥立即失效", okText: "重置", confirm: onReset } }
 ```
 

@@ -1,5 +1,4 @@
 import { ref, shallowRef, type Ref } from "vue";
-import { usePermissionStoreHook } from "@/store/modules/permission";
 import {
   COLLECT_TYPE,
   HISTORY_TYPE,
@@ -9,7 +8,6 @@ import {
   menuHistoryLimit,
   setMenuStorage
 } from "./menuSearchStorage";
-import { mergeMenuPath } from "./menuSearchFilter";
 import type { dragItem, optionsItem } from "./types";
 
 /** 菜单搜索的本地历史 / 收藏（localStorage）：写入（上限见平台 `MenuSearchHistory`）、收藏、删除、拖拽排序 */
@@ -24,11 +22,10 @@ export function useMenuSearchHistory(options: {
   const historyOptions = shallowRef<optionsItem[]>([]);
   const historyPath = ref("");
 
-  /** 获取本地历史记录（历史在前、收藏在后；旧存储按当前菜单树补齐完整路径） */
+  /** 获取本地历史记录（历史在前、收藏在后） */
   function getHistory() {
-    const menus = usePermissionStoreHook().wholeMenus;
-    const searchHistoryList = mergeMenuPath(getMenuStorage(historyKey), menus);
-    const searchCollectList = mergeMenuPath(getMenuStorage(collectKey), menus);
+    const searchHistoryList = getMenuStorage(historyKey);
+    const searchCollectList = getMenuStorage(collectKey);
     historyOptions.value = [...searchHistoryList, ...searchCollectList];
     historyPath.value = historyOptions.value[0]?.path;
   }
@@ -99,10 +96,10 @@ export function useMenuSearchHistory(options: {
     const [reorderedItem] = searchCollectList.splice(item.oldIndex, 1);
     searchCollectList.splice(item.newIndex, 0, reorderedItem);
     setMenuStorage(collectKey, searchCollectList);
-    historyOptions.value = mergeMenuPath(
-      [...getMenuStorage(historyKey), ...getMenuStorage(collectKey)],
-      usePermissionStoreHook().wholeMenus
-    );
+    historyOptions.value = [
+      ...getMenuStorage(historyKey),
+      ...getMenuStorage(collectKey)
+    ];
     historyPath.value = reorderedItem.path;
   }
 

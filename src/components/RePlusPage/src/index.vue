@@ -162,9 +162,8 @@ const applySavedView = createApplySavedView({
 /**
  * 框架四态：无 list 权限 → denied；列表请求失败 → error（内联重试）；
  * 其余交给表格自身的 loading / empty（保留原有表头与批量入口）。
- * `statePolicy="legacy"` 仅作存量页面过渡：维持「无权限整页空白、失败仅 toast」。
  */
-const { frameworkState, renderPage } = usePageState(props, loadError);
+const { frameworkState } = usePageState(props, loadError);
 
 /** 搜索列类型变化（select/date-picker 等）后自动触发查询（模板内联类型注解会触发 eslint 解析错误，改 script 函数） */
 const onSearchColumnChange = (_: unknown, column: { valueType?: string }) => {
@@ -282,7 +281,7 @@ defineExpose({
 </script>
 
 <template>
-  <div v-if="renderPage" ref="rootRef" class="main re-plus-page">
+  <div ref="rootRef" class="main re-plus-page">
     <el-alert
       v-if="metaMissing"
       class="mb-2"

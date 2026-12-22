@@ -2,6 +2,7 @@ import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { useEventListener } from "@vueuse/core";
 import { useGlobal } from "@pureadmin/utils";
 import { isMainScroller, readScroll } from "./headerScrollSource";
+import { headerModeToAutoHide, resolveHeaderMode } from "./layoutModes";
 
 /**
  * 顶栏滚动自动隐藏：向下滚动超过阈值隐藏固定头部，向上滚动恢复；回到顶部始终显示。
@@ -27,7 +28,11 @@ export function useHeaderAutoHide(
   const scrollTop = ref(0);
 
   const isEnabled = computed(() => {
-    const flag = enabled ? enabled() : $storage?.configure?.headerAutoHide;
+    const flag = enabled
+      ? enabled()
+      : headerModeToAutoHide(
+          resolveHeaderMode($storage?.configure?.headerMode)
+        );
     return Boolean(flag);
   });
 

@@ -3,7 +3,7 @@ import { computed, h, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import type { DialogOptions } from "@/components/ReDialog";
 import { addDialog } from "@/components/ReDialog";
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 import { useConfirm } from "@/hooks/useConfirm";
 import { useDialogForm } from "@/hooks/useDialogForm";
 import { message } from "@/utils/message";

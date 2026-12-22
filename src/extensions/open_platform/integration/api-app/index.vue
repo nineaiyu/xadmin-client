@@ -6,7 +6,7 @@ import Info from "~icons/ri/information-line";
 import { useApiApplication } from "./utils/hook";
 import ApiUsageDrawer from "./components/ApiUsageDrawer.vue";
 
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 defineOptions({
   name: "IntegrationApiApp"
 });

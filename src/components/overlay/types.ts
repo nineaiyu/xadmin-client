@@ -71,8 +71,6 @@ export interface OverlayButtonProps<TCtx = unknown> {
   icon?: string | Component;
   /** 气泡确认框配置（透传 `el-popconfirm`） */
   popconfirm?: OverlayPopconfirm;
-  /** @deprecated 拼写历史名（EP 官方为 popconfirm）；仅 ReDrawer 兼容读取 */
-  popConfirm?: OverlayPopconfirm;
   /** 点击按钮后触发的回调 */
   btnClick?(ctx: TCtx): void;
 }
@@ -107,8 +105,6 @@ export interface OverlayBaseOptions<TOptions = Record<string, unknown>> {
   sureBtnLoading?: boolean;
   sureBtnText?: string;
   popconfirm?: OverlayPopconfirm;
-  /** @deprecated 拼写历史名（EP 官方为 popconfirm）；仅 ReDrawer 兼容读取 */
-  popConfirm?: OverlayPopconfirm;
   hideFooter?: boolean;
   /** 自定义按钮：组件侧 `ButtonProps[]` 结构兼容（见 OverlayButtonProps） */
   footerButtons?: OverlayButtonProps[];

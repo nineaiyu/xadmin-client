@@ -5,7 +5,7 @@ import type { RePlusPageProps } from "@/components/RePlusPage";
 import type { PermissionTreeNode } from "@/components/ReMenuPermissionTree/utils/permissionTree";
 import type { RecordType } from "plus-pro-components";
 import type { Ref } from "vue";
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 import {
   buildRoleFormSubmitPayload,
   roleFieldFormValue,

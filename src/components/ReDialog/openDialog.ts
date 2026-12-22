@@ -1,7 +1,7 @@
 import { h, type Component } from "vue";
 
 import { addDialog, type DialogOptions } from "./index";
-import { dialogSize } from "./size";
+import { dialogSize } from "@/components/overlay/size";
 
 /**
  * 只读展示弹窗的统一装配（自各 `*Dialog.ts` 手写 9 字段样板收敛）。

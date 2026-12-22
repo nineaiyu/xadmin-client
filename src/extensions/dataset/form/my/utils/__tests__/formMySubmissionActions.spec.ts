@@ -32,7 +32,7 @@ vi.mock("@/extensions/dataset/form/components/SubmissionDetail.vue", () => ({
   default: { name: "SubmissionDetail" }
 }));
 
-import { drawerSize } from "@/components/ReDialog/size";
+import { drawerSize } from "@/components/overlay/size";
 import SubmissionDetail from "@/extensions/dataset/form/components/SubmissionDetail.vue";
 import { createSubmissionActions } from "../formMySubmissionActions";
 

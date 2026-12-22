@@ -8,8 +8,6 @@ import type { CaptchaDisplay } from "./types";
  */
 export function useCaptchaDisplay(options: {
   display: () => CaptchaDisplay | undefined;
-  /** @deprecated 兼容旧调用：等价 display="inline" */
-  inline: () => boolean;
   target: () => string | HTMLElement;
 }) {
   const visible = ref(false);
@@ -20,7 +18,7 @@ export function useCaptchaDisplay(options: {
   const dialogRef = ref<HTMLElement>();
 
   const renderMode = computed<CaptchaDisplay>(
-    () => options.display() || (options.inline() ? "inline" : "popup")
+    () => options.display() || "popup"
   );
 
   /** bind 模式目标解析：选择器取不到元素时回落组件内联渲染，避免拿到不可见挑战 */

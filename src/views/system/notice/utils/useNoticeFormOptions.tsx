@@ -7,7 +7,7 @@ import type { RePlusPageProps } from "@/components/RePlusPage";
 import { buildNoticeFormColumns } from "./noticeColumns";
 import type { RecordType } from "plus-pro-components";
 
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 type NoticeApiLike = Pick<typeof noticeApi, "announcement">;
 
 /**

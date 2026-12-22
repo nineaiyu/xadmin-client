@@ -1,7 +1,7 @@
 import { h, type Component } from "vue";
 import type { useI18n } from "vue-i18n";
 import { addDrawer } from "@/components/ReDrawer";
-import { drawerSize, type DrawerSizeName } from "@/components/ReDialog/size";
+import { drawerSize, type DrawerSizeName } from "@/components/overlay/size";
 import { PREVIEW_FETCHERS } from "./fetchers";
 
 type TFunction = ReturnType<typeof useI18n>["t"];

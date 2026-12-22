@@ -13,7 +13,7 @@ vi.mock("vue-i18n", async importOriginal => ({
 }));
 vi.mock("@/hooks/useConfirm", () => ({ useConfirm: () => confirmMock }));
 vi.mock("@/components/ReDialog", () => ({ addDialog: addDialogMock }));
-vi.mock("@/components/ReDialog/size", () => ({
+vi.mock("@/components/overlay/size", () => ({
   dialogSize: (size: string) => size
 }));
 vi.mock("@/utils/message", () => ({ message: vi.fn() }));

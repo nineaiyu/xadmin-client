@@ -40,7 +40,6 @@ const KEYS_IN_ORDER = [
   "tagsStyle",
   "multiTagsCache",
   "stretch",
-  "headerAutoHide",
   "compactMode",
   "uiSize",
   "radius",
@@ -62,7 +61,6 @@ const KEYS_IN_ORDER = [
   "sidebarDraggable",
   "sidebarCollapsedShowTitle",
   "sidebarAutoActivateChild",
-  "headerFixed",
   "headerMode",
   "headerHidden",
   "breadcrumbVisible",
@@ -71,17 +69,7 @@ const KEYS_IN_ORDER = [
   "breadcrumbHideOnlyOne",
   "breadcrumbStyle",
   "maxTagsCount",
-  "navbarSearch",
-  "navbarLanguage",
-  "navbarFullscreen",
-  "navbarLock",
-  "navbarNotice",
-  "navbarRefresh",
-  "navbarSidebarToggle",
-  "navbarThemeToggle",
-  "navbarTimezone",
   "navbarOrder",
-  "navbarMoreWidgets",
   "widgetPositions",
   "headerMenuAlign",
   "sidebarCollapseWidth",
@@ -106,9 +94,6 @@ const KEYS_IN_ORDER = [
   "pageTransition",
   "transitionProgress",
   "transitionLoading",
-  "shortcutSearch",
-  "shortcutLock",
-  "shortcutSidebar",
   "shortcutEnable",
   "shortcutLockKeys",
   "shortcutSidebarKeys",
@@ -263,7 +248,7 @@ describe("响应式存储注入：语言与布局缺省", () => {
 });
 
 describe("响应式存储注入：界面偏好缺省值表", () => {
-  it("空配置给出全部 94 个字段的缺省值，键顺序与登记一致", () => {
+  it("空配置给出全部 79 个字段的缺省值，键顺序与登记一致", () => {
     const configure = configureOf();
 
     expect(Object.keys(configure)).toEqual(KEYS_IN_ORDER);
@@ -347,8 +332,6 @@ describe("响应式存储注入：界面偏好缺省值表", () => {
     const second: Record<string, unknown> = configureOf();
 
     expect(first.navbarOrder).not.toBe(second.navbarOrder);
-    expect(first.navbarMoreWidgets).not.toBe(second.navbarMoreWidgets);
     expect(first.widgetPositions).not.toBe(second.widgetPositions);
-    expect(first.navbarOrder).not.toBe(first.navbarMoreWidgets);
   });
 });

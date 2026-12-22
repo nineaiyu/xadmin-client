@@ -6,7 +6,7 @@
 import { h, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { addDialog } from "@/components/ReDialog";
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 import { useConfirm } from "@/hooks/useConfirm";
 import type { NodeRow } from "../flowConfig";
 import RouteEditorForm from "../RouteEditorForm.vue";

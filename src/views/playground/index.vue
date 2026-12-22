@@ -128,7 +128,7 @@ const openDemo = (demo?: string) => {
                 {{ t("playground.docsOnly") }}
               </el-tag>
             </div>
-            <p class="mt-1 text-xs leading-5 text-fg-muted">
+            <p class="mt-1 text-xs/5 text-fg-muted">
               {{ t(entry.description) }}
             </p>
           </el-card>

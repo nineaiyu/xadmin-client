@@ -27,7 +27,7 @@ vi.mock("@/utils/clipboard", () => ({
   writeClipboardText: vi.fn()
 }));
 vi.mock("@/components/ReDrawer", () => ({ addDrawer: mocks.addDrawer }));
-vi.mock("@/components/ReDialog/size", () => ({
+vi.mock("@/components/overlay/size", () => ({
   drawerSize: () => "60%",
   DRAWER_NARROW_WIDTH: 460
 }));

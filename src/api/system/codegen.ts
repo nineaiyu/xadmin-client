@@ -109,9 +109,6 @@ export type CodegenPayload = {
   ordering?: string;
   /** 字段级覆盖（全量有序清单） */
   fields?: CodegenFieldOverride[];
-  /** 旧口径：include/exclude 黑白名单（保留 API 兼容，页面已改用 fields） */
-  include_fields?: string[];
-  exclude_fields?: string[];
   with_import_export?: boolean;
   with_tags?: boolean;
   with_tests?: boolean;

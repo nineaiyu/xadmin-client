@@ -5,7 +5,7 @@ import { useI18n } from "vue-i18n";
 import AiMarkdown from "@/components/AiMarkdown";
 import AiThinking from "@/components/AiThinking";
 import { addDrawer } from "@/components/ReDrawer";
-import { drawerSize } from "@/components/ReDialog/size";
+import { drawerSize } from "@/components/overlay/size";
 import { aiAssistantApi, type AiSource } from "@/api/ai/ai";
 import { isSuccess } from "@/api/types";
 import { normalizeError } from "@/utils/apiError";

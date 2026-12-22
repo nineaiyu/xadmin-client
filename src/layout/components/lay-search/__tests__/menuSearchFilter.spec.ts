@@ -3,8 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   flatMenuTree,
   formatMenuPath,
-  matchMenuKeyword,
-  mergeMenuPath
+  matchMenuKeyword
 } from "../menuSearchFilter";
 import type { optionsItem } from "../types";
 
@@ -57,36 +56,6 @@ describe("菜单检索匹配", () => {
     expect(flat[0].meta?.icon).toBe("ep/tool");
     expect(formatMenuPath(flat[0])).toBe("系统管理 / 开发工具 / 模块管理");
     expect(formatMenuPath({ meta: {} })).toBe("");
-  });
-
-  it("旧历史条目按 path 反查补齐完整路径，已带路径或菜单不存在的条目保持原样", () => {
-    const menus = [
-      menu("/system", "系统管理", "ep/setting", [
-        menu("/system/module/index", "模块管理")
-      ])
-    ];
-    const legacy = {
-      path: "/system/module/index",
-      type: "history" as const,
-      meta: { title: "模块管理" }
-    };
-    const withPath = {
-      path: "/other",
-      type: "history" as const,
-      meta: { title: "其他", menuPath: ["旧路径", "其他"] }
-    };
-    const unknown = {
-      path: "/deleted",
-      type: "history" as const,
-      meta: { title: "已删除" }
-    };
-
-    const merged = mergeMenuPath([legacy, withPath, unknown], menus);
-
-    expect(merged[0].meta.menuPath).toEqual(["系统管理", "模块管理"]);
-    expect(merged[1].meta.menuPath).toEqual(["旧路径", "其他"]);
-    expect(merged[2].meta.menuPath).toBeUndefined();
-    expect(legacy.meta).not.toHaveProperty("menuPath");
   });
 
   it("标题子串命中：大小写与两端空白不敏感", () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 import {
   mergeFormProps,
   resolveFormColumn,

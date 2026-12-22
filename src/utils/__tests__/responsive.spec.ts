@@ -48,38 +48,33 @@ describe("injectResponsiveStorage", () => {
     expect(configure.sidebarWidth).toBe(DEFAULT_SIDEBAR_WIDTH);
     expect(configure.sidebarCollapseWidth).toBe(DEFAULT_SIDEBAR_COLLAPSE_WIDTH);
     expect(configure.tagsHeight).toBe(DEFAULT_TAGS_HEIGHT);
-    expect(configure.headerFixed).toBe(true);
+    expect(configure.headerMode).toBe("fixed");
     expect(configure.breadcrumbVisible).toBe(true);
     expect(configure.maxTagsCount).toBe(0);
-    expect(configure.navbarSearch).toBe(true);
-    expect(configure.navbarLanguage).toBe(true);
-    expect(configure.navbarFullscreen).toBe(true);
-    expect(configure.navbarNotice).toBe(true);
+    expect(configure.navbarOrder).toEqual([]);
+    expect(configure.widgetPositions).toEqual({});
   });
 
   it("半暗顶栏 / 快捷键偏好默认值（浅色外观 + 快捷键默认开）", () => {
     const configure = inject();
     expect(configure.semiDarkSidebar).toBe(false);
     expect(configure.semiDarkHeader).toBe(false);
-    expect(configure.shortcutSearch).toBe(true);
-    expect(configure.shortcutLock).toBe(true);
-    expect(configure.shortcutSidebar).toBe(true);
+    expect(configure.shortcutEnable).toBe(true);
+    expect(configure.shortcutLockKeys).toBe("alt+l");
   });
 
   it("新增偏好可被平台配置覆盖", () => {
     const configure = inject({
       SidebarWidth: 260,
-      HeaderFixed: false,
+      HeaderMode: "static",
       BreadcrumbVisible: false,
       MaxTagsCount: 6,
-      NavbarSearch: false,
-      NavbarNotice: false
+      WidgetPositions: { lock: "user-dropdown" }
     });
     expect(configure.sidebarWidth).toBe(260);
-    expect(configure.headerFixed).toBe(false);
+    expect(configure.headerMode).toBe("static");
     expect(configure.breadcrumbVisible).toBe(false);
     expect(configure.maxTagsCount).toBe(6);
-    expect(configure.navbarSearch).toBe(false);
-    expect(configure.navbarNotice).toBe(false);
+    expect(configure.widgetPositions).toEqual({ lock: "user-dropdown" });
   });
 });

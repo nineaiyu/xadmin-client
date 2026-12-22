@@ -6,8 +6,6 @@ import { setConfig } from "@/config";
 // 测试态没有 getPlatformConfig 注入，用 setConfig 预置平台配置
 setConfig({
   Title: "xadmin",
-  FixedHeader: false,
-  HiddenSideBar: false,
   SidebarStatus: true,
   Layout: "vertical",
   Theme: "light",
@@ -49,8 +47,8 @@ describe("setting store", () => {
 
   it("changeSetting 透传到 CHANGE_SETTING", () => {
     const store = useSettingStore();
-    const fixed = !store.fixedHeader;
-    store.changeSetting({ key: "fixedHeader", value: fixed });
-    expect(store.fixedHeader).toBe(fixed);
+    const hidden = !store.hiddenSideBar;
+    store.changeSetting({ key: "hiddenSideBar", value: hidden });
+    expect(store.hiddenSideBar).toBe(hidden);
   });
 });

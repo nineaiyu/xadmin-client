@@ -2,7 +2,7 @@
 import { h } from "vue";
 import { useI18n } from "vue-i18n";
 import { addDrawer, type DrawerOptions } from "@/components/ReDrawer";
-import { drawerSize } from "@/components/ReDialog/size";
+import { drawerSize } from "@/components/overlay/size";
 import { hasBatchSelection } from "@/views/system/components/batchSelection";
 import { useSystemUploadFile } from "./utils/hook";
 import FileStatsBar from "./components/FileStatsBar.vue";

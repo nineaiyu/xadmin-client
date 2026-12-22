@@ -6,7 +6,7 @@ import {
   closeDialog,
   type DialogOptions
 } from "@/components/ReDialog";
-import { dialogSize } from "@/components/ReDialog/size";
+import { dialogSize } from "@/components/overlay/size";
 import type { ScreenItem } from "@/extensions/dataset/api/dataset/analysis";
 import type { DashboardItem } from "@/extensions/dataset/api/dataset/datasets";
 import ScreenControlForm from "../components/ScreenControlForm.vue";
