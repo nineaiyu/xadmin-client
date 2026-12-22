@@ -4,3 +4,6 @@ src/components/ReIcon/data/subsets/
 # OpenAPI 全量生成类型：内容与格式由 scripts/gen-openapi-types.mjs 与
 # check:openapi-types 保证，不参与手工格式化门禁
 src/api/types/openapi.d.ts
+# 服务端契约镜像：由 scripts/sync-contract.mjs 原样拷贝 docs/schema，格式
+# 必须与服务端逐字节一致，不能被 lint-staged 的 prettier 重排
+contract/
